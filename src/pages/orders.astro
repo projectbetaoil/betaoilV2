@@ -1,13 +1,16 @@
 ---
 // /orders/ คำสั่งซื้อของฉัน + ติดตามสถานะ
 // - รายการคำสั่งซื้อที่ส่งทาง LINE จากเครื่องนี้ (src/lib/orders.ts) แตะเพื่อดูไทม์ไลน์ (/orders/?id=BO-XXXXXX)
-// - สั่งจากเครื่องอื่น: กรอกเลขคำสั่งซื้อ + เบอร์โทร แล้วถามสถานะทาง LINE (ยังไม่มีระบบหลังบ้าน ร้านตอบในแชต)
-// - เมื่อเปิดระบบหลังบ้าน: ให้ช่องค้นหาเรียกฐานข้อมูล แล้วแสดงไทม์ไลน์เดิมด้วยสถานะจริง + เลขพัสดุ
+// - สั่งจากเครื่องอื่น: กรอกเลขคำสั่งซื้อ + เบอร์โทร
+// - shop.recordOrders = true: สถานะจริง + เลขพัสดุมาจากระบบหลังบ้าน (src/lib/orders-sync.ts) ช่องค้นหาเรียกฐานข้อมูล
+//   ปิดอยู่: ช่องค้นหาพาไปถามสถานะทาง LINE (ร้านตอบในแชต)
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { useLang } from '@/i18n';
+import { shop } from '@/data/site';
 const { t } = useLang(Astro);
+const live = shop.recordOrders;
 ---
 <Base title={t('คำสั่งซื้อของฉัน', 'My orders')} description={t('ติดตามสถานะคำสั่งซื้อ BetaOil', 'Track your BetaOil orders')} noindex hideBuyBar bodyClass="page-co">
   <div class="wrap op">
@@ -46,8 +49,8 @@ const { t } = useLang(Astro);
             <input id="lk-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="08x-xxx-xxxx" maxlength="12" aria-describedby="lk-tel-e" />
           </label>
           <p class="err" id="lk-tel-e" data-e="tel" hidden></p>
-          <button class="btn buy go" type="submit">{t('ถามสถานะทาง LINE', 'Ask for status on LINE')}</button>
-          <p class="small">{t('ร้านจะตอบสถานะและเลขพัสดุในแชต LINE', 'The store replies with the status and tracking number on LINE.')}</p>
+          <button class="btn buy go" type="submit">{live ? t('ดูสถานะ', 'Check status') : t('ถามสถานะทาง LINE', 'Ask for status on LINE')}</button>
+          <p class="small">{live ? t('ดูสถานะและเลขพัสดุล่าสุดจากร้านได้ทันที', 'See the latest status and tracking number from the store.') : t('ร้านจะตอบสถานะและเลขพัสดุในแชต LINE', 'The store replies with the status and tracking number on LINE.')}</p>
         </form>
       </aside>
     </div>
@@ -101,7 +104,9 @@ const { t } = useLang(Astro);
       </div>
     </section>
 
-    <p class="priv"><Icon name="info" size={16} />{t('ข้อมูลคำสั่งซื้อเก็บไว้ในเครื่องนี้เท่านั้น ไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์รายการจะหายไป แต่เลขคำสั่งซื้อยังอยู่ในแชต LINE', 'Orders are kept on this device only, without your name, phone or address. Clearing browser data removes this list, but your order number stays in the LINE chat.')}</p>
+    <p class="priv"><Icon name="info" size={16} />{live
+      ? t('รายการในหน้านี้เก็บในเครื่องนี้โดยไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์ ค้นใหม่ได้ด้วยเลขคำสั่งซื้อกับเบอร์โทร', 'This list is kept on this device without your name, phone or address. If you clear browser data, look the order up again with its number and your phone.')
+      : t('ข้อมูลคำสั่งซื้อเก็บไว้ในเครื่องนี้เท่านั้น ไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์รายการจะหายไป แต่เลขคำสั่งซื้อยังอยู่ในแชต LINE', 'Orders are kept on this device only, without your name, phone or address. Clearing browser data removes this list, but your order number stays in the LINE chat.')}</p>
     <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อดูคำสั่งซื้อ หรือสอบถามทาง LINE', 'Please enable JavaScript to see your orders, or ask us on LINE.')}</p></noscript>
   </div>
   <div class="cp-toast" data-o-toast role="status" aria-live="polite"></div>
@@ -114,8 +119,11 @@ const { t } = useLang(Astro);
   import { tx, isEn, lp } from '@/i18n/client';
   import { icon } from '@/lib/icons';
   import { provinceNameEn } from '@/i18n/provinces-en';
+  import { enabled as live, syncAll, lookup } from '@/lib/orders-sync';
+  import { trackingUrl } from '@/lib/backend';
 
   const EN = isEn();
+  const LANG = EN ? 'en' : 'th';
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const lineHref = (msg: string) => `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
@@ -134,6 +142,7 @@ const { t } = useLang(Astro);
     packed: [tx('กำลังแพ็ก', 'Packing'), 'go'],
     shipped: [tx('กำลังจัดส่ง', 'On the way'), 'go'],
     delivered: [tx('ได้รับแล้ว', 'Received'), 'ok'],
+    cancelled: [tx('ยกเลิกแล้ว', 'Cancelled'), 'off'],
   };
   const chip = (s: OrderStatus) => { const [txt, k] = CHIP[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };
 
@@ -178,6 +187,7 @@ const { t } = useLang(Astro);
     packed: [tx('แพ็กสินค้า', 'Packing your order'), ''],
     shipped: [tx('ส่งให้ขนส่ง', 'Handed to the courier'), tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
     delivered: [tx('ได้รับสินค้า', 'Received'), ''],
+    cancelled: [tx('ยกเลิกคำสั่งซื้อ', 'Order cancelled'), ''],
   };
   const ROUTE: Record<OrderStatus, [string, string]> = {
     placed: [tx('รอร้านยืนยัน', 'Waiting for the store'), tx('ร้านจะตอบยอดและวิธีชำระเงินในแชต LINE', 'The store will reply with the total and how to pay on LINE')],
@@ -185,8 +195,9 @@ const { t } = useLang(Astro);
     packed: [tx('แพ็กเรียบร้อย', 'Packed'), tx('รอส่งให้ขนส่ง', 'Waiting for the courier')],
     shipped: [tx('กำลังเดินทางไปหาคุณ', 'On its way to you'), tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
     delivered: [tx('ได้รับสินค้าแล้ว', 'Received'), ''],
+    cancelled: [tx('คำสั่งซื้อนี้ถูกยกเลิก', 'This order was cancelled'), tx('สงสัยอะไร ทักถามร้านทาง LINE ได้เลย', 'Questions? Ask the store on LINE.')],
   };
-  const POS: Record<OrderStatus, number> = { placed: 0, confirmed: .16, packed: .3333, shipped: .82, delivered: 1 };
+  const POS: Record<OrderStatus, number> = { placed: 0, confirmed: .16, packed: .3333, shipped: .82, delivered: 1, cancelled: 0 };
   let cur: Order | null = null;
   const drawDetail = (o: Order) => {
     cur = o;
@@ -199,20 +210,27 @@ const { t } = useLang(Astro);
     // รถวิ่งจากร้านมาถึงตำแหน่งปัจจุบันครั้งเดียวตอนเปิด (ปิดแอนิเมชันได้ด้วย prefers-reduced-motion)
     requestAnimationFrame(() => requestAnimationFrame(() => { road.classList.add('go'); road.style.setProperty('--p', String(p)); }));
     road.classList.toggle('done', o.status === 'delivered');
+    road.classList.toggle('off', o.status === 'cancelled');
     q('[data-d-at]').textContent = tx(`สั่งเมื่อ ${fmt(o.at)}`, `Ordered ${fmt(o.at)}`);
-    const at = STEPS.indexOf(o.status);
-    q('[data-d-tl]').replaceChildren(...STEPS.map((s, i) => {
+    // ยกเลิก: ไทม์ไลน์เหลือ "ส่งคำสั่งซื้อ" + "ยกเลิก"
+    const steps: OrderStatus[] = o.status === 'cancelled' ? ['placed', 'cancelled'] : STEPS;
+    const at = steps.indexOf(o.status);
+    q('[data-d-tl]').replaceChildren(...steps.map((s, i) => {
       // ขั้นที่ทำแล้ว = done · ขั้นถัดไป = now (กำลังรอ) · ที่เหลือ = later
       const st = i <= at ? 'done' : i === at + 1 ? 'now' : 'later';
       const li = el('li', st); li.append(el('em'));
       if (st === 'done') li.querySelector('em')!.innerHTML = icon('check', 12, 3.2);
       const [h, sub] = STEP_TXT[s];
       li.append(el('strong', '', h));
-      const when = s === 'placed' ? fmt(o.at) : s === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : '';
+      const t = o.times?.[s];
+      const when = s === 'placed' ? fmt(o.at) : s === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : st === 'done' && t ? fmt(t) : '';
       if (when) li.append(el('small', '', when));
       else if (sub && st !== 'done') li.append(el('small', '', sub));
       if (s === 'shipped' && o.tracking) {
-        const tk = el('div', 'trk'); tk.append(el('code', '', o.tracking)); if (o.carrier) tk.append(el('small', '', o.carrier)); li.append(tk);
+        const tk = el('div', 'trk'); tk.append(el('code', '', o.tracking)); if (o.carrier) tk.append(el('small', '', o.carrier));
+        const u = trackingUrl(o.carrier ?? null, o.tracking);
+        if (u) { const a = el('a', 'trk-go', tx('ติดตามพัสดุ', 'Track parcel')) as HTMLAnchorElement; a.href = u; a.target = '_blank'; a.rel = 'noopener'; tk.append(a); }
+        li.append(tk);
       }
       if (st === 'now') li.setAttribute('aria-current', 'step');
       return li;
@@ -226,7 +244,7 @@ const { t } = useLang(Astro);
     q('[data-d-pay]').textContent = PAY[o.pay] ?? o.pay;
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
     q<HTMLAnchorElement>('[data-d-line]').href = lineHref(askMsg(o.id));
-    q('[data-d-recv]').hidden = isDone(o); q('[data-d-undo]').hidden = !isDone(o);
+    q('[data-d-recv]').hidden = isDone(o); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
     const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
   };
 
@@ -284,11 +302,27 @@ const { t } = useLang(Astro);
     setErr('tel', telOk ? '' : tx('กรอกเบอร์มือถือ 10 หลัก เช่น 0812345678', 'Enter a 10-digit Thai phone number, e.g. 0812345678'));
     if (!idOk) { fId.focus(); return; }
     if (!telOk) { fTel.focus(); return; }
-    open(lineHref(askMsg(id, tel)), '_blank', 'noopener');
+    if (!live) { open(lineHref(askMsg(id, tel)), '_blank', 'noopener'); return; }
+    // ระบบหลังบ้าน: ค้นจากฐานข้อมูล เจอแล้วเก็บไว้ในเครื่องนี้ (ไม่เก็บเบอร์)
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    lookup(id, tel, LANG)
+      .then((o) => {
+        if (o) { show(o.id, true); return; }
+        setErr('id', tx('ไม่พบคำสั่งซื้อนี้ ตรวจเลขคำสั่งซื้อและเบอร์โทรอีกครั้ง', 'Order not found. Please check the order number and phone.'));
+        fId.focus();
+      })
+      .catch(() => open(lineHref(askMsg(id, tel)), '_blank', 'noopener')) // ระบบไม่ตอบ: ถามทาง LINE แทน
+      .finally(() => { btn.disabled = false; btn.removeAttribute('aria-busy'); });
   });
 
   onChange(() => (cur ? (find(cur.id) ? show(cur.id) : show(null)) : drawList()));
   fromUrl();
+  // ดึงสถานะจริงจากร้าน: ตอนเปิดหน้า และตอนกลับมาที่แท็บนี้ (เช่น หลังคุยใน LINE)
+  if (live) {
+    syncAll(LANG);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncAll(LANG); });
+  }
 </script>
 
 <style>
@@ -322,6 +356,8 @@ const { t } = useLang(Astro);
   .op :global(.chip.wait i) { background: #b9b2a3; }
   .op :global(.chip.ok) { background: #e8f3ec; color: #1f6b41; }
   .op :global(.chip.ok i) { background: #2f8a55; }
+  .op :global(.chip.off) { background: #f4ecea; color: #8a3b2c; }
+  .op :global(.chip.off i) { background: #b4533f; }
   .ol :global(.oc-bar) { width: 100%; height: 4px; margin-top: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
   .ol :global(.oc-bar i) { display: block; height: 100%; border-radius: 4px; background: var(--color-ink); }
   .tab-empty { padding: 24px 0; color: var(--muted); text-align: center; }
@@ -364,6 +400,7 @@ const { t } = useLang(Astro);
   .stop { position: absolute; top: 50%; left: calc(var(--x) * 100%); transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: #2e2c28; color: #9b958a; display: grid; place-items: center; }
   .truck { position: absolute; top: 50%; left: calc(var(--p) * 100%); transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #1d1d1d; display: grid; place-items: center; box-shadow: 0 0 0 5px rgb(197 160 89 / .35); z-index: 1; }
   .route.done .truck { background: var(--color-accent); color: #1d1d1d; }
+  .route.off .road, .route.off .r-lbl { opacity: .35; filter: grayscale(1); }
   .route.go .rail i { transition: width 1.1s cubic-bezier(.3, .7, .2, 1); }
   .route.go .truck { transition: left 1.1s cubic-bezier(.3, .7, .2, 1); }
   .r-lbl { position: relative; height: 18px; margin: 2px 14px 0; font-size: 12px; color: #bdb6a8; }
@@ -385,6 +422,8 @@ const { t } = useLang(Astro);
   .tl :global(small) { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
   .tl :global(.trk) { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--color-cream); }
   .tl :global(.trk code) { font-family: inherit; font-weight: 800; letter-spacing: .04em; }
+  .tl :global(.trk) { flex-wrap: wrap; align-items: center; }
+  .tl :global(.trk-go) { flex-basis: 100%; font-size: 14px; font-weight: 700; color: var(--color-link); }
 
   .od-items { list-style: none; margin: 0; padding: 0; }
   .od-items :global(li) { display: flex; gap: 12px; align-items: center; padding: 8px 0; }

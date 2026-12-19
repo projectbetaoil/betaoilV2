@@ -205,6 +205,10 @@ export const shop = {
   // ระบบรับชำระเงิน/บันทึกออเดอร์ (backend) ยังไม่เปิด: ระหว่างนี้ปุ่มยืนยันจะส่งสรุปออเดอร์เข้า LINE ร้าน
   // ตารางออเดอร์เตรียมไว้แล้วใน Supabase (supabase/migrations/20261217080000_orders.sql)
   ordersLive: false,
+  // ระบบหลังบ้าน (Supabase): true = ตอนลูกค้ากด "ส่งคำสั่งซื้อทาง LINE" บันทึกออเดอร์ลงฐานข้อมูลด้วย
+  // แล้วหน้า /orders/ ดึงสถานะจริง + เลขพัสดุที่แอดมินอัปเดตใน /admin/ (ดู docs/BACK-OFFICE.md)
+  // เปิดได้เมื่อรัน migration 20261219150000_back_office.sql ในฐานข้อมูลแล้ว
+  recordOrders: false,
   // โค้ดส่วนลด: false = ยังไม่มีระบบตรวจโค้ด ลูกค้ากรอกได้ แล้วร้านตรวจ/หักให้ตอนยืนยันยอดทาง LINE
   // true = ตรวจผ่าน Supabase check_promo (ร่างอยู่ที่ supabase/drafts/promotions.sql) ห้ามใส่รายการโค้ดในหน้าเว็บ
   promoLive: false,
@@ -216,4 +220,11 @@ export const shop = {
   // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)
   pdpaVersion: '2026-12-17',
   maxQty: 20,
+};
+
+// ฐานข้อมูล Supabase ที่หน้าเว็บเรียกได้ (publishable key เปิดเผยได้ ตั้งใจให้อยู่ในหน้าเว็บ)
+// ⚠ ห้ามใส่ secret key / service_role ที่นี่เด็ดขาด สิทธิ์ทั้งหมดคุมด้วยฟังก์ชันในฐานข้อมูล (RLS + security definer)
+export const backend = {
+  url: 'https://jmeqhpeyahzpgbkmkqwt.supabase.co',
+  key: 'sb_publishable_ERZP-O5iteQzjl9hjkDrYQ_mhL4thQJ',
 };

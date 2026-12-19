@@ -12,10 +12,10 @@ export type Consent = 'granted' | 'denied' | null;
 export type EventName =
   | 'view_item' | 'view_package_options' | 'select_item' | 'click_hero_cta' | 'click_sticky_cta'
   | 'add_to_cart' | 'view_cart' | 'begin_checkout' | 'click_line' | 'line_order_handoff'
-  | 'chat_open' | 'chat_greet_shown';
+  | 'chat_open' | 'chat_greet_shown' | 'order_recorded' | 'order_record_failed';
 
 // ฟิลด์ที่อนุญาต: ข้อมูลสินค้าและตำแหน่งปุ่มเท่านั้น
-const ALLOWED = new Set(['currency', 'value', 'items', 'location', 'pack_boxes', 'quantity', 'cart_items', 'order_ref', 'link_text']);
+const ALLOWED = new Set(['currency', 'value', 'items', 'location', 'pack_boxes', 'quantity', 'cart_items', 'order_ref', 'link_text', 'reason']);
 const ITEM_KEYS = new Set(['item_id', 'item_name', 'item_variant', 'price', 'quantity']);
 
 type Params = Record<string, unknown>;

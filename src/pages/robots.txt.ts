@@ -12,6 +12,7 @@ const block = `Allow: /
 Disallow: /cart/
 Disallow: /checkout/
 Disallow: /account/
+Disallow: /admin/
 Disallow: /lab/`;
 export const GET: APIRoute = ({ site }) => new Response(
 `User-agent: *

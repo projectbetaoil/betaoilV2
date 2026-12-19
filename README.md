@@ -78,6 +78,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 |---|---|
 | ราคา โปร ชุดกล่อง เลข อย. ชื่อร้าน เบอร์/LINE | `src/data/site.ts` (ราคาที่ใช้คิดเงินจริงอยู่ใน Supabase > `product_packages` ต้องแก้ให้ตรงกัน) |
 | ค่าส่ง เปิด/ปิดระบบสั่งซื้อ | `shop` ท้ายไฟล์ `src/data/site.ts` |
+| ระบบหลังบ้าน (บันทึกออเดอร์ สถานะ เลขพัสดุ สต็อก หน้า `/admin/`) | `docs/BACK-OFFICE.md` · เปิดด้วย `shop.recordOrders` |
 | เพิ่มสินค้าใหม่ให้ใส่ตะกร้าได้ | `src/data/catalog.ts` (SKU = slug:จำนวนกล่อง) + เพิ่มใน Supabase `products`/`product_packages` |
 | โค้ดส่วนลด | ช่องกรอกอยู่ที่ `src/components/cart/PromoField.astro` ตรรกะที่ `src/lib/promo.ts` (ห้ามใส่รายการโค้ดในหน้าเว็บ) · ตอนนี้ `shop.promoLive = false` ร้านตรวจโค้ดให้ทาง LINE · ระบบหลังบ้าน (โค้ดตามวัน %/บาท/ส่งฟรี ยอดขั้นต่ำ เฉพาะสินค้า จำกัดจำนวนครั้ง) ร่างไว้ที่ `supabase/drafts/promotions.sql` |
 | ภาพสินค้าหน้าสินค้า | `public/images/product/` สร้างใหม่ด้วย `node scripts/product-shots/render.cjs` แล้ว `python3 scripts/product-shots/export.py` และ `python3 scripts/product-shots/compose.py` (ภาพแกลเลอรีที่วางคู่ส่วนผสม `*-hero-*`) |

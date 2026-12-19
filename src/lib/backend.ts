@@ -1,0 +1,64 @@
+// ตัวเชื่อมฐานข้อมูล (Supabase) ฝั่งหน้าเว็บ: เรียกฟังก์ชันในฐานข้อมูล (RPC) ผ่าน fetch ล้วน ไม่ต้องโหลดไลบรารี
+// หน้าเว็บแตะตารางตรงๆ ไม่ได้ ทุกอย่างผ่านฟังก์ชันที่ตรวจสิทธิ์ในฐานข้อมูล (ดู supabase/migrations/*_back_office.sql)
+import { backend } from '@/data/site';
+
+export class RpcError extends Error {
+  constructor(public code: string, public status: number) { super(code); }
+}
+
+type Opt = { token?: string; keepalive?: boolean; timeoutMs?: number };
+
+/** เรียก public.<fn>(args) · error จากฐานข้อมูลคืนเป็น RpcError(code) เช่น 'out_of_stock', 'forbidden' */
+export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}, o: Opt = {}): Promise<T> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), o.timeoutMs ?? 15000);
+  try {
+    const res = await fetch(`${backend.url}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: backend.key, 'Content-Type': 'application/json', ...(o.token ? { Authorization: `Bearer ${o.token}` } : {}) },
+      body: JSON.stringify(args),
+      keepalive: o.keepalive,
+      signal: ctl.signal,
+    });
+    if (!res.ok) {
+      let code = `http_${res.status}`;
+      try { const j = await res.json(); code = j.message || j.code || code; } catch { /* ไม่ใช่ JSON */ }
+      if (code !== 'forbidden' && (res.status === 401 || res.status === 403)) code = 'unauthorized'; // ไม่ได้ล็อกอิน / session หมดอายุ
+      throw new RpcError(code, res.status);
+    }
+    const text = await res.text();
+    return (text ? JSON.parse(text) : null) as T; // ฟังก์ชันคืน null ได้ (เช่น ค้นแล้วไม่เจอ)
+  } catch (e) {
+    if (e instanceof RpcError) throw e;
+    throw new RpcError(ctl.signal.aborted ? 'timeout' : 'network', 0);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------- คำสั่งซื้อ (ฝั่งลูกค้า) ----------
+export type DbStatus = 'new' | 'confirmed' | 'packing' | 'shipped' | 'delivered' | 'cancelled';
+export type PublicOrder = {
+  order_no: string; token: string; status: DbStatus;
+  payment_method: string; payment_status: string; province: string;
+  subtotal: number; shipping_fee: number; cod_fee: number; discount: number; total: number;
+  carrier: string | null; tracking_no: string | null;
+  created_at: string; confirmed_at: string | null; shipped_at: string | null; delivered_at: string | null; cancelled_at: string | null;
+  items: { sku: string; label: string; qty: number; line_total: number }[];
+};
+export type Receipt = { order_no: string; token: string; total: number; status: DbStatus };
+
+export const placeOrder = (p: Record<string, unknown>) => rpc<Receipt>('place_order', { p }, { keepalive: true, timeoutMs: 20000 });
+export const trackOrder = (orderNo: string, phone: string) => rpc<PublicOrder | null>('track_order', { p_order_no: orderNo, p_phone: phone });
+export const trackOrders = (list: { no: string; token: string }[]) => rpc<PublicOrder[]>('track_orders', { p: list });
+
+/** ลิงก์ติดตามพัสดุตามบริษัทขนส่ง (ไม่รู้จัก = null) ⚠ ลองกดจริงก่อนเปิดใช้ เว็บขนส่งเปลี่ยนรูปแบบลิงก์ได้ */
+export const trackingUrl = (carrier: string | null, no: string | null): string | null => {
+  if (!carrier || !no) return null;
+  const c = carrier.toLowerCase(); const n = encodeURIComponent(no);
+  if (/ไปรษณีย์|thailand ?post|ems/.test(c)) return `https://track.thailandpost.co.th/?trackNumber=${n}`;
+  if (/flash/.test(c)) return `https://www.flashexpress.co.th/fle/tracking?se=${n}`;
+  if (/kerry|kex/.test(c)) return `https://th.kex-express.com/th/track/?track=${n}`;
+  return null; // ขนส่งอื่น: ลูกค้าคัดลอกเลขไปค้นในแอปขนส่งเอง (เพิ่มลิงก์ได้ที่นี่)
+};
+export const CARRIERS = ['Flash Express', 'Kerry Express (KEX)', 'J&T Express', 'ไปรษณีย์ไทย (EMS)', 'Best Express', 'Ninja Van'];

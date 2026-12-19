@@ -221,8 +221,10 @@ const provOptions = en
   import { rows, onChange, baht } from '@/lib/cart';
   import { totals as promoTotals, get as promo, onPromoChange } from '@/lib/promo';
   import { provinceFromZip } from '@/data/provinces';
-  import { brand } from '@/data/site';
+  import { brand, shop } from '@/data/site';
   import { tx, isEn } from '@/i18n/client';
+  import { placeOrder, RpcError } from '@/lib/backend';
+  import { update as updateOrder, find as findOrder } from '@/lib/orders';
   import { track, itemOf } from '@/lib/track';
   import { provinceNameEn } from '@/i18n/provinces-en';
   import { newId, save as saveOrder } from '@/lib/orders';
@@ -385,9 +387,10 @@ const provOptions = en
   });
 
   let orderId = '';
+  let orderKey = ''; // กุญแจกันส่งซ้ำ (idempotency key) คู่กับเลขคำสั่งซื้อ: กดซ้ำ/เน็ตหลุดแล้วส่งใหม่ ได้ออเดอร์เดิม
   const showReview = () => {
     const d = data(); const t = totals(); const r = rows();
-    orderId ||= newId();
+    if (!orderId) { orderId = newId(); orderKey = crypto.randomUUID(); }
     q('[data-r-id]').textContent = orderId;
     q('[data-r-orders]').hidden = true;
     miniHtml(q('[data-review-items]'));
@@ -448,10 +451,39 @@ const provOptions = en
   // ไม่ส่งชื่อ เบอร์ ที่อยู่ หรือข้อความออเดอร์เข้า GA
   const gaItems = () => rows().map((x) => itemOf(x.sku, x.variant.price ?? null, x.qty));
   if (rows().length) track('begin_checkout', { currency: 'THB', value: totals().sub ?? undefined, items: gaItems() });
+  // ---------- บันทึกลงระบบหลังบ้าน (shop.recordOrders) ----------
+  // ส่งพร้อมกับตอนลูกค้ากดไป LINE: ร้านได้ทั้งข้อความใน LINE และออเดอร์ในระบบ (ระบบล่ม = ยังมีข้อความ LINE เป็นสำรอง)
+  // keepalive = ส่งต่อให้จบแม้หน้าเปลี่ยนไปแอป LINE · ไม่สำเร็จลองใหม่ 3 ครั้ง (กุญแจเดิม ฐานข้อมูลไม่สร้างซ้ำ)
+  const record = (id: string, key: string, payload: Record<string, unknown>, attempt = 0) => {
+    placeOrder(payload).then((rc) => {
+      const local = findOrder(id);
+      if (local) updateOrder(id, { token: rc.token, ...(rc.order_no !== id ? { id: rc.order_no } : {}) });
+      track('order_recorded', { value: rc.total, currency: 'THB' });
+    }).catch((e: unknown) => {
+      const code = e instanceof RpcError ? e.code : 'network';
+      // ข้อมูลไม่ผ่านกฎ/สต็อกหมด: ไม่ลองซ้ำ (ร้านเห็นข้อความใน LINE และตอบลูกค้าเอง)
+      if (['network', 'timeout', 'try_again'].includes(code) || code.startsWith('http_5')) {
+        if (attempt < 3) setTimeout(() => record(id, key, payload, attempt + 1), [3000, 10000, 30000][attempt]);
+      }
+      track('order_record_failed', { reason: code });
+    });
+  };
+  const payloadOf = (id: string, key: string) => {
+    const d = data(); const pr = promo();
+    return {
+      idempotency_key: key, order_no: id, channel: 'line', lang: EN ? 'en' : 'th',
+      payment_method: d.pay, note: d.note, promo_code: pr.status === 'none' ? null : pr.code,
+      pdpa_consent: F('pdpa').checked, pdpa_version: shop.pdpaVersion, marketing_consent: F('marketing').checked,
+      customer: { name: d.name, phone: d.phone, email: d.email, address: d.address, subdistrict: d.subdistrict, district: d.district, province: d.province, postcode: d.postcode },
+      items: rows().map((x) => ({ sku: x.sku, qty: x.qty })),
+    };
+  };
+
   // เก็บคำสั่งซื้อไว้ในเครื่อง (ไม่เก็บชื่อ เบอร์ ที่อยู่) ให้ติดตามได้ที่ /orders/
   q('[data-line-go]').addEventListener('click', () => {
     if (!orderId) return;
     const t = totals();
+    if (shop.recordOrders) record(orderId, orderKey, payloadOf(orderId, orderKey));
     saveOrder({
       id: orderId, at: Date.now(), status: 'placed', pay: data().pay, province: data().province,
       total: t.total, totalText: t.totT,

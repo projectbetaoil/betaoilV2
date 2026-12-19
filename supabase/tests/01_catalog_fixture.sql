@@ -1,0 +1,5 @@
+create table public.products (id bigint generated always as identity primary key, slug text not null unique, name_th text not null, form text not null default 'softgel', status text not null default 'draft', sort_order int not null default 0, created_at timestamptz default now(), updated_at timestamptz default now());
+create table public.product_packages (id bigint generated always as identity primary key, product_id bigint not null references public.products(id), box_count int not null, price numeric(12,2) not null, compare_at_price numeric(12,2), is_active bool not null default true, created_at timestamptz default now(), updated_at timestamptz default now(), unique(product_id, box_count));
+create function public.set_updated_at() returns trigger language plpgsql set search_path = '' as $$ begin new.updated_at = now(); return new; end; $$;
+insert into products (slug,name_th,status) values ('beta-oil','เบต้าออยล์','active');
+insert into product_packages (product_id,box_count,price) values (1,1,690),(1,4,1790),(1,8,3290),(1,15,5690),(1,24,8290);
