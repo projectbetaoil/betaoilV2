@@ -24,7 +24,7 @@ const title = t(`${i.name} (${i.en})`, i.name);
     <h1>{title}</h1>
     <p>{t(<>{i.summary} ใน BetaOil 1 ซอฟต์เจลมี{i.name} {i.mg} มก.</>, <>{i.summary} One BetaOil softgel contains {i.mg} mg of {i.short.toLowerCase()}.</>)}</p>
     <h2>{t('มาจากอะไร', 'Where it comes from')}</h2>
-    <p>{i.from} <span class="todo">{t('รอข้อมูลจากผู้ผลิต: ประเทศต้นทางและวิธีสกัด', 'Pending from the manufacturer: country of origin and extraction method')}</span></p>
+    <p>{i.from}</p>
     <h2>{t('ข้อเท็จจริงของวัตถุดิบ', 'Facts about the raw material')}</h2>
     <ul>{i.facts.map((f) => <li><strong>{f.t}</strong> {f.note}{f.src.map((s) => <> (<a href={sources[s].url} rel="noopener" target="_blank">{sources[s].publisher}</a>)</>)}</li>)}</ul>
     <p class="note">{t('ข้อมูลทั่วไปของวัตถุดิบ ไม่ใช่ผลของผลิตภัณฑ์', 'General information about the raw material, not an effect of the product.')}</p>

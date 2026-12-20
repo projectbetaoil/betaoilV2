@@ -5,7 +5,8 @@ import { useLang } from '@/i18n';
 const { t } = useLang(Astro);
 ---
 <Page title={t('นโยบายความเป็นส่วนตัว', 'Privacy policy')} description={t('BetaOil เก็บและใช้ข้อมูลส่วนบุคคลอย่างไรตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA)', 'How BetaOil collects and uses personal data under the Thai Personal Data Protection Act (PDPA).')} path="/privacy/" >
-<p><span class="todo">{t('รอข้อมูล: นโยบาย PDPA ที่ฝ่ายกฎหมายตรวจแล้ว', 'Pending: PDPA policy reviewed by legal')}</span></p>
+{/* TODO: นโยบาย PDPA ฉบับเต็มที่ฝ่ายกฎหมายตรวจแล้ว */}
+<p>{t('ข้อมูลที่คุณกรอกตอนสั่งซื้อ (ชื่อ เบอร์โทร ที่อยู่) ใช้เพื่อจัดส่งสินค้าและติดต่อเรื่องคำสั่งซื้อเท่านั้น ต้องการสอบถามหรือขอให้ลบข้อมูล ติดต่อทีมงานทาง LINE', 'The details you enter when ordering (name, phone, address) are used only to deliver your order and contact you about it. To ask about or delete your data, contact our team on LINE.')}</p>
 {/* ส่วนนี้อธิบายการทำงานจริงของ src/lib/track.ts และ ConsentBanner ⚠ ให้ฝ่ายกฎหมายตรวจพร้อมนโยบายฉบับเต็ม */}
 <h2 id="cookies">{t('คุกกี้และการวัดผลการใช้งานเว็บ', 'Cookies and site measurement')}</h2>
 <ul>

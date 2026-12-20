@@ -105,7 +105,7 @@ const ext = { target: '_blank', rel: 'noopener' };
       </figure>
       {store.dealerVideoUrl
         ? <a class="video" href={store.dealerVideoUrl} {...ext} aria-label={t('ดูคลิป ซื้อกับรีไลฟ์ (เปิดแท็บใหม่)', 'Watch the clip: buying from Relife (opens a new tab)')}><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 50vw, 420px" alt="" /></a>
-        : <figure class="video soon"><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 50vw, 420px" alt="" /><figcaption>{t('คลิปจากเรา เร็วๆ นี้', 'Video coming soon')}</figcaption></figure>}
+        : null}
     </div>
 
     <div class="fda-wrap">
@@ -213,7 +213,7 @@ const ext = { target: '_blank', rel: 'noopener' };
   .lead { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: #3a3530; }
   .code { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; max-width: 330px; padding: 8px 8px 8px 12px; background: #fff; border-radius: 14px; box-shadow: 0 3px 10px rgb(110 70 10 / .14); }
   .code span { display: grid; text-align: left; }
-  .code small { font-size: 11px; color: #6b665d; }
+  .code small { font-size: 12.5px; color: #6b665d; }
   .code b { font-size: clamp(20px, 5.9vw, 34px); line-height: 1.05; color: #2b2622; letter-spacing: .02em; font-weight: 800; }
   .code button { flex: none; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1.5px solid #2b2622; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #2b2622; cursor: pointer; }
   .code button:active { transform: scale(.96); }
@@ -249,20 +249,20 @@ const ext = { target: '_blank', rel: 'noopener' };
   .vlink { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
   @keyframes v-in { from { opacity: 0; transform: translateY(-4px); } }
   @media (prefers-reduced-motion: reduce) { .vres > div { animation: none; } }
-  .hint { margin: 6px 0 0; font-size: 11.5px; color: #3a3530; }
+  .hint { margin: 6px 0 0; font-size: 13px; color: #3a3530; }
   .page { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 
   .proof { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; align-items: center; margin-top: 18px; }
   .card { margin: 0; padding: 8px; background: #fff; border-radius: 14px; box-shadow: 0 3px 12px rgb(110 70 10 / .16); }
   .card :global(img) { border-radius: 8px; }
-  .card figcaption { display: grid; gap: 6px; margin-top: 8px; font-size: 12px; color: #3a3530; }
+  .card figcaption { display: grid; gap: 6px; margin-top: 8px; font-size: 13px; color: #3a3530; }
   .holder b { color: #2b2622; }
   .letter { display: flex; align-items: center; gap: 8px; }
   .ltr { flex: none; width: 34px; }
   .ltr :global(img) { border-radius: 2px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
-  .letter > span { display: grid; font-size: 11px; color: #6b665d; line-height: 1.35; }
+  .letter > span { display: grid; font-size: 12.5px; color: #6b665d; line-height: 1.35; }
   .letter b { color: var(--red); font-size: 12.5px; }
-  .note { font-size: 10px; line-height: 1.45; color: #6b665d; }
+  .note { font-size: 12px; line-height: 1.45; color: #6b665d; }
   .video { display: block; margin: 0; position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 12px rgb(0 0 0 / .18); }
   .video :global(img) { border-radius: 10px; }
   a.video:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
@@ -279,16 +279,16 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fda-hand { position: absolute; z-index: 2; right: -2%; top: 0; width: 36%; filter: drop-shadow(0 16px 22px rgb(70 40 10 / .28)); -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); animation: fda-float 5s ease-in-out infinite; transform-origin: 60% 100%; }
   @keyframes fda-float { 50% { translate: 0 -8px; rotate: -2deg; } }
   @media (prefers-reduced-motion: reduce) { .fda-hand { animation: none; } }
-  .fda { position: relative; width: 100%; margin-top: -10px; border-collapse: separate; border-spacing: 0; font-size: 11.5px; line-height: 1.45; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgb(40 60 140 / .16); }
+  .fda { position: relative; width: 100%; margin-top: -10px; border-collapse: separate; border-spacing: 0; font-size: 12.5px; line-height: 1.45; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgb(40 60 140 / .16); }
   .fda th { background: var(--blue); color: #fff; font-weight: 600; text-align: left; padding: 9px 8px; vertical-align: bottom; }
   .fda td { padding: 9px 8px; vertical-align: top; color: #2b2622; }
   .fda .no { white-space: nowrap; font-weight: 700; }
-  .src { margin: 8px 0 0; font-size: 11px; color: #6b665d; }
+  .src { margin: 8px 0 0; font-size: 12.5px; color: #6b665d; }
 
   @media (max-width: 374px) {
     .deal { grid-template-columns: 34% 1fr; }
     .code b { font-size: 21px; }
-    .fda { font-size: 10.5px; }
+    .fda { font-size: 12px; }
   }
 
   /* มือถือ: เรียงเป็นคอลัมน์เดียวทั้งหมด (กล่อง → หัวข้อ → รหัส → บัตรตัวแทน → คลิป → อย.) ไม่บีบบัตรกับคลิปไว้ข้างกัน */
