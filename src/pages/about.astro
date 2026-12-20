@@ -3,15 +3,23 @@
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 import Page from '@/components/layout/Page.astro';
+import { isPending } from '@/lib/pending';
 const { lang, t } = useLang(Astro);
-const { store, product } = siteFor(lang);
+const { store, product, brand } = siteFor(lang);
+// เลขนิติบุคคล ที่อยู่ เบอร์โทร: แสดงเมื่อใส่ข้อมูลจริงใน src/data/site.ts แล้ว
+const c = brand.company;
+const company = [
+  !isPending(c.taxId) && `${t('เลขนิติบุคคล', 'Company registration no.')} ${c.taxId}`,
+  !isPending(c.address) && c.address,
+  !isPending(c.phone) && `${t('โทร', 'Phone')} ${c.phone}`,
+].filter(Boolean) as string[];
 ---
 <Page title={t('เกี่ยวกับเรา', 'About us')} description={t('รู้จัก บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด ตัวแทนจำหน่าย BetaOil ที่ได้รับการยืนยันจากผู้จัดจำหน่าย พร้อมข้อมูลบริษัทและช่องทางติดต่อ', 'Meet Relife Solutions Co., Ltd., a BetaOil dealer confirmed by the distributor, with company details and contact channels.')} path="/about/" >
 {t(
   <p>เราคือ <strong>{store.legalName}</strong> ({store.name}) ตัวแทนจำหน่ายผลิตภัณฑ์ BetaOil เราไม่ใช่เจ้าของแบรนด์หรือผู้ผลิต สินค้าทุกชิ้นในเว็บนี้เป็นสินค้าเดียวกับที่ขึ้นทะเบียนเลขสารบบอาหาร {product.fdaNumber}</p>,
   <p>We are <strong>{store.legalName}</strong> ({store.name}), a dealer of BetaOil products. We are not the brand owner or the manufacturer. Every product on this website is the same product registered under Thai FDA food registration number {product.fdaNumber}.</p>
 )}
-<p><span class="todo">{t('รอข้อมูล: ประวัติร้าน ทีมงาน และเหตุผลที่เลือกจำหน่าย BetaOil', 'Pending: store history, team and why we sell BetaOil')}</span></p>
+{/* TODO: ประวัติร้าน ทีมงาน และเหตุผลที่เลือกจำหน่าย BetaOil */}
 <h2>{t('หลักฐานการเป็นตัวแทนจำหน่าย', 'Proof that we are a dealer')}</h2>
 <div class="proof">
   <p><strong>✓ {t('ตัวแทนจำหน่ายที่ถูกต้อง', 'Authorized dealer')}</strong></p>
@@ -20,10 +28,9 @@ const { store, product } = siteFor(lang);
     <tr><td>{t('ชื่อบริษัท', 'Company name')}</td><td>{store.legalName}</td></tr>
     <tr><td>{t('รหัสตัวแทน', 'Dealer ID')}</td><td>{store.dealerId}</td></tr>
   </tbody></table>
-  <p><span class="todo">{t('รอยืนยัน: จะขึ้นรูปประกาศ (มีรูปหน้าและชื่อผู้บริหาร) หรือไม่', 'Pending: whether to show the notice image')}</span></p>
 </div>
 <h2>{t('ข้อมูลบริษัท', 'Company details')}</h2>
-<p>{store.legalName}<br/><span class="todo">{t('รอข้อมูล: เลขนิติบุคคล ที่อยู่ เบอร์โทรของบริษัท', 'Pending: company registration number, address and phone')}</span></p>
+<p>{store.legalName}{company.map((c) => <><br />{c}</>)}</p>
 </Page>
 <style>
   .proof { border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 4px 16px 12px; }

@@ -1,9 +1,11 @@
 ---
 // /returns/ เงื่อนไขการคืนสินค้า (ภาษาอังกฤษ: /en/returns/)
+// TODO: ใส่เงื่อนไข ระยะเวลา และขั้นตอนการคืนสินค้า เมื่อร้านยืนยัน
 import Page from '@/components/layout/Page.astro';
+import LineAsk from '@/components/ui/LineAsk.astro';
 import { useLang } from '@/i18n';
 const { t } = useLang(Astro);
 ---
 <Page title={t('การคืนสินค้า', 'Returns')} description={t('เงื่อนไขการคืนสินค้าและคืนเงินเมื่อสั่ง BetaOil ทางเว็บไซต์', 'Return and refund conditions for BetaOil orders placed on this website.')} path="/returns/" >
-<p><span class="todo">{t('รอข้อมูล: เงื่อนไข ระยะเวลา และขั้นตอนการคืนสินค้า', 'Pending: return conditions, time limits and steps')}</span></p>
+<LineAsk where="returns_page" text={t('ได้รับสินค้าเสียหาย ไม่ครบ หรือไม่ตรงกับที่สั่ง ทักทีมงานทาง LINE พร้อมเลขคำสั่งซื้อและรูปสินค้า', 'Received a damaged, incomplete or wrong item? Message our team on LINE with your order number and a photo.')} />
 </Page>

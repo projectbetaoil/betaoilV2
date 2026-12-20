@@ -1,10 +1,23 @@
 ---
 // /contact/ ช่องทางติดต่อ (ภาษาอังกฤษ: /en/contact/)
+// เบอร์โทร อีเมล ที่อยู่ ใส่ที่ src/data/site.ts → brand.company แล้วจะขึ้นเอง (ค่า "รอข้อมูล" จะไม่แสดง)
 import Page from '@/components/layout/Page.astro';
+import LineAsk from '@/components/ui/LineAsk.astro';
+import { siteFor } from '@/i18n/data';
+import { isPending } from '@/lib/pending';
 import { useLang } from '@/i18n';
-const { t } = useLang(Astro);
-const pending = t('รอข้อมูล', 'Pending');
+const { t, lang } = useLang(Astro);
+const { brand, store } = siteFor(lang);
+const { phone, email, address } = brand.company;
 ---
 <Page title={t('ติดต่อเรา', 'Contact us')} description={t('ช่องทางติดต่อ BetaOil ทาง LINE โทรศัพท์ และอีเมล', 'Contact BetaOil by LINE, phone or email.')} path="/contact/" >
-<p>LINE: <span class="todo">{pending}</span><br>{t('โทร', 'Phone')}: <span class="todo">{pending}</span><br>{t('อีเมล', 'Email')}: <span class="todo">{pending}</span><br>{t('ที่อยู่', 'Address')}: <span class="todo">{pending}</span></p>
+<LineAsk where="contact_page" text={t(`ช่องทางที่เร็วที่สุดคือ LINE ทีมงาน ${store.name} ตอบเรื่องสินค้า การสั่งซื้อ และการจัดส่ง`, `LINE is the fastest way to reach us. The ${store.name} team answers questions about the product, orders and delivery.`)} />
+{(!isPending(phone) || !isPending(email) || !isPending(address)) && (
+  <p>
+    {!isPending(phone) && <>{t('โทร', 'Phone')}: <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a><br /></>}
+    {!isPending(email) && <>{t('อีเมล', 'Email')}: <a href={`mailto:${email}`}>{email}</a><br /></>}
+    {!isPending(address) && <>{t('ที่อยู่', 'Address')}: {address}</>}
+  </p>
+)}
+<p>{store.legalName} · {store.role} · {t('รหัสตัวแทน', 'Dealer ID')} {store.dealerId}</p>
 </Page>

@@ -128,14 +128,14 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
   .strip { padding: 10px 16px 12px; background: var(--color-cream); text-align: center; }
   h1 { font-size: 18px; margin: 0; color: var(--color-brand); }
   h1 span { display: block; font-size: 14px; font-weight: 400; color: var(--color-muted); }
-  .strip p { margin: 2px 0 0; font-size: 12px; color: var(--color-muted); }
+  .strip p { margin: 2px 0 0; font-size: 13px; color: var(--color-muted); }
   .strip .from { margin-top: 8px; font-size: 14px; color: #3a372f; }
   .strip .from b { font-size: 22px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
   /* ปุ่มหลัก = ไปส่วนเลือกชุด · ปุ่มรอง = ทางลัดไปส่วน "ระวังสินค้าปลอม" (ทีมดีไซน์บอกว่าเลื่อนกว่าจะถึงนานเกินไป) */
   .ctas { display: flex; gap: 10px; justify-content: center; margin: 10px auto 8px; max-width: 520px; }
   .ctas .btn { flex: 1; min-height: 48px; padding: 0 14px; font-size: 15px; }
   .ctas .ghost { color: #1d1d1d; border-color: #c5a059; background: #fff; }
-  .strip .meta { font-size: 12px; line-height: 1.5; color: #5f5a52; }
+  .strip .meta { font-size: 13px; line-height: 1.5; color: #5f5a52; }
   @media (max-width: 359px) { .ctas { flex-direction: column; } }
   @media (min-width: 720px) {
     .hero > :global(picture) { display: block; max-width: 1170px; margin-inline: auto; }
