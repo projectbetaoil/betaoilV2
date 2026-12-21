@@ -80,8 +80,63 @@
   ],
   "redirects": [
     {
-      "source": "/body/:id(brain|nape|heart|liver|kidney|hand)/?",
-      "destination": "/body/3d/?p=:id",
+      "source": "/body/brain",
+      "destination": "/body/3d/?p=brain",
+      "permanent": true
+    },
+    {
+      "source": "/body/brain/",
+      "destination": "/body/3d/?p=brain",
+      "permanent": true
+    },
+    {
+      "source": "/body/nape",
+      "destination": "/body/3d/?p=nape",
+      "permanent": true
+    },
+    {
+      "source": "/body/nape/",
+      "destination": "/body/3d/?p=nape",
+      "permanent": true
+    },
+    {
+      "source": "/body/heart",
+      "destination": "/body/3d/?p=heart",
+      "permanent": true
+    },
+    {
+      "source": "/body/heart/",
+      "destination": "/body/3d/?p=heart",
+      "permanent": true
+    },
+    {
+      "source": "/body/liver",
+      "destination": "/body/3d/?p=liver",
+      "permanent": true
+    },
+    {
+      "source": "/body/liver/",
+      "destination": "/body/3d/?p=liver",
+      "permanent": true
+    },
+    {
+      "source": "/body/kidney",
+      "destination": "/body/3d/?p=kidney",
+      "permanent": true
+    },
+    {
+      "source": "/body/kidney/",
+      "destination": "/body/3d/?p=kidney",
+      "permanent": true
+    },
+    {
+      "source": "/body/hand",
+      "destination": "/body/3d/?p=hand",
+      "permanent": true
+    },
+    {
+      "source": "/body/hand/",
+      "destination": "/body/3d/?p=hand",
       "permanent": true
     }
   ]
