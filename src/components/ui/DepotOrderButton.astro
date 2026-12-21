@@ -1,0 +1,266 @@
+---
+// ปุ่มสั่งซื้อแบบรถส่งของ: กดแล้วในปุ่มกลายเป็นถนน รถตู้ BetaOil มารับกล่องพัสดุแล้วขับออกไป ปุ่มปิดเป็นเครื่องหมายถูก
+// ดัดแปลงจาก "Depot" ของ Code and Chill (ชิ้นฟรี) ให้เป็น Astro ไม่ต้องใช้ React · สี/ฟอนต์ตามแบรนด์ (ดำ ทอง ครีม)
+//
+// ใช้:  <DepotOrderButton label="ยืนยันคำสั่งซื้อ" type="submit" form="co-form" class="co-submit" />
+// สั่งเล่น (ในสคริปต์):  import { depotButton } from '@/lib/depotButton';
+//        await depotButton(el).play(งานที่ต้องรอ เช่น ส่งคำสั่งซื้อ)
+// แอนิเมชันไม่เริ่มเองตอนกด: หน้าที่ใช้เป็นคนสั่ง play() หลังตรวจข้อมูลผ่าน (กรอกไม่ครบ = ไม่มีรถวิ่ง)
+interface Props {
+  label: string;
+  doneLabel: string;
+  /** ชื่อปุ่มสำหรับโปรแกรมอ่านหน้าจอ ระหว่างรถวิ่ง (ตอนนั้นในปุ่มไม่มีตัวหนังสือ) */
+  busyLabel: string;
+  /** ข้อความที่โปรแกรมอ่านหน้าจออ่านเมื่อเสร็จ */
+  doneMessage?: string;
+  type?: 'button' | 'submit';
+  form?: string;
+  /** class ของตัวปุ่ม */
+  class?: string;
+  /** class ของกล่องที่ครอบปุ่ม (ใช้จัดวาง) */
+  wrapClass?: string;
+}
+const { label, doneLabel, busyLabel, doneMessage = doneLabel, type = 'button', form, class: btnClass, wrapClass } = Astro.props;
+const uid = `dp${Math.random().toString(36).slice(2, 8)}`;
+const id = (s: string) => `${uid}-${s}`;
+const BODY = 'M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z';
+// ขีดกลางถนน ยาวพอสำหรับปุ่มกว้างสุดของเว็บ
+const ticks = Array.from({ length: 34 }, (_, i) => -514 + i * 40);
+const wheels = [22, 99];
+---
+<div class:list={['dp-root', wrapClass]} data-depot data-phase="idle" data-busy-label={busyLabel} data-done-label={doneLabel} data-done-message={doneMessage}>
+  <button type={type} form={form} class:list={['dp-cta', btnClass]}>
+    <span class="dp-scene" aria-hidden="true">
+      <svg viewBox="0 0 332 62" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <clipPath id={id('body')} clipPathUnits="userSpaceOnUse"><path d={BODY} /></clipPath>
+          <pattern id={id('slats')} width="4" height="3.4" patternUnits="userSpaceOnUse">
+            <rect class="dp-slat" width="4" height="3.4" />
+            <rect class="dp-slat-line" width="4" height="1.1" y="2.3" />
+          </pattern>
+          <linearGradient id={id('beam')} x1="0" y1="0" x2="1" y2="0">
+            <stop class="dp-beam-near" offset="0" /><stop class="dp-beam-far" offset="1" />
+          </linearGradient>
+          <linearGradient id={id('gold')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#b08a45" /><stop offset=".5" stop-color="#e3c88e" /><stop offset="1" stop-color="#b08a45" />
+          </linearGradient>
+          <radialGradient id={id('pool')} cx=".5" cy="1" r=".72">
+            <stop class="dp-pool-near" offset="0" /><stop class="dp-pool-far" offset="1" />
+          </radialGradient>
+          <clipPath id={id('cut')} clipPathUnits="userSpaceOnUse">
+            <rect data-dp-cut x="-20" y="-47.5" width="40" height="60" />
+          </clipPath>
+        </defs>
+
+        <!-- ถนน -->
+        <ellipse cx="128" cy="47.5" rx="86" ry="15" fill={`url(#${id('pool')})`} />
+        <line class="dp-road-edge" x1="-600" y1="47.5" x2="940" y2="47.5" />
+        <g class="dp-road-ticks">{ticks.map((x) => <line x1={x} y1="53" x2={x + 18} y2="53" />)}</g>
+
+        <!-- รถ: ทุกชิ้นข้างในอ่านตำแหน่งเดียวกัน -->
+        <g class="dp-van" data-dp-van transform="translate(-130 3.5)">
+          <g class="dp-speed">
+            <line x1="-24" y1="12" x2="-6" y2="12" /><line x1="-30" y1="21" x2="-8" y2="21" /><line x1="-22" y1="30" x2="-5" y2="30" />
+          </g>
+          <g class="dp-dust"><circle cx="10" cy="41" r="3.4" /><circle cx="1" cy="38" r="2.6" /><circle cx="-6" cy="42" r="2" /></g>
+
+          <g data-dp-lift>
+            <g data-dp-pitch>
+              <path class="dp-shell" d={BODY} />
+              <g clip-path={`url(#${id('body')})`}>
+                <rect x="0" y="26.5" width="122" height="4" fill={`url(#${id('gold')})`} />
+                <rect class="dp-shade" x="0" y="30.5" width="122" height="4" />
+                <rect class="dp-roof" x="0" y="4" width="82" height="2.6" />
+              </g>
+
+              <!-- ห้องเก็บของ + ประตูม้วน -->
+              <rect class="dp-bay" x="30" y="8" width="32" height="24" rx="1.2" />
+              <rect class="dp-bay-floor" x="30" y="30.6" width="32" height="1.4" />
+              <rect data-dp-curtain x="30" y="8" width="32" height="24" fill={`url(#${id('slats')})`} />
+              <rect data-dp-rail class="dp-rail" x="29.4" y="30" width="33.2" height="2.2" rx="1.1" />
+              <rect class="dp-bay-frame" x="29.4" y="7.4" width="33.2" height="25.2" rx="1.6" />
+
+              <!-- ห้องคนขับ -->
+              <path class="dp-glass" d="M82.5 14 L89.4 14 L89.4 21 L82.5 21 Z" />
+              <path class="dp-glass" d="M91 14 L96 14 L103.6 21 L91 21 Z" />
+              <line class="dp-seam" x1="80.8" y1="12.4" x2="80.8" y2="33" />
+              <line class="dp-handle" x1="83.6" y1="24.4" x2="87.4" y2="24.4" />
+              <path class="dp-mirror" d="M96.6 12.6 L100.4 10.4" />
+
+              <!-- โลโก้ข้างรถ: หยดน้ำมันสีทอง + BETAOIL -->
+              <path class="dp-drop" d="M10.6 11.2 C10.6 11.2 7.8 14.6 7.8 16.4 A2.8 2.8 0 0 0 13.4 16.4 C13.4 14.6 10.6 11.2 10.6 11.2 Z" fill={`url(#${id('gold')})`} />
+              <text class="dp-mark" x="15.4" y="18.2">BETA</text>
+              <text class="dp-mark dp-mark--sub" x="15.4" y="22.6">OIL</text>
+
+              <rect class="dp-lamp dp-lamp--tail" x="4.4" y="24" width="2.6" height="4.4" rx="1.2" />
+              <rect class="dp-lamp dp-lamp--head" x="113.6" y="23.8" width="3.4" height="3.6" rx="1.4" />
+              <path class="dp-beam" d="M116 24 L155 16 L155 34 L116 29 Z" fill={`url(#${id('beam')})`} />
+            </g>
+          </g>
+
+          {wheels.map((x) => (
+            <g transform={`translate(${x} 36.5)`}>
+              <g data-dp-wheel>
+                <circle class="dp-tyre" r="7.5" />
+                <circle class="dp-rim" r="4.2" />
+                <path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1" />
+                <circle class="dp-tyre" r="1.5" />
+              </g>
+            </g>
+          ))}
+
+          <!-- กล่องพัสดุ: อยู่ในกลุ่มรถแต่หักลบระยะรถออก จึงนิ่งอยู่บนถนนระหว่างรถวิ่งเข้ามา -->
+          <g data-dp-parcel transform="translate(219 -12)">
+            <g clip-path={`url(#${id('cut')})`}>
+              <rect class="dp-parcel-box" x="-7.5" y="-7.5" width="15" height="15" rx="1.4" />
+              <path class="dp-parcel-tape" d="M-7.5 -1.4 L7.5 -1.4 M1.2 -7.5 L1.2 7.5" />
+              <rect class="dp-parcel-label" x="-5.4" y="-6" width="5.2" height="3.6" rx=".8" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </span>
+
+    <!-- ข้อความสองชุดซ้อนในช่องเดียวกัน ปุ่มจึงขนาดเท่าเดิมทุกจังหวะ -->
+    <span class="dp-labels">
+      <span class="dp-label dp-label--go">{label}</span>
+      <span class="dp-label dp-label--done">
+        <svg class="dp-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.6 12.7 L9.6 17.6 L19.4 7.2" pathLength="1" /></svg>
+        {doneLabel}
+      </span>
+    </span>
+  </button>
+  <p class="dp-sr" role="status" aria-live="polite" data-dp-status></p>
+</div>
+
+<style>
+  .dp-root {
+    --dp-h: 56px;
+    --dp-gold: var(--color-accent, #c5a059);
+    --dp-gold-2: var(--color-accent-2, #e3c88e);
+    --dp-cream: var(--color-cream, #f8f5ed);
+    --dp-lamp: #ffd99a;
+    --dp-ink-1: #2b2a28; --dp-ink-2: #141413;
+    --dp-ok-1: #23864f; --dp-ok-2: #17603a; --dp-mint: #c9f2d8;
+    --dp-shell: #f8f5ed; --dp-shell-lit: #fffdf8; --dp-glass: #2a2622; --dp-tyre: #17140f;
+    --dp-slat-a: #e6dccb; --dp-slat-b: #c9b998;
+    --dp-kraft: #c69a5e;
+    --dp-ease-out: cubic-bezier(.22, 1, .36, 1);
+    position: relative;
+  }
+  .dp-cta {
+    position: relative; display: block; width: 100%; height: var(--dp-h); min-height: var(--dp-h);
+    padding: 0; border: 0; border-radius: var(--radius-pill, 999px);
+    overflow: hidden; isolation: isolate;
+    font: inherit; color: #fff; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 220ms var(--dp-ease-out), box-shadow 220ms var(--dp-ease-out);
+  }
+  .dp-cta::before, .dp-cta::after { content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
+  /* ดำแบรนด์ + เงาเงาสะท้อนด้านบน + เส้นทองบางๆ ขอบล่าง */
+  .dp-cta::before {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / 0) 45%),
+      linear-gradient(180deg, var(--dp-ink-1), var(--dp-ink-2));
+    box-shadow: inset 0 -1.5px 0 rgb(227 200 142 / .45);
+  }
+  .dp-cta::after {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / .12), rgb(255 255 255 / 0) 45%),
+      linear-gradient(180deg, var(--dp-ok-1), var(--dp-ok-2));
+    opacity: 0; transition: opacity 320ms var(--dp-ease-out);
+  }
+  @media (hover: hover) { .dp-cta:hover { transform: translateY(-1px); } }
+  .dp-cta:active { transform: translateY(0) scale(.988); }
+  .dp-cta:focus-visible { outline: 3px solid var(--dp-gold); outline-offset: 3px; }
+  .dp-cta[aria-disabled='true'] { cursor: default; }
+  .dp-cta[aria-disabled='true']:hover, .dp-cta[aria-disabled='true']:active { transform: none; }
+
+  .dp-labels { position: absolute; inset: 0; z-index: 3; display: grid; grid-template-areas: 'l'; place-items: center; pointer-events: none; }
+  .dp-label {
+    grid-area: l; display: flex; align-items: center; gap: 9px;
+    font-size: 18px; font-weight: 700; white-space: nowrap;
+    transition: opacity 180ms linear, transform 320ms var(--dp-ease-out), visibility 180ms linear;
+  }
+  .dp-label--go { opacity: 1; visibility: visible; transform: none; }
+  .dp-label--done { opacity: 0; visibility: hidden; transform: translateY(9px); }
+  .dp-tick {
+    width: 21px; height: 21px; flex: none; fill: none; stroke: var(--dp-mint);
+    stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    transition: stroke-dashoffset 420ms var(--dp-ease-out);
+  }
+
+  .dp-scene { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 240ms linear; }
+  .dp-scene svg { display: block; width: 100%; height: 100%; }
+
+  .dp-road-edge { stroke: rgb(255 255 255 / .16); stroke-width: 1; }
+  .dp-road-ticks { stroke: rgb(227 200 142 / .22); stroke-width: 1.6; stroke-linecap: round; }
+  .dp-pool-near { stop-color: var(--dp-lamp); stop-opacity: .16; }
+  .dp-pool-far { stop-color: var(--dp-lamp); stop-opacity: 0; }
+
+  .dp-tyre { fill: var(--dp-tyre); }
+  .dp-rim { fill: #d9cdb6; }
+  .dp-spokes { stroke: var(--dp-tyre); stroke-width: 1.1; stroke-linecap: round; fill: none; }
+  .dp-shell { fill: var(--dp-shell); }
+  .dp-roof { fill: var(--dp-shell-lit); }
+  .dp-shade { fill: rgb(23 20 15 / .12); }
+  .dp-glass { fill: var(--dp-glass); }
+  .dp-seam { stroke: rgb(23 20 15 / .22); stroke-width: .8; }
+  .dp-handle { stroke: rgb(23 20 15 / .35); stroke-width: 1.1; stroke-linecap: round; }
+  .dp-mirror { stroke: var(--dp-glass); stroke-width: 1.4; stroke-linecap: round; }
+  .dp-mark { fill: #1d1d1d; font-family: var(--font-heading, system-ui, sans-serif); font-size: 4.6px; font-weight: 800; letter-spacing: .3px; }
+  .dp-mark--sub { fill: #8a6a2c; font-size: 3.6px; letter-spacing: .9px; }
+  .dp-bay { fill: #100d0b; }
+  .dp-bay-floor { fill: #4a4038; }
+  .dp-bay-frame { fill: none; stroke: rgb(23 20 15 / .3); stroke-width: 1; }
+  .dp-slat { fill: var(--dp-slat-a); }
+  .dp-slat-line, .dp-rail { fill: var(--dp-slat-b); }
+
+  .dp-lamp { fill: var(--dp-lamp); opacity: .34; transition: opacity 160ms linear; }
+  .dp-lamp--tail { fill: #ff8a5c; }
+  .dp-lamp--head { opacity: .5; }
+  .dp-beam { opacity: 0; transition: opacity 260ms linear; }
+  .dp-beam-near { stop-color: var(--dp-lamp); stop-opacity: .5; }
+  .dp-beam-far { stop-color: var(--dp-lamp); stop-opacity: 0; }
+  .dp-van.is-driving .dp-beam, .dp-van.is-driving .dp-lamp--head { opacity: 1; }
+  .dp-van.is-braking .dp-lamp--tail { opacity: 1; }
+  /* รอผลจากระบบนานกว่าปกติ: ไฟท้ายกะพริบเบาๆ */
+  .dp-van.is-waiting .dp-lamp--tail, .dp-van.is-waiting .dp-lamp--head { animation: dp-blink 900ms ease-in-out infinite; }
+  @keyframes dp-blink { 50% { opacity: 1; } }
+
+  .dp-speed { stroke: var(--dp-gold-2); stroke-width: 1.4; stroke-linecap: round; opacity: 0; transition: opacity 140ms linear; }
+  .dp-van.is-launching .dp-speed { opacity: .55; transition-delay: 90ms; }
+  .dp-dust { fill: var(--dp-cream); opacity: 0; }
+  .dp-van.is-launching .dp-dust { animation: dp-dust 620ms var(--dp-ease-out) 40ms 1; }
+  @keyframes dp-dust {
+    0% { opacity: 0; transform: translate(0, 0) scale(.4); }
+    22% { opacity: .2; transform: translate(-3px, -1px) scale(.85); }
+    100% { opacity: 0; transform: translate(-18px, -5px) scale(1.6); }
+  }
+
+  .dp-parcel-box { fill: var(--dp-kraft); }
+  .dp-parcel-tape { stroke: var(--dp-gold-2); stroke-width: 1.5; }
+  .dp-parcel-label { fill: var(--dp-shell); }
+
+  /* ตารางสถานะ */
+  .dp-root[data-phase='running'] .dp-scene { opacity: 1; }
+  .dp-root[data-phase='running'] .dp-label--go,
+  .dp-root[data-phase='done'] .dp-label--go { opacity: 0; visibility: hidden; transform: translateY(-9px); }
+  .dp-root[data-phase='done'] .dp-cta::after { opacity: 1; }
+  .dp-root[data-phase='done'] .dp-label--done { opacity: 1; visibility: visible; transform: none; }
+  .dp-root[data-phase='done'] .dp-tick { stroke-dashoffset: 0; transition-delay: 120ms; }
+
+  .dp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  @media (max-width: 420px) { .dp-label { font-size: 17px; } }
+  @media (forced-colors: active) { .dp-cta { border: 1px solid ButtonText; } }
+  /* ลดการเคลื่อนไหว: ไม่มีถนน ไม่มีรถ เฟดเป็นเครื่องหมายถูกเฉยๆ */
+  @media (prefers-reduced-motion: reduce) {
+    .dp-scene { display: none; }
+    .dp-cta, .dp-cta:hover, .dp-cta:active { transform: none; transition: none; }
+    .dp-label, .dp-root[data-phase] .dp-label--go, .dp-root[data-phase] .dp-label--done { transform: none; transition: opacity 300ms linear, visibility 300ms linear; }
+    .dp-tick { stroke-dashoffset: 0; transition: none; }
+    .dp-van.is-waiting .dp-lamp--tail { animation: none; }
+  }
+</style>

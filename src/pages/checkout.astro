@@ -6,6 +6,7 @@
 //   กดยืนยันแล้ว เว็บตรวจข้อมูลให้ครบ จากนั้นให้ลูกค้าส่งสรุปออเดอร์เข้า LINE ร้าน ร้านยืนยันยอดและแจ้งช่องทางชำระเงิน
 // ข้อมูลส่วนตัวที่กรอกในหน้านี้ไม่ถูกเก็บในเครื่องหรือส่งไปที่ไหน จนกว่าลูกค้าจะกดส่งเอง
 import Icon from '@/components/ui/Icon.astro';
+import DepotOrderButton from '@/components/ui/DepotOrderButton.astro';
 import Base from '@/layouts/Base.astro';
 import { provinces } from '@/data/provinces';
 import { brand, product } from '@/data/site';
@@ -13,6 +14,15 @@ import PromoField from '@/components/cart/PromoField.astro';
 import { useLang } from '@/i18n';
 import { provinceNameEn } from '@/i18n/provinces-en';
 const { t, en , u } = useLang(Astro);
+// ปุ่มยืนยันคำสั่งซื้อ (รถส่งของ) ใช้ 2 ที่: ในกล่องสรุป (คอม) และแถบล่างจอ (มือถือ)
+const submitBtn = {
+  label: t('ยืนยันคำสั่งซื้อ', 'Confirm order'),
+  doneLabel: t('สั่งซื้อสำเร็จ', 'Order placed'),
+  busyLabel: t('กำลังส่งคำสั่งซื้อ', 'Placing your order'),
+  type: 'submit' as const,
+  form: 'co-form',
+  class: 'co-submit',
+};
 // หน้าอังกฤษ: แสดงชื่อจังหวัดภาษาอังกฤษ เรียงตามตัวอักษรอังกฤษ แต่ค่าที่ส่งให้ร้านยังเป็นชื่อไทย
 const provOptions = en
   ? [...provinces].map(([p]) => ({ value: p, label: `${provinceNameEn[p] ?? p} (${p})`, key: provinceNameEn[p] ?? p })).sort((a, b) => a.key.localeCompare(b.key, 'en'))
@@ -51,7 +61,7 @@ const provOptions = en
             <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-s-ship></dd></div>
             <div class="tot"><dt>{t('ยอดชำระ', 'Total to pay')}</dt><dd data-s-total></dd></div>
           </dl>
-          <button class="btn buy co-submit desk" type="submit" form="co-form">{t('ยืนยันคำสั่งซื้อ', 'Confirm order')}</button>
+          <DepotOrderButton {...submitBtn} wrapClass="co-submit-wrap desk" />
           <p class="trust"><Icon name="shield-check" size={16} />{t('สินค้าแท้จากตัวแทนจำหน่าย · เลข อย.', 'Genuine product from an authorized dealer · Thai FDA no.')} {product.fdaNumber}</p>
         </div>
       </aside>
@@ -222,7 +232,7 @@ const provOptions = en
   <!-- แถบยืนยันติดล่างจอ (มือถือ) -->
   <div class="co-bar" data-co-bar hidden>
     <div class="amt"><small>{t('ยอดชำระ', 'Total')}</small><strong data-total-bar></strong></div>
-    <button class="btn buy co-submit" type="submit" form="co-form">{t('ยืนยันคำสั่งซื้อ', 'Confirm order')}</button>
+    <DepotOrderButton {...submitBtn} wrapClass="co-submit-wrap" />
   </div>
   <dialog class="ps" aria-labelledby="ps-h" data-prov-sheet>
     <div class="ps-in">
@@ -443,7 +453,7 @@ const provOptions = en
   .edit { display: inline-block; margin: 2px 0 10px; font-size: 14px; color: var(--color-link); }
   .trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
   .trust svg { color: #2e8b57; flex: none; }
-  .co-submit.desk { display: none; }
+  .co-sum :global(.co-submit-wrap.desk) { display: none; }
 
   .mini { list-style: none; margin: 0; padding: 0; }
   .mini :global(li) { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; }
@@ -460,8 +470,8 @@ const provOptions = en
   .co-bar .amt { display: grid; line-height: 1.15; }
   .co-bar small { color: var(--muted); font-size: 12px; }
   .co-bar strong { font-size: 20px; color: var(--color-price); font-variant-numeric: tabular-nums; }
-  .co-bar .btn { flex: 1; min-height: 52px; font-size: 17px; }
-  .co-submit { box-shadow: 0 6px 16px rgb(0 0 0 / .16); }
+  .co-bar :global(.co-submit-wrap) { flex: 1; min-width: 0; --dp-h: 52px; }
+  :global(.co-submit) { box-shadow: 0 6px 16px rgb(0 0 0 / .16); }
 
   /* หน้ายืนยัน */
   .co-done { max-width: 560px; margin: 8px auto 0; padding: 24px 18px; background: #fff; border-radius: 24px; border: 1px solid #f0e6d8; text-align: center; outline: none; }
@@ -501,7 +511,6 @@ const provOptions = en
   .co-done.placed .rv .review { margin: 6px 0 0; }
   .co-done.placed .rv > summary :global(span) { font-weight: 400; color: var(--muted); margin-left: auto; }
   .form-err :global(.alt) { margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
-  .co-submit[aria-busy] { opacity: .7; cursor: progress; }
 
   @media (min-width: 560px) { .f2 { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 900px) {
@@ -511,7 +520,7 @@ const provOptions = en
     .sum-toggle { display: none; }
     .sum-body { display: block; padding: 18px; }
     .sum-body h2 { display: block; margin: 0 0 8px; font-size: 18px; }
-    .co-submit.desk { display: flex; width: 100%; min-height: 54px; margin-top: 14px; font-size: 18px; }
+    .co-sum :global(.co-submit-wrap.desk) { display: block; margin-top: 14px; --dp-h: 54px; }
     .co-bar { display: none !important; }
     .card { padding: 20px 22px; }
   }

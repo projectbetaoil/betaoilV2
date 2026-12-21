@@ -7,6 +7,7 @@ import { provinceFromZip } from '@/data/provinces';
 import { brand, shop } from '@/data/site';
 import { tx, isEn, lp } from '@/i18n/client';
 import { placeOrder, rpc, RpcError } from '@/lib/backend';
+import { depotButtons } from '@/lib/depotButton';
 import { track, itemOf } from '@/lib/track';
 import { provinceNameEn } from '@/i18n/provinces-en';
 import { newId, save as saveOrder, update as updateOrder, find as findOrder } from '@/lib/orders';
@@ -338,6 +339,7 @@ const showReview = (placed?: { order_no: string; token: string }) => {
 };
 q('[data-co-edit]').addEventListener('click', () => {
   q('[data-co-done]').hidden = true;
+  depotButtons().forEach((d) => d.reset());
   q('[data-step-confirm]').classList.remove('now');
   const s = document.querySelectorAll('.co-steps li')[1]; s.classList.remove('done'); s.classList.add('now');
   draw(); scrollTo({ top: 0 });
@@ -373,19 +375,19 @@ const ORDER_ERR: Record<string, string> = {
   method_unavailable: tx('วิธีชำระเงินนี้ยังไม่เปิด เลือกวิธีอื่น', 'This payment method is not available yet. Please pick another.'),
 };
 let sending = false;
-const setBusy = (on: boolean) => document.querySelectorAll<HTMLButtonElement>('.co-submit').forEach((b) => {
-  b.disabled = on; b.toggleAttribute('aria-busy', on);
-  b.textContent = on ? tx('กำลังส่งคำสั่งซื้อ…', 'Placing order…') : tx('ยืนยันคำสั่งซื้อ', 'Confirm order');
-});
+// ปุ่มยืนยันเป็นปุ่มรถส่งของ (DepotOrderButton): รถมารับกล่องระหว่างส่งคำสั่งซื้อ สำเร็จแล้วรถออกตัว ปุ่มขึ้นเครื่องหมายถูก
+// เล่นเฉพาะปุ่มที่เห็นอยู่ (มือถือ = แถบล่างจอ · คอม = ในกล่องสรุป)
+const shownDepots = () => depotButtons().filter((d) => d.root.getClientRects().length > 0);
 const submitOrder = async () => {
   if (sending) return;
   if (!orderId) { orderId = newId(); orderKey = crypto.randomUUID(); }
   const id = orderId; const key = orderKey; // ลองใหม่ = กุญแจเดิม ไม่ได้ออเดอร์ซ้ำ
   const err = q('[data-form-err]');
-  sending = true; setBusy(true); err.hidden = true;
+  sending = true; err.hidden = true;
   try {
-    const tk = await authToken().catch(() => null);
-    const rc = await placeOrder(payloadOf(id, key), tk);
+    const work = (async () => placeOrder(payloadOf(id, key), await authToken().catch(() => null)))();
+    const vans = shownDepots();
+    const rc = vans.length ? (await Promise.all(vans.map((d) => d.play(work))))[0] : await work;
     const t = totals();
     saveOrder({
       id: rc.order_no, at: Date.now(), status: 'placed', pay: data().pay, province: data().province, token: rc.token,
@@ -413,7 +415,7 @@ const submitOrder = async () => {
     }
     err.hidden = false;
     err.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  } finally { sending = false; setBusy(false); }
+  } finally { sending = false; }
 };
 
 onChange(draw);
