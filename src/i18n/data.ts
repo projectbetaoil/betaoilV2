@@ -217,9 +217,9 @@ const ingText: Record<string, { name: string; short: string; summary: string; fr
   'rice-extract': {
     name: 'Rice extract', short: 'Rice extract',
     summary: 'A substance extracted from rice.',
-    from: 'Protein from Hom Mali and black rice bran', tag: 'TISTR research · innovation awards',
+    from: 'Protein from Hom Mali and Hom Nil rice bran', tag: 'TISTR research · innovation awards',
     facts: [
-      { t: 'Protein from Hom Mali and black rice bran is broken down into small pieces called "peptides"', note: 'Peptides are short chains of protein' },
+      { t: 'Protein from Hom Mali and Hom Nil rice bran is broken down into small pieces called "peptides"', note: 'Peptides are short chains of protein' },
       { t: 'Developed from TISTR research', note: 'The Thailand Institute of Scientific and Technological Research transferred commercial production technology to Hopeful Co., Ltd., and the work won a silver medal at the Silicon Valley International Inventions Festival 2025 in the USA' },
     ],
   },
@@ -256,16 +256,16 @@ export function ingredientsFor(lang: Lang) {
 
 // ---------- design.ts ----------
 const tourEn = {
-  peptide: { ...design.tour.peptide, kicker: 'The heart of the formula', title: 'Peptides', em: 'from Riceberry rice', text: 'When rice is milled, the thin layer around each grain comes off as bran. The protein in that bran is broken down into small pieces called "peptides".' },
+  peptide: { ...design.tour.peptide, kicker: 'The heart of the formula', title: 'Peptides', em: 'from Hom Mali and Hom Nil rice', text: 'When rice is milled, the thin layer around each grain comes off as bran. The protein in that bran is broken down into small pieces called "peptides".' },
   research: { ...design.tour.research, kicker: 'Where the formula comes from', title: 'Built on', em: 'TISTR research', text: 'The Thailand Institute of Scientific and Technological Research (TISTR) transferred the production technology to Hopeful Co., Ltd. on 28 November 2022, and the research won awards at 3 international events.' },
-  oils: { ...design.tour.oils, kicker: 'In one softgel', title: 'Plant oils', em: '3 kinds', list: ['Canola oil 200 mg', 'Olive oil 200 mg', 'Rice bran oil (Riceberry) 109 mg'], text: 'Plant sources of unsaturated fat, with phytosterol, vitamin C and vitamin E.' },
+  oils: { ...design.tour.oils, kicker: 'In one softgel', title: 'Plant oils', em: '3 kinds', list: ['Canola oil 200 mg', 'Olive oil 200 mg', 'Rice bran oil 109 mg'], text: 'Plant sources of unsaturated fat, with phytosterol, vitamin C and vitamin E.' },
   who: { ...design.tour.who, kicker: 'Who it is for', title: 'Adults who want', em: 'to add plant oils', list: ['People who enjoy rich or fried food', 'People who do not exercise much', 'People who have had a check-up and want to start looking after themselves', 'Adults who want plant oils in their daily routine'], text: 'Take 1 capsule before bed, alongside a balanced diet and your doctor\'s advice.' },
 };
 const wheelEn: Record<string, { name: string; note: string }> = {
   'น้ำมันคาโนลา': { name: 'Canola oil', note: 'Pressed from canola seeds, a yellow-flowered crop. Contains omega-3 naturally.' },
   'น้ำมันมะกอก': { name: 'Olive oil', note: 'Pressed from olives mechanically, not extracted with chemicals.' },
   'น้ำมันรำข้าว': { name: 'Rice bran oil', note: 'From rice bran (the layer around the grain). Contains gamma-oryzanol naturally.' },
-  'สารสกัดจากข้าว': { name: 'Rice extract', note: 'Peptides from Hom Mali and black rice bran protein, developed from TISTR research.' },
+  'สารสกัดจากข้าว': { name: 'Rice extract', note: 'Peptides from Hom Mali and Hom Nil rice bran protein, developed from TISTR research.' },
   'วิตามินซี': { name: 'Vitamin C', note: 'A water-soluble vitamin. The body cannot make it, so it must come from food.' },
   'วิตามินอี': { name: 'Vitamin E', note: 'A fat-soluble vitamin, found in plant oils, nuts and seeds.' },
   'แอล-อาร์จีนีน': { name: 'L-arginine', note: 'An amino acid used to build protein, found in protein foods such as meat, fish and dairy.' },
@@ -316,7 +316,7 @@ export function designFor(lang: Lang) {
     bloodInfo: design.bloodInfo.map((b) => ({ ...b, ...bloodEn[b.key] })),
     bloodGoalNote: 'General guidelines for adults. Your doctor may set different targets based on your own risk.',
     bloodIntro: { title: 'What flows in your blood?', text: 'Tap a button below, or anything floating in the scene, to see what it is', scale: 'Illustration, not to scale' },
-    marquee: ['Riceberry rice', 'TISTR research', '3 plant oils', 'Thai FDA', 'Halal'],
+    marquee: ['Hom Mali and Hom Nil rice', 'TISTR research', '3 plant oils', 'Thai FDA', 'Halal'],
     genuineSteps: design.genuineSteps.map((s, i) => ({ ...s, ...genuineEn[i] })),
     fdaVerify: {
       steps: ['Open the Thai FDA product number check page', 'Paste the FDA number you copied and press search', 'Check that the product name and manufacturer match the box'],

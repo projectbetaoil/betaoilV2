@@ -76,5 +76,5 @@ export const research = {
   what: ['ถ่ายทอดเทคโนโลยีการผลิตสารสกัดเปปไทด์ไฮโดรไลเซทจากข้าว', 'Transfer of production technology for rice peptide hydrolysate extract'],
   to: ['บริษัท โฮปฟูล จำกัด', 'Hopeful Co., Ltd.'],
   date: ['28 พฤศจิกายน 2565', '28 November 2022'],
-  source: ['รำข้าวหอมมะลิ 105 และข้าวสีนิล', 'Bran of Hom Mali 105 rice and Riceberry rice'],
+  source: ['รำข้าวหอมมะลิ 105 และข้าวหอมนิล', 'Bran of Hom Mali 105 and Hom Nil rice'],
 };
