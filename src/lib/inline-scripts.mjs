@@ -26,5 +26,8 @@ export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ 
 // ปุ่ม "คำสั่งซื้อของฉัน" บนหัวเว็บ: โชว์เฉพาะเครื่องที่เคยสั่งซื้อ (ดู src/lib/orders.ts) รันทันทีหลังหัวเว็บ ปุ่มไม่กระโดด
 export const ordersBtnScript = "try{var o=JSON.parse(localStorage.getItem('betaoil-orders-v1')||'[]');if(Array.isArray(o)&&o.length)document.querySelector('[data-orders-link]').hidden=false}catch(e){}";
 
+// ปุ่มบัญชีบนหัวเว็บ: ปกติ = "เข้าสู่ระบบ" ไป /login/ · มี session ในเครื่อง (src/lib/auth.ts) = "บัญชีของฉัน" ไป /account/ (ทำก่อนวาดหน้า ไม่กระพริบ)
+export const acctBtnScript = "try{if(localStorage.getItem('betaoil-session')||localStorage.getItem('betaoil-admin-session'))document.querySelectorAll('[data-acct]').forEach(function(a){a.setAttribute('href',a.getAttribute('href').replace('/login/','/account/'));var l=a.querySelector('[data-acct-l]');if(l)l.textContent=a.getAttribute('data-in')})}catch(e){}";
+
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript].map(sha);
+export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript].map(sha);

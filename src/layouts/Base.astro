@@ -13,7 +13,7 @@ import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
-import { vhScript, qualityScript, speculationRules, ordersBtnScript } from '@/lib/inline-scripts.mjs';
+import { vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
@@ -105,18 +105,19 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       <a class="hbtn dealer" href={lang === "en" ? "/en/#dealer-check" : "/#dealer-check"}>✓ <span>{t(<>ตรวจ<span class="long">สอบ</span>ตัวแทน</>, <>Verify<span class="long"> dealer</span></>)}</span></a>
       <a class="hbtn lang" href={switchHref} data-lang-switch hreflang={other} lang={other} aria-label={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย')}><Icon name="languages" size={16} />{t('EN', 'ไทย')}</a>
       <a class="hbtn ord" href="/orders/" data-orders-link hidden aria-label={t('คำสั่งซื้อของฉัน', 'My orders')} title={t('คำสั่งซื้อของฉัน', 'My orders')}><Icon name="package" size={18} /></a>
-      <a class="hbtn acct" href="/account/" aria-label={t('บัญชีของฉัน / เข้าสู่ระบบ', 'My account / Sign in')} title={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /></a>
+      <a class="hbtn acct" href="/login/" data-acct data-in={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /><span class="lbl" data-acct-l>{t('เข้าสู่ระบบ', 'Sign in')}</span></a>
       <a class="hbtn cart" href="/cart/" data-cart-open><Icon name="shopping-bag" size={18} /><span class="lbl">{t('ตะกร้า', 'Cart')}</span><span class="hbadge" data-cart-count hidden></span></a>
       <button type="button" class="hbtn menu" data-menu-btn aria-expanded="false" aria-controls="site-nav" aria-label={t('เมนู', 'Menu')}><Icon name="menu" size={20} /></button>
     </div>
     {/* มือถือ: เมนูพับอยู่ในปุ่ม ☰ (หัวเว็บเหลือแถวเดียว 56px) · แท็บเล็ต/คอม: แถวเมนูใต้โลโก้เหมือนเดิม */}
     <nav id="site-nav" aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
       {nav.map((n) => <a href={n.href} aria-current={stripLang(path).startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
-      <a class="nav-acct" href="/account/"><Icon name="user-round" size={18} />{t('บัญชีของฉัน / เข้าสู่ระบบ', 'My account / Sign in')}</a>
+      <a class="nav-acct" href="/login/" data-acct data-in={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /><span data-acct-l>{t('เข้าสู่ระบบ / สมัครสมาชิก', 'Sign in / Create account')}</span></a>
       <a class="nav-lang" href={switchHref} data-lang-switch hreflang={other} lang={other}><Icon name="languages" size={18} />{t('English', 'ภาษาไทย')}</a>
     </nav>
   </header>
   <script is:inline set:html={ordersBtnScript} />
+  <script is:inline set:html={acctBtnScript} />
   <main>
     <slot />
   </main>
