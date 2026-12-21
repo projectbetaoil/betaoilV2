@@ -1,4 +1,5 @@
 /* ฟอนต์: LINE Seed Sans TH (SIL OFL 1.1 ใช้เชิงพาณิชย์ได้) ไฟล์เดียวมีทั้งไทยและอังกฤษ · ไม่มีน้ำหนัก 600 เบราว์เซอร์ใช้ 700 แทน */
+@import '@fontsource/line-seed-sans-th/thai-250.css'; /* ตัวบางสำหรับราคาใหญ่ (ล้อกับตัวอักษร BETA OIL บนกล่อง) */
 @import '@fontsource/line-seed-sans-th/thai-400.css';
 @import '@fontsource/line-seed-sans-th/thai-700.css';
 @import '@fontsource/line-seed-sans-th/thai-800.css';
