@@ -38,3 +38,12 @@ test('track_shipment without a courier API is skipped, not retried forever', asy
   const m = memStore([job(4, 'track_shipment', 'order.shipped', { ...order, carrier: 'Flash Express', tracking_no: 'TH1' })]);
   assert.equal((await processJobs({ store: m.s, notifiers: [], couriers: [], adminUrl: '' })).skipped, 1);
 });
+
+test('customer cancel + refund request messages', () => {
+  const c = job(2, 'notify_admin', 'order.cancelled'); c.event.payload = { by: 'customer', reason: 'เปลี่ยนใจ ไม่ต้องการแล้ว', refund: true };
+  const m = adminMessage(c, 'https://x/admin/')!;
+  assert.match(m, /ลูกค้ายกเลิกเอง BO-24A7K9/); assert.match(m, /ต้องคืนเงิน/); assert.match(m, /admin\/\?o=BO-24A7K9/);
+  const r = job(3, 'notify_admin', 'refund.requested'); r.event.payload = { reason: 'สินค้าเสียหาย', detail: 'กล่องบุบ' };
+  const m2 = adminMessage(r, 'https://x/admin/')!;
+  assert.match(m2, /ขอคืนเงิน BO-24A7K9/); assert.match(m2, /สินค้าเสียหาย/); assert.match(m2, /กล่องบุบ/);
+});

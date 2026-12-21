@@ -2,7 +2,7 @@
 import { shop } from '@/data/site';
 import { findSku } from '@/data/catalog';
 import { list, putMany, type Order, type OrderStatus } from '@/lib/orders';
-import { trackOrders, trackOrder, type PublicOrder, type DbStatus } from '@/lib/backend';
+import { trackOrders, trackOrder, cancelOrder, requestRefund, type PublicOrder, type DbStatus } from '@/lib/backend';
 import { baht } from '@/lib/cart';
 
 export const enabled = shop.recordOrders;
@@ -36,6 +36,14 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
     carrier: r.carrier ?? undefined,
     token: r.token,
     paid: r.payment_status === 'paid',
+    payStatus: r.payment_status,
+    canCancel: !!r.can_cancel,
+    canRefund: !!r.can_refund,
+    refundUntil: ms(r.refund_until),
+    cancelledBy: r.cancelled_by ?? undefined,
+    refund: r.refund_status
+      ? { status: r.refund_status, reason: r.refund_reason ?? undefined, note: r.refund_note ?? undefined, at: ms(r.refund_requested_at), updatedAt: ms(r.refund_updated_at) }
+      : undefined,
     times: { placed: ms(r.created_at), confirmed: ms(r.confirmed_at), shipped: ms(r.shipped_at), delivered: ms(r.delivered_at), cancelled: ms(r.cancelled_at) },
     syncedAt: Date.now(),
   };
@@ -60,4 +68,15 @@ export const lookup = async (id: string, phone: string, lang: 'th' | 'en' = 'th'
   const o = merge(r, list().find((x) => x.id === r.order_no) ?? null, lang);
   putMany([o]);
   return o;
+};
+
+/** ยกเลิกเอง: สำเร็จแล้วอัปเดตในเครื่องทันที (หน้าแสดงสถานะใหม่จาก onChange) */
+export const cancel = async (o: Order, reason: string, detail: string | null, account: string | null, lang: 'th' | 'en' = 'th') => {
+  const r = await cancelOrder(o.id, o.token!, reason, detail, account);
+  const n = merge(r, o, lang); putMany([n]); return n;
+};
+/** ขอคืนเงิน / แจ้งปัญหาสินค้า */
+export const askRefund = async (o: Order, reason: string, detail: string | null, account: string, lang: 'th' | 'en' = 'th') => {
+  const r = await requestRefund(o.id, o.token!, reason, detail, account);
+  const n = merge(r, o, lang); putMany([n]); return n;
 };

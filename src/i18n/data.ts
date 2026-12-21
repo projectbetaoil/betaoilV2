@@ -202,7 +202,7 @@ const ingText: Record<string, { name: string; short: string; summary: string; fr
     from: 'Olives', tag: 'Pressed, no chemicals',
     facts: [
       { t: 'About 74% monounsaturated fat', note: 'The main type of fat in olive oil' },
-      { t: 'Virgin grade means pressed from olives mechanically', note: 'Not extracted with chemical solvents' },
+      { t: 'Virgin grade is obtained from olives by mechanical or physical means only', note: 'Only washing, decanting, centrifuging and filtering, no chemical extraction (International Olive Council standard)' },
     ],
   },
   'rice-bran-oil': {
@@ -210,33 +210,35 @@ const ingText: Record<string, { name: string; short: string; summary: string; fr
     summary: 'Oil from rice bran, the inner layer around the rice grain.',
     from: 'Rice bran (the layer around the rice grain)', tag: 'Contains gamma-oryzanol',
     facts: [
-      { t: 'About 1.5–2% "gamma-oryzanol"', note: 'A compound found naturally in rice bran and rarely in other oils' },
-      { t: 'All 3 types of fat in similar proportions', note: 'Saturated, monounsaturated and polyunsaturated' },
+      { t: 'Crude rice bran oil has about 1.3–1.8% "gamma-oryzanol"', note: 'A compound found naturally in rice bran and rarely in other oils' },
+      { t: 'All 3 types of fat in similar proportions', note: 'About 22% saturated, 41% monounsaturated and 37% polyunsaturated' },
     ],
   },
   'rice-extract': {
     name: 'Rice extract', short: 'Rice extract',
     summary: 'A substance extracted from rice.',
-    from: 'Protein from Riceberry (black rice) bran', tag: 'TISTR research · innovation awards',
+    from: 'Protein from Hom Mali and black rice bran', tag: 'TISTR research · innovation awards',
     facts: [
-      { t: 'Protein from Riceberry bran is broken down into small pieces called "peptides"', note: 'Peptides are short chains of protein' },
-      { t: 'Developed from TISTR research', note: 'The Thailand Institute of Scientific and Technological Research transferred the production technology, and the research won international innovation awards' },
+      { t: 'Protein from Hom Mali and black rice bran is broken down into small pieces called "peptides"', note: 'Peptides are short chains of protein' },
+      { t: 'Developed from TISTR research', note: 'The Thailand Institute of Scientific and Technological Research transferred commercial production technology to Hopeful Co., Ltd., and the work won a silver medal at the Silicon Valley International Inventions Festival 2025 in the USA' },
     ],
   },
 };
 const otherText: Record<string, { title: string; name: string; plain: string; fact: string }> = {
   'วิตามินซี': { title: 'Vitamin C', name: 'Ascorbic acid (100%)', plain: 'Vitamin C', fact: 'Water-soluble. The body cannot make it, so it must come from food.' },
-  'วิตามินอี': { title: 'Vitamin E', name: 'DL-alpha-tocopheryl acetate (50%)', plain: 'Vitamin E', fact: 'Fat-soluble. Found in plant oils, nuts and seeds.' },
-  'แอล-อาร์จีนีน': { title: 'L-arginine', name: 'L-arginine hydrochloride', plain: 'Amino acid (a building block of protein)', fact: 'An amino acid (a building block of protein) found in protein foods such as beans and meat.' },
-  'แอล-ออร์นิทีน': { title: 'L-ornithine', name: 'L-ornithine hydrochloride', plain: 'Amino acid (a building block of protein)', fact: 'Another amino acid (a building block of protein).' },
-  'ไฟโตสเตอรอล': { title: 'Phytosterol', name: 'Phytosterol', plain: 'A compound found naturally in plants', fact: 'Found in plant oils, nuts and seeds.' },
+  'วิตามินอี': { title: 'Vitamin E', name: 'DL-alpha-tocopheryl acetate (50%)', plain: 'Vitamin E', fact: 'Fat-soluble. Found in plant oils, nuts and seeds. The label lists synthetic (DL) vitamin E as the acetate form, which keeps longer.' },
+  'แอล-อาร์จีนีน': { title: 'L-arginine', name: 'L-arginine hydrochloride', plain: 'Amino acid (a building block of protein)', fact: 'An amino acid used to build protein, found in protein foods such as meat, fish and dairy.' },
+  'แอล-ออร์นิทีน': { title: 'L-ornithine', name: 'L-ornithine hydrochloride', plain: 'Amino acid (not used to build protein)', fact: 'An amino acid that is not used to build protein. The body makes it from arginine.' },
+  'ไฟโตสเตอรอล': { title: 'Phytosterol', name: 'Phytosterol', plain: 'A compound found naturally in plants', fact: 'Richest in unrefined plant oils, nuts, seeds, whole grains and legumes.' },
 };
 const inactiveText: Record<string, { name: string; plain: string }> = {
   'เจลาติน': { name: 'Gelatin', plain: 'Capsule shell material' },
   'กลีเซอรีน': { name: 'Glycerin', plain: 'Keeps the shell soft' },
   'น้ำบริสุทธิ์': { name: 'Purified water', plain: 'Part of the capsule shell' },
 };
-const sourcesEn = ingTh.sources.map((s) => ({ ...s, publisher: s.publisher.replace('(อ้างอิง ', '(citing ') }));
+const sourcesEn = ingTh.sources.map((s) => s.url.includes('tistr.or.th')
+  ? { ...s, title: 'TISTR products win awards at Silicon Valley International Inventions Festival 2025 (12 Aug 2025, in Thai)', publisher: 'Thailand Institute of Scientific and Technological Research (TISTR)' }
+  : { ...s, publisher: s.publisher.replace('(อ้างอิง ', '(citing ') });
 
 /** key = ชื่อไทยเดิม (title) ใช้หา "สารอื่น" ได้ทั้ง 2 ภาษา */
 export function ingredientsFor(lang: Lang) {
@@ -263,12 +265,12 @@ const wheelEn: Record<string, { name: string; note: string }> = {
   'น้ำมันคาโนลา': { name: 'Canola oil', note: 'Pressed from canola seeds, a yellow-flowered crop. Contains omega-3 naturally.' },
   'น้ำมันมะกอก': { name: 'Olive oil', note: 'Pressed from olives mechanically, not extracted with chemicals.' },
   'น้ำมันรำข้าว': { name: 'Rice bran oil', note: 'From rice bran (the layer around the grain). Contains gamma-oryzanol naturally.' },
-  'สารสกัดจากข้าว': { name: 'Rice extract', note: 'Peptides from Riceberry bran protein, developed from TISTR research.' },
+  'สารสกัดจากข้าว': { name: 'Rice extract', note: 'Peptides from Hom Mali and black rice bran protein, developed from TISTR research.' },
   'วิตามินซี': { name: 'Vitamin C', note: 'A water-soluble vitamin. The body cannot make it, so it must come from food.' },
   'วิตามินอี': { name: 'Vitamin E', note: 'A fat-soluble vitamin, found in plant oils, nuts and seeds.' },
-  'แอล-อาร์จีนีน': { name: 'L-arginine', note: 'An amino acid (a building block of protein) found in beans and meat.' },
-  'แอล-ออร์นิทีน': { name: 'L-ornithine', note: 'Another amino acid, which the body can make from arginine.' },
-  'ไฟโตสเตอรอล': { name: 'Phytosterol', note: 'A compound found naturally in plants: plant oils, nuts and seeds.' },
+  'แอล-อาร์จีนีน': { name: 'L-arginine', note: 'An amino acid used to build protein, found in protein foods such as meat, fish and dairy.' },
+  'แอล-ออร์นิทีน': { name: 'L-ornithine', note: 'An amino acid not used to build protein. The body makes it from arginine.' },
+  'ไฟโตสเตอรอล': { name: 'Phytosterol', note: 'A compound found naturally in plants, richest in plant oils, nuts, seeds and whole grains.' },
 };
 const bloodEn: Record<string, { tab: string; title: string; text: string; goal: string; legend: string; link?: string }> = {
   rbc: { tab: 'Red blood cells', title: 'Red blood cells', text: 'They carry oxygen from the lungs to the whole body and bring carbon dioxide back to the lungs. Blood gets its red colour from a protein called haemoglobin.', goal: 'Red blood cells make up about 40% of blood volume.', legend: 'Left: front view · Right: side view. The centre is thinner than the rim, so the cells can bend through tiny vessels.' },

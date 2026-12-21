@@ -7,6 +7,7 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
+import OrderHelp from '@/components/orders/OrderHelp.astro';
 import { useLang } from '@/i18n';
 import { shop } from '@/data/site';
 const { t } = useLang(Astro);
@@ -32,7 +33,7 @@ const live = shop.recordOrders;
         <div class="o-empty" data-o-empty hidden>
           <span class="e-ic" aria-hidden="true"><Icon name="package" size={30} stroke={1.8} /></span>
           <p class="h">{t('ยังไม่มีคำสั่งซื้อในเครื่องนี้', 'No orders on this device yet')}</p>
-          <p>{t('สั่งซื้อแล้วกดส่งทาง LINE คำสั่งซื้อจะขึ้นที่นี่ให้ติดตามได้', 'Once you send an order on LINE, it shows up here so you can follow it.')}</p>
+          <p>{live ? t('สั่งซื้อแล้ว คำสั่งซื้อจะขึ้นที่นี่ให้ติดตามได้', 'Once you place an order, it shows up here so you can follow it.') : t('สั่งซื้อแล้วกดส่งทาง LINE คำสั่งซื้อจะขึ้นที่นี่ให้ติดตามได้', 'Once you send an order on LINE, it shows up here so you can follow it.')}</p>
           <a class="btn buy" href="/#order">{t('เลือกชุดสินค้า', 'Choose a set')}</a>
         </div>
       </section>
@@ -40,7 +41,7 @@ const live = shop.recordOrders;
       <aside class="look" aria-labelledby="look-h">
         <form data-look novalidate>
           <h2 id="look-h" data-look-h>{t('สั่งจากเครื่องอื่น?', 'Ordered on another device?')}</h2>
-          <p class="hint">{t('กรอกเลขคำสั่งซื้อที่อยู่ในแชต LINE กับเบอร์โทรที่ใช้สั่ง', 'Enter the order number from your LINE chat and the phone number you ordered with.')}</p>
+          <p class="hint">{live ? t('กรอกเลขคำสั่งซื้อ (ขึ้นต้นด้วย BO-) กับเบอร์โทรที่ใช้สั่ง', 'Enter your order number (starts with BO-) and the phone number you ordered with.') : t('กรอกเลขคำสั่งซื้อที่อยู่ในแชต LINE กับเบอร์โทรที่ใช้สั่ง', 'Enter the order number from your LINE chat and the phone number you ordered with.')}</p>
           <label class="f" for="lk-id"><span>{t('เลขคำสั่งซื้อ', 'Order number')}</span>
             <input id="lk-id" name="id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BO-XXXXXX" maxlength="12" aria-describedby="lk-id-e" />
           </label>
@@ -92,6 +93,8 @@ const live = shop.recordOrders;
           <div><dt>{t('จัดส่งไป', 'Ship to')}</dt><dd data-d-prov></dd></div>
         </dl>
       </div>
+
+      {live && <OrderHelp />}
 
       <a class="btn line big" href="#" rel="noopener" target="_blank" data-d-line data-track-line="orders">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
@@ -182,18 +185,18 @@ const live = shop.recordOrders;
 
   // ---------- รายละเอียด ----------
   const STEP_TXT: Record<OrderStatus, [string, string]> = {
-    placed: [tx('ส่งคำสั่งซื้อทาง LINE', 'Order sent on LINE'), ''],
-    confirmed: [tx('ร้านยืนยันยอดและแจ้งวิธีชำระเงิน', 'Store confirms the total and how to pay'), tx('ร้านจะตอบในแชต LINE', 'The store replies in the LINE chat')],
+    placed: [live ? tx('สั่งซื้อ', 'Order placed') : tx('ส่งคำสั่งซื้อทาง LINE', 'Order sent on LINE'), ''],
+    confirmed: [tx('ร้านยืนยันยอดและแจ้งวิธีชำระเงิน', 'Store confirms the total and how to pay'), live ? tx('ร้านแจ้งทางโทรศัพท์หรือ LINE', 'By phone or LINE') : tx('ร้านจะตอบในแชต LINE', 'The store replies in the LINE chat')],
     packed: [tx('แพ็กสินค้า', 'Packing your order'), ''],
-    shipped: [tx('ส่งให้ขนส่ง', 'Handed to the courier'), tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
+    shipped: [tx('ส่งให้ขนส่ง', 'Handed to the courier'), live ? tx('เลขพัสดุจะขึ้นที่นี่', 'The tracking number shows here') : tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
     delivered: [tx('ได้รับสินค้า', 'Received'), ''],
     cancelled: [tx('ยกเลิกคำสั่งซื้อ', 'Order cancelled'), ''],
   };
   const ROUTE: Record<OrderStatus, [string, string]> = {
-    placed: [tx('รอร้านยืนยัน', 'Waiting for the store'), tx('ร้านจะตอบยอดและวิธีชำระเงินในแชต LINE', 'The store will reply with the total and how to pay on LINE')],
+    placed: [tx('รอร้านยืนยัน', 'Waiting for the store'), live ? tx('ร้านได้รับคำสั่งซื้อแล้ว จะยืนยันยอดและวิธีชำระเงินให้', 'The store has your order and will confirm the total and how to pay') : tx('ร้านจะตอบยอดและวิธีชำระเงินในแชต LINE', 'The store will reply with the total and how to pay on LINE')],
     confirmed: [tx('ร้านยืนยันแล้ว', 'Confirmed'), tx('กำลังเตรียมแพ็กสินค้า', 'Getting your order ready')],
     packed: [tx('แพ็กเรียบร้อย', 'Packed'), tx('รอส่งให้ขนส่ง', 'Waiting for the courier')],
-    shipped: [tx('กำลังเดินทางไปหาคุณ', 'On its way to you'), tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
+    shipped: [tx('กำลังเดินทางไปหาคุณ', 'On its way to you'), live ? tx('เลขพัสดุจะขึ้นที่นี่', 'The tracking number shows here') : tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
     delivered: [tx('ได้รับสินค้าแล้ว', 'Received'), ''],
     cancelled: [tx('คำสั่งซื้อนี้ถูกยกเลิก', 'This order was cancelled'), tx('สงสัยอะไร ทักถามร้านทาง LINE ได้เลย', 'Questions? Ask the store on LINE.')],
   };
@@ -204,7 +207,9 @@ const live = shop.recordOrders;
     q('[data-d-id]').textContent = o.id;
     const [rh, rs] = ROUTE[o.status];
     q('[data-r-h]').textContent = rh;
-    q('[data-r-s]').textContent = o.status === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : o.status === 'shipped' && o.tracking ? `${o.carrier ?? ''} ${o.tracking}`.trim() : rs;
+    q('[data-r-s]').textContent = o.status === 'cancelled' && o.refund && o.refund.status !== 'rejected'
+      ? (o.refund.status === 'refunded' ? tx('คืนเงินเรียบร้อยแล้ว', 'Your refund has been sent') : tx('ร้านกำลังดำเนินการคืนเงิน', 'The store is processing your refund'))
+      : o.status === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : o.status === 'shipped' && o.tracking ? `${o.carrier ?? ''} ${o.tracking}`.trim() : rs;
     const p = POS[o.status]; const road = q('[data-d-route]');
     road.classList.remove('go'); road.style.setProperty('--p', '0');
     // รถวิ่งจากร้านมาถึงตำแหน่งปัจจุบันครั้งเดียวตอนเปิด (ปิดแอนิเมชันได้ด้วย prefers-reduced-motion)
@@ -246,6 +251,8 @@ const live = shop.recordOrders;
     q<HTMLAnchorElement>('[data-d-line]').href = lineHref(askMsg(o.id));
     q('[data-d-recv]').hidden = isDone(o); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
     const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
+    // ยกเลิก / ขอคืนเงิน (src/components/orders/OrderHelp.astro)
+    dispatchEvent(new CustomEvent('order:show', { detail: o }));
   };
 
   const show = (id: string | null, push = false) => {
