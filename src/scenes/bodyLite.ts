@@ -90,11 +90,14 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   };
 
   function setInset(x: number, y: number) { inset.x = x; inset.y = y; if (reduced) { insetNow.x = x; insetNow.y = y; applyInset(); } kick(); }
-  function select(k: BodyKey) {
+  // snap: ข้ามการบินกล้องและการจาง (ใช้ตอนเปิดหน้ามาที่อวัยวะเลย จะได้ไม่เห็นทั้งร่างซ้อนกับอวัยวะระหว่างบิน)
+  let snap = false;
+  function select(k: BodyKey, instant = false) {
     cur = k;
+    if (instant) { insetNow.x = inset.x; insetNow.y = inset.y; applyInset(); snap = true; }
     if (k === 'all') homeView(); else focusView(k);
     flying = true;
-    if (reduced) { camera.position.copy(goal.pos); controls.target.copy(goal.tgt); flying = false; }
+    if (reduced || instant) { camera.position.copy(goal.pos); controls.target.copy(goal.tgt); flying = false; controls.update(); }
     opts.onSelect?.(k);
     kick();
   }
@@ -160,7 +163,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     busy = controls.update() || busy;
     // เฟดผิวและอวัยวะที่ไม่ได้เลือก
     const g = cur === 'all' ? null : GROUPS[cur];
-    const kf = reduced ? 1 : Math.min(1, dt * 6);
+    const kf = reduced || snap ? 1 : Math.min(1, dt * 6); snap = false;
     if (skinMat?.userData.sh) {
       const u = skinMat.userData.sh.uniforms.uFade; const to = g ? g.skin : 1;
       if (Math.abs(u.value - to) > .005) { u.value += (to - u.value) * kf; busy = true; } else u.value = to;
