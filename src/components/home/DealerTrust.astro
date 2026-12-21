@@ -99,21 +99,34 @@ const ext = { target: '_blank', rel: 'noopener' };
       </div>
     </div>
 
+    {/* หลักฐานตัวแทน: 2 แผ่นขนาดเท่ากัน วางคู่กัน (มือถือเรียงลงมา) · ซ้าย = บัตรตัวแทน + หนังสือแต่งตั้ง · ขวา = คลิปจากทีมรีไลฟ์
+        คลิปยังไม่มา (ขอ 21 ธ.ค. 2569): ใช้ภาพปกคลิปจากดีไซน์ไปก่อน มีป้าย "เร็วๆ นี้" ปิดปุ่มเล่นในภาพ และลิงก์ทัก LINE ระหว่างรอ
+        ใส่ลิงก์คลิปที่ store.dealerVideoUrl แล้วแผ่นขวาจะกลายเป็นปุ่มเปิดคลิปเอง */}
     <div class="proof" id="dealer-proof">
+      <p class="proof-h" data-rv="up">{t('เอกสารยืนยันตัวแทน', 'Proof that we are an authorized dealer')}</p>
       <figure class="card" data-rv="card">
-        <span class="cimg"><Pic name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 92vw, 420px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} /></span>
+        <span class="cimg"><Pic name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 92vw, 500px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} /></span>
         <figcaption>
           {ap.holder && <span class="holder">{t('ผู้ถือบัตร', 'Card holder')} <b>{ap.holder}</b></span>}
           <span class="letter">
-            <Pic class="ltr" data-rv="tilt" style="--d:.35s" name="dealer-letter" w={136} h={197} sizes="40px" alt={t(`หนังสือแต่งตั้งตัวแทนจำหน่าย ปี ${ap.year}`, `Dealer appointment letter ${ap.year}`)} />
+            <Pic class="ltr" data-rv="tilt" style="--d:.35s" name="dealer-letter" w={136} h={197} sizes="80px" alt={t(`หนังสือแต่งตั้งตัวแทนจำหน่าย ปี ${ap.year}`, `Dealer appointment letter ${ap.year}`)} />
             <span><b>{t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}</b>{ap.period}</span>
           </span>
           <small class="note">{store.dealerProof}</small>
         </figcaption>
       </figure>
-      {store.dealerVideoUrl
-        ? <a class="video" href={store.dealerVideoUrl} {...ext} aria-label={t('ดูคลิป ซื้อกับรีไลฟ์ (เปิดแท็บใหม่)', 'Watch the clip: buying from Relife (opens a new tab)')}><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 50vw, 420px" alt="" /></a>
-        : null}
+      <figure class="card clip" data-rv="card" style="--d:.12s">
+        {store.dealerVideoUrl
+          ? <a class="vimg" href={store.dealerVideoUrl} {...ext} aria-label={t('ดูคลิปจากทีมรีไลฟ์ (เปิดแท็บใหม่)', 'Watch the clip from the Relife team (opens a new tab)')}><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 92vw, 500px" alt="" /></a>
+          : <span class="vimg soon"><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 92vw, 500px" alt="" /><span class="chip"><i aria-hidden="true"></i>{t('คลิปเร็วๆ นี้', 'Clip coming soon')}</span></span>}
+        <figcaption>
+          <b class="ct">{t('คลิปจากทีมรีไลฟ์', 'A clip from the Relife team')}</b>
+          <span class="cs">{store.dealerVideoUrl
+            ? t('ฟังจากทีมงานเองว่าเราเป็นใคร และสั่งกับเราอย่างไรให้มั่นใจ', 'Hear from the team who we are and how to order with confidence')
+            : t('กำลังเตรียมคลิปให้ดู ระหว่างนี้สงสัยอะไร ทักถามทีมงานได้เลย', 'We are preparing the clip. In the meantime, ask the team anything.')}</span>
+          {!store.dealerVideoUrl && <a class="vlink" href={brand.line.url} rel="noopener">{t(`ทัก LINE ${brand.line.id}`, `Message us on LINE ${brand.line.id}`)}</a>}
+        </figcaption>
+      </figure>
     </div>
 
     <div class="fda-wrap">
@@ -399,24 +412,40 @@ const ext = { target: '_blank', rel: 'noopener' };
   .hint { margin: 6px 0 0; font-size: 13px; color: #3a3530; }
   .page { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 
-  .proof { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; align-items: center; margin-top: 18px; }
-  .card { margin: 0; padding: 8px; background: #fff; border-radius: 14px; box-shadow: 0 3px 12px rgb(110 70 10 / .16); }
+  /* ---------- เอกสารยืนยันตัวแทน: บัตรตัวแทน | คลิปจากทีมรีไลฟ์ (แผ่นสีขาว 2 แผ่น ภาพบนสุดสัดส่วนเท่ากัน) ---------- */
+  .proof { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 26px auto 0; max-width: 380px; align-items: stretch; }
+  .proof-h { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 10px; margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #7a5a22; }
+  .proof-h::before, .proof-h::after { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .45; }
+  .card { margin: 0; padding: 10px; background: #fff; border-radius: 16px; box-shadow: 0 3px 12px rgb(110 70 10 / .16); display: flex; flex-direction: column; }
   .card :global(img) { border-radius: 8px; }
+  .cimg, .vimg { aspect-ratio: 480 / 276; }
+  .cimg :global(img), .vimg :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .card figcaption { display: grid; gap: 8px; align-content: start; margin-top: 12px; padding: 0 2px; font-size: 13px; color: #3a3530; flex: 1; }
+  .holder b { color: #2b2622; }
+  .letter { display: flex; align-items: center; gap: 10px; }
+  .ltr { flex: none; width: 40px; rotate: -4deg; }
+  .ltr :global(img) { border-radius: 2px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
+  .letter > span { display: grid; font-size: 12.5px; color: #6b665d; line-height: 1.35; }
+  .letter b { color: var(--red); font-size: 14px; }
+  .note { margin-top: auto; padding-top: 8px; border-top: 1px solid #eee7da; font-size: 11.5px; line-height: 1.45; color: #6b665d; }
+  /* แผ่นคลิป: ภาพปกคลิปจากดีไซน์ · ยังไม่มีคลิป = ภาพหม่นลงนิดหนึ่ง + ป้าย "คลิปเร็วๆ นี้" ทับปุ่มเล่นที่อยู่ในภาพ */
+  .vimg { position: relative; display: block; overflow: hidden; border-radius: 10px; background: #2b2622; }
+  a.vimg:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  a.vimg :global(img) { transition: scale .4s ease; }
+  a.vimg:hover :global(img) { scale: 1.03; }
+  .soon :global(img) { filter: blur(2px) brightness(.78) saturate(.9); scale: 1.06; }
+  .chip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 9px; min-height: 56px; padding: 0 22px; border-radius: 99px; background: rgb(24 19 15 / .82); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; background: #f2b84b; box-shadow: 0 0 0 4px rgb(242 184 75 / .25); }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-q="low"]) .clip.in .chip i { animation: chip-dot 1.8s ease-in-out infinite; }
+  }
+  @keyframes chip-dot { 50% { box-shadow: 0 0 0 7px rgb(242 184 75 / 0); } }
+  .ct { font-size: 15px; color: #2b2622; }
+  .cs { font-size: 12.5px; line-height: 1.45; color: #6b665d; }
+  .clip .vlink { margin-top: 2px; justify-self: start; font-size: 14px; }
   .cimg { position: relative; display: block; overflow: hidden; border-radius: 10px; }
   /* แสงวาบผ่านบัตร (เหมือนบัตรจริงสะท้อนแสง) */
   .cimg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .45) 48%, transparent 60%); translate: -110% 0; pointer-events: none; }
-  .card figcaption { display: grid; gap: 6px; margin-top: 8px; font-size: 13px; color: #3a3530; }
-  .holder b { color: #2b2622; }
-  .letter { display: flex; align-items: center; gap: 8px; }
-  .ltr { flex: none; width: 34px; rotate: -4deg; }
-  .ltr :global(img) { border-radius: 2px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
-  .letter > span { display: grid; font-size: 12.5px; color: #6b665d; line-height: 1.35; }
-  .letter b { color: var(--red); font-size: 12.5px; }
-  .note { font-size: 12px; line-height: 1.45; color: #6b665d; }
-  .video { display: block; margin: 0; position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 12px rgb(0 0 0 / .18); }
-  .video :global(img) { border-radius: 10px; }
-  a.video:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-  .soon figcaption { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 3px 10px; border-radius: 99px; background: rgb(0 0 0 / .62); color: #fff; font-size: 11px; white-space: nowrap; }
 
   /* ---------- สินค้ามี อย. ---------- */
   /* มือถือ: หัวข้อ → ปุ่ม → ภาพหน้า อย. → ตาราง · คอม: ข้อความ+ตารางซ้าย ภาพขวา (grid-template-areas) */
@@ -461,17 +490,6 @@ const ext = { target: '_blank', rel: 'noopener' };
     .code b { font-size: clamp(26px, 8vw, 32px); }
     .code button { min-height: 42px; padding: 0 14px; font-size: 14px; }
     .page { margin-top: 12px; font-size: 13px; }
-    .proof { grid-template-columns: 1fr; gap: 14px; margin-top: 26px; max-width: 360px; margin-inline: auto; }
-    .card { padding: 10px; border-radius: 16px; }
-    .card figcaption { margin-top: 10px; gap: 8px; padding: 0 2px; }
-    .letter { gap: 10px; }
-    .ltr { width: 40px; }
-    .letter > span { font-size: 12.5px; }
-    .letter b { font-size: 14px; }
-    .note { font-size: 11.5px; padding-top: 8px; border-top: 1px solid #eee7da; }
-    .video { border-radius: 16px; }
-    .video :global(img) { border-radius: 16px; }
-    .soon figcaption { bottom: 12px; font-size: 12px; padding: 4px 12px; }
     .fda-h { font-size: clamp(30px, 9vw, 40px); }
   }
 
@@ -487,34 +505,37 @@ const ext = { target: '_blank', rel: 'noopener' };
     .gold { padding: 16px 24px var(--sec-y, 72px); }
     .deal, .proof, .fda-wrap { max-width: 720px; margin-inline: auto; }
     .boxes { margin-left: 0; width: 100%; }
-    .ltr { width: 44px; }
+    .proof { grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 32px; }
+    .card figcaption { font-size: 14px; }
+    .letter > span { font-size: 13px; }
+    .letter b { font-size: 15px; }
     .lead { font-size: 15px; max-width: 36ch; }
     .code small { font-size: 13px; }
     .code button { min-height: 44px; padding: 0 16px; font-size: 15px; }
     .page, .hint { font-size: 14px; }
-    .card figcaption { font-size: 14px; }
-    .letter > span { font-size: 13px; }
-    .letter b { font-size: 15px; }
-    .note { font-size: 12px; }
   }
 
   /* คอม: กล่องซ้าย | หัวข้อ + รหัส + ช่องเช็กขวา → บัตรตัวแทนเป็นแผงแนวนอน (รูปบัตร | หนังสือแต่งตั้ง) → อย. ข้อความ+ตารางซ้าย ภาพขวา */
   @media (min-width: 1024px) {
     .gold { padding: 24px 32px var(--sec-y, 88px); }
     .deal { max-width: 1040px; grid-template-columns: 1fr 1.1fr; gap: 40px; }
-    .proof { max-width: 820px; }
     .boxes { width: 86%; justify-self: center; }
-    .proof { grid-template-columns: 1fr 1.2fr; gap: 28px; margin-top: 36px; }
     .lead { font-size: 16px; }
-    .proof { max-width: 1040px; grid-template-columns: 1fr; margin-top: 40px; }
-    .card { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 28px; padding: 16px 28px 16px 16px; border-radius: 22px; }
-    .card figcaption { margin: 0; gap: 14px; font-size: 15px; }
-    .letter { gap: 16px; }
-    .ltr { width: 78px; }
+    .proof { max-width: 1040px; gap: 28px; margin-top: 44px; }
+    .proof-h { font-size: 14px; }
+    .card { padding: 14px; border-radius: 22px; }
+    .card :global(img), .cimg, .vimg { border-radius: 12px; }
+    .card figcaption { margin-top: 16px; padding: 0 8px 6px; gap: 12px; font-size: 15px; }
+    .letter { gap: 14px; }
+    .ltr { width: 56px; }
     .ltr :global(img) { border-radius: 3px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
     .letter > span { font-size: 15px; }
-    .letter b { font-size: 20px; }
-    .note { font-size: 13.5px; padding-top: 12px; border-top: 1px solid #eee7da; }
+    .letter b { font-size: 18px; }
+    .note { padding-top: 12px; font-size: 13.5px; }
+    .chip { min-height: 64px; padding: 0 28px; font-size: 17px; }
+    .ct { font-size: 18px; }
+    .cs { font-size: 14.5px; }
+    .clip .vlink { font-size: 15px; }
     .fda-wrap { max-width: 1040px; margin-top: 64px; grid-template-columns: .82fr 1.18fr; column-gap: 48px; grid-template-areas: "h art" "pill art"; grid-template-rows: auto 1fr; justify-items: start; text-align: left; align-items: start; }
     .fda-h { font-size: 52px; }
     .fda-art { align-self: center; margin-top: 0; padding-top: 16%; }
