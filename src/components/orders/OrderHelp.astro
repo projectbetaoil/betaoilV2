@@ -187,7 +187,7 @@ const { t } = useLang(Astro);
   };
   // บัญชีรับเงินคืน: พร้อมเพย์ หรือ ธนาคาร (รวมเป็นข้อความเดียวให้ร้าน)
   const accountBlock = () => {
-    const wrap = el('div', 'acct');
+    const wrap = el('div', 'racct');
     wrap.append(el('p', 'sec', tx('บัญชีรับเงินคืน', 'Where should we send the refund?')));
     const seg = el('div', 'seg2');
     [['pp', tx('พร้อมเพย์', 'PromptPay')], ['bank', tx('บัญชีธนาคาร', 'Bank account')]].forEach(([v, label], i) => {
