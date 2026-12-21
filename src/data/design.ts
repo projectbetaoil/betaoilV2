@@ -59,14 +59,14 @@ export const wheelGroups = ['น้ำมันจากพืช', 'สาร�
 const mgOf = (k: string) => ingredients.find((d) => d.slug === k)?.mg ?? others.find((d) => d.title === k)?.mg ?? 0;
 export const wheel = [
   { name: 'น้ำมันคาโนลา', group: 0, mg: mgOf('canola-oil'), href: '/ingredients/canola-oil/', note: 'บีบจากเมล็ดคาโนลา พืชดอกสีเหลือง มีโอเมก้า 3 ตามธรรมชาติ', img: 'wheel-canola-oil' },
-  { name: 'น้ำมันมะกอก', group: 0, mg: mgOf('olive-oil'), href: '/ingredients/olive-oil/', note: 'บีบจากผลมะกอกด้วยแรงกด ไม่ผ่านการสกัดด้วยสารเคมี', img: 'wheel-olive-oil' },
+  { name: 'น้ำมันมะกอก', group: 0, mg: mgOf('olive-oil'), href: '/ingredients/olive-oil/', note: 'ได้จากผลมะกอกด้วยวิธีทางกลเท่านั้น ไม่ผ่านการสกัดด้วยสารเคมี', img: 'wheel-olive-oil' },
   { name: 'น้ำมันรำข้าว', group: 0, mg: mgOf('rice-bran-oil'), href: '/ingredients/rice-bran-oil/', note: 'ได้จากรำข้าว (เยื่อหุ้มเมล็ดข้าว) มีแกมมาออริซานอลตามธรรมชาติ', img: 'wheel-rice-bran-oil' },
-  { name: 'สารสกัดจากข้าว', group: 1, mg: mgOf('rice-extract'), href: '/ingredients/rice-extract/', note: 'เปปไทด์จากโปรตีนในรำข้าวสีนิล ต่อยอดจากงานวิจัยของ วว.', img: 'wheel-rice-extract' },
+  { name: 'สารสกัดจากข้าว', group: 1, mg: mgOf('rice-extract'), href: '/ingredients/rice-extract/', note: 'เปปไทด์จากโปรตีนในรำข้าวหอมมะลิและข้าวสีนิล ต่อยอดจากงานวิจัยของ วว.', img: 'wheel-rice-extract' },
   { name: 'วิตามินซี', group: 1, mg: mgOf('วิตามินซี'), note: 'วิตามินที่ละลายในน้ำ ร่างกายสร้างเองไม่ได้ ต้องได้จากอาหาร', img: 'wheel-vitamin-c' },
   { name: 'วิตามินอี', group: 1, mg: mgOf('วิตามินอี'), note: 'วิตามินที่ละลายในไขมัน พบมากในน้ำมันพืช ถั่ว และเมล็ดพืช', img: 'wheel-vitamin-e' },
-  { name: 'แอล-อาร์จีนีน', group: 2, mg: mgOf('แอล-อาร์จีนีน'), note: 'กรดอะมิโน (หน่วยย่อยของโปรตีน) พบในถั่วและเนื้อสัตว์', img: 'wheel-l-arginine' },
-  { name: 'แอล-ออร์นิทีน', group: 2, mg: mgOf('แอล-ออร์นิทีน'), note: 'กรดอะมิโนอีกชนิด ที่ร่างกายสร้างได้เองจากอาร์จีนีน', img: 'wheel-l-ornithine' },
-  { name: 'ไฟโตสเตอรอล', group: 2, mg: mgOf('ไฟโตสเตอรอล'), note: 'สารที่มีตามธรรมชาติในพืช พบในน้ำมันพืช ถั่ว และเมล็ดพืช', img: 'wheel-phytosterol' },
+  { name: 'แอล-อาร์จีนีน', group: 2, mg: mgOf('แอล-อาร์จีนีน'), note: 'กรดอะมิโนที่ใช้สร้างโปรตีน พบในอาหารโปรตีน เช่น เนื้อสัตว์ ปลา และนม', img: 'wheel-l-arginine' },
+  { name: 'แอล-ออร์นิทีน', group: 2, mg: mgOf('แอล-ออร์นิทีน'), note: 'กรดอะมิโนที่ไม่ได้ใช้สร้างโปรตีน ร่างกายสร้างได้เองจากอาร์จีนีน', img: 'wheel-l-ornithine' },
+  { name: 'ไฟโตสเตอรอล', group: 2, mg: mgOf('ไฟโตสเตอรอล'), note: 'สารที่มีตามธรรมชาติในพืช พบมากในน้ำมันพืช ถั่ว เมล็ดพืช และธัญพืชไม่ขัดสี', img: 'wheel-phytosterol' },
 ];
 
 // ฉากเส้นเลือด (BloodFlow) ⚠ อย. ทั้งฉาก: ผูกสินค้ากับหลอดเลือด

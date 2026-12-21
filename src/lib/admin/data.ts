@@ -62,7 +62,8 @@ export const fetchFrom = (r: Range, now = Date.now()) => buckets(r, now)[0].pFro
 // ------------------------------------------------------------
 // การคำนวณ
 // ------------------------------------------------------------
-export const live = (o: AOrder) => o.st !== 'cancelled';
+/** นับเป็นยอดขาย: ไม่ยกเลิก และไม่ได้คืนเงิน */
+export const live = (o: AOrder) => o.st !== 'cancelled' && o.ps !== 'refunded';
 export const boxesOf = (o: { items: Item[] }) => o.items.reduce((s, i) => s + i[2] * i[3], 0);
 
 export type Totals = { revenue: number; orders: number; boxes: number; aov: number; paid: number; cancelled: number; cancelRate: number; customers: number; newCustomers: number; repeatShare: number; discount: number };
