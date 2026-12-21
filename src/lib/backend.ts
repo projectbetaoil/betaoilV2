@@ -48,7 +48,8 @@ export type PublicOrder = {
 };
 export type Receipt = { order_no: string; token: string; total: number; status: DbStatus };
 
-export const placeOrder = (p: Record<string, unknown>) => rpc<Receipt>('place_order', { p }, { keepalive: true, timeoutMs: 20000 });
+/** token = ลูกค้าล็อกอินอยู่ ออเดอร์ผูกเข้าบัญชีให้เอง (ฐานข้อมูลใส่ user_id จาก token ไม่เชื่อค่าจากหน้าเว็บ) */
+export const placeOrder = (p: Record<string, unknown>, token?: string | null) => rpc<Receipt>('place_order', { p }, { keepalive: true, timeoutMs: 20000, token: token ?? undefined });
 export const trackOrder = (orderNo: string, phone: string) => rpc<PublicOrder | null>('track_order', { p_order_no: orderNo, p_phone: phone });
 export const trackOrders = (list: { no: string; token: string }[]) => rpc<PublicOrder[]>('track_orders', { p: list });
 
