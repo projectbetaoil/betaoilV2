@@ -7,14 +7,16 @@
 //         เหมือนคนที่ตั้ง "ลดการเคลื่อนไหว" · ตัดแสงวิ่ง ฝุ่นทอง เหรียญหมุน · ลูกโลกรีวิวเป็นตารางรูป · เนื้อหาและปุ่มสั่งซื้อครบ
 //
 // เกณฑ์ตอนเปิดเว็บ (แก้ให้ตรงกับ qualityScript):
-//   low  = เปิดประหยัดเน็ต · เน็ต 2G · RAM ≤ 2 GB · CPU ≤ 2 แกน · ครั้งก่อนสร้างฉาก 3D แล้วแท็บดับ/ค้างก่อนเสร็จ
+//   low  = เปิดประหยัดเน็ต · เน็ต 2G · RAM ≤ 2 GB · CPU ≤ 2 แกน
+//   ลด 1 ระดับ = ครั้งก่อน (ภายใน 30 นาที) สร้างฉาก 3D แล้วแท็บดับ/ค้างก่อนเสร็จ
 //   mid  = RAM 4 GB (Chrome ปัดลง: เครื่อง 4–7 GB) · ไม่ใช้จำนวนแกน CPU แบ่ง mid เพราะ Safari บน iPhone ทุกรุ่นรายงาน 4
 //   iPhone/Firefox ไม่บอก RAM จึงเริ่มที่ high แล้วพึ่งการวัดเฟรมจริงกับตัวกันเครื่องค้างด้านล่าง
-// วัดจริงระหว่างใช้ (watchFrames): ตอนเลื่อนจอ ถ้าเฟรมตกต่ำกว่า ~25 เฟรม/วิ ต่อเนื่อง ลดลง 1 ระดับเองทันที และจำไว้ 7 วัน
+// วัดจริงระหว่างใช้ (watchFrames): ตอนเลื่อนจอ ถ้าเฟรมตกต่ำกว่า ~25 เฟรม/วิ ต่อเนื่อง ลดลง 1 ระดับเองทันที
+//   จำไว้ 2 วันแต่จำได้ต่ำสุดแค่ mid: low จากเฟรมตกใช้แค่หน้านั้น (เฟรมตกชั่วคราว เช่น เปิดหลายแท็บ ไม่ควรปิดภาพเคลื่อนไหวทั้งเว็บข้ามวัน)
 // ทดสอบ: เปิดหน้าใดก็ได้ต่อท้าย ?q=low / ?q=mid / ?q=high (จำค่าไว้) · ?q=auto กลับเป็นอัตโนมัติ · ดูค่าที่ /lab/3d/
 export type Tier = 'low' | 'mid' | 'high';
 const ORDER: Tier[] = ['low', 'mid', 'high'];
-const KEY = 'bo-q', BUILD = 'bo-q-build';
+const KEY = 'bo-q2', BUILD = 'bo-q2-build'; // ต้องตรงกับ qualityScript
 
 export const tier = (): Tier => {
   const q = document.documentElement.dataset.q as Tier | undefined;
@@ -29,13 +31,18 @@ export const dprCap = (want: number) => Math.min(devicePixelRatio, want, tier() 
 const store = (q: Tier) => { try { localStorage.setItem(KEY, JSON.stringify({ q, t: Date.now() })); } catch { /* โหมดส่วนตัว */ } };
 const forced = () => { try { return !!JSON.parse(localStorage.getItem(KEY) || 'null')?.f; } catch { return false; } };
 
+/** เครื่องแรง (คอม/Android CPU ≥ 8 แกน RAM ≥ 8 GB · iPhone/iPad iOS 17+ ตัดสินใน qualityScript ใส่ <html data-qs="1">):
+ *  กระตุกชั่วคราว (เปิดหลายแท็บ, เครื่องเพิ่งตื่น) ไม่ใช่เครื่องช้า: ลดได้ต่ำสุด mid เฉพาะหน้านั้น ไม่จำข้ามหน้า */
+const strong = () => document.documentElement.dataset.qs === '1';
+
 /** ลดลง 1 ระดับทันที (ไม่ต่ำกว่า low) แจ้งทุกฉากผ่าน onTier และจำไว้ใช้หน้าถัดไป */
 export function stepDown(why = '') {
   const i = ORDER.indexOf(tier());
   if (i <= 0 || forced()) return;
   const q = ORDER[i - 1];
+  if (q === 'low' && strong()) return;
   document.documentElement.dataset.q = q;
-  store(q);
+  if (!strong()) store(q === 'low' ? 'mid' : q);
   if (import.meta.env.DEV) console.info(`[quality] ${ORDER[i]} → ${q}`, why);
   dispatchEvent(new CustomEvent<Tier>('bo:quality', { detail: q }));
 }
@@ -51,6 +58,8 @@ export function onTier(fn: (q: Tier) => void) {
 let building = 0;
 export function buildStart() {
   building++;
+  // หน้าที่ Chrome โหลดล่วงหน้า (prerender) แล้วทิ้งไป ไม่มี pagehide: ถ้าตั้งธงไว้จะค้างเหมือนเครื่องค้าง จึงไม่ตั้ง
+  if ((document as Document & { prerendering?: boolean }).prerendering) return;
   try { localStorage.setItem(BUILD, String(Date.now())); } catch { /* ไม่เป็นไร */ }
 }
 export function buildEnd() {
