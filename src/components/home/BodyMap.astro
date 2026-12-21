@@ -5,6 +5,8 @@
 // ภาษาไทยอย่างเดียว (หน้าแรกภาษาอังกฤษไม่แสดงส่วนนี้ ดู src/pages/index.astro)
 import Pic from '@/components/ui/Pic.astro';
 import { bodyPoints, bodyImage } from '@/data/body';
+// ปุ่มเปิดหน้า 3D (/body/3d/) ซ่อนไว้ก่อนจนกว่าลูกค้าจะลองบนมือถือจริงแล้วโอเค (21 ธ.ค. 2569) เปลี่ยนเป็น true เพื่อแสดง
+const show3dButton = false;
 ---
 <section id="body" class="bm" aria-labelledby="bm-h">
   <div class="bm-in">
@@ -24,7 +26,7 @@ import { bodyPoints, bodyImage } from '@/data/body';
     <ol class="bm-list">
       {bodyPoints.map((p, i) => <li><a href={`/body/${p.id}/`}><b>{i + 1}</b>{p.name}<span aria-hidden="true">→</span></a></li>)}
     </ol>
-    <a class="bm-3d" href="/body/3d/" target="_blank" rel="noopener">ดูแบบ 3D หมุนได้ <span aria-hidden="true">↗</span><small>(เปิดหน้าใหม่)</small></a>
+    {show3dButton && <a class="bm-3d" href="/body/3d/" target="_blank" rel="noopener">ดูแบบ 3D หมุนได้ <span aria-hidden="true">↗</span><small>(เปิดหน้าใหม่)</small></a>}
     <p class="bm-note">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์</p>
   </div>
 </section>
