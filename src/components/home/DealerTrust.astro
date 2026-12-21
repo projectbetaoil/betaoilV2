@@ -23,7 +23,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     </div>
     {/* ซอฟต์เจลลอยรอบภาพบริษัท ต่อจากเม็ดที่ลอยมาจากฉากแกะกล่อง ขยับตามการเลื่อนจอ (ตกแต่งอย่างเดียว) */}
     <i class="co-gel g1" aria-hidden="true"></i><i class="co-gel g2" aria-hidden="true"></i><i class="co-gel g3" aria-hidden="true"></i>
-    <div class="co-txt">
+    <div class="co-txt" data-rv="left">
       <h2 id="co-h" class="sr">HOPEFUL x RELIFE · {store.legalName}</h2>
       <p>{t(
         <>เป็นตัวแทนจำหน่ายและพาร์ทเนอร์อย่างเป็นทางการ ด้านการตลาดออนไลน์และอีคอมเมิร์ซ <span class="nb">ให้กับแบรนด์ HOPEFUL (โฮปฟูล)</span></>,
@@ -34,18 +34,18 @@ const ext = { target: '_blank', rel: 'noopener' };
 
   <div class="gold">
     <div class="deal">
-      <Pic class="boxes" name="dealer-boxes" w={420} h={390} sizes="(max-width: 719px) 48vw, 460px" alt={t('กล่อง ซอง และแผงซอฟต์เจล BETA OIL', 'BETA OIL box, pouch and softgel blister')} />
+      <Pic class="boxes" data-rv="box" name="dealer-boxes" w={420} h={390} sizes="(max-width: 719px) 48vw, 460px" alt={t('กล่อง ซอง และแผงซอฟต์เจล BETA OIL', 'BETA OIL box, pouch and softgel blister')} />
       <div class="head">
-        <h2 id="dealer-h">{t('ก่อนสั่งกับเรา', 'Before you order')}</h2>
-        <p class="badge">{t('เช็กบัตรตัวแทนได้', 'Check our dealer card')}</p>
-        <p class="lead">{t(`ร้านนี้ดูแลโดย ${store.legalName} พิมพ์รหัสตัวแทนที่ได้รับ เช็กได้ที่นี่ทันที ไม่ต้องเปิดเว็บอื่น`, `This shop is run by ${store.legalName}. Type the dealer ID you were given and check it right here.`)}</p>
-        <div class="code">
+        <h2 id="dealer-h" data-rv="up">{t('ก่อนสั่งกับเรา', 'Before you order')}</h2>
+        <p class="badge" data-rv="pop" style="--d:.12s">{t('เช็กบัตรตัวแทนได้', 'Check our dealer card')}</p>
+        <p class="lead" data-rv="up" style="--d:.2s">{t(`ร้านนี้ดูแลโดย ${store.legalName} พิมพ์รหัสตัวแทนที่ได้รับ เช็กได้ที่นี่ทันที ไม่ต้องเปิดเว็บอื่น`, `This shop is run by ${store.legalName}. Type the dealer ID you were given and check it right here.`)}</p>
+        <div class="code" data-rv="up" style="--d:.3s">
           <span><small>{t('รหัสตัวแทนของเรา', 'Our dealer ID')}</small><b>{store.dealerId}</b></span>
           <button type="button" data-copy={store.dealerId}>{t('คัดลอกรหัส', 'Copy ID')}</button>
         </div>
         {/* เช็กรหัสตัวแทนในเว็บนี้เลย: เทียบกับรหัสของร้านเรา (store.dealerId) ในเครื่องลูกค้า ไม่ส่งข้อมูลไปไหน
             ⚠ เว็บนี้ยืนยันได้เฉพาะรหัสของร้านเรา รหัสอื่นจึงขึ้นว่า "ไม่ใช่รหัสของร้านนี้" ไม่ได้บอกว่าเป็นของปลอม */}
-        <form class="vf" id="dealer-check" data-verify={store.dealerId} data-channels={JSON.stringify(store.channels.map((c) => ({ l: c.label, n: c.name, m: c.match })))} data-hagent={store.hopeful.agentUrl} data-hpage={store.hopeful.pageUrl} novalidate>
+        <form class="vf" data-rv="up" style="--d:.42s" id="dealer-check" data-verify={store.dealerId} data-channels={JSON.stringify(store.channels.map((c) => ({ l: c.label, n: c.name, m: c.match })))} data-hagent={store.hopeful.agentUrl} data-hpage={store.hopeful.pageUrl} novalidate>
           <label for="dealer-code">{t('เช็กรหัสตัวแทน หรือลิงก์เพจ', 'Check a dealer ID or page link')}</label>
           <div class="vrow">
             <input id="dealer-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder={t(`รหัส เช่น ${store.dealerId} หรือวางลิงก์เพจ`, `An ID like ${store.dealerId}, or paste a page link`)} />
@@ -94,12 +94,12 @@ const ext = { target: '_blank', rel: 'noopener' };
     </div>
 
     <div class="proof" id="dealer-proof">
-      <figure class="card">
+      <figure class="card" data-rv="card">
         <span class="cimg"><Pic name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 92vw, 420px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} /></span>
         <figcaption>
           {ap.holder && <span class="holder">{t('ผู้ถือบัตร', 'Card holder')} <b>{ap.holder}</b></span>}
           <span class="letter">
-            <Pic class="ltr" name="dealer-letter" w={136} h={197} sizes="40px" alt={t(`หนังสือแต่งตั้งตัวแทนจำหน่าย ปี ${ap.year}`, `Dealer appointment letter ${ap.year}`)} />
+            <Pic class="ltr" data-rv="tilt" style="--d:.35s" name="dealer-letter" w={136} h={197} sizes="40px" alt={t(`หนังสือแต่งตั้งตัวแทนจำหน่าย ปี ${ap.year}`, `Dealer appointment letter ${ap.year}`)} />
             <span><b>{t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}</b>{ap.period}</span>
           </span>
           <small class="note">{store.dealerProof}</small>
@@ -111,15 +111,15 @@ const ext = { target: '_blank', rel: 'noopener' };
     </div>
 
     <div class="fda-wrap">
-      <h2 class="fda-h" id="fda-h2">{t(<>สินค้ามี อย<i>.</i></>, <>Thai FDA registered<i>.</i></>)}</h2>
-      <a class="pill gold-pill" href={checkUrl} {...ext}>{t('เช็คผ่านเว็บไซต์ด้วยตัวเอง ↗', 'Check on the Thai FDA website ↗')}</a>
-      <div class="fda-art">
+      <h2 class="fda-h" id="fda-h2" data-rv="up">{t(<>สินค้ามี อย<i>.</i></>, <>Thai FDA registered<i>.</i></>)}</h2>
+      <a class="pill gold-pill" data-rv="up" style="--d:.12s" href={checkUrl} {...ext}>{t('เช็คผ่านเว็บไซต์ด้วยตัวเอง ↗', 'Check on the Thai FDA website ↗')}</a>
+      <div class="fda-art" data-rv="page" style="--d:.1s">
         <Pic name="fda-page" w={800} h={283} class="fda-page" sizes="(max-width: 719px) 100vw, 560px" alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย.`, `The Thai FDA product page for ${product.fdaNumber}`)} />
         {/* มือถือแผงซอฟต์เจล: เป็นภาพแยกชั้น ลอยทับมุมขวาบนของหน้า อย. เห็นแผงครบทั้งแผง ไม่โดนขอบภาพตัด */}
         <Pic name="fda-hand" w={360} h={383} class="fda-hand" sizes="(max-width: 719px) 36vw, 200px" alt={t('แผงซอฟต์เจล BetaOil', 'A BetaOil softgel blister')} />
       </div>
       {/* ตารางแนวตั้ง (หัวข้อซ้าย ค่าขวา) อ่านง่ายทั้งมือถือและคอม */}
-      <table class="fda">
+      <table class="fda" data-rv="rows" style="--d:.2s">
         <tbody>
           <tr style="--r:0"><th scope="row">{t('เลข อย.', 'Registration no.')}</th><td class="no">{product.fdaNumber}</td></tr>
           <tr style="--r:1"><th scope="row">{t('ประเภทผลิตภัณฑ์', 'Product type')}</th><td>{t('อาหาร (สบ.5/สบ.7)', 'Food (Sor.Bor.5/7)')}</td></tr>
@@ -127,13 +127,27 @@ const ext = { target: '_blank', rel: 'noopener' };
           <tr style="--r:3"><th scope="row">{t('สถานะ', 'Status')}</th><td><span class="st"><i></i>{fdaRecord.statusShort}</span></td></tr>
         </tbody>
       </table>
-      <p class="src">{t('ข้อมูลจากระบบ อย. · ตรวจล่าสุด', 'From the Thai FDA database · last checked')} {fdaRecord.checkedAt}</p>
+      <p class="src" data-rv="up" style="--d:.6s">{t('ข้อมูลจากระบบ อย. · ตรวจล่าสุด', 'From the Thai FDA database · last checked')} {fdaRecord.checkedAt}</p>
     </div>
   </div>
 </section>
 
 <script>
   import { tx } from '@/i18n/client';
+  // ลูกเล่นตอนเลื่อนถึง: ชิ้นที่มี data-rv ค่อยๆ เข้าฉากเมื่อโผล่ในจอ (เล่นครั้งเดียว เห็นชัดกว่าแบบผูกกับระยะเลื่อน)
+  // ลดการเคลื่อนไหว / ไม่มี JS = แสดงทันที ไม่มีอะไรซ่อน
+  const trust = document.querySelector<HTMLElement>('[data-trust]');
+  if (trust && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    trust.classList.add('rv-on');
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    trust.querySelectorAll('[data-rv]').forEach((el) => io.observe(el));
+    // บัตรตัวแทนเอียงตามเมาส์ (คอม) เหมือนถือบัตรจริงหันรับแสง
+    const ci = trust.querySelector<HTMLElement>('.cimg');
+    if (ci && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      ci.addEventListener('pointermove', (ev) => { const r = ci.getBoundingClientRect(); ci.style.setProperty('--ry', `${((ev.clientX - r.left) / r.width - .5) * 14}deg`); ci.style.setProperty('--rx', `${((ev.clientY - r.top) / r.height - .5) * -12}deg`); });
+      ci.addEventListener('pointerleave', () => { ci.style.removeProperty('--rx'); ci.style.removeProperty('--ry'); });
+    }
+  }
   // เช็กรหัสตัวแทน: ไม่สนตัวพิมพ์เล็ก-ใหญ่ ช่องว่าง ขีด (vip 0083, VIP-0083 = VIP0083)
   const vf = document.querySelector<HTMLFormElement>('[data-verify]');
   if (vf) {
@@ -210,9 +224,6 @@ const ext = { target: '_blank', rel: 'noopener' };
       .co-gel { animation: co-gel-float linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
       .g2 { --gy: 90%; }
       .g3 { --gy: 140%; }
-      .co-txt { animation: co-in linear both; animation-timeline: view(); animation-range: entry 15% cover 40%; }
-      .boxes { animation: box-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-      .head > * { animation: co-up linear both; animation-timeline: view(); animation-range: entry 5% cover 35%; }
     }
   }
   @keyframes co-zoom { from { scale: 1.18; translate: 0 4%; } 45% { scale: 1.08; translate: 0 0; } to { scale: 1.08; translate: 0 -3.5%; } }
@@ -223,26 +234,37 @@ const ext = { target: '_blank', rel: 'noopener' };
   @keyframes co-up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
 
-  /* ลูกเล่นตอนเลื่อนจอของส่วนบัตรตัวแทน + อย. (แบบเดียวกับส่วน HOPEFUL x RELIFE: scroll-driven ไม่ใช้ JS ปิดเมื่อลดการเคลื่อนไหว)
-     บัตรตัวแทนเลื่อนเข้าพร้อมหมุนนิดๆ แล้วมีแสงวาบผ่าน · หนังสือแต่งตั้งค่อยๆ ตั้งตรง · ภาพหน้า อย. ลอยขึ้น มือถือแผงเลื่อนเข้าจากขวา · แถวตารางทยอยขึ้น */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .card { animation: card-in linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
-      .cimg::after { animation: card-shine linear both; animation-timeline: view(); animation-range: cover 25% cover 55%; }
-      .ltr { animation: ltr-in linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
-      .card figcaption > * { animation: co-up linear both; animation-timeline: view(); animation-range: entry 15% cover 40%; }
-      .fda-h, .gold-pill { animation: co-up linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-      .fda-page { animation: page-in linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
-      .fda-art { view-timeline-name: --fda; }
-      .fda-hand :global(img) { animation: hand-in linear both; animation-timeline: --fda; animation-range: entry 10% cover 45%; }
-      .fda tr { animation: co-up linear both; animation-timeline: view(); animation-range: entry calc(var(--r) * 6%) cover calc(25% + var(--r) * 5%); }
-    }
+  /* ลูกเล่นตอนเลื่อนถึง (21 ธ.ค. 2569 ลูกค้าบอกว่ายังไม่เห็นความเคลื่อนไหว): เข้าฉากแบบเล่นตามเวลาเมื่อโผล่ในจอ ไม่ผูกกับระยะเลื่อน จึงเห็นชัด
+     + ความเคลื่อนไหวต่อเนื่องเบาๆ (กล่องลอย แสงวาบผ่านบัตรเป็นระยะ จุดสถานะ อย. กะพริบ มือถือแผงโยก) · ปิดเมื่อลดการเคลื่อนไหว · เครื่องระดับ low ไม่มีแบบต่อเนื่อง */
+  .rv-on [data-rv] { transition: opacity .8s cubic-bezier(.2,.8,.2,1) var(--d, 0s), transform 1s cubic-bezier(.2,.8,.2,1) var(--d, 0s), translate 1s cubic-bezier(.2,.8,.2,1) var(--d, 0s); }
+  .rv-on [data-rv]:not(.in) { opacity: 0; }
+  .rv-on [data-rv="up"]:not(.in) { transform: translateY(44px); }
+  .rv-on [data-rv="left"]:not(.in) { transform: translateX(-80px); }
+  .rv-on [data-rv="pop"]:not(.in) { transform: scale(.6) rotate(-4deg); }
+  .rv-on [data-rv="box"] { transition-duration: 1s, 1.3s, 1.3s; }
+  .rv-on [data-rv="box"]:not(.in) { transform: translate(-60px, 120px) rotate(-16deg) scale(.82); }
+  .rv-on [data-rv="card"] { transition-duration: .9s, 1.2s; }
+  .rv-on [data-rv="card"]:not(.in) { transform: perspective(1200px) translateY(90px) rotateX(24deg) scale(.94); }
+  .rv-on [data-rv="tilt"]:not(.in) { transform: rotate(-28deg) translate(-30px, 30px) scale(.8); }
+  .rv-on [data-rv="page"] { transition-duration: .9s, 1.2s; }
+  .rv-on [data-rv="page"]:not(.in) { transform: perspective(1400px) translateY(80px) rotateX(28deg); }
+  .rv-on [data-rv="page"] .fda-hand :global(img) { transition: transform 1.1s cubic-bezier(.2,.8,.2,1) .55s, opacity .6s ease .55s; }
+  .rv-on [data-rv="page"]:not(.in) .fda-hand :global(img) { transform: translateX(70%) rotate(18deg); opacity: 0; }
+  .rv-on [data-rv="rows"]:not(.in) { opacity: 1; }
+  .rv-on [data-rv="rows"] tr { transition: opacity .6s ease calc(var(--d) + var(--r) * .12s), transform .8s cubic-bezier(.2,.8,.2,1) calc(var(--d) + var(--r) * .12s); }
+  .rv-on [data-rv="rows"]:not(.in) tr { opacity: 0; transform: translateX(-40px); }
+  .rv-on .fda-h i { display: inline-block; transition: transform .5s cubic-bezier(.3,1.8,.5,1) .7s; }
+  .rv-on .fda-h:not(.in) i { transform: scale(0); }
+  /* บัตรตัวแทน: เอียงตามเมาส์ + แสงวาบวิ่งผ่านทุก 5 วินาที */
+  .cimg { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s ease-out; will-change: transform; }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-q="low"]) .card.in .cimg::after { animation: card-shine 5s ease-in-out 1.2s infinite; }
+    :root:not([data-q="low"]) .boxes.in :global(img) { animation: box-float 6s ease-in-out 1.3s infinite; }
+    :root:not([data-q="low"]) .st i { animation: st-pulse 2s ease-out infinite; }
   }
-  @keyframes card-in { from { opacity: 0; transform: translateY(60px) rotate(-3deg) scale(.96); } to { opacity: 1; transform: none; } }
-  @keyframes card-shine { from { translate: -110% 0; } to { translate: 110% 0; } }
-  @keyframes ltr-in { from { opacity: 0; transform: rotate(-18deg) translate(-12px, 10px); } to { opacity: 1; transform: none; } }
-  @keyframes page-in { from { opacity: 0; transform: translateY(48px) scale(.97); } to { opacity: 1; transform: none; } }
-  @keyframes hand-in { from { opacity: 0; transform: translateX(40%) rotate(12deg); } to { opacity: 1; transform: none; } }
+  @keyframes card-shine { 0% { translate: -110% 0; } 30%, 100% { translate: 110% 0; } }
+  @keyframes box-float { 50% { transform: translateY(-12px) rotate(-1.5deg); } }
+  @keyframes st-pulse { 0% { box-shadow: 0 0 0 0 rgb(31 157 76 / .55); } 100% { box-shadow: 0 0 0 10px rgb(31 157 76 / 0); } }
 
   /* ---------- ก่อนสั่งกับเรา (พื้นทอง) ---------- */
   .gold { background: linear-gradient(180deg, #e8c78c 0%, #eed3a2 40%, #f3dfba 75%, #f6e7cc 100%); padding: 26px 14px 30px; }
@@ -394,12 +416,12 @@ const ext = { target: '_blank', rel: 'noopener' };
   /* คอม: กล่องซ้าย | หัวข้อ + รหัส + ช่องเช็กขวา → บัตรตัวแทนเป็นแผงแนวนอน (รูปบัตร | หนังสือแต่งตั้ง) → อย. ข้อความ+ตารางซ้าย ภาพขวา */
   @media (min-width: 1024px) {
     .gold { padding: 24px 32px var(--sec-y, 88px); }
-    .deal { max-width: 980px; grid-template-columns: 1fr 1.1fr; gap: 40px; }
+    .deal { max-width: 1040px; grid-template-columns: 1fr 1.1fr; gap: 40px; }
     .proof { max-width: 820px; }
     .boxes { width: 86%; justify-self: center; }
     .proof { grid-template-columns: 1fr 1.2fr; gap: 28px; margin-top: 36px; }
     .lead { font-size: 16px; }
-    .proof { max-width: 960px; grid-template-columns: 1fr; margin-top: 44px; }
+    .proof { max-width: 1040px; grid-template-columns: 1fr; margin-top: 40px; }
     .card { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 28px; padding: 16px 28px 16px 16px; border-radius: 22px; }
     .card figcaption { margin: 0; gap: 14px; font-size: 15px; }
     .letter { gap: 16px; }
@@ -408,9 +430,9 @@ const ext = { target: '_blank', rel: 'noopener' };
     .letter > span { font-size: 15px; }
     .letter b { font-size: 20px; }
     .note { font-size: 13.5px; padding-top: 12px; border-top: 1px solid #eee7da; }
-    .fda-wrap { max-width: 1000px; margin-top: 72px; grid-template-columns: .9fr 1.1fr; column-gap: 48px; grid-template-areas: "h art" "pill art" "tbl art" "src art"; grid-template-rows: auto auto auto 1fr; justify-items: start; text-align: left; align-items: start; }
+    .fda-wrap { max-width: 1040px; margin-top: 64px; grid-template-columns: .82fr 1.18fr; column-gap: 48px; grid-template-areas: "h art" "pill art" "tbl art" "src art"; grid-template-rows: auto auto auto 1fr; justify-items: start; text-align: left; align-items: start; }
     .fda-h { font-size: 52px; }
-    .fda-art { align-self: center; margin-top: 0; }
+    .fda-art { align-self: center; margin-top: 0; padding-top: 16%; }
     .fda { margin-top: 22px; }
   }
 </style>
