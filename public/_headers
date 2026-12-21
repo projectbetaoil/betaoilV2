@@ -18,5 +18,5 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=(), xr-spatial-tracking=(self)
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=(), xr-spatial-tracking=(self)
   Cross-Origin-Opener-Policy: same-origin
