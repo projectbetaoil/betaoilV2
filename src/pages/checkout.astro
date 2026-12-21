@@ -1,6 +1,8 @@
 ---
 // /checkout/ ชำระเงิน: ข้อมูลผู้รับ · ที่อยู่ · วิธีชำระเงิน · ยินยอม PDPA
-// ⚠ ตอนนี้ระบบรับชำระเงิน (backend) ยังไม่เปิด (shop.ordersLive = false):
+// shop.recordOrders = true (ตั้งแต่ 21 ธ.ค. 2026): กด "ยืนยันคำสั่งซื้อ" แล้วบันทึกออเดอร์ลงระบบหลังบ้านทันที จบในเว็บ
+//   ขึ้นหน้า "สั่งซื้อสำเร็จ" + เลขคำสั่งซื้อ · LINE เหลือไว้ทักถามร้าน (ไม่บังคับ) · ระบบล่มจริงๆ ค่อยเสนอส่งทาง LINE แทน
+// shop.recordOrders = false (แบบเดิม):
 //   กดยืนยันแล้ว เว็บตรวจข้อมูลให้ครบ จากนั้นให้ลูกค้าส่งสรุปออเดอร์เข้า LINE ร้าน ร้านยืนยันยอดและแจ้งช่องทางชำระเงิน
 // ข้อมูลส่วนตัวที่กรอกในหน้านี้ไม่ถูกเก็บในเครื่องหรือส่งไปที่ไหน จนกว่าลูกค้าจะกดส่งเอง
 import Icon from '@/components/ui/Icon.astro';
@@ -166,9 +168,9 @@ const provOptions = en
     <!-- ยืนยันคำสั่งซื้อ (ระหว่างยังไม่เปิดระบบชำระเงิน: ส่งสรุปเข้า LINE ร้าน) -->
     <section class="co-done" data-co-done hidden tabindex="-1" aria-labelledby="done-h">
       <div class="ok-ic" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></div>
-      <h1 id="done-h">{t('อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE', 'One more step: send your order on LINE')}</h1>
+      <h1 id="done-h" data-done-h>{t('อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE', 'One more step: send your order on LINE')}</h1>
       <p class="oid">{t('เลขคำสั่งซื้อ', 'Order number')} <b data-r-id></b></p>
-      <p class="lead">{t('กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต', 'Tap the button below. LINE opens with your order summary. Press send, and the store will confirm the total and tell you how to pay in the chat.')}</p>
+      <p class="lead" data-done-lead>{t('กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต', 'Tap the button below. LINE opens with your order summary. Press send, and the store will confirm the total and tell you how to pay in the chat.')}</p>
       <div class="review">
         <ul class="mini" data-review-items></ul>
         <dl class="sum">
@@ -186,11 +188,11 @@ const provOptions = en
       </div>
       <a class="btn line big" href={brand.line.url} rel="noopener" target="_blank" data-line-go data-track-line="checkout">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
-        {t('ส่งคำสั่งซื้อทาง LINE', 'Send order on LINE')}
+        <span data-line-txt>{t('ส่งคำสั่งซื้อทาง LINE', 'Send order on LINE')}</span>
       </a>
       <a class="btn mine" href="/orders/" data-r-orders hidden><Icon name="package" size={20} />{t('ดูคำสั่งซื้อของฉัน', 'View my orders')}</a>
       <button type="button" class="back" data-co-edit>{t('แก้ไขข้อมูล', 'Edit details')}</button>
-      <p class="note">{t('ยังไม่มีการตัดเงินจนกว่าร้านจะยืนยันทาง LINE เลขคำสั่งซื้อจะเก็บไว้ในเครื่องนี้ให้ติดตามได้ที่หน้า "คำสั่งซื้อของฉัน"', 'Nothing is charged until the store confirms on LINE. Your order number is kept on this device so you can follow it on "My orders".')}</p>
+      <p class="note" data-done-note>{t('ยังไม่มีการตัดเงินจนกว่าร้านจะยืนยันทาง LINE เลขคำสั่งซื้อจะเก็บไว้ในเครื่องนี้ให้ติดตามได้ที่หน้า "คำสั่งซื้อของฉัน"', 'Nothing is charged until the store confirms on LINE. Your order number is kept on this device so you can follow it on "My orders".')}</p>
     </section>
   </div>
 
@@ -218,7 +220,7 @@ const provOptions = en
 
 
 <script>
-  import { rows, onChange, baht } from '@/lib/cart';
+  import { rows, onChange, baht, clear as clearCart } from '@/lib/cart';
   import { totals as promoTotals, get as promo, onPromoChange } from '@/lib/promo';
   import { provinceFromZip } from '@/data/provinces';
   import { brand, shop } from '@/data/site';
@@ -385,15 +387,15 @@ const provOptions = en
       return;
     }
     err.hidden = true;
-    showReview();
+    if (shop.recordOrders) submitOrder(); else showReview();
   });
 
   let orderId = '';
   let orderKey = ''; // กุญแจกันส่งซ้ำ (idempotency key) คู่กับเลขคำสั่งซื้อ: กดซ้ำ/เน็ตหลุดแล้วส่งใหม่ ได้ออเดอร์เดิม
-  const showReview = () => {
+  const showReview = (placed?: { order_no: string; token: string }) => {
     const d = data(); const t = totals(); const r = rows();
     if (!orderId) { orderId = newId(); orderKey = crypto.randomUUID(); }
-    q('[data-r-id]').textContent = orderId;
+    q('[data-r-id]').textContent = placed?.order_no ?? orderId;
     q('[data-r-orders]').hidden = true;
     miniHtml(q('[data-review-items]'));
     q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; discRows('r', t);
@@ -434,6 +436,7 @@ const provOptions = en
       ...(d.note ? [`หมายเหตุ: ${d.note}`] : []),
     ].join('\n');
     q<HTMLAnchorElement>('[data-line-go]').href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
+    if (placed) donePlaced(placed, d.pay);
     q('[data-co-main]').hidden = true; q('[data-co-bar]').hidden = true;
     const done = q('[data-co-done]'); done.hidden = false;
     q('[data-step-confirm]').classList.add('now'); q('.co-steps .now[aria-current]')?.classList.replace('now', 'done');
@@ -445,6 +448,72 @@ const provOptions = en
     const s = document.querySelectorAll('.co-steps li')[1]; s.classList.remove('done'); s.classList.add('now');
     draw(); scrollTo({ top: 0 });
   });
+
+  // ---------- สั่งซื้อจบในเว็บ (shop.recordOrders) ----------
+  const NEXT: Record<string, string> = {
+    cod: tx('ร้านจะยืนยันคำสั่งซื้อแล้วจัดส่งให้ ชำระเงินกับพนักงานตอนรับสินค้า', 'The store will confirm and ship your order. Pay the courier when it arrives.'),
+    promptpay: tx('ร้านจะยืนยันยอดรวมค่าส่ง แล้วแจ้งเลขบัญชีหรือ QR พร้อมเพย์ให้ทางโทรศัพท์หรือ LINE', 'The store will confirm the total with shipping, then send the PromptPay QR or account by phone or LINE.'),
+    card: tx('ร้านจะส่งลิงก์ชำระเงินด้วยบัตรให้ทางโทรศัพท์หรือ LINE', 'The store will send a card payment link by phone or LINE.'),
+  };
+  const donePlaced = (rc: { order_no: string }, pay: string) => {
+    q('[data-done-h]').textContent = tx('สั่งซื้อสำเร็จ', 'Order placed');
+    q('[data-done-lead]').textContent = NEXT[pay] ?? NEXT.promptpay;
+    q('[data-done-note]').textContent = tx('ยังไม่มีการตัดเงิน ดูสถานะล่าสุดได้ตลอดที่ "คำสั่งซื้อของฉัน" มีคำถามทักร้านทาง LINE ได้ ไม่ต้องส่งคำสั่งซื้อซ้ำ', 'Nothing has been charged. Follow the latest status on "My orders". Questions? Message the store on LINE. No need to send the order again.');
+    const line = q<HTMLAnchorElement>('[data-line-go]');
+    line.href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(tx(`สอบถามคำสั่งซื้อ ${rc.order_no}`, `Question about order ${rc.order_no}`))}`;
+    line.classList.add('soft'); q('[data-line-txt]').textContent = tx('มีคำถาม? ทักร้านทาง LINE', 'Questions? Message us on LINE');
+    const mine = q<HTMLAnchorElement>('[data-r-orders]'); mine.href = lp(`/orders/?id=${rc.order_no}`); mine.hidden = false; mine.classList.add('first');
+    q('[data-co-edit]').hidden = true;
+  };
+  const ORDER_ERR: Record<string, string> = {
+    out_of_stock: tx('สินค้าบางรายการหมดชั่วคราว ลดจำนวนหรือทักถามร้านทาง LINE', 'Some items are out of stock. Lower the amount or ask the store on LINE.'),
+    rate_limited: tx('สั่งถี่เกินไป รอสักครู่แล้วลองใหม่', 'Too many orders in a short time. Please wait a moment and try again.'),
+    orders_closed: tx('ร้านปิดรับคำสั่งซื้อชั่วคราว ทักถามร้านทาง LINE ได้', 'The store is not taking orders right now. Please ask on LINE.'),
+    method_unavailable: tx('วิธีชำระเงินนี้ยังไม่เปิด เลือกวิธีอื่น', 'This payment method is not available yet. Please pick another.'),
+  };
+  let sending = false;
+  const setBusy = (on: boolean) => document.querySelectorAll<HTMLButtonElement>('.co-submit').forEach((b) => {
+    b.disabled = on; b.toggleAttribute('aria-busy', on);
+    b.textContent = on ? tx('กำลังส่งคำสั่งซื้อ…', 'Placing order…') : tx('ยืนยันคำสั่งซื้อ', 'Confirm order');
+  });
+  const submitOrder = async () => {
+    if (sending) return;
+    if (!orderId) { orderId = newId(); orderKey = crypto.randomUUID(); }
+    const id = orderId; const key = orderKey; // ลองใหม่ = กุญแจเดิม ไม่ได้ออเดอร์ซ้ำ
+    const err = q('[data-form-err]');
+    sending = true; setBusy(true); err.hidden = true;
+    try {
+      const tk = await authToken().catch(() => null);
+      const rc = await placeOrder(payloadOf(id, key), tk);
+      const t = totals();
+      saveOrder({
+        id: rc.order_no, at: Date.now(), status: 'placed', pay: data().pay, province: data().province, token: rc.token,
+        total: Number(rc.total), totalText: baht(Number(rc.total)),
+        items: rows().map((x) => ({ sku: x.sku, name: `${x.product.name} ${vLabel(x.variant)}`, qty: x.qty, image: x.variant.image, lineTotal: x.lineTotal })),
+      });
+      track('order_recorded', { value: rc.total, currency: 'THB' });
+      track('order_placed', { currency: 'THB', value: t.total ?? undefined, cart_items: rows().reduce((s, x) => s + x.qty, 0), items: gaItems(), order_ref: rc.order_no });
+      showReview(rc);
+      orderId = ''; // สั่งรอบใหม่ได้เลขใหม่
+      clearCart();
+    } catch (e) {
+      const code = e instanceof RpcError ? e.code : 'network';
+      track('order_record_failed', { reason: code });
+      const msg = ORDER_ERR[code] ?? (code.startsWith('invalid_') || code === 'consent_required'
+        ? tx('ข้อมูลบางช่องไม่ถูกต้อง ตรวจอีกครั้งแล้วกดยืนยัน', 'Some details look wrong. Please check and confirm again.')
+        : tx('ส่งคำสั่งซื้อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดยืนยันอีกครั้ง', 'Could not place the order. Check your connection and press confirm again.'));
+      err.replaceChildren(msg);
+      // ระบบล่ม/เน็ตมีปัญหา: เสนอทางสำรองส่งทาง LINE (ไม่ให้เสียออเดอร์)
+      if (!ORDER_ERR[code] && !code.startsWith('invalid_')) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'alt';
+        b.textContent = tx('หรือส่งคำสั่งซื้อทาง LINE แทน', 'Or send the order on LINE instead');
+        b.addEventListener('click', () => { err.hidden = true; showReview(); });
+        err.append(' ', b);
+      }
+      err.hidden = false;
+      err.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } finally { sending = false; setBusy(false); }
+  };
 
   onChange(draw);
   onPromoChange(draw);
@@ -484,7 +553,8 @@ const provOptions = en
   const payloadOf = (id: string, key: string) => {
     const d = data(); const pr = promo();
     return {
-      idempotency_key: key, order_no: id, channel: 'line', lang: EN ? 'en' : 'th',
+      // บัตร: ร้านส่งลิงก์ชำระเงินให้เอง (ยังไม่มี gateway) จึงนับเป็นช่องทาง line · อื่นๆ = สั่งในเว็บ
+      idempotency_key: key, order_no: id, channel: d.pay === 'card' || !shop.recordOrders ? 'line' : 'web', lang: EN ? 'en' : 'th',
       payment_method: d.pay, note: d.note, promo_code: pr.status === 'none' ? null : pr.code,
       pdpa_consent: F('pdpa').checked, pdpa_version: shop.pdpaVersion, marketing_consent: F('marketing').checked,
       customer: { name: d.name, phone: d.phone, email: d.email, address: d.address, subdistrict: d.subdistrict, district: d.district, province: d.province, postcode: d.postcode },
@@ -653,6 +723,14 @@ const provOptions = en
   .oid b { color: var(--color-ink, #1d1d1d); font-size: 17px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
   .btn.mine { width: 100%; min-height: 52px; gap: 8px; margin-top: 10px; background: #fff; color: #1d1d1d; border: 1.5px solid #1d1d1d; }
   .note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  /* สั่งจบในเว็บ: ปุ่มติดตามขึ้นก่อน LINE เป็นปุ่มรอง */
+  .co-done:has(.btn.mine.first) { display: flex; flex-direction: column; }
+  .co-done:has(.btn.mine.first)[hidden] { display: none; }
+  .btn.mine.first { order: 1; background: #1d1d1d; color: #fff; min-height: 56px; font-size: 18px; margin-top: 0; }
+  .btn.line.soft { order: 2; min-height: 50px; margin-top: 10px; font-size: 16px; background: #fff; color: #06a347; border: 1.5px solid #06c755; }
+  .co-done:has(.btn.mine.first) .note { order: 3; }
+  .form-err :global(.alt) { margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
+  .co-submit[aria-busy] { opacity: .7; cursor: progress; }
 
   @media (min-width: 560px) { .f2 { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 900px) {
