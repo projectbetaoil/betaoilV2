@@ -43,7 +43,7 @@ header.site nav a { flex: none; text-decoration: none; white-space: nowrap; padd
 .hbtn, header.site .home { flex: none; }
 header.site nav a[aria-current] { color: var(--color-link); font-weight: 600; }
 .hbtn.menu { display: none; border: 1.5px solid var(--line); background: #fff; color: var(--color-navy); padding: 0 9px; cursor: pointer; font: inherit; }
-header.site .nav-lang, header.site .nav-acct { display: none; }
+header.site .nav-lang, header.site .nav-acct, header.site .nav-ord { display: none; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 600; text-decoration: none; border: 2px solid transparent; cursor: pointer; font: inherit; font-weight: 600; }
 .btn.buy { background: var(--color-cart); color: #fff; }
@@ -163,17 +163,35 @@ body.page-home { padding-bottom: 0; }
   /* หัวเว็บมือถือ: ย่อปุ่มให้พอดีจอ (ตะกร้าเหลือไอคอน ปุ่มภาษาเหลือตัวอักษร) */
   .hbtn { padding: 0 10px; }
   .hbtn .long, .hbtn.lang svg { display: none; }
+  /* 5 ปุ่ม (ตรวจตัวแทน · คำสั่งซื้อ · ตะกร้า · ☰) ต้องพอดีจอ 375px ไม่ดันปุ่ม ☰ ตกขอบ */
+  header.site .top { gap: 6px; padding-inline: 14px; }
+  header.site .home img { height: 24px; }
+  .hbtn.dealer { padding: 0 9px; }
   .hbtn.cart .lbl, .hbtn.acct .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* เมนูหลักพับเข้าปุ่ม ☰ ปุ่มภาษาย้ายเข้าไปในเมนู: หัวเว็บเหลือแถวเดียว ไม่กินจอ และเห็นเมนูครบทุกข้อ */
   .hbtn.menu { display: inline-flex; }
   .hbtn.lang { display: none; }
   /* มีปุ่มคำสั่งซื้อแล้ว หัวเว็บมือถือไม่พอที่: ปุ่มบัญชีอยู่ในเมนู ☰ แทน (เข้าสู่ระบบ / บัญชีของฉัน) */
   .hbtn.ord:not([hidden]) ~ .hbtn.acct { display: none; }
+  /* ปุ่มไอคอน (คำสั่งซื้อ · ตะกร้า · ☰) ไม่มีกรอบ หัวเว็บดูโล่ง · คำว่า "คำสั่งซื้อของฉัน" เต็มๆ อยู่บนสุดของเมนู ☰ */
+  .hbtn.ord, .hbtn.cart, .hbtn.menu { border-color: transparent; background: none; padding: 0; min-width: 40px; justify-content: center; }
+  .hbtn.ord .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   header.site nav { display: none; position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; gap: 0; padding: 4px var(--space-page) 12px; background: #fff; box-shadow: 0 12px 24px rgb(0 0 0 / .12); font-size: 16px; max-height: calc(100svh - 56px); overflow-y: auto; }
   header.site.menu-open nav { display: flex; }
   header.site nav a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; border-bottom: 1px solid var(--line); }
   header.site nav a:last-child { border-bottom: 0; }
-  header.site .nav-lang, header.site .nav-acct { display: flex; color: var(--color-navy); font-weight: 600; }
+  header.site .nav-lang, header.site .nav-acct, header.site .nav-ord { display: flex; color: var(--color-navy); font-weight: 600; }
+  header.site nav a.nav-ord { min-height: 60px; }
+  header.site nav a.nav-ord > span { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+  header.site nav a.nav-ord small { font-size: 13px; font-weight: 400; color: #666; }
+}
+
+/* มือถือเล็ก (< 375px เช่น iPhone SE รุ่นแรก) บีบหัวเว็บอีกนิด ให้ปุ่ม ☰ ยังอยู่ในจอ */
+@media (max-width: 374px) {
+  header.site .top { gap: 4px; padding-inline: 10px; }
+  header.site .home img { height: 20px; }
+  .hbtn.dealer { padding: 0 7px; }
+  .hbtn.ord, .hbtn.cart, .hbtn.menu { min-width: 36px; }
 }
 
 /* ประหยัดเครื่อง (มือถือ): แอนิเมชันวนไม่รู้จบของส่วนที่เลื่อนพ้นจอไปแล้ว หยุดไว้ก่อน (ดูสคริปต์ใน Base.astro)
