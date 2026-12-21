@@ -29,6 +29,8 @@ const tabs = [['learn', 'เรื่องที่ควรรู้'], ['labe
 <Base title={title} description={`เรื่องที่ควรรู้เกี่ยวกับ${p.name} และอาการแบบไหนควรรีบพบแพทย์ ${p.intro}`.slice(0, 155)}>
   <JsonLd slot="head" data={ld} />
   <div class="wrap og">
+    {/* ปุ่มย้อนกลับ (ขอ 21 ธ.ค. 2569): มาจากหน้าในเว็บเรา = ย้อนหน้าเดิม (กลับไปตำแหน่งที่เลื่อนไว้) · เปิดลิงก์ตรง/ไม่มี JS = ไปภาพร่างกายบนหน้าแรก */}
+    <a class="back" href="/#body" data-back><span aria-hidden="true">←</span> ย้อนกลับ</a>
     <Breadcrumbs items={[{ name: 'ร่างกาย 6 จุด', href: '/#body' }, { name: p.name, href: `/body/${p.id}/` }]} />
     <header class="og-h">
       <p class="og-n">จุด {i + 1} จาก {bodyPoints.length}</p>
@@ -105,6 +107,12 @@ const tabs = [['learn', 'เรื่องที่ควรรู้'], ['labe
 </Base>
 
 <script>
+  // ปุ่มย้อนกลับ: ย้อนประวัติเมื่อหน้าก่อนเป็นหน้าในเว็บเรา ไม่งั้นใช้ลิงก์ /#body ตามปกติ
+  document.querySelectorAll<HTMLAnchorElement>('[data-back]').forEach((a) => a.addEventListener('click', (e) => {
+    let same = false;
+    try { same = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* referrer อ่านไม่ได้ */ }
+    if (same && history.length > 1) { e.preventDefault(); history.back(); }
+  }));
   // แท็บ 3 ส่วน (ตามแบบ WAI-ARIA tabs): คลิก/ลูกศรซ้ายขวาสลับ · ไม่มี JS = แสดงทุกส่วน
   document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
     const list = root.querySelector<HTMLElement>('[role="tablist"]')!;
@@ -127,6 +135,10 @@ const tabs = [['learn', 'เรื่องที่ควรรู้'], ['labe
 
 <style>
   .og { padding-bottom: 56px; }
+  .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 12px 0 2px; padding: 0 18px 0 14px; border-radius: 99px; border: 1.5px solid #e3cfa3; background: #fff; color: #2b2114; font-weight: 600; font-size: 15px; text-decoration: none; box-shadow: 0 2px 8px rgb(110 70 10 / .08); }
+  .back span { font-size: 18px; line-height: 1; }
+  .back:hover { background: #fff7e6; }
+  .back:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
   .og-h { margin: 8px 0 18px; }
   .og-n { margin: 0; font-size: 14px; color: #8a5e14; font-weight: 600; }
   h1 { margin: 2px 0 0; font-size: clamp(30px, 7vw, 46px); line-height: 1.15; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
