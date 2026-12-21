@@ -134,6 +134,7 @@ export const AUTH_ERR: Record<string, [string, string]> = {
   signup_disabled: ['ตอนนี้ยังไม่เปิดรับสมัครสมาชิก สั่งซื้อได้ตามปกติโดยไม่ต้องสมัคร', 'Sign-ups are not open yet. You can still order without an account'],
   over_email_send_rate_limit: ['ระบบส่งอีเมลได้จำกัด กรุณาลองใหม่ภายหลัง', 'Too many emails sent. Please try again later'],
   email_address_not_authorized: ['ระบบยังส่งอีเมลไปที่อยู่นี้ไม่ได้ กรุณาติดต่อร้านทาง LINE', 'We cannot email this address yet. Please contact us on LINE'],
+  unexpected_failure: ['ระบบขัดข้องชั่วคราว (ส่งอีเมลไม่สำเร็จ) กรุณาลองใหม่ภายหลัง หรือติดต่อร้านทาง LINE', 'Something went wrong sending the email. Please try again later or contact us on LINE'],
   over_request_rate_limit: ['ลองหลายครั้งเกินไป กรุณารอสักครู่', 'Too many attempts. Please wait a moment'],
   otp_expired: ['ลิงก์หมดอายุหรือใช้ไปแล้ว กรุณาขอใหม่', 'This link has expired or was already used. Please request a new one'],
   link_invalid: ['ลิงก์ไม่ถูกต้อง กรุณาขอใหม่', 'Invalid link. Please request a new one'],
