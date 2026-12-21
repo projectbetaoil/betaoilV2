@@ -149,6 +149,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const tmp = new THREE.Vector3();
   let last = performance.now();
   function frame(now: number) {
+    if (gone) { running = false; return; }
     const dt = Math.min((now - last) / 1000, .05); last = now;
     let busy = false;
     if (flying) {
@@ -190,7 +191,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       if (el.style.transform !== tf) el.style.transform = tf;
     }
     if (busy) settleFrames = 30; else settleFrames--;
-    if (settleFrames > 0 && !document.hidden) requestAnimationFrame(frame); else running = false;
+    if (settleFrames > 0 && !document.hidden && !gone) requestAnimationFrame(frame); else running = false;
   }
 
   const onResize = () => { sw = root.clientWidth || 1; sh0 = root.clientHeight || 1; camera.aspect = W() / H(); applyInset(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); if (!flying) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } kick(); };
@@ -198,5 +199,16 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); kick(); } });
   renderer.domElement.addEventListener('pointerdown', () => { flying = false; });
 
-  return { select, setInset, home: () => select('all'), get current() { return cur; } };
+  // ออกจากหน้า: หยุดวาดทันที ไม่แย่งเครื่องตอนเบราว์เซอร์สลับกลับหน้าเดิม
+  let gone = false;
+  function release() {
+    if (gone) return; gone = true; settleFrames = 0;
+    removeEventListener('resize', onResize);
+    renderer.domElement.style.display = 'none'; // ไม่ต้องประกอบภาพ 3D ในเฟรมสุดท้าย
+  }
+
+  // กลับมาหน้านี้จากแคชของเบราว์เซอร์ (กดไปข้างหน้า): วาดต่อได้เลย
+  function resume() { if (!gone) return; gone = false; renderer.domElement.style.display = ''; addEventListener('resize', onResize); last = performance.now(); kick(); }
+
+  return { select, setInset, release, resume, home: () => select('all'), get current() { return cur; } };
 }
