@@ -7,7 +7,7 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 -- 1) เก็บ URL + รหัสของ worker ใน Vault (แทน <...> ด้วยค่าจริง รหัสต้องตรงกับ secret WORKER_SECRET ของ Edge Function)
-select vault.create_secret('https://jmeqhpeyahzpgbkmkqwt.supabase.co/functions/v1/order-worker', 'order_worker_url');
+select vault.create_secret('https://gviaeyfdulbofovvotux.supabase.co/functions/v1/order-worker', 'order_worker_url');
 select vault.create_secret('<WORKER_SECRET>', 'order_worker_secret');
 
 -- 2) เรียกทุกนาที (ถ้าคิวว่าง worker จบทันที แทบไม่กินโควตา)

@@ -207,7 +207,7 @@ export const shop = {
   ordersLive: false,
   // ระบบหลังบ้าน (Supabase): true = ตอนลูกค้ากด "ส่งคำสั่งซื้อทาง LINE" บันทึกออเดอร์ลงฐานข้อมูลด้วย
   // แล้วหน้า /orders/ ดึงสถานะจริง + เลขพัสดุที่แอดมินอัปเดตใน /admin/ (ดู docs/BACK-OFFICE.md)
-  // เปิดได้เมื่อรัน migration 20261219150000_back_office.sql ในฐานข้อมูลแล้ว
+  // ฐานข้อมูลพร้อมแล้ว (รัน migration ครบในโปรเจกต์ projectbetaoil 21 ธ.ค. 2026) เปิดได้เมื่อสร้างบัญชีแอดมินแล้ว
   recordOrders: false,
   // โค้ดส่วนลด: false = ยังไม่มีระบบตรวจโค้ด ลูกค้ากรอกได้ แล้วร้านตรวจ/หักให้ตอนยืนยันยอดทาง LINE
   // true = ตรวจผ่าน Supabase check_promo (ร่างอยู่ที่ supabase/drafts/promotions.sql) ห้ามใส่รายการโค้ดในหน้าเว็บ
@@ -225,6 +225,6 @@ export const shop = {
 // ฐานข้อมูล Supabase ที่หน้าเว็บเรียกได้ (publishable key เปิดเผยได้ ตั้งใจให้อยู่ในหน้าเว็บ)
 // ⚠ ห้ามใส่ secret key / service_role ที่นี่เด็ดขาด สิทธิ์ทั้งหมดคุมด้วยฟังก์ชันในฐานข้อมูล (RLS + security definer)
 export const backend = {
-  url: 'https://jmeqhpeyahzpgbkmkqwt.supabase.co',
-  key: 'sb_publishable_ERZP-O5iteQzjl9hjkDrYQ_mhL4thQJ',
+  url: 'https://gviaeyfdulbofovvotux.supabase.co', // โปรเจกต์ projectbetaoil (สิงคโปร์)
+  key: 'sb_publishable_9aRzaHZIu65mGVaHCEj4hQ_82XIDZyg',
 };
