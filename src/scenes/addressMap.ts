@@ -169,9 +169,26 @@ export function mountAddressMap(dlg: HTMLDialogElement, onPick: (p: Picked) => v
 
   ok.addEventListener('click', () => { if (cur) { onPick(cur); dlg.close(); } });
 
+  // ---------- มือถือ: ซูมได้เฉพาะแผนที่ ไม่ให้ทั้งหน้าเว็บซูมตาม ----------
+  // iPhone (Safari) จีบนิ้วตรงไหนก็ซูมทั้งหน้า (ไม่สน touch-action เสมอไป) ทำให้ปุ่มยืนยันหลุดจอ
+  // ระหว่างเปิดแผนที่: กันท่าจีบของเบราว์เซอร์นอกแผนที่ (แตะสองครั้งกันด้วย touch-action ใน CSS) (แผนที่จัดการนิ้วเองผ่าน touch events จึงยังซูมได้)
+  // + ล็อก viewport ชั่วคราว (กัน Safari ซูมเข้าเองตอนแตะช่องค้นหา) ปิดแผนที่แล้วคืนค่าเดิม ผู้ใช้ซูมหน้าเว็บได้ตามปกติ
+  const vp = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+  const vpOrig = vp?.content ?? '';
+  const stop = (e: Event) => e.preventDefault();
+  const multi = (e: TouchEvent) => { if (e.touches.length > 1 && !stage.contains(e.target as Node)) e.preventDefault(); };
+  const lock = (on: boolean) => {
+    if (vp) vp.content = on ? 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' : vpOrig;
+    const f = on ? 'addEventListener' : 'removeEventListener';
+    for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document[f](ev, stop, { passive: false } as AddEventListenerOptions);
+    document[f]('touchmove', multi as EventListener, { passive: false } as AddEventListenerOptions);
+  };
+  dlg.addEventListener('close', () => lock(false));
+
   return {
     /** เปิดแผนที่: ถ้าเคยปักหมุดไว้ ไปที่หมุดเดิม */
     open(at?: { lat: number; lng: number } | null) {
+      lock(true);
       dlg.showModal();
       map.resize();
       if (at) map.jumpTo({ center: [at.lng, at.lat], zoom: PIN_ZOOM });

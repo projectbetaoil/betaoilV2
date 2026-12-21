@@ -367,6 +367,9 @@ const provOptions = en
   .zip-pick :global(button:hover) { border-color: var(--ink); background: #fcfbf8; }
   .zip-pick :global(button:focus-visible) { outline: 3px solid var(--gold); outline-offset: 1px; }
   .am [hidden] { display: none !important; }
+  /* ซูมได้เฉพาะแผนที่: ส่วนอื่นของแผ่นแผนที่เลื่อนได้แต่ไม่จีบซูม/ไม่ซูมเมื่อแตะสองครั้ง */
+  .am { touch-action: pan-x pan-y; overscroll-behavior: contain; }
+  .am-stage { touch-action: none; }
   .am-in { display: flex; flex-direction: column; height: min(92dvh, 760px); padding: 14px 16px 0; }
   .am-search { display: flex; gap: 8px; margin: 8px 0 10px; }
   .am-search input { flex: 1; min-width: 0; }
