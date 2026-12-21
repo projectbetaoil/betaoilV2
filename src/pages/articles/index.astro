@@ -7,7 +7,7 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import ArticleCard from '@/components/articles/ArticleCard.astro';
 import ConsultBox from '@/components/articles/ConsultBox.astro';
-import { allArticles, topics, topicId, topicOrder } from '@/lib/articles';
+import { allArticles, topics, topicId, topicOrder, coverImage } from '@/lib/articles';
 import { SITE_URL } from '@/data/site';
 
 const list = await allArticles();
@@ -35,7 +35,7 @@ const ld = {
 ---
 <Base title="บทความความรู้ ไขมันในเลือดและน้ำมันพืช" description="อ่านผลตรวจไขมันให้เข้าใจ LDL HDL ไตรกลีเซอไรด์คืออะไร ควรกินอะไร ออกกำลังกายเท่าไร และน้ำมันพืชแต่ละชนิดต่างกันอย่างไร มีแหล่งอ้างอิงทุกเรื่อง" hideBuyBar hideChat bodyClass="page-articles">
   <JsonLd slot="head" data={ld} />
-  {featured && <link slot="head" rel="preload" as="image" href={`/images/articles/${featured.id}.svg`} />}
+  {featured && <link slot="head" rel="preload" as="image" href={coverImage(featured)} />}
   <div class="wrap hub">
     <Breadcrumbs items={[{ name: 'บทความ', href: '/articles/' }]} />
     <header class="hero">

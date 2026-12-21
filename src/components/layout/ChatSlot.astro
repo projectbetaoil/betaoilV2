@@ -48,7 +48,12 @@ const greet = bot ? chat.greet : chat.greetLine;
     // หน้าแผนที่รีวิว (/reviews/) หดตั้งแต่แรก
     const small = matchMedia('(max-width: 899px)');
     if (document.body.classList.contains('rg-page')) fab.classList.add('mini');
-    else if (small.matches) setTimeout(() => fab.classList.add('mini'), 4000);
+    // มือถือ: เป็นวงกลมตั้งแต่แรก ป้ายข้อความยาวบังเนื้อหา (เช่น จอแรกหน้าแรก ช่องกรอกเลขคำสั่งซื้อ)
+    else if (small.matches) fab.classList.add('mini');
+    // กำลังพิมพ์ในช่องกรอก: ซ่อนปุ่มลอยไม่ให้บังช่องหรือแป้นพิมพ์
+    const typing = (el: EventTarget | null) => el instanceof HTMLElement && el.matches('input:not([type=radio]):not([type=checkbox]), textarea, select');
+    document.addEventListener('focusin', (e) => { if (typing(e.target)) fab.classList.add('typing'); });
+    document.addEventListener('focusout', (e) => { if (typing(e.target)) fab.classList.remove('typing'); });
     let lastY = scrollY, ticking = false;
     const onScroll = () => {
       if (ticking) return; ticking = true;
@@ -76,6 +81,12 @@ const greet = bot ? chat.greet : chat.greetLine;
     const blocked = () => root.classList.contains('consent-open') || document.body.classList.contains('order-on') || !!document.querySelector('.cd.open, dialog[open]')
       || (getComputedStyle(fab).visibility === 'hidden' && !document.body.classList.contains('bar-on'));
     const show = () => {
+      // มือถือ: ไม่เด้งการ์ดบังกลางจอ ให้เหลือแค่จุดแดงบนปุ่มแชต (ปุ่มลอยหรือปุ่ม LINE บนแถบซื้อ)
+      if (small.matches) {
+        try { sessionStorage.setItem(SEEN, '1'); } catch { /* ไม่เป็นไร */ }
+        badge(true); fab.classList.add('ping');
+        return;
+      }
       if (blocked()) { setTimeout(show, 2500); return; }
       try { sessionStorage.setItem(SEEN, '1'); } catch { /* ไม่เป็นไร */ }
       card.hidden = false;
@@ -118,6 +129,7 @@ const greet = bot ? chat.greet : chat.greetLine;
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px #1d1d1d; }
   .ava .dot { position: absolute; right: 0; bottom: 1px; }
   .lbl { transition: opacity .2s ease; }
+  .chat-fab.typing { opacity: 0; visibility: hidden; transition: opacity .15s ease, visibility 0s linear .15s; }
   .chat-fab.mini .chat-btn { max-width: 56px; padding-right: 6px; }
   .chat-fab.mini .lbl { opacity: 0; }
   @media (hover: hover) { .chat-fab.mini .chat-btn:hover { max-width: 320px; padding-right: 20px; } .chat-fab.mini .chat-btn:hover .lbl { opacity: 1; } }

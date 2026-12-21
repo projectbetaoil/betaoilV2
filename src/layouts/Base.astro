@@ -106,9 +106,12 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       <a class="hbtn lang" href={switchHref} data-lang-switch hreflang={other} lang={other} aria-label={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย')}><Icon name="languages" size={16} />{t('EN', 'ไทย')}</a>
       <a class="hbtn ord" href="/orders/" data-orders-link hidden aria-label={t('คำสั่งซื้อของฉัน', 'My orders')} title={t('คำสั่งซื้อของฉัน', 'My orders')}><Icon name="package" size={18} /></a>
       <a class="hbtn cart" href="/cart/" data-cart-open><Icon name="shopping-bag" size={18} /><span class="lbl">{t('ตะกร้า', 'Cart')}</span><span class="hbadge" data-cart-count hidden></span></a>
+      <button type="button" class="hbtn menu" data-menu-btn aria-expanded="false" aria-controls="site-nav" aria-label={t('เมนู', 'Menu')}><Icon name="menu" size={20} /></button>
     </div>
-    <nav aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
+    {/* มือถือ: เมนูพับอยู่ในปุ่ม ☰ (หัวเว็บเหลือแถวเดียว 56px) · แท็บเล็ต/คอม: แถวเมนูใต้โลโก้เหมือนเดิม */}
+    <nav id="site-nav" aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
       {nav.map((n) => <a href={n.href} aria-current={stripLang(path).startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
+      <a class="nav-lang" href={switchHref} data-lang-switch hreflang={other} lang={other}><Icon name="languages" size={18} />{t('English', 'ภาษาไทย')}</a>
     </nav>
   </header>
   <script is:inline set:html={ordersBtnScript} />
@@ -144,9 +147,9 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
           <summary>{t('ข้อมูลบริษัท', 'Company details')}<Icon name="chevron-down" size={18} /></summary>
           <div class="fco">
             <p><b>{brand.company.legalName}</b></p>
-            <p>{brand.company.address}</p>
-            <p>{t('เลขประจำตัวผู้เสียภาษี', 'Tax ID')} {brand.company.taxId}</p>
-            <p>{t('โทร', 'Tel.')} {brand.company.phone} · {brand.company.email}</p>
+            {!pending(brand.company.address) && <p>{brand.company.address}</p>}
+            {!pending(brand.company.taxId) && <p>{t('เลขประจำตัวผู้เสียภาษี', 'Tax ID')} {brand.company.taxId}</p>}
+            {(phone || email) && <p>{[phone && `${t('โทร', 'Tel.')} ${phone}`, email].filter(Boolean).join(' · ')}</p>}
           </div>
         </details>
       </div>
@@ -223,6 +226,18 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="line.me/"]');
       if (a) track('click_line', { location: a.dataset.trackLine || (a.classList.contains('chat-btn') ? 'chat_button' : 'link') });
     });
+  </script>
+  <script>
+    // ปุ่ม ☰ บนมือถือ: เปิด/ปิดเมนู · ปิดเมื่อกดลิงก์ กดนอกเมนู หรือกด Esc
+    const hd = document.querySelector<HTMLElement>('header.site');
+    const mb = hd?.querySelector<HTMLButtonElement>('[data-menu-btn]');
+    if (hd && mb) {
+      const set = (on: boolean) => { hd.classList.toggle('menu-open', on); mb.setAttribute('aria-expanded', String(on)); };
+      mb.addEventListener('click', () => set(!hd.classList.contains('menu-open')));
+      hd.querySelector('#site-nav')?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) set(false); });
+      document.addEventListener('click', (e) => { if (!hd.contains(e.target as Node)) set(false); });
+      addEventListener('keydown', (e) => { if (e.key === 'Escape' && hd.classList.contains('menu-open')) { set(false); mb.focus(); } });
+    }
   </script>
 </body>
 </html>

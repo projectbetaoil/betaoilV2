@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 // ตัวช่วยของหน้าบทความ ใช้ร่วมกันระหว่างหน้ารวม (/articles/) กับหน้าอ่าน (/articles/{slug}/)
 import { getCollection, type CollectionEntry } from 'astro:content';
 
@@ -27,8 +28,10 @@ export const lastUpdated = (a: Article) => a.data.updated ?? a.data.published;
 // รูปแชร์ (OG) ของแต่ละบทความ สร้างด้วย npm run og:articles ไม่ใช้รูปกล่องสินค้า เพื่อไม่ให้บทความเรื่องโรคดูเหมือนโฆษณาสินค้า
 export const ogImage = (a: Article) => `/images/og/articles/${a.id}.jpg`;
 
-// รูปปกบนการ์ดและหัวบทความ: SVG ภาพประกอบ ไฟล์เล็ก (~2KB) คมทุกจอ ไม่ทำให้มือถือหน่วง
-export const coverImage = (a: Article) => `/images/articles/${a.id}.svg`;
+// รูปปกบนการ์ดและหัวบทความ: ใช้ภาพสมจริง (.webp 1200x675) ถ้ามี ไม่มีค่อยใช้ภาพประกอบ SVG เดิม
+// ภาพเส้นเลือดถ่ายจากฉาก 3D ของเว็บเราเอง ภาพน้ำมันมาจากภาพของทีมดีไซน์ (public/images/design/oils)
+const hasPhoto = (id: string) => existsSync(`${process.cwd()}/public/images/articles/${id}.webp`);
+export const coverImage = (a: Article) => `/images/articles/${a.id}.${hasPhoto(a.id) ? 'webp' : 'svg'}`;
 
 // ลำดับหมวดบนหน้ารวม: ตามลำดับใน topics ก่อน หมวดที่ไม่ได้ตั้งไว้ต่อท้าย
 export const topicOrder = (list: Article[]) => {

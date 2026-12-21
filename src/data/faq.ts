@@ -1,6 +1,6 @@
 // FAQ สินค้า: คำตอบอิงข้อมูลบนฉลากหลังกล่อง (ล็อต BT0096) ต้องให้ฝ่ายทะเบียนตรวจก่อนเปิดเว็บ
 // ห้ามตอบว่าสินค้าลดไขมัน ลดคอเลสเตอรอล หรือป้องกัน/รักษาโรค
-export const faqGroups = [
+const allGroups = [
   {
     group: 'เกี่ยวกับสินค้า',
     items: [
@@ -38,4 +38,6 @@ export const faqGroups = [
     ],
   },
 ];
+// คำถามที่คำตอบยัง "รอข้อมูล" ไม่แสดงบนเว็บ (ใส่คำตอบจริงแล้วจะขึ้นเอง)
+export const faqGroups = allGroups.map((g) => ({ ...g, items: g.items.filter((f) => !f.a.startsWith('รอข้อมูล')) })).filter((g) => g.items.length);
 export const faq = faqGroups.flatMap((g) => g.items);

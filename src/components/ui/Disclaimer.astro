@@ -6,6 +6,6 @@ const { lang, t } = useLang(Astro);
 const { product } = siteFor(lang);
 ---
 <aside class="disclaimer" aria-label={t('คำเตือน', 'Warnings')}>
-  <p><strong>{t('เลขสารบบอาหาร', 'Thai FDA food registration no.')} {product.fdaNumber}</strong> · {product.adLicense}</p>
+  <p><strong>{t('เลขสารบบอาหาร', 'Thai FDA food registration no.')} {product.fdaNumber}</strong>{!/^(รอข้อมูล|Pending)/.test(product.adLicense) && <> · {product.adLicense}</>}</p>
   <ul>{product.warnings.map((w) => <li>{w}</li>)}</ul>
 </aside>

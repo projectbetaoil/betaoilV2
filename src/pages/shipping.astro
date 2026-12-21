@@ -1,10 +1,17 @@
 ---
 // /shipping/ การจัดส่ง (ภาษาอังกฤษ: /en/shipping/)
+// TODO: ใส่ขนส่งที่ใช้ ค่าส่ง ระยะเวลา และการติดตามพัสดุ เมื่อร้านยืนยัน
 import Page from '@/components/layout/Page.astro';
+import LineAsk from '@/components/ui/LineAsk.astro';
 import { useLang } from '@/i18n';
 const { t } = useLang(Astro);
 ---
 <Page title={t('การจัดส่ง', 'Shipping')} description={t('ค่าส่ง ระยะเวลาจัดส่ง และขนส่งที่ใช้ เมื่อสั่ง BetaOil ทางเว็บไซต์', 'Shipping fees, delivery times and carriers for BetaOil orders placed on this website.')} path="/shipping/" >
-<p><span class="todo">{t('รอข้อมูล: ขนส่งที่ใช้ ค่าส่ง ระยะเวลา และการติดตามพัสดุ', 'Pending: carriers, fees, delivery times and parcel tracking')}</span></p>
-{t(null, <p>We currently ship within Thailand only.</p>)}
+<ul>
+  <li>{t('หลังส่งคำสั่งซื้อทาง LINE ร้านจะแจ้งยอดรวมค่าส่งให้ยืนยันก่อนชำระเงิน', 'After you send your order on LINE, the store confirms the total including shipping before you pay.')}</li>
+  <li>{t('ชำระได้ทั้งโอนเงิน/พร้อมเพย์ และเก็บเงินปลายทาง', 'Pay by bank transfer/PromptPay or cash on delivery.')}</li>
+  <li>{t('ติดตามสถานะได้ที่หน้า', 'Track your order on the')} <a href={t('/orders/', '/en/orders/')}>{t('คำสั่งซื้อของฉัน', 'My orders page')}</a></li>
+  {t(null, <li>We currently ship within Thailand only.</li>)}
+</ul>
+<LineAsk where="shipping_page" text={t('อยากรู้ค่าส่งหรือวันที่จะได้รับของ ทักถามทีมงานได้เลย', 'Want to know the shipping fee or delivery date? Ask our team.')} />
 </Page>
