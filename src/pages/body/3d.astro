@@ -96,7 +96,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
   else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 1.5 MB)';
 
-  let api: { select(k: any, instant?: boolean): void; setInset(x: number, y: number): void; home(): void } | null = null;
+  let api: { select(k: any, instant?: boolean): void; release(): void; resume(): void; setInset(x: number, y: number): void; home(): void } | null = null;
   const sheet = $('ib-sheet');
   const wide = matchMedia('(min-width: 900px)');
   let cur = 'all';
@@ -138,8 +138,13 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
     let same = false;
     try { same = !!document.referrer && new URL(document.referrer).origin === location.origin && !new URL(document.referrer).pathname.startsWith('/body/'); } catch { /* อ่าน referrer ไม่ได้ */ }
+    // ตอบสนองทันทีที่กด (จางหน้า) และหยุดวาด 3D: ไม่รู้สึกว่ากดไม่ติด และไม่แย่งเครื่องตอนสลับหน้า
+    ib.dataset.leaving = '';
+    api?.release();
     if (same && history.length > 1) { e.preventDefault(); history.back(); }
   });
+  // กดไปข้างหน้ากลับมาหน้านี้จากแคชของเบราว์เซอร์: เอาหน้าจางออก วาดต่อ
+  addEventListener('pageshow', (e) => { if (e.persisted) { delete ib.dataset.leaving; api?.resume(); } });
 
   const hotspots: Record<string, HTMLElement> = {};
   document.querySelectorAll<HTMLButtonElement>('.ib-hot').forEach((b) => {
@@ -181,6 +186,10 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
 
 <style>
   :global(body.ib-page) { overflow: hidden; }
+  /* กด ← กลับ: จางหน้าทันทีให้รู้ว่ากดติดแล้ว ระหว่างเบราว์เซอร์สลับหน้า */
+  .ib { transition: opacity .15s; }
+  .ib[data-leaving] { opacity: .35; pointer-events: none; }
+  .ib-back:active { transform: scale(.96); }
   .ib { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #2b2114; background: radial-gradient(120% 70% at 50% 38%, #fffaf0 0%, #f8ead0 55%, #f1dcb4 100%); font-size: 15px; }
   .ib-stage { position: absolute; inset: 0; }
   .ib-stage :global(canvas) { display: block; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .45s ease-out; }
