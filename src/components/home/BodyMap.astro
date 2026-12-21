@@ -82,3 +82,28 @@ import { bodyPoints, bodyImage } from '@/data/body';
     .bm-3d { grid-area: btn; }
   }
 </style>
+
+<script>
+  // เตรียมหน้า 3D ล่วงหน้า: พอเลื่อนมาใกล้ส่วนนี้ (และเครื่องว่าง) ดาวน์โหลดหุ่น 3D กับโค้ดฉากเก็บไว้ในแคชก่อน
+  // กดเข้าไปแล้วจึงไม่ต้องรอโหลดอีก (ไฟล์พวกนี้แคชได้นาน ครั้งถัดไปก็ไม่โหลดซ้ำ)
+  // ข้าม: เปิดประหยัดดาต้า เน็ตช้า (2G/3G) หรือเครื่องไม่มี WebGL — หน้า 3D จะถามก่อนโหลดเองอยู่แล้ว
+  const sec = document.getElementById('body');
+  const conn = (navigator as any).connection;
+  const slow = !!conn?.saveData || /(^|-)2g|3g/.test(conn?.effectiveType || '');
+  let done = false;
+  const warm = () => {
+    if (done) return; done = true;
+    const l = document.createElement('link');
+    l.rel = 'prefetch'; l.href = '/models/body/body-lite.glb'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
+    document.head.appendChild(l);
+    // โค้ดฉาก (three.js) โหลดผ่าน import เดียวกับหน้า 3D = ไฟล์เดียวกันในแคช
+    import('@/scenes/bodyLite').catch(() => { /* โหลดไม่ได้ก็ไม่เป็นไร หน้า 3D โหลดเองอีกที */ });
+  };
+  const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 800));
+  if (sec && !slow && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); idle(warm); } }, { rootMargin: '800px 0px' });
+    io.observe(sec);
+    // แตะลิงก์ไปหน้า 3D ก่อนเครื่องว่าง: เริ่มโหลดเลย
+    sec.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest?.('a[href^="/body/3d/"]')) warm(); }, { passive: true });
+  }
+</script>

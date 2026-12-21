@@ -31,9 +31,13 @@ const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; r
 
 export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const W = () => root.clientWidth || 1, H = () => root.clientHeight || 1;
+  // ขนาดพื้นที่วาด: จำไว้ อัปเดตตอนเปลี่ยนขนาดจอเท่านั้น (อ่านขนาดหลังขยับจุดกระพริบทุกเฟรมจะบังคับให้เบราว์เซอร์คำนวณหน้าใหม่ = กระตุก)
+  let sw = root.clientWidth || 1, sh0 = root.clientHeight || 1;
+  const W = () => sw, H = () => sh0;
   const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  // มือถือ/แท็บเล็ต (จอสัมผัส) จอละเอียดมาก: วาดที่ 1.25 เท่าพอ ภาพยังคม แต่การ์ดจอทำงานน้อยลงราวหนึ่งในสาม
+  const touch = matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.25 : 1.5));
   renderer.setSize(W(), H());
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -117,6 +121,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
         return;
       }
       const mat = new THREE.MeshStandardMaterial({ color: src.color, map: src.map, roughness: grp === 'Brain' ? .6 : .38, metalness: 0, side: THREE.DoubleSide, transparent: false });
+      // ตอนจางเป็นแบบโปร่ง three.js จะวาดสองด้านแยกสองรอบ (เท่ากับวาดซ้ำ): ให้วาดรอบเดียวพอ ภาพแทบไม่ต่าง
+      mat.forceSinglePass = true;
       m.material = mat; m.renderOrder = 5; m.userData.grp = grp; m.userData.op = 1;
       allParts.push(m);
       if (!groupMeshes.has(grp)) groupMeshes.set(grp, []);
@@ -127,6 +133,10 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     for (const k in A) anchors[k] = new THREE.Vector3().fromArray(A[k]);
     homeView(); camera.position.copy(goal.pos); controls.target.copy(goal.tgt); controls.update();
     // คอมไพล์ shader ทั้งหมดก่อนโชว์ (เครื่องที่รองรับจะคอมไพล์ขนานกัน ไม่ค้างจอ)
+    // คอมไพล์ทั้งแบบทึบและแบบโปร่ง (ตอนเลือกอวัยวะ ส่วนอื่นจะจางเป็นแบบโปร่ง ถ้าไม่เตรียมไว้ มือถือจะค้างตอนกดครั้งแรก)
+    const setTr = (tr: boolean) => { for (const m of allParts) { const mt = m.material as THREE.MeshStandardMaterial; mt.transparent = tr; mt.depthWrite = !tr; mt.needsUpdate = true; } };
+    try { setTr(true); await renderer.compileAsync(scene, camera); } catch { /* ไม่รองรับก็ข้าม */ }
+    setTr(false);
     try { await renderer.compileAsync(scene, camera); } catch { /* ไม่รองรับก็ข้าม */ }
     select('all');
     opts.onReady?.();
@@ -173,13 +183,14 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       const el = hs[k], a = anchors[k];
       if (!a || cur !== 'all') { el.hidden = true; continue; }
       tmp.copy(a).project(camera); el.hidden = tmp.z > 1;
-      el.style.transform = `translate(${((tmp.x + 1) / 2 * W()).toFixed(1)}px,${((1 - tmp.y) / 2 * H()).toFixed(1)}px)`;
+      const tf = `translate(${((tmp.x + 1) / 2 * W()).toFixed(1)}px,${((1 - tmp.y) / 2 * H()).toFixed(1)}px)`;
+      if (el.style.transform !== tf) el.style.transform = tf;
     }
     if (busy) settleFrames = 30; else settleFrames--;
     if (settleFrames > 0 && !document.hidden) requestAnimationFrame(frame); else running = false;
   }
 
-  const onResize = () => { camera.aspect = W() / H(); applyInset(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); if (!flying) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } kick(); };
+  const onResize = () => { sw = root.clientWidth || 1; sh0 = root.clientHeight || 1; camera.aspect = W() / H(); applyInset(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); if (!flying) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } kick(); };
   addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); kick(); } });
   renderer.domElement.addEventListener('pointerdown', () => { flying = false; });
