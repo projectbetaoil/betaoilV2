@@ -28,7 +28,6 @@ const best = packs.reduce((a, b) => (perBox(b) < perBox(a) ? b : a)); // รา�
 const caps = (n: number) => n * 10;
 // ราคาเทียบ (ขีดฆ่า): ชุด 1 กล่องใช้ราคาเต็มตามฉลาก · ชุดใหญ่ใช้ราคา 1 กล่อง × จำนวนกล่อง (ส่วนต่าง = ที่ประหยัด)
 const was = (p: (typeof packs)[number]) => (p.boxes === 1 ? p.compareAt ?? null : base ? base * p.boxes : null);
-const pct = (p: (typeof packs)[number]) => { const w = was(p); return w && w > p.price! ? Math.round((1 - p.price! / w) * 100) : 0; };
 // ป้ายบนปุ่มชุด: ตั้งเองใน site.ts (badge) · ไม่ตั้ง = ชุดที่ราคาต่อกล่องต่ำสุดได้ "คุ้มที่สุด"
 const tagOf = (p: (typeof packs)[number]) => p.badge ?? (p === best && packs.length > 2 ? t('คุ้มที่สุด', 'Best value') : null);
 // ภาพ (public/images/product/{name}-hero-{480|800|1000}.{avif|webp})
@@ -56,9 +55,9 @@ const views = [
   { id: 'softgel', label: t('เม็ด', 'softgel'), alt: en ? 'A pale yellow oval BetaOil softgel with a seam around it' : models.find((m) => m.id === 'softgel')?.alt ?? 'ซอฟต์เจล BetaOil' },
 ];
 const facts = [
-  { icon: 'badge-check', t: t('มีเลข อย.', 'Thai FDA registered'), s: product.fdaNumber },
-  { icon: 'package', t: t('กล่องละ 10 แคปซูล', '10 capsules per box'), s: t('แคปซูลละ 800 มก.', '800 mg per capsule') },
-  { icon: 'pill', t: t('วันละ 1 แคปซูล', '1 capsule a day'), s: t('ก่อนนอน', 'Before bed') },
+  { icon: 'badge-check', t: t('เลข อย.', 'Thai FDA no.'), s: product.fdaNumber },
+  { icon: 'package', t: t('ในกล่อง', 'In each box'), s: t('10 แคปซูล', '10 capsules') },
+  { icon: 'pill', t: t('ทาน', 'Take'), s: t('วันละ 1 แคปซูล', '1 a day') },
 ] as const;
 ---
 <section class="ph" data-ph aria-labelledby="ph-title">
@@ -112,27 +111,27 @@ const facts = [
       <h1 id="ph-title" class="ph-title">{product.name}</h1>
       <p class="ph-sub">{t('ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', 'Softgels with 3 plant oils and rice extract')}</p>
 
-      <!-- ราคาของชุดที่เลือก (แบบ C: ราคาอยู่ใต้ชื่อทันที) -->
+      <!-- ราคาของชุดที่เลือก: ตัวเลขบาง ใหญ่ (ล้อตัวอักษร BETA OIL บนกล่อง) อยู่ใต้ชื่อทันที -->
       <div class="ph-price-row" aria-live="polite">
-        <p class="ph-price"><span data-o-price>{baht(first.price!)}</span><s data-was hidden={!was(first)}>{was(first) ? baht(was(first)!) : ''}</s><b class="ph-pct" data-o-pct hidden={!pct(first)}>−{pct(first)}%</b></p>
-        <p class="ph-per"><span data-pname>{first.label}</span> · <span data-o-per>{t('ตกกล่องละ', 'Per box')} {baht(perBox(first))}</span></p>
+        <p class="ph-price"><span data-o-price>{baht(first.price!)}</span><s data-was hidden={!was(first)}>{was(first) ? baht(was(first)!) : ''}</s></p>
+        <p class="ph-per" data-o-note>{save(first) > 0 ? t(`ประหยัด ${baht(save(first))} เทียบกับซื้อทีละกล่อง`, `Save ${baht(save(first))} vs buying one box at a time`) : t('ราคาทดลอง จากราคาปกติตามฉลาก', 'Trial price, down from the label price')}</p>
       </div>
-      <hr class="ph-hr" />
 
-      <ul class="ph-facts">
-        {facts.map((f) => <li><Icon name={f.icon} size={20} /><span><b>{f.t}</b><small>{f.s}</small></span></li>)}
-      </ul>
+      <!-- ข้อมูลบนฉลาก: แถบเส้นบาง 3 ช่อง แบบตารางบนกล่องสินค้า -->
+      <dl class="ph-facts">
+        {facts.map((f) => <div><dt>{f.t}</dt><dd>{f.s}</dd></div>)}
+      </dl>
 
       <form id="buy" class="ph-buy" data-ph-buy>
-        <div class="ph-label"><span id="ph-packs">{t('จำนวน:', 'Quantity:')} <b data-o-n>{boxesT(first.boxes)}</b></span><small>{t('ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก', 'The more you buy, the less each box costs')}</small></div>
+        <div class="ph-label"><span id="ph-packs">{t('เลือกจำนวน', 'Choose a quantity')}</span><small>{t('แถบยิ่งสั้น ราคาต่อกล่องยิ่งต่ำ', 'Shorter bar, lower price per box')}</small></div>
         <div class="ph-packs" role="radiogroup" aria-labelledby="ph-packs">
           {packs.map((p, i) => (
             <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
-              data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-was={was(p) ?? ''} data-pct={pct(p)}
+              data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-was={was(p) ?? ''}
               aria-label={t(`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${caps(p.boxes)} capsules, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
-              <b class="pk-n">{boxesT(p.boxes)}</b>
-              <small class="pk-p">{p.boxes === 1 ? baht(p.price!) : `${baht(perBox(p))}${t('/กล่อง', '/box')}`}</small>
-              {tagOf(p) && <span class:list={['pk-tag', p === best && !p.badge && 'pk-tag--best']}>{tagOf(p)}</span>}
+              <span class="pk-n"><b>{p.boxes}</b>{t('กล่อง', p.boxes === 1 ? 'box' : 'boxes')}{tagOf(p) && <em class="pk-tag">{tagOf(p)}</em>}</span>
+              <span class="pk-unit"><i style={`--w:${base ? (perBox(p) / base).toFixed(3) : 1}`}></i><small>{baht(perBox(p))}{t('/กล่อง', '/box')}</small></span>
+              <b class="pk-p">{baht(p.price!)}</b>
             </button>
           ))}
         </div>
@@ -283,12 +282,10 @@ const facts = [
       }
       // ราคา
       roll($('[data-o-price]'), Number(a.dataset.price), Number(b.dataset.price), baht);
-      $('[data-o-per]').textContent = tx(`ตกกล่องละ ${baht(Number(b.dataset.per))}`, `Per box ${baht(Number(b.dataset.per))}`);
-      const w = Number(b.dataset.was || 0), pc = Number(b.dataset.pct || 0);
+      const w = Number(b.dataset.was || 0);
       const was = $('[data-was]'); was.hidden = !w; was.textContent = w ? baht(w) : '';
-      const pct = $('[data-o-pct]'); pct.hidden = !pc; pct.textContent = `−${pc}%`;
-      $('[data-pname]').textContent = b.dataset.label!;
-      $('[data-o-n]').textContent = b.dataset.short!;
+      const sv = Number(b.dataset.save);
+      $('[data-o-note]').textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)} เทียบกับซื้อทีละกล่อง`, `Save ${baht(sv)} vs buying one box at a time`) : tx('ราคาทดลอง จากราคาปกติตามฉลาก', 'Trial price, down from the label price');
       remember(b);
       $('[data-bar-name]').textContent = b.dataset.short!;
       setQty(1);
@@ -400,8 +397,8 @@ const facts = [
   .ph-slide picture, .ph-stack { position: absolute; inset: 0; display: grid; place-items: center; }
   .ph-slide picture { display: block; width: 100%; height: 100%; padding: 8%; box-sizing: border-box; } /* ภาพตัดขอบแล้ว เว้นที่รอบภาพเอง */
   .ph-slide img { width: 100%; height: 100%; object-fit: contain; }
-  .ph-count { position: absolute; right: 6%; top: 8%; padding: 6px 14px; border-radius: 99px; background: var(--color-brand); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 8px 20px rgb(59 35 20 / .3); }
-  .ph-3d { position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .92); color: var(--color-brand); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .18); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .ph-count { position: absolute; right: 6%; top: 6%; font-size: 17px; font-weight: 700; color: var(--ink); }
+  .ph-3d { position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .ph-3d :global(svg) { color: var(--color-oil, #c38833); }
   .ph-nav { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 48px; height: 48px; margin-top: -24px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); color: var(--ink); cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .16); transition: opacity .2s ease, transform .2s ease; }
   .ph-nav.prev { left: 14px; } .ph-nav.next { right: 14px; }
@@ -416,41 +413,50 @@ const facts = [
 
   /* ----- ชื่อ ราคา (แบบ C มินิมอล: ราคาอยู่ใต้ชื่อทันที) ----- */
   .ph-side { min-width: 0; padding: 6px 16px 0; }
-  .ph-eyebrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .ph-eyebrow { display: none; }
   .ph-eyebrow span { padding: 3px 10px; border-radius: 99px; background: #f3f0e8; color: #5b554b; font-size: 13px; font-weight: 600; }
-  .ph-title { margin: 8px 0 0; font-size: clamp(24px, 6.4cqw, 40px); line-height: 1.22; text-wrap: balance; }
+  .ph-title { margin: 0; font-size: clamp(24px, 6.4cqw, 40px); line-height: 1.22; text-wrap: balance; }
   .ph-sub { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
-  .ph-price-row { margin-top: 14px; }
-  .ph-price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-  .ph-price span { display: inline-block; font-size: 36px; line-height: 1.1; font-weight: 700; color: var(--color-price); font-variant-numeric: tabular-nums; }
-  .ph-price s { color: #9a948a; font-size: 16px; font-variant-numeric: tabular-nums; }
-  .ph-pct { align-self: center; padding: 2px 8px; border-radius: 6px; background: #fbeceb; color: #b3402f; font-size: 14px; font-weight: 700; }
-  .ph-per { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
-  .ph-hr { margin: 16px 0 0; border: 0; border-top: 1px solid #efebe2; }
-  .ph-facts { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; }
-  .ph-facts li { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; background: #fff; border: 1px solid var(--line); text-align: center; }
-  .ph-facts :global(svg) { color: #24723a; }
-  .ph-facts b { display: block; font-size: 14px; line-height: 1.3; }
-  .ph-facts small { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
+  .ph-price-row { margin-top: 18px; }
+  .ph-price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .ph-price span { display: inline-block; font-size: 52px; line-height: 1; font-weight: 250; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .ph-price s { color: #8d877c; font-size: 17px; font-variant-numeric: tabular-nums; text-decoration-thickness: 1px; }
+  .ph-per { margin: 8px 0 0; font-size: 15px; color: #2f6b3a; }
 
-  /* ----- เลือกจำนวน: ปุ่มเรียงครบทุกชุดในจอเดียว (ไม่ต้องปัด) ----- */
+  /* ข้อมูลบนฉลาก: 3 ช่องคั่นเส้นบาง ไม่มีกรอบการ์ด */
+  .ph-facts { display: grid; grid-template-columns: 1.35fr 1fr 1fr; margin: 20px 0 0; border-block: 1px solid #e6e1d6; }
+  .ph-facts > div { padding: 10px 12px; }
+  .ph-facts > div + div { border-left: 1px solid #e6e1d6; }
+  .ph-facts > div:first-child { padding-left: 0; }
+  .ph-facts dt { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+  .ph-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+  /* ----- เลือกจำนวน: รายการราคาแบบใบราคา (ไม่ใช่การ์ด) ทุกชุดเห็นครบ ----- */
+  /* แถบในแต่ละแถว = ราคาต่อกล่องเทียบกับซื้อ 1 กล่อง: ยิ่งสั้นยิ่งคุ้ม ชุดที่เลือกเป็นแถบเหลืองสีเดียวกับแถบบนกล่อง */
   .ph-buy { display: contents; }
-  .ph-label { scroll-margin-top: 130px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-top: 16px; }
-  .ph-label span { font-size: 15px; color: var(--muted); }
-  .ph-label span b { color: var(--ink); font-size: 16px; }
+  .ph-label { scroll-margin-top: 130px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-top: 22px; }
+  .ph-label span { font-size: 17px; font-weight: 700; }
   .ph-label small { font-size: 13px; color: var(--muted); }
-  .ph-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; margin-top: 12px; }
-  .ph-pack { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; padding: 8px 4px; border: 1.5px solid #e3ded2; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; text-align: center; cursor: pointer; transition: border-color .2s ease, background .2s ease, color .2s ease, transform .15s ease; }
-  .ph-pack:active { transform: scale(.97); }
-  .ph-pack[aria-checked='true'] { border-color: #1d1d1d; background: #1d1d1d; color: #fff; }
-  .pk-n { font-size: 16px; line-height: 1.2; }
-  .pk-p { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .ph-pack[aria-checked='true'] .pk-p { color: #d9d3c6; }
-  .pk-tag { position: absolute; top: -9px; right: 8px; padding: 0 8px; border-radius: 99px; background: #c5a059; color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; white-space: nowrap; }
-  .pk-tag--best { background: #1d1d1d; }
-  .ph-pack[aria-checked='true'] .pk-tag--best { background: #c5a059; }
+  .ph-packs { display: grid; margin: 8px -10px 0; }
+  .ph-pack { position: relative; display: grid; grid-template-columns: 7.2em minmax(0, 1fr) 5.4em; align-items: center; column-gap: 12px; min-height: 54px; padding: 6px 10px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color .25s ease; }
+  .ph-pack + .ph-pack::before { content: ''; position: absolute; left: 10px; right: 10px; top: 0; border-top: 1px solid #ece8de; }
+  .ph-pack[aria-checked='true']::before, .ph-pack[aria-checked='true'] + .ph-pack::before { border-color: transparent; }
+  .ph-pack[aria-checked='true'] { background: #f2d12e; }
+  .ph-pack:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .pk-n { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; font-size: 14px; color: #4a463f; }
+  .pk-n b { font-size: 24px; font-weight: 250; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 1.3em; }
+  .ph-pack[aria-checked='true'] .pk-n { color: var(--ink); }
+  .ph-pack[aria-checked='true'] .pk-n b { font-weight: 700; }
+  .pk-tag { flex-basis: 100%; font-style: normal; font-size: 12px; font-weight: 700; color: #2f6b3a; line-height: 1.2; }
+  .ph-pack[aria-checked='true'] .pk-tag { color: var(--ink); }
+  .pk-unit { display: grid; gap: 3px; }
+  .pk-unit i { display: block; height: 4px; width: calc(var(--w) * 100%); border-radius: 2px; background: #d9d3c5; transition: background-color .25s ease; }
+  .ph-pack[aria-checked='true'] .pk-unit i { background: var(--ink); }
+  .pk-unit small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ph-pack[aria-checked='true'] .pk-unit small { color: #3d3a2c; }
+  .pk-p { justify-self: end; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .ph-actions { display: flex; gap: 10px; margin-top: 18px; }
-  .ph-qty { flex: none; display: inline-flex; align-items: center; border: 1.5px solid #e3ded2; border-radius: 999px; background: #fff; }
+  .ph-qty { flex: none; display: inline-flex; align-items: center; border: 1px solid #d9d3c5; border-radius: 999px; background: #fff; }
   .ph-qty button { display: grid; place-items: center; width: 46px; height: 56px; border: 0; background: none; color: var(--ink); cursor: pointer; }
   .ph-qty button:disabled { color: #cdc6b8; cursor: default; }
   .ph-qty output { min-width: 2ch; text-align: center; font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
@@ -470,10 +476,8 @@ const facts = [
 
   /* ป้ายความน่าเชื่อถือ */
   .ph-side { display: flex; flex-direction: column; }
-  .ph-trust { order: 1; }
-  .ph-facts { order: 2; }
-  .ph-trust { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 0; padding: 0; }
-  .ph-trust li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+  .ph-trust { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 22px 0 0; padding: 0; }
+  .ph-trust li { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; }
   .ph-trust li > :global(svg) { flex: none; margin-top: 2px; color: #24723a; }
   .ph-trust b { display: block; font-size: 15px; line-height: 1.3; }
   .ph-trust small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
@@ -516,26 +520,25 @@ const facts = [
     .ph-media { position: relative; }
     .ph-dots button::before { background: #cfc8b8; width: 7px; height: 7px; }
     .ph-dots button[aria-current]::before { width: 22px; background: #1d1d1d; }
-    .ph-3d { min-height: 40px; padding: 0 12px 0 10px; font-size: 14px; background: #fff; color: #1d1d1d; box-shadow: 0 2px 10px rgb(0 0 0 / .08); }
-    .ph-count { top: 12px; right: 12px; padding: 4px 10px; font-size: 14px; background: #1d1d1d; }
+    .ph-3d { top: auto; bottom: 6px; left: 8px; min-height: 40px; padding: 0 10px; font-size: 14px; font-weight: 700; background: none; color: var(--ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .ph-count { top: 12px; right: 16px; padding: 0; font-size: 15px; font-weight: 700; background: none; color: var(--ink); box-shadow: none; }
+    .ph-dots { justify-content: flex-end; padding-right: 14px; }
     .ph-side { padding: 14px 20px 0; }
     .ph-eyebrow { display: none; }
     .ph-title { margin: 0; font-size: clamp(21px, 6cqw, 24px); line-height: 1.25; }
     .ph-sub { font-size: 14px; }
-    .ph-price span { font-size: 30px; }
+    .ph-price span { font-size: 46px; }
     .ph-per { font-size: 14px; }
-    .ph-hr { margin-top: 12px; }
-    .ph-label { margin-top: 12px; }
-    .ph-label small { display: none; }
-    .ph-trust { grid-template-columns: 1fr 1fr; margin-top: 16px; }
-    .ph-trust li { border: 0; background: #f7f5f0; padding: 10px 12px; }
+    .ph-trust { margin-top: 18px; }
     .ph-trust b { font-size: 14px; }
     .ph-trust small { font-size: 12.5px; }
-    .ph-facts { grid-template-columns: 1fr 1fr; margin-top: 8px; }
-    .ph-facts li { grid-template-columns: 22px 1fr; justify-items: start; align-items: center; text-align: left; column-gap: 8px; padding: 10px 12px; border: 0; background: #f7f5f0; }
-    .ph-facts li:first-child { grid-column: 1 / -1; }
-    .ph-facts li:first-child span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-    .ph-facts li:first-child small { font-size: 14px; color: var(--ink); letter-spacing: .02em; }
+    /* มือถือ: ฉลากย้ายไปใต้รายการราคา ให้จอแรกเห็นราคาและเริ่มเลือกจำนวนได้ */
+    .ph-facts { order: 1; grid-template-columns: 1.6fr 1fr 1.1fr; margin-top: 20px; }
+    .ph-facts > div { padding: 9px 8px; }
+    .ph-facts dd { font-size: 13px; }
+    .ph-trust { order: 2; }
+    .ph-price span { font-size: 44px; }
+    .ph-slide { max-height: min(56cqw, 220px); }
   }
   /* แถบล่าง (มือถือ/แท็บเล็ต): จำนวน + ปุ่มดำ "ใส่ตะกร้า ราคารวม" */
   @container (max-width: 959px) {
@@ -559,7 +562,7 @@ const facts = [
   .d-x { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; }
 
   @media (hover: hover) {
-    .ph-pack:not([aria-checked='true']):hover { border-color: #1d1d1d; }
+    .ph-pack:not([aria-checked='true']):hover { background: #f5f3ee; }
     .ph-3d:hover, .ph-nav:hover { transform: translateY(-1px); }
   }
 
@@ -576,7 +579,7 @@ const facts = [
     .ph-gal { border-radius: 32px; overflow: hidden; }
     .ph-slide { max-height: none; }
     .ph-nav { display: grid; }
-    .ph-3d { left: 18px; top: 18px; }
+    .ph-3d { left: 18px; top: 14px; }
     .ph-dots { justify-content: flex-start; gap: 10px; padding-top: 14px; }
     .ph-dots button { width: auto; height: auto; display: grid; justify-items: center; gap: 4px; padding: 6px 6px 8px; border: 2px solid transparent; border-radius: 16px; background: #fff; font: inherit; font-size: 14px; color: var(--muted); }
     .ph-dots button::before { display: none; }
