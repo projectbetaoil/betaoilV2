@@ -27,6 +27,9 @@ img { max-width: 100%; height: auto; }
 .prose { max-width: 70ch; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
+/* หน้าที่วาดเนื้อหาจากข้อมูลในเครื่อง (ตะกร้า ชำระเงิน คำสั่งซื้อ บัญชี): ตอนเปิดหน้าเนื้อหายังว่าง ถ้าไม่จองความสูงไว้ footer จะโผล่ขึ้นมากลางจอแล้วกระโดดลง (layout shift)
+   จองไว้เต็มจอ (ลบแถบหัว 56px) footer จึงอยู่ใต้จอเสมอตอนเปิดหน้า */
+body.page-co main { min-height: calc(100svh - 56px); }
 header.site { position: sticky; top: 0; z-index: 10; background: #fff; box-shadow: 0 1px 0 var(--line); }
 header.site .top { display: flex; align-items: center; gap: 8px; min-height: 56px; }
 header.site .home { margin-right: auto; display: flex; }
@@ -91,8 +94,8 @@ footer.site .frole { display: flex; align-items: center; gap: 6px; margin: 8px 0
 footer.site .frole svg { color: #2f8a4c; }
 footer.site .fcontact { display: flex; flex-wrap: wrap; gap: 8px; }
 footer.site .fline, footer.site .fbtn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 16px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 15px; }
-footer.site .fline { background: #06c755; color: #fff; }
-footer.site .fline b { font-weight: 400; opacity: .9; }
+footer.site .fline { background: #06c755; color: #04210f; } /* ตัวอักษรเข้มแบบ .btn.line: ขาวบนเขียว LINE อ่านยาก (2.3:1) เข้มบนเขียว 8:1 */
+footer.site .fline b { font-weight: 400; }
 footer.site .fbtn { background: rgb(255 255 255 / .6); border: 1px solid rgb(59 35 20 / .15); }
 footer.site .fgroup { border: 0; border-top: 1px solid rgb(59 35 20 / .15); padding: 0; }
 footer.site .fgroup:last-child { border-bottom: 1px solid rgb(59 35 20 / .15); }
