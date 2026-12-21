@@ -10,6 +10,8 @@ import { track, itemOf } from '@/lib/track';
 import { provinceNameEn } from '@/i18n/provinces-en';
 import { newId, save as saveOrder, update as updateOrder, find as findOrder } from '@/lib/orders';
 import { token as authToken, signedIn, email as authEmail } from '@/lib/auth';
+import { byZip, inDistrict, match as matchPlace, type Place } from '@/lib/thaiAddress';
+import type { Picked } from '@/scenes/addressMap';
 const EN = isEn();
 
 const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -143,6 +145,119 @@ if (pBtn && sheet && typeof sheet.showModal === 'function') {
   sel.addEventListener('change', syncProv); // รหัสไปรษณีย์เติมจังหวัดให้
 }
 
+// ---------- ตัวช่วยที่อยู่: เติมช่องให้ + กระพริบช่องที่เปลี่ยน ----------
+const setField = (n: string, v: string | null | undefined, overwrite = true) => {
+  const el = F(n); if (!v || (!overwrite && el.value.trim()) || el.value === v) return;
+  el.value = v;
+  if (n === 'province') { sel.dispatchEvent(new Event('change')); }
+  touched.add(n); check(n);
+  const box = el.closest('.f')!; box.classList.remove('flash'); void (box as HTMLElement).offsetWidth; box.classList.add('flash');
+  setTimeout(() => box.classList.remove('flash'), 700);
+};
+const fillPlace = (p: Pick<Place, 'subdistrict' | 'district' | 'province'>, zip?: string | null) => {
+  setField('province', p.province); setField('district', p.district); setField('subdistrict', p.subdistrict);
+  if (zip) setField('postcode', zip);
+};
+
+// รหัสไปรษณีย์ครบ 5 หลัก: ดูว่ามีตำบลไหนบ้าง · ตำบลเดียว = เติมให้เลย · หลายตำบล = ให้แตะเลือก
+const zipBox = q('[data-zip-pick]');
+const zipList = q('[data-zip-list]');
+let zipSeq = 0;
+const onZip = async (zip: string) => {
+  const id = ++zipSeq;
+  if (!/^\d{5}$/.test(zip)) { zipBox.hidden = true; return; }
+  let hits: Place[] = [];
+  try { hits = await byZip(zip); } catch { return; }
+  if (id !== zipSeq) return;
+  const sub = F('subdistrict').value.trim(), dist = F('district').value.trim();
+  // ช่องที่กรอกไว้ตรงกับรหัสนี้อยู่แล้ว ไม่ต้องถาม
+  if (!hits.length || hits.some((h) => h.subdistrict === sub && h.district === dist)) { zipBox.hidden = true; return; }
+  if (hits.length === 1) { fillPlace(hits[0]); zipBox.hidden = true; return; }
+  if (new Set(hits.map((h) => h.district)).size === 1) setField('district', hits[0].district, false);
+  showChoices(hits, tx('รหัสนี้มีหลายตำบล แตะเลือกของคุณ', 'This postcode covers several subdistricts. Tap yours:'));
+};
+function showChoices(hits: Place[], title: string) {
+  const dists = new Set(hits.map((h) => h.district));
+  q('#zp-h').textContent = title;
+  zipList.replaceChildren(...hits.map((h) => {
+    const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+    b.textContent = dists.size === 1 ? h.subdistrict : `${h.subdistrict} · ${h.district}`;
+    b.addEventListener('click', () => {
+      const z = F('postcode').value.trim();
+      fillPlace(h, h.zips.includes(z) ? null : h.zips[0]); zipBox.hidden = true;
+      if (pin) refreshDone();
+      if (!F('address').value.trim()) F('address').focus();
+    });
+    li.append(b); return li;
+  }));
+  zipBox.hidden = !hits.length;
+}
+F('postcode').addEventListener('input', () => onZip(F('postcode').value));
+
+// ---------- เลือกที่อยู่จากแผนที่ ----------
+let pin: { lat: number; lng: number } | null = null;
+const mapLink = () => (pin ? `https://www.google.com/maps?q=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}` : '');
+const amSheet = q<HTMLDialogElement>('[data-am-sheet]');
+const amOpen = q<HTMLButtonElement>('[data-am-open]');
+const amDone = q('[data-am-done]');
+let amCtl: { open: (at?: { lat: number; lng: number } | null) => void } | null = null;
+// ข้อความใต้ปุ่มแผนที่: เติมอะไรให้แล้ว ขาดอะไร (อ่านจากค่าในช่องตอนนี้)
+// มีบ้านเลขที่ = ขึ้นต้นด้วยตัวเลข หรือมีคำว่า "เลขที่"/"ห้อง" ตามด้วยตัวเลข (ตัวเลขในชื่อถนน/ซอยไม่นับ)
+const HOUSE_NO = /^\s*\d|(?:เลขที่|ห้อง|room|no\.?)\s*\d/i;
+function refreshDone() {
+  const v = (n: string) => F(n).value.trim();
+  const bkk = v('province') === 'กรุงเทพมหานคร';
+  const got = [v('subdistrict') && tx(`${bkk ? 'แขวง' : 'ต.'}${v('subdistrict')}`, v('subdistrict')), v('district') && tx(`${bkk ? 'เขต' : 'อ.'}${v('district')}`, v('district')), v('province') && tx(`จ.${v('province')}`, provinceNameEn[v('province')] ?? v('province')), v('postcode')].filter(Boolean).join(' ');
+  const miss = [!HOUSE_NO.test(v('address')) && tx('บ้านเลขที่', 'house number'), !v('subdistrict') && tx(bkk ? 'แขวง' : 'ตำบล', 'subdistrict'), !v('district') && tx(bkk ? 'เขต' : 'อำเภอ', 'district'), !v('postcode') && tx('รหัสไปรษณีย์', 'postcode')].filter(Boolean);
+  q('[data-am-done-a]').textContent = got || tx('แนบหมุดแล้ว กรอกที่อยู่ด้านล่างเอง', 'Pin attached. Please type your address below.');
+  const mEl = q('[data-am-done-m]');
+  mEl.textContent = miss.length ? tx(`กรุณากรอก${miss.join(' ')}เพิ่มเติม`, `Please add your ${miss.join(', ')}.`) : '';
+  mEl.hidden = !miss.length;
+  amDone.hidden = false; amOpen.hidden = true; // ปักแล้ว: แสดงการ์ดหมุดแทนปุ่ม (แก้ไขจากการ์ดได้)
+}
+const onPick = async (p: Picked) => {
+  pin = { lat: p.lat, lng: p.lng };
+  const a = p.address;
+  // ชื่อระดับตำบลลงไป (Nominatim ใส่ชื่อตำบลไว้ในช่องต่างกันแล้วแต่พื้นที่ เช่น กทม. = quarter, เชียงใหม่ = city_district)
+  const small = [a.subdistrict, a.quarter, a.suburb, a.city_district, a.town, a.municipality, a.village, a.hamlet, a.neighbourhood].filter((v): v is string => !!v);
+  const names = [...small, a.district, a.county, a.city, a.state_district, a.state, a.province, ...p.display.split(',')].filter((v): v is string => !!v);
+  let m: Awaited<ReturnType<typeof matchPlace>> = null;
+  try { m = await matchPlace(names, a.postcode, null, small); } catch { /* ไม่มีฐานข้อมูล: ยังได้หมุด */ }
+  if (m) {
+    // หมุดคือที่อยู่ล่าสุด: ช่องที่แผนที่ไม่รู้ ล้างค่าเก่าออก (กันเหลือตำบลของที่อยู่เดิม)
+    setField('province', m.province);
+    for (const [n, v] of [['district', m.district], ['subdistrict', m.subdistrict], ['postcode', m.postcode]] as const) { if (v) setField(n, v); else F(n).value = ''; }
+    // แผนที่รู้แค่อำเภอ (พบบ่อยในต่างจังหวัด): ให้แตะเลือกตำบลจากรายชื่อตำบลในอำเภอนั้น
+    if (m.district && !m.subdistrict) showChoices(await inDistrict(m.province, m.district), tx('แผนที่รู้ถึงอำเภอ แตะเลือกตำบลของคุณ', 'The map found your district. Tap your subdistrict:'));
+    else zipBox.hidden = true;
+  }
+  const { streetLine } = await import('@/scenes/addressMap');
+  const line = streetLine(a, p.name);
+  if (line) setField('address', line, false);
+  refreshDone();
+  const first = (['address', 'subdistrict', 'district', 'postcode'] as const).find((n) => n === 'address' ? !HOUSE_NO.test(F(n).value) : !F(n).value.trim());
+  if (first && zipBox.hidden) F(first).focus({ preventScroll: true });
+  q('#s2').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  track('address_from_map', { filled: m?.subdistrict ? 'full' : m?.district ? 'district' : m ? 'province' : 'pin_only' });
+};
+const openMap = async () => {
+  if (!amCtl) {
+    amOpen.classList.add('busy');
+    try { const { mountAddressMap } = await import('@/scenes/addressMap'); amCtl = mountAddressMap(amSheet, onPick); }
+    catch { amOpen.classList.remove('busy'); return; }
+    amOpen.classList.remove('busy');
+  }
+  amCtl.open(pin);
+};
+if (typeof amSheet.showModal === 'function') {
+  amOpen.hidden = false;
+  amOpen.addEventListener('click', openMap);
+  q('[data-am-again]').addEventListener('click', openMap);
+  q('[data-am-clear]').addEventListener('click', () => { pin = null; amDone.hidden = true; amOpen.hidden = false; amOpen.focus(); });
+  q('[data-am-close]').addEventListener('click', () => amSheet.close());
+  amSheet.addEventListener('click', (e) => { if (e.target === amSheet) amSheet.close(); });
+}
+
 // ---------- ยืนยัน ----------
 const data = () => ({
   name: F('name').value.trim(), phone: fmtTel(F('phone').value), email: F('email').value.trim(),
@@ -197,6 +312,7 @@ const showReview = (placed?: { order_no: string; token: string }) => {
     `Recipient: ${d.name}`,
     `Phone: ${d.phone}`,
     `Address: ${addr}`,
+    ...(pin ? [`Map pin: ${mapLink()}`] : []),
     ...(d.note ? [`Note: ${d.note}`] : []),
   ].join('\n') : [
     'สวัสดีครับ/ค่ะ ขอสั่งซื้อสินค้าจากเว็บไซต์',
@@ -210,6 +326,7 @@ const showReview = (placed?: { order_no: string; token: string }) => {
     `ผู้รับ: ${d.name}`,
     `โทร: ${d.phone}`,
     `ที่อยู่: ${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`,
+    ...(pin ? [`หมุดแผนที่: ${mapLink()}`] : []),
     ...(d.note ? [`หมายเหตุ: ${d.note}`] : []),
   ].join('\n');
   q<HTMLAnchorElement>('[data-line-go]').href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
@@ -332,7 +449,8 @@ const payloadOf = (id: string, key: string) => {
   return {
     // บัตร: ร้านส่งลิงก์ชำระเงินให้เอง (ยังไม่มี gateway) จึงนับเป็นช่องทาง line · อื่นๆ = สั่งในเว็บ
     idempotency_key: key, order_no: id, channel: d.pay === 'card' || !shop.recordOrders ? 'line' : 'web', lang: EN ? 'en' : 'th',
-    payment_method: d.pay, note: d.note, promo_code: pr.status === 'none' ? null : pr.code,
+    // หมุดแผนที่ต่อท้ายหมายเหตุ (ระบบหลังบ้านยังไม่มีช่องพิกัดแยก) ร้าน/คนส่งกดเปิดใน Google Maps ได้
+    payment_method: d.pay, note: [pin ? `📍 ${mapLink()}` : '', d.note].filter(Boolean).join('\n').slice(0, 500), promo_code: pr.status === 'none' ? null : pr.code,
     pdpa_consent: F('pdpa').checked, pdpa_version: shop.pdpaVersion, marketing_consent: F('marketing').checked,
     customer: { name: d.name, phone: d.phone, email: d.email, address: d.address, subdistrict: d.subdistrict, district: d.district, province: d.province, postcode: d.postcode },
     items: rows().map((x) => ({ sku: x.sku, qty: x.qty })),

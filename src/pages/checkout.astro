@@ -83,6 +83,21 @@ const provOptions = en
 
         <section class="card" aria-labelledby="s2">
           <h2 id="s2"><span class="no">2</span>{t('ที่อยู่จัดส่ง', 'Delivery address')}</h2>
+          <!-- มี JS: ปักหมุดบนแผนที่ / ใช้ตำแหน่งปัจจุบัน แล้วเติม ตำบล อำเภอ จังหวัด รหัสไปรษณีย์ ให้ (ไม่มี JS กรอกเองตามปกติ) -->
+          <button type="button" class="am-open" data-am-open hidden>
+            <span class="am-ic" aria-hidden="true"><Icon name="map-pin" size={24} stroke={2} /></span>
+            <span class="am-t"><b>{t('ปักหมุดตำแหน่งบนแผนที่', 'Pin your location on the map')}</b><small>{t('เติมที่อยู่ให้อัตโนมัติ', 'Fills in your address automatically')}</small></span>
+            <svg class="am-go" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+          <div class="am-done" data-am-done role="status" hidden>
+            <span class="am-dic" aria-hidden="true"><Icon name="map-pin" size={20} stroke={2} /></span>
+            <div class="am-dt">
+              <p class="am-dh">{t('ปักหมุดแล้ว', 'Location pinned')}</p>
+              <p class="am-da" data-am-done-a></p>
+              <p class="am-miss" data-am-done-m hidden></p>
+            </div>
+            <p class="am-act"><button type="button" data-am-again>{t('แก้ไข', 'Edit')}</button><button type="button" data-am-clear>{t('ลบหมุด', 'Remove')}</button></p>
+          </div>
           <div class="f">
             <label for="f-addr">{t('บ้านเลขที่ หมู่บ้าน/อาคาร ซอย ถนน', 'House no., village/building, soi, road')}</label>
             <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required minlength="5" maxlength="300" aria-describedby="e-addr"></textarea>
@@ -120,6 +135,10 @@ const provOptions = en
               <input id="f-sub" name="subdistrict" autocomplete="address-level3" required minlength="2" maxlength="100" enterkeyhint="done" aria-describedby="e-sub" />
               <p class="err" id="e-sub"></p>
             </div>
+          </div>
+          <div class="zip-pick" data-zip-pick hidden>
+            <p id="zp-h">{t('รหัสนี้ครอบคลุมหลายตำบล แตะเลือกของคุณ', 'This postcode covers several subdistricts. Tap yours:')}</p>
+            <ul aria-labelledby="zp-h" data-zip-list></ul>
           </div>
         </section>
 
@@ -216,6 +235,33 @@ const provOptions = en
       <p class="ps-empty" data-ps-empty hidden>{t('ไม่พบจังหวัดนี้ ลองพิมพ์ใหม่อีกครั้ง', 'No province found. Try another spelling.')}</p>
     </div>
   </dialog>
+  <dialog class="ps am" aria-labelledby="am-h" data-am-sheet>
+    <div class="am-in">
+      <header class="ps-hd">
+        <h2 id="am-h">{t('ปักหมุดที่อยู่จัดส่ง', 'Pin your delivery address')}</h2>
+        <button type="button" class="ps-x" data-am-close aria-label={t('ปิด', 'Close')}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+      </header>
+      <form class="ps-search am-search" data-am-form role="search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input type="search" data-am-q placeholder={t('ชื่อหมู่บ้าน คอนโด ถนน หรือวางลิงก์ Google Maps', 'Village, condo, road, or paste a Google Maps link')} aria-label={t('ค้นหาสถานที่', 'Search for a place')} autocomplete="off" enterkeyhint="search" />
+        <button type="submit" class="am-sbtn">{t('ค้นหา', 'Search')}</button>
+      </form>
+      <ul class="am-results" data-am-results hidden></ul>
+      <div class="am-stage">
+        <div class="am-map" data-am-map></div>
+        <span class="am-pin" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M12 1.5a8 8 0 0 0-8 8c0 5.6 6.4 11.6 7.3 12.4a1 1 0 0 0 1.4 0C13.6 21.1 20 15.1 20 9.5a8 8 0 0 0-8-8z" fill="#e53935" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="9.5" r="3.2" fill="#fff"/></svg></span>
+        <p class="am-hint" data-am-hint>{t('เลื่อนแผนที่ให้หมุดตรงบ้านของคุณ', 'Move the map so the pin is on your home')}</p>
+        <button type="button" class="am-loc" data-am-loc>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+          <span>{t('ตำแหน่งปัจจุบัน', 'My location')}</span>
+        </button>
+      </div>
+      <div class="am-foot">
+        <div class="am-ab"><span class="am-al" aria-hidden="true"><Icon name="map-pin" size={20} stroke={2} /></span><p class="am-addr" data-am-addr aria-live="polite"></p></div>
+        <button type="button" class="btn buy am-ok" data-am-ok disabled>{t('ยืนยันตำแหน่งนี้', 'Confirm this location')}</button>
+      </div>
+    </div>
+  </dialog>
 </Base>
 
 
@@ -292,6 +338,63 @@ const provOptions = en
   .ps-list :global(button[aria-current]) { font-weight: 700; }
   .ps-list :global(button[aria-current]::after) { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 13px no-repeat; }
   .ps-empty { margin: 16px 0; color: var(--muted); text-align: center; }
+
+  /* ---------- เลือกที่อยู่จากแผนที่: แบบเดียวกับแอปส่งของ/ช้อปปิ้งทั่วไป (หมุดแดง แผนที่สีปกติ ตัวใหญ่ อ่านง่าย) ---------- */
+  .am-open { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; width: 100%; margin: 2px 0 16px; padding: 14px 16px; border: 1.5px solid #e4d8c7; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+  .am-open:hover { border-color: var(--ink); background: #fcfbf8; }
+  .am-open:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .am-open.busy { opacity: .6; cursor: progress; }
+  .am-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fdecea; color: #e53935; }
+  .am-t { display: grid; gap: 2px; }
+  .am-t b { font-size: 17px; }
+  .am-t small { color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .am-go { color: var(--muted); }
+  .am-done { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 12px; margin: -4px 0 16px; padding: 14px 16px; border: 1.5px solid #e4d8c7; border-radius: 14px; background: #fff; font-size: 15px; line-height: 1.5; }
+  .am-done p { margin: 0; }
+  .am-dic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fdecea; color: #e53935; }
+  .am-dt { display: grid; gap: 2px; min-width: 0; }
+  .am-dh { font-weight: 700; font-size: 16px; }
+  .am-da { color: var(--ink); }
+  .am-miss { color: #b45309; font-size: 14.5px; font-weight: 600; }
+  .am-act { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .am-act button { min-height: 32px; padding: 0 2px; border: 0; background: none; color: #1a73e8; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .am-act button + button { color: var(--muted); font-weight: 400; font-size: 14px; }
+  .am-act button:hover { text-decoration: underline; }
+  .zip-pick { margin: 0 0 14px; }
+  .zip-pick p { margin: 0 0 8px; font-size: 15px; color: var(--ink); font-weight: 600; }
+  .zip-pick ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .zip-pick :global(button) { min-height: 44px; padding: 6px 16px; border: 1.5px solid #e4d8c7; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
+  .zip-pick :global(button:hover) { border-color: var(--ink); background: #fcfbf8; }
+  .zip-pick :global(button:focus-visible) { outline: 3px solid var(--gold); outline-offset: 1px; }
+  .am [hidden] { display: none !important; }
+  .am-in { display: flex; flex-direction: column; height: min(92dvh, 760px); padding: 14px 16px 0; }
+  .am-search { display: flex; gap: 8px; margin: 8px 0 10px; }
+  .am-search input { flex: 1; min-width: 0; }
+  .am-sbtn { flex: none; min-height: 50px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .am-results { max-height: 38vh; margin: 0 -16px 8px; padding: 0 8px; overflow-y: auto; list-style: none; }
+  .am-results :global(button) { display: grid; gap: 2px; width: 100%; padding: 12px; border: 0; border-bottom: 1px solid #f1ede4; background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+  .am-results :global(button:hover) { background: var(--color-card); }
+  .am-results :global(small) { color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .am-results :global(.am-msg) { padding: 12px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .am-stage { position: relative; flex: 1; min-height: 240px; margin: 0 -16px; overflow: hidden; background: #f2efe9; }
+  .am-map { position: absolute; inset: 0; }
+  .am-pin { position: absolute; left: 50%; top: 50%; z-index: 2; width: 48px; height: 48px; margin: -46px 0 0 -24px; pointer-events: none; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .3)); transition: transform .15s ease; }
+  .am-pin::after { content: ""; position: absolute; left: 50%; bottom: -2px; width: 10px; height: 4px; margin-left: -5px; border-radius: 50%; background: rgb(0 0 0 / .35); }
+  :global(.am.moving) .am-pin { transform: translateY(-8px); }
+  .am-hint { position: absolute; left: 50%; top: 12px; z-index: 2; margin: 0; padding: 8px 14px; border-radius: 99px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .18); font-size: 15px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+  .am-loc { position: absolute; right: 12px; bottom: 16px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 12px; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .25); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .am-loc svg { color: #1a73e8; }
+  .am-loc:hover { background: #f6f6f6; }
+  .am-loc.busy svg { animation: am-spin 1s linear infinite; }
+  @keyframes am-spin { to { transform: rotate(360deg); } }
+  .am-stage :global(.maplibregl-ctrl-bottom-right) { top: 12px; bottom: auto; }
+  .am-foot { display: grid; gap: 12px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); }
+  .am-ab { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
+  .am-al { color: #e53935; padding-top: 2px; }
+  .am-addr { display: -webkit-box; height: calc(2 * 1.45em); margin: 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 16px; line-height: 1.45; color: var(--ink); }
+  .am-ok { width: 100%; min-height: 54px; font-size: 17px; }
+  .am-ok:disabled { opacity: .4; cursor: not-allowed; }
+  @media (min-width: 720px) { .am { width: 640px !important; } .am-in { height: min(86vh, 760px); } .am-stage { margin: 0; border-radius: 12px; } }
   @media (min-width: 640px) {
     .ps { width: 440px; margin: auto; border-radius: 24px; }
     .ps-grab { display: none; }

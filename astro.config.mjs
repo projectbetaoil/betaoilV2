@@ -38,12 +38,14 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
-        ["img-src 'self' data: blob:", ...ga].join(' '),
+        // tile.openstreetmap.org = ภาพแผนที่ตอนลูกค้าปักหมุดที่อยู่ (หน้าชำระเงิน)
+        ["img-src 'self' data: blob: https://tile.openstreetmap.org", ...ga].join(' '),
         "media-src 'self' blob:",
         "font-src 'self'",
         // backend.url = ฐานข้อมูล Supabase (บันทึก/ติดตามคำสั่งซื้อ, หน้าแอดมิน)
         // gstatic = ตัวถอดรหัสโมเดล 3D แบบบีบอัด (Draco/KTX2) ของ model-viewer ถ้าวันหน้าใช้โมเดลแบบนั้น
-        ["connect-src 'self' blob: data: https://www.gstatic.com", backend.url, ...ga].join(' '),
+        // tile.openstreetmap.org + nominatim = แผนที่ปักหมุดที่อยู่ และแปลงหมุดเป็นชื่อตำบล/อำเภอ (หน้าชำระเงิน, src/scenes/addressMap.ts)
+        ["connect-src 'self' blob: data: https://www.gstatic.com https://tile.openstreetmap.org https://nominatim.openstreetmap.org", backend.url, ...ga].join(' '),
         "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",
