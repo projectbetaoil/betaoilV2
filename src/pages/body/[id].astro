@@ -1,0 +1,185 @@
+---
+// /body/<id>/ หน้าอวัยวะ 6 หน้า (ตามต้นแบบที่ลูกค้าส่งมา 21 ธ.ค. 2569) สร้างอัตโนมัติจาก src/data/body.ts
+// ซ้าย: ภาพร่างกายซูมเข้าจุดนั้น · ขวา: 3 แท็บ 1 เรื่องที่ควรรู้ / 2 ข้อมูลตามฉลาก / 3 เสียงจากลูกค้า · ท้ายหน้า: ภาพรวมทั้งตัว + จุดถัดไป
+// ⚠ กฎ อย.: แท็บ 1 เป็นความรู้ทั่วไป ไม่พูดถึงสินค้า · แท็บ 2 มีแต่ข้อมูลตามฉลาก (เหมือนกันทุกจุด) · ดูรายละเอียดใน src/data/body.ts
+// แท็บทำงานด้วย JS เล็กๆ ท้ายไฟล์ ถ้าไม่มี JS ทั้ง 3 ส่วนเรียงลงมาให้อ่านครบ
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Pic from '@/components/ui/Pic.astro';
+import Disclaimer from '@/components/ui/Disclaimer.astro';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import { bodyPoints, bodyImage, zoomFor } from '@/data/body';
+import { ingredients, others } from '@/data/ingredients';
+import { product, brand, SITE_URL } from '@/data/site';
+import { allArticles } from '@/lib/articles';
+
+export function getStaticPaths() {
+  return bodyPoints.map((p) => ({ params: { id: p.id } }));
+}
+const i = bodyPoints.findIndex((p) => p.id === Astro.params.id);
+const p = bodyPoints[i];
+const next = bodyPoints[(i + 1) % bodyPoints.length];
+const prev = bodyPoints[(i + bodyPoints.length - 1) % bodyPoints.length];
+const z = zoomFor(p);
+const arts = (await allArticles()).filter((a) => p.articles.includes(a.id));
+const title = `${p.name} เรื่องที่ควรรู้ และสัญญาณที่ควรพบแพทย์`;
+const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, inLanguage: 'th-TH', mainEntityOfPage: `${SITE_URL}/body/${p.id}/`, publisher: { '@id': `${SITE_URL}/#organization` } };
+const tabs = [['learn', 'เรื่องที่ควรรู้'], ['label', 'ข้อมูลตามฉลาก'], ['voice', 'เสียงจากลูกค้า']];
+---
+<Base title={title} description={`เรื่องที่ควรรู้เกี่ยวกับ${p.name} และอาการแบบไหนควรรีบพบแพทย์ ${p.intro}`.slice(0, 155)}>
+  <JsonLd slot="head" data={ld} />
+  <div class="wrap og">
+    <Breadcrumbs items={[{ name: 'ร่างกาย 6 จุด', href: '/#body' }, { name: p.name, href: `/body/${p.id}/` }]} />
+    <header class="og-h">
+      <p class="og-n">จุด {i + 1} จาก {bodyPoints.length}</p>
+      <h1><b>{i + 1}</b> {p.name} <small lang="en">{p.en}</small></h1>
+    </header>
+
+    <div class="og2">
+      <figure class="zoom" aria-hidden="true">
+        <span class="zi" style={`transform:${z.transform};transform-origin:${z.origin}`}>
+          <Pic name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="(max-width: 719px) 92vw, 480px" alt="" />
+        </span>
+        <i class="pin" style={`left:${z.cx}%;top:${z.cy}%`}></i>
+        <figcaption>{p.name}</figcaption>
+      </figure>
+
+      <div class="tw" data-tabs>
+        <div class="tabs" role="tablist" aria-label={`เรื่องของ${p.name}`} hidden>
+          {tabs.map(([k, l], j) => <button type="button" role="tab" id={`t-${k}`} aria-controls={`p-${k}`} aria-selected={j === 0 ? 'true' : 'false'} tabindex={j === 0 ? 0 : -1}><b>{j + 1}</b>{l}</button>)}
+        </div>
+
+        <section class="panel" id="p-learn" role="tabpanel" aria-labelledby="t-learn">
+          <h2>เรื่องที่ควรรู้เกี่ยวกับ{p.name}</h2>
+          <p>{p.intro}</p>
+          <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>
+          {p.doctor.map((d) => (
+            <div class:list={['doc', { urgent: d.urgent }]}>
+              <h3>{d.urgent && <span aria-hidden="true">☎ </span>}{d.title}</h3>
+              <ul>{d.items.map((x) => <li>{x}</li>)}</ul>
+            </div>
+          ))}
+          {arts.length > 0 && <>
+            <h3 class="rel-h">อ่านต่อ</h3>
+            <ul class="rel">{arts.map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.title}</a></li>)}</ul>
+          </>}
+          <p class="src">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำวินิจฉัยหรือคำแนะนำในการรักษา ถ้ามีอาการหรือสงสัย ควรปรึกษาแพทย์</p>
+        </section>
+
+        <section class="panel" id="p-label" role="tabpanel" aria-labelledby="t-label">
+          <h2>ข้อมูลตามฉลาก BetaOil</h2>
+          {p.approved
+            ? <p class="ok">{p.approved.copy} <small>(ฆอ. {p.approved.adNo})</small></p>
+            : <p>ข้อมูลส่วนนี้เหมือนกันทุกจุด เป็นข้อมูลบนฉลากผลิตภัณฑ์ ไม่ได้บอกผลต่อ{p.name}หรืออวัยวะใด</p>}
+          <dl class="lab">
+            <dt>เลข อย.</dt><dd>{product.fdaNumber}</dd>
+            <dt>ขนาด</dt><dd>{product.packSize}</dd>
+            <dt>วิธีรับประทาน</dt><dd>{product.dosage}</dd>
+          </dl>
+          <h3>ส่วนประกอบใน 1 แคปซูล</h3>
+          <ul class="ing">{ingredients.map((g) => <li><a href={`/ingredients/${g.slug}/`}>{g.name}</a><span>{g.mg} มก.</span></li>)}{others.map((g) => <li>{g.title}<span>{g.mg} มก.</span></li>)}</ul>
+          <Disclaimer />
+          <p class="more"><a href="/products/beta-oil/">ดูรายละเอียดสินค้าทั้งหมด →</a></p>
+        </section>
+
+        <section class="panel" id="p-voice" role="tabpanel" aria-labelledby="t-voice">
+          <h2>เสียงจากลูกค้า</h2>
+          <p>รีวิวจากลูกค้าจริงที่ยินยอมให้เผยแพร่ เล่าเรื่องการสั่งซื้อ การทาน และการดูแลของทีมงาน รวมไว้ที่หน้าเสียงจากลูกค้า</p>
+          <p><a class="btn ghost" href="/reviews/">อ่านเสียงจากลูกค้า →</a></p>
+          <p class="src">ผลลัพธ์ของแต่ละคนแตกต่างกัน ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค</p>
+        </section>
+
+        <div class="cta">
+          <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ถามทีมงานทาง LINE</a>
+          <a class="btn buy" href="/#order">ดูราคาและเลือกชุด</a>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nx" aria-label="จุดอื่นบนร่างกาย">
+      <a class="btn ghost" href={`/body/${prev.id}/`} aria-label={`จุดก่อนหน้า: ${prev.name}`}>← {prev.name}</a>
+      <a class="all" href="/#body">ภาพรวมทั้งตัว</a>
+      <a class="btn buy" href={`/body/${next.id}/`}>จุดถัดไป: {next.name} →</a>
+    </nav>
+  </div>
+</Base>
+
+<script>
+  // แท็บ 3 ส่วน (ตามแบบ WAI-ARIA tabs): คลิก/ลูกศรซ้ายขวาสลับ · ไม่มี JS = แสดงทุกส่วน
+  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
+    const list = root.querySelector<HTMLElement>('[role="tablist"]')!;
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const show = (t: HTMLButtonElement, focus = false) => {
+      tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')!)!.hidden = !on; });
+      if (focus) t.focus();
+    };
+    list.hidden = false;
+    show(tabs[0]);
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(t));
+      t.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); }
+      });
+    });
+  });
+</script>
+
+<style>
+  .og { padding-bottom: 56px; }
+  .og-h { margin: 8px 0 18px; }
+  .og-n { margin: 0; font-size: 14px; color: #8a5e14; font-weight: 600; }
+  h1 { margin: 2px 0 0; font-size: clamp(30px, 7vw, 46px); line-height: 1.15; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 b { align-self: center; width: 1.2em; height: 1.2em; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; font-size: .7em; }
+  h1 small { font-size: .5em; font-weight: 400; color: var(--muted, #6f5f45); }
+
+  .og2 { display: grid; gap: 20px; }
+  .zoom { position: relative; margin: 0; aspect-ratio: 668 / 894; width: min(72vw, 320px); justify-self: center; overflow: hidden; border-radius: 24px; background: radial-gradient(circle at 50% 40%, #fff6e0, #f3ddae); }
+  .zi { position: absolute; inset: 0; display: block; }
+  .zi :global(img) { display: block; width: 100%; height: 100%; }
+  .pin { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: radial-gradient(circle, #d0312d 0 30%, rgb(255 255 255 / .8) 33% 100%); box-shadow: 0 0 0 4px rgb(255 255 255 / .6); }
+  @media (prefers-reduced-motion: no-preference) { :root:not([data-q="low"]) .pin { animation: og-ping 2.2s ease-out infinite; } }
+  @keyframes og-ping { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / .95); } 80%, 100% { box-shadow: 0 0 0 22px rgb(255 255 255 / 0); } }
+  .zoom figcaption { position: absolute; left: 14px; bottom: 14px; padding: 6px 14px; border-radius: 99px; background: rgb(255 255 255 / .9); font-weight: 600; font-size: 15px; }
+
+  .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+  .tabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 12px 0 7px; border-radius: 99px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: #2b2114; cursor: pointer; }
+  @media (min-width: 720px) { .tabs button { font-size: 15px; padding-right: 16px; } }
+  .tabs button b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #f6e7c8; font-size: 13px; }
+  .tabs button[aria-selected="true"] { background: #2b2114; border-color: #2b2114; color: #fff; }
+  .tabs button[aria-selected="true"] b { background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; }
+  .tabs button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+
+  .panel { background: #fff; border: 1px solid #eeddb8; border-radius: 22px; padding: 20px; margin-bottom: 14px; }
+  .panel h2 { margin: 0 0 10px; font-size: 22px; }
+  .panel h3 { margin: 18px 0 8px; font-size: 17px; }
+  .panel p { margin: 0 0 10px; line-height: 1.65; }
+  .facts { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
+  .doc { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: #fbf6ec; }
+  .doc h3 { margin: 0 0 6px; }
+  .doc ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .doc.urgent { background: #fdecea; border: 1px solid #f3c1bc; }
+  .doc.urgent h3 { color: #b3261e; }
+  .rel { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .src { margin-top: 14px !important; font-size: 13px; color: #6f5f45; }
+  .lab { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; }
+  .lab dt { color: #6f5f45; }
+  .lab dd { margin: 0; font-weight: 600; }
+  .ing { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .ing li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #eeddb8; }
+  .ing span { flex: none; font-weight: 600; }
+  .ok small { color: #6f5f45; }
+  .more { margin-top: 12px !important; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta .btn { flex: 1 1 200px; }
+
+  .nx { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid #eeddb8; }
+  .nx .all { grid-column: 1 / -1; grid-row: 1; justify-self: center; font-weight: 600; }
+
+  @media (min-width: 900px) {
+    .og2 { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 32px; align-items: start; }
+    .zoom { position: sticky; top: 140px; width: min(100%, 440px); }
+    .nx { grid-template-columns: auto 1fr auto; }
+    .nx .all { grid-column: 2; grid-row: auto; }
+  }
+</style>

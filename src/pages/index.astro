@@ -3,7 +3,7 @@
 // อยากสลับลำดับ ซ่อน หรือเพิ่มส่วน: แก้รายการใน <Base> ด้านล่าง (ตัวเลขหลัง import = ลำดับบนหน้าจริง)
 // ⚠ ลำดับบรรทัด import มีผลต่อลำดับ CSS ในหน้า จึงคงลำดับเดิมไว้ ไม่ต้องเรียงตามหน้า
 // ส่วนบน (Hero) ตามไฟล์ดีไซน์ "Website Beta Oil.pdf" · ส่วนถัดมาเป็นฉากเลื่อนจอจากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/)
-// ส่วนที่ซ่อนอยู่: BodyMap (ติดกฎ อย. รอเลข ฆอ.) และ MoreProducts (รอรายการสินค้า) จะแสดงเองเมื่อมีข้อมูล ดู docs/DESIGN-HANDOFF.md
+// BodyMap (ร่างกาย 6 จุด) แสดงแล้ว 21 ธ.ค. 2569 เป็นความรู้ทั่วไปตามกฎ อย. ดู src/data/body.ts · MoreProducts (รอรายการสินค้า) จะแสดงเองเมื่อมีข้อมูล
 // ส่วนหน้าแรกชุดเดิมที่ไม่ได้ใช้แล้ว (Genuine, Company, Dealer, Proof, Dosage และ _archive) ลบออกแล้ว 17 ธ.ค. 2569 ดูย้อนหลังได้ในประวัติ git
 import Base from '@/layouts/Base.astro';
 import Hero from '@/components/home/Hero.astro';                       // 1 ภาพหลัก
@@ -17,7 +17,7 @@ import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ร�
 import ProductFacts from '@/components/home/ProductFacts.astro';       // 8 มาตรฐาน + ส่วนประกอบ วิธีทาน ข้อควรระวัง
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
 import HowToTake from '@/components/home/HowToTake.astro';           // 10 วันละ 1 แคปซูล ก่อนนอน + ปุ่มวิธีทาน (ตามดีไซน์ ต่อจากลูกโลกรีวิว)
-import BodyMap from '@/components/home/BodyMap.astro';                 //   (ซ่อน) ภาพร่างกาย
+import BodyMap from '@/components/home/BodyMap.astro';                 // 11 ร่างกาย 6 จุด → หน้าอวัยวะ /body/<id>/ (ภาษาไทยอย่างเดียว)
 import Shop from '@/components/home/Shop.astro';                       // 3 เลือกชุด ใส่ตะกร้า (ย้ายขึ้นมาจากลำดับ 10)
 import DealerTrust from '@/components/home/DealerTrust.astro';         // 3 ก่อนสั่งกับเรา + เช็กรหัสตัวแทนในเว็บ: HOPEFUL x RELIFE · บัตรตัวแทน VIP0083 · สินค้ามี อย.
 import MoreProducts from '@/components/home/MoreProducts.astro';       //   (ซ่อน) สินค้าอื่น
@@ -50,7 +50,8 @@ const { t, en } = useLang(Astro);
   <ProductFacts />
   <div class="seam dusk-out" aria-hidden="true"></div>
   <HowToTake />
-  <BodyMap />
+  {/* ร่างกาย 6 จุดเป็นความรู้สุขภาพภาษาไทย หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ */}
+  {!en && <BodyMap />}
   <MoreProducts />
   <Faq />
   <Articles />

@@ -3,7 +3,7 @@
 // - หน้าอังกฤษ = ไฟล์สั้นๆ ใน src/pages/en/ ที่เรียกหน้าไทยตัวเดิม แล้วแต่ละส่วนเลือกข้อความตามภาษาเอง
 // - ในคอมโพเนนต์: const { t, lang } = useLang(Astro) แล้วเขียน t('ข้อความไทย', 'English text')
 // - ลิงก์ภายในเว็บ (href="/...") บนหน้าอังกฤษ จะถูกเติม /en/ ให้อัตโนมัติ (src/middleware.ts) ไม่ต้องแก้ทีละลิงก์
-// - หน้าที่ยังมีแค่ภาษาไทย (บทความ ผู้เขียน หน้าทดสอบ) อยู่ใน thaiOnly ด้านล่าง ลิงก์ไปหน้าพวกนี้จะไม่ถูกเติม /en/
+// - หน้าที่ยังมีแค่ภาษาไทย (บทความ ผู้เขียน หน้าทดสอบ หน้าอวัยวะ /body/) อยู่ใน thaiOnly ด้านล่าง ลิงก์ไปหน้าพวกนี้จะไม่ถูกเติม /en/
 // ⚠ กฎ อย. ใช้กับข้อความภาษาอังกฤษด้วย: ห้ามบอกว่าลด/รักษา/ป้องกันโรค หรือพูดถึงอาการ
 
 export type Lang = 'th' | 'en';
@@ -14,7 +14,7 @@ export const ogLocale: Record<Lang, string> = { th: 'th_TH', en: 'en_US' };
 export const bcp47: Record<Lang, string> = { th: 'th-TH', en: 'en-US' };
 
 /** หน้าที่มีแค่ภาษาไทย (ยังไม่แปล) */
-export const thaiOnly = (path: string) => /^\/(articles|authors|lab)\//.test(path);
+export const thaiOnly = (path: string) => /^\/(articles|authors|lab|body)\//.test(path);
 
 export const langOf = (path: string): Lang => (/^\/en(\/|$)/.test(path) ? 'en' : 'th');
 
