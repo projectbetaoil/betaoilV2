@@ -21,6 +21,8 @@ const ext = { target: '_blank', rel: 'noopener' };
     <div class="co-art">
       <Pic name="company" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')} />
     </div>
+    {/* ซอฟต์เจลลอยรอบภาพบริษัท ต่อจากเม็ดที่ลอยมาจากฉากแกะกล่อง ขยับตามการเลื่อนจอ (ตกแต่งอย่างเดียว) */}
+    <i class="co-gel g1" aria-hidden="true"></i><i class="co-gel g2" aria-hidden="true"></i><i class="co-gel g3" aria-hidden="true"></i>
     <div class="co-txt">
       <h2 id="co-h" class="sr">HOPEFUL x RELIFE · {store.legalName}</h2>
       <p>{t(
@@ -189,16 +191,30 @@ const ext = { target: '_blank', rel: 'noopener' };
 
   /* ลูกเล่นตอนเลื่อนจอ (เบราว์เซอร์ที่รองรับ scroll-driven animation): ภาพบริษัทค่อยๆ ซูมออก ข้อความเลื่อนเข้า
      กล่องสินค้าลอยขึ้นมาหมุนเข้าที่ · ไม่ใช้ JS · ปิดเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว */
+  /* แสงวาบพาดผ่านภาพบริษัทหนึ่งครั้งตอนเลื่อนผ่าน · ซอฟต์เจลลอยรอบภาพ (เพิ่ม 21 ธ.ค. 2569 ลูกค้าขอให้ส่วนนี้มีความเคลื่อนไหว) */
+  .co-art { position: relative; }
+  .co-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(105deg, transparent 38%, rgb(255 246 214 / .55) 50%, transparent 62%) no-repeat; background-size: 250% 100%; mix-blend-mode: soft-light; }
+  .co-gel { position: absolute; z-index: 1; display: block; aspect-ratio: 380 / 238; pointer-events: none; background: url(/images/design/unbox/gel.webp) center / contain no-repeat; filter: drop-shadow(0 10px 12px rgb(120 80 10 / .2)); }
+  .g1 { left: 3%; top: 6%; width: clamp(30px, 4.4vw, 64px); rotate: 28deg; }
+  .g2 { right: 2%; top: 42%; width: clamp(24px, 3.2vw, 50px); rotate: -36deg; background-image: url(/images/design/unbox/gel-b1.webp); filter: none; opacity: .85; }
+  .g3 { left: 44%; top: 2%; width: clamp(18px, 2vw, 32px); rotate: 64deg; background-image: url(/images/design/unbox/gel-b2.webp); filter: none; opacity: .7; }
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       .co-art { overflow: hidden; }
-      .co-art :global(img) { animation: co-zoom linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+      /* ภาพซูมออกตอนเข้าจอ แล้วเลื่อนช้ากว่าหน้าเว็บต่อจนพ้นจอ (parallax) ภาพจึงขยับตลอดช่วงที่เห็น */
+      .co-art :global(img) { animation: co-zoom linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+      .co-art::after { animation: co-sheen linear both; animation-timeline: view(); animation-range: entry 60% cover 70%; }
+      .co-gel { animation: co-gel-float linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+      .g2 { --gy: 90%; }
+      .g3 { --gy: 140%; }
       .co-txt { animation: co-in linear both; animation-timeline: view(); animation-range: entry 15% cover 40%; }
       .boxes { animation: box-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
       .head > * { animation: co-up linear both; animation-timeline: view(); animation-range: entry 5% cover 35%; }
     }
   }
-  @keyframes co-zoom { from { scale: 1.14; translate: 0 4%; } to { scale: 1; translate: 0 0; } }
+  @keyframes co-zoom { from { scale: 1.18; translate: 0 4%; } 45% { scale: 1.08; translate: 0 0; } to { scale: 1.08; translate: 0 -3.5%; } }
+  @keyframes co-sheen { 0% { opacity: 0; background-position: 100% 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
+  @keyframes co-gel-float { from { translate: 0 var(--gy, 180%); } to { translate: 0 calc(var(--gy, 180%) * -1.2); } }
   @keyframes co-in { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
   @keyframes box-in { from { opacity: 0; transform: translateY(80px) rotate(-10deg) scale(.9); } to { opacity: 1; transform: none; } }
   @keyframes co-up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }

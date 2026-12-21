@@ -268,12 +268,16 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       heads.forEach((h, i) => { const [a, b] = acts[i], o = clamp((p - a) / 0.04) * clamp((b - p) / 0.04); h.style.opacity = String(o); h.style.translate = `0 ${(1 - o) * 60}px`; h.style.color = night ? '#ffd45e' : ''; });
       hint.style.opacity = String(1 - clamp(p * 15));
       stage.style.setProperty('--bg', bgAt(p));
+      // ท้ายฉาก: ขอบล่างของจอค่อยๆ เป็นสีพื้นล้วน ต่อกับแถบรอยต่อ .seam.gold-out ใต้ฉาก (index.astro) ไม่เห็นขอบ
+      stage.style.setProperty('--tail', String(seg(1.04, 1.16)));
       beans.forEach(({ el, d, k, x, y }, i) => {
         const w = (phone ? 0.07 : 0.035) * vw + d * d * (phone ? 0.12 : 0.07) * vw;
         const yy = (((y - p * (0.5 + d * 1.6) - t * 0.000012 * (1 + d)) % 1.3) + 1.3) % 1.3 - 0.15;
         const ex = w * (k - 1) / 2;
         el.style.width = `${w * k}px`; el.style.transform = `translate(${x * vw - ex}px,${yy * vh - ex}px) rotate(${rnd(i + 9) * 360 + p * 260 * (i % 2 ? 1 : -1)}deg)`;
-        el.style.opacity = String(1 - seg(0.55, 0.61) + seg(0.9, 1.02));
+        // ท้ายฉาก เม็ดที่ลอยใกล้ขอบล่างจางลง ไม่โดนขอบจอตัดเป็นเส้น (ต่อด้วยเม็ดลอยในแถบรอยต่อใต้ฉาก)
+        const tail = seg(1.04, 1.16) * clamp((yy - 0.62) / 0.22);
+        el.style.opacity = String((1 - seg(0.55, 0.61) + seg(0.9, 1.02)) * (1 - tail));
       });
       cta.style.opacity = String(seg(1.12, 1.18)); cta.style.pointerEvents = p > 1.14 ? 'auto' : 'none';
     };
@@ -378,6 +382,8 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
   .anim { height: calc(var(--vh, 1vh) * 560); position: relative; }
   .anim .stage { --bg: #f6ecd0; position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden;
     background: radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--bg), #fff 55%), var(--bg) 76%); }
+  /* ขอบล่างตอนจบฉาก: จางเป็นสีพื้นล้วน (--bg) ให้ต่อกับแถบไล่สีใต้ฉากได้เนียน · --tail = 0 ระหว่างฉาก จึงไม่บังฉากกลางคืน */
+  .anim .stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; z-index: 2; pointer-events: none; opacity: var(--tail, 0); background: linear-gradient(180deg, transparent, var(--bg)); }
   .anim .stage > :not(.still) { display: block; }
   .anim .still { display: none; }
   .o { position: absolute; left: 50%; top: 54%; translate: -50% -50%; will-change: transform, opacity; pointer-events: none; opacity: 0; }
