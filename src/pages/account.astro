@@ -1,0 +1,262 @@
+---
+// /account/ บัญชีของฉัน (ต้องล็อกอิน ไม่ล็อกอิน = พาไป /login/)
+// - คำสั่งซื้อในบัญชี: ดึงจากฐานข้อมูล (my_orders) แล้วรวมเข้ารายการในเครื่อง หน้า /orders/ จึงแสดงครบทุกเครื่อง
+// - ออเดอร์ที่สั่งจากเครื่องนี้ก่อนล็อกอิน ย้ายเข้าบัญชีให้อัตโนมัติ (claim_orders ใช้ token ลับของออเดอร์)
+// - ที่อยู่จัดส่งหลัก: ใช้เติมหน้าชำระเงินให้เอง · เปลี่ยนรหัสผ่าน · ลบบัญชี (PDPA)
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+import { provinces } from '@/data/provinces';
+import { provinceNameEn } from '@/i18n/provinces-en';
+const { t, lang } = useLang(Astro);
+const provOpts = lang === 'en'
+  ? [...provinces].map(([p]) => ({ value: p, label: `${provinceNameEn[p] ?? p} (${p})`, key: provinceNameEn[p] ?? p })).sort((a, b) => a.key.localeCompare(b.key, 'en'))
+  : [...provinces].sort((a, b) => a[0].localeCompare(b[0], 'th')).map(([p]) => ({ value: p, label: p, key: p }));
+---
+<Base title={t('บัญชีของฉัน', 'My account')} description={t('บัญชีลูกค้า BetaOil', 'Your BetaOil account')} noindex hideBuyBar bodyClass="page-co">
+  <div class="wrap ac">
+    <Breadcrumbs items={[{ name: t('บัญชีของฉัน', 'My account'), href: '/account/' }]} />
+    <p class="loading" data-loading>{t('กำลังโหลด…', 'Loading…')}</p>
+
+    <div data-app hidden>
+      <div class="hello">
+        <div>
+          <h1>{t('บัญชีของฉัน', 'My account')}</h1>
+          <p class="me" data-me></p>
+        </div>
+        <button type="button" class="btn ghost sm" data-logout>{t('ออกจากระบบ', 'Sign out')}</button>
+      </div>
+      <p class="adm" data-admin hidden><Icon name="store" size={18} />{t('บัญชีนี้เป็นแอดมิน', 'This is an admin account')} <a href="/admin/">{t('ไปหลังบ้าน', 'Open back office')}</a></p>
+
+      <div class="grid">
+        <section class="card" aria-labelledby="o-h">
+          <div class="c-head"><h2 id="o-h"><Icon name="package" size={20} />{t('คำสั่งซื้อของฉัน', 'My orders')}</h2><a href="/orders/" data-all hidden>{t('ดูทั้งหมด', 'See all')}</a></div>
+          <ul class="ol" data-orders></ul>
+          <div class="empty" data-empty hidden>
+            <p>{t('ยังไม่มีคำสั่งซื้อในบัญชีนี้', 'No orders in this account yet')}</p>
+            <a class="btn buy" href="/#order">{t('เลือกชุดสินค้า', 'Choose a set')}</a>
+          </div>
+          <p class="note" data-claimed hidden></p>
+        </section>
+
+        <section class="card" aria-labelledby="a-h">
+          <h2 id="a-h"><Icon name="map-pin" size={20} />{t('ที่อยู่จัดส่ง', 'Shipping address')}</h2>
+          <p class="hint">{t('บันทึกไว้ หน้าชำระเงินจะกรอกให้อัตโนมัติ', 'Saved here, it is filled in for you at checkout.')}</p>
+          <form data-profile novalidate>
+            <label class="f"><span>{t('ชื่อ-นามสกุลผู้รับ', 'Recipient name')}</span><input name="name" autocomplete="name" maxlength="100" /></label>
+            <label class="f"><span>{t('เบอร์โทร', 'Phone')}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="08X-XXX-XXXX" maxlength="12" /></label>
+            <label class="f"><span>{t('บ้านเลขที่ ถนน ซอย', 'House no., street')}</span><textarea name="address" autocomplete="street-address" rows="2" maxlength="300"></textarea></label>
+            <div class="two">
+              <label class="f"><span>{t('ตำบล/แขวง', 'Subdistrict')}</span><input name="subdistrict" autocomplete="address-level3" maxlength="100" /></label>
+              <label class="f"><span>{t('อำเภอ/เขต', 'District')}</span><input name="district" autocomplete="address-level2" maxlength="100" /></label>
+            </div>
+            <div class="two">
+              <label class="f"><span>{t('จังหวัด', 'Province')}</span>
+                <select name="province" autocomplete="address-level1"><option value="">{t('เลือกจังหวัด', 'Choose a province')}</option>{provOpts.map((o) => <option value={o.value}>{o.label}</option>)}</select>
+              </label>
+              <label class="f"><span>{t('รหัสไปรษณีย์', 'Postcode')}</span><input name="postcode" inputmode="numeric" autocomplete="postal-code" maxlength="5" /></label>
+            </div>
+            <p class="err" role="alert" data-p-err hidden></p>
+            <button class="btn buy" type="submit">{t('บันทึกที่อยู่', 'Save address')}</button>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="s-h">
+          <h2 id="s-h"><Icon name="shield-check" size={20} />{t('ความปลอดภัย', 'Security')}</h2>
+          <form data-pw novalidate>
+            <label class="f"><span>{t('ตั้งรหัสผ่านใหม่ (อย่างน้อย 8 ตัว)', 'New password (8+ characters)')}</span><input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" /></label>
+            <p class="err" role="alert" data-pw-err hidden></p>
+            <button class="btn ghost" type="submit">{t('เปลี่ยนรหัสผ่าน', 'Change password')}</button>
+          </form>
+          <div class="danger" data-del-box>
+            <button type="button" class="link red" data-del>{t('ลบบัญชี', 'Delete account')}</button>
+            <div data-del-confirm hidden>
+              <p>{t('ลบบัญชีและที่อยู่ที่บันทึกไว้ถาวร คำสั่งซื้อที่สั่งไปแล้วร้านยังจัดส่งตามปกติ', 'This permanently deletes your account and saved address. Orders already placed will still be delivered.')}</p>
+              <button type="button" class="btn red" data-del-yes>{t('ยืนยันลบบัญชี', 'Yes, delete my account')}</button>
+              <button type="button" class="link" data-del-no>{t('ยกเลิก', 'Cancel')}</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="toast" data-toast role="status" aria-live="polite"></div>
+</Base>
+
+<script>
+  import { token, email, signOut, setPassword, authErr } from '@/lib/auth';
+  import { rpc, RpcError, type PublicOrder } from '@/lib/backend';
+  import { list, putMany, remove as removeLocal } from '@/lib/orders';
+  import { merge } from '@/lib/orders-sync';
+  import { tx, isEn, lp } from '@/i18n/client';
+  const EN = isEn();
+
+  type Profile = { name?: string; phone?: string; address_line?: string; subdistrict?: string; district?: string; province?: string; postcode?: string };
+  type Account = { is_admin: boolean; profile: Profile; order_count: number };
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
+  const toLogin = () => location.replace(`${lp('/login/')}?next=${encodeURIComponent(lp('/account/'))}`);
+  const toastEl = $('[data-toast]'); let tt = 0;
+  const toast = (m: string, bad = false) => { clearTimeout(tt); toastEl.textContent = m; toastEl.className = `toast on${bad ? ' bad' : ''}`; tt = window.setTimeout(() => (toastEl.className = 'toast'), 3000); };
+  const ERR: Record<string, [string, string]> = {
+    invalid_phone: ['เบอร์โทรไม่ถูกต้อง (10 หลัก ขึ้นต้นด้วย 0)', 'Invalid phone number'],
+    invalid_postcode: ['รหัสไปรษณีย์ไม่ถูกต้อง (5 หลัก)', 'Invalid postcode'],
+    invalid_name: ['ชื่อยาวเกินไป', 'Name is too long'],
+    invalid_address: ['ที่อยู่ยาวเกินไป', 'Address is too long'],
+    forbidden: ['บัญชีแอดมินลบเองไม่ได้ ติดต่อผู้ดูแลระบบ', 'Admin accounts cannot be deleted here'],
+  };
+  const msg = (e: unknown) => { const c = e instanceof RpcError ? e.code : ''; return ERR[c]?.[EN ? 1 : 0] ?? authErr(e, EN); };
+
+  /** เรียกฟังก์ชันบัญชี: ไม่มี session / หมดอายุ = ไปหน้าเข้าสู่ระบบ */
+  const call = async <T,>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
+    const t = await token();
+    if (!t) { toLogin(); throw new RpcError('unauthorized', 401); }
+    try { return await rpc<T>(fn, args, { token: t }); }
+    catch (e) { if (e instanceof RpcError && e.code === 'unauthorized') { await signOut(); toLogin(); } throw e; }
+  };
+
+  // ---------- คำสั่งซื้อ ----------
+  const ST: Record<string, [string, string, string]> = {
+    placed: ['รอร้านยืนยัน', 'Waiting for confirmation', 'wait'], confirmed: ['ยืนยันแล้ว', 'Confirmed', ''], packed: ['กำลังแพ็ก', 'Packing', ''],
+    shipped: ['กำลังจัดส่ง', 'On the way', ''], delivered: ['ได้รับแล้ว', 'Delivered', 'ok'], cancelled: ['ยกเลิก', 'Cancelled', 'off'],
+  };
+  const when = (ms: number) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
+  const drawOrders = (ids: string[]) => {
+    const mine = list().filter((o) => ids.includes(o.id)).slice(0, 5);
+    $('[data-empty]').hidden = mine.length > 0;
+    $('[data-all]').hidden = ids.length === 0;
+    $('[data-orders]').replaceChildren(...mine.map((o) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a'); a.className = 'oc'; a.href = lp(`/orders/?id=${o.id}`);
+      const b = document.createElement('span'); b.className = 'oc-b';
+      const top = document.createElement('span'); top.className = 'oc-top';
+      const no = document.createElement('strong'); no.textContent = o.id;
+      const d = document.createElement('small'); d.textContent = `${when(o.at)} · ${o.totalText}`;
+      top.append(no, d);
+      const s = ST[o.status] ?? ST.placed;
+      const chip = document.createElement('span'); chip.className = `chip ${s[2]}`; chip.append(document.createElement('i'), EN ? s[1] : s[0]);
+      b.append(top, chip); a.append(b); li.append(a);
+      return li;
+    }));
+  };
+
+  // ---------- โปรไฟล์ ----------
+  const pf = $<HTMLFormElement>('[data-profile]');
+  const P = (n: string) => pf.elements.namedItem(n) as HTMLInputElement;
+  const fill = (p: Profile) => {
+    P('name').value = p.name ?? ''; P('phone').value = p.phone ?? ''; P('address').value = p.address_line ?? '';
+    P('subdistrict').value = p.subdistrict ?? ''; P('district').value = p.district ?? ''; P('province').value = p.province ?? ''; P('postcode').value = p.postcode ?? '';
+  };
+  pf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const er = $('[data-p-err]'); er.hidden = true;
+    const btn = $<HTMLButtonElement>('button[type=submit]', pf); btn.disabled = true;
+    try {
+      const a = await call<Account>('save_my_profile', { p: {
+        name: P('name').value, phone: P('phone').value, address: P('address').value, subdistrict: P('subdistrict').value,
+        district: P('district').value, province: P('province').value, postcode: P('postcode').value,
+      } });
+      fill(a.profile); toast(tx('บันทึกที่อยู่แล้ว', 'Address saved'));
+    } catch (x) { er.textContent = msg(x); er.hidden = false; } finally { btn.disabled = false; }
+  });
+
+  // ---------- รหัสผ่าน / ออกจากระบบ / ลบบัญชี ----------
+  const pw = $<HTMLFormElement>('[data-pw]');
+  pw.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const i = pw.elements.namedItem('password') as HTMLInputElement; const er = $('[data-pw-err]'); er.hidden = true;
+    if (i.value.length < 8) { er.textContent = tx('รหัสผ่านต้องมีอย่างน้อย 8 ตัว', 'Password must be at least 8 characters'); er.hidden = false; return; }
+    try { await setPassword(i.value); i.value = ''; toast(tx('เปลี่ยนรหัสผ่านแล้ว', 'Password changed')); }
+    catch (x) { er.textContent = authErr(x, EN); er.hidden = false; }
+  });
+  $('[data-logout]').addEventListener('click', async () => { await signOut(); location.replace(lp('/')); });
+  $('[data-del]').addEventListener('click', () => { $('[data-del-confirm]').hidden = false; $('[data-del]').hidden = true; });
+  $('[data-del-no]').addEventListener('click', () => { $('[data-del-confirm]').hidden = true; $('[data-del]').hidden = false; });
+  $('[data-del-yes]').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement; b.disabled = true;
+    try {
+      const ids = ((await call<PublicOrder[]>('my_orders')) ?? []).map((o) => o.order_no);
+      await call('delete_my_account');
+      for (const id of ids) removeLocal(id); // เครื่องนี้อาจใช้ร่วมกัน: ไม่ทิ้งประวัติของบัญชีที่ลบไว้
+      await signOut(); location.replace(lp('/'));
+    } catch (x) { toast(msg(x), true); b.disabled = false; }
+  });
+
+  // ---------- เริ่ม ----------
+  (async () => {
+    if (!(await token())) return toLogin();
+    $('[data-me]').textContent = email();
+    try {
+      // ย้ายออเดอร์ที่สั่งจากเครื่องนี้ (มี token) เข้าบัญชี ก่อนดึงรายการ
+      const local = list().filter((o) => o.token).map((o) => ({ no: o.id, token: o.token! }));
+      const n = local.length ? await call<number>('claim_orders', { p: local }).catch(() => 0) : 0;
+      if (n) { const c = $('[data-claimed]'); c.textContent = tx(`ย้ายคำสั่งซื้อจากเครื่องนี้เข้าบัญชีแล้ว ${n} รายการ`, `Moved ${n} order(s) from this device into your account`); c.hidden = false; }
+      const [acc, orders] = await Promise.all([call<Account>('my_account'), call<PublicOrder[]>('my_orders')]);
+      const cur = list();
+      putMany(orders.map((r) => merge(r, cur.find((o) => o.id === r.order_no) ?? null, EN ? 'en' : 'th')));
+      drawOrders(orders.map((o) => o.order_no));
+      fill(acc.profile);
+      $('[data-admin]').hidden = !acc.is_admin;
+      $('[data-del-box]').hidden = acc.is_admin;
+      $('[data-loading]').hidden = true; $('[data-app]').hidden = false;
+    } catch (x) {
+      if (!(x instanceof RpcError && x.code === 'unauthorized')) $('[data-loading]').textContent = msg(x);
+    }
+  })();
+</script>
+
+<style>
+  .ac { padding-bottom: 56px; max-width: 1040px; }
+  .ac [hidden] { display: none !important; }
+  :global(.page-co) { background: #faf6f0; }
+  .loading { padding: 40px 0; text-align: center; color: var(--muted); }
+  .hello { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: clamp(26px, 5vw, 34px); margin: 8px 0 0; }
+  .me { margin: 2px 0 0; color: var(--muted); word-break: break-all; }
+  .btn.sm { min-height: 44px; padding: 0 18px; font-size: 14px; color: var(--color-navy); }
+  .adm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #eef2f8; color: var(--color-navy); font-weight: 600; }
+  .adm a { color: var(--color-link); }
+  .grid { display: grid; gap: 14px; margin-top: 18px; }
+  @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; align-items: start; } .grid > :first-child { grid-row: span 2; } }
+  .card { background: #fff; border: 1px solid #f0e6d8; border-radius: 20px; padding: 18px; }
+  h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; }
+  h2 :global(svg) { color: var(--color-oil, #b9852f); }
+  .c-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .c-head a { color: var(--color-link); font-weight: 700; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
+  .hint { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ol :global(.oc) { display: flex; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; color: inherit; text-decoration: none; }
+  .ol :global(.oc:hover) { border-color: #cfc8b9; }
+  .ol :global(.oc-b) { display: grid; gap: 4px; justify-items: start; }
+  .ol :global(.oc-top) { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .ol :global(.oc-top strong) { font-weight: 800; letter-spacing: .03em; }
+  .ol :global(.oc-top small) { color: var(--muted); font-size: 13px; }
+  .ol :global(.chip) { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--color-cream); font-size: 13px; font-weight: 700; }
+  .ol :global(.chip i) { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
+  .ol :global(.chip.wait i) { background: #b9b2a3; }
+  .ol :global(.chip.ok) { background: #e8f3ec; color: #1f6b41; }
+  .ol :global(.chip.ok i) { background: #2f8a55; }
+  .ol :global(.chip.off) { background: #f4ecea; color: #8a3b2c; }
+  .ol :global(.chip.off i) { background: #b4533f; }
+  .empty { padding: 18px; border: 1px dashed #d9d3c6; border-radius: 14px; text-align: center; }
+  .empty p { margin: 0 0 12px; color: var(--muted); }
+  .note { margin: 10px 0 0; font-size: 14px; color: #1f6b41; }
+  .f { display: block; margin-top: 12px; min-width: 0; }
+  .f > span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+  .f input, .f textarea, .f select { width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid #e3d9cb; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
+  .f textarea { resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  @media (max-width: 374px) { .two { grid-template-columns: 1fr; } }
+  form .btn { margin-top: 14px; }
+  .err { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #fbeeeb; color: #8a3b2c; font-size: 14px; }
+  .danger { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .danger p { font-size: 14px; color: var(--muted); }
+  .link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--color-link); cursor: pointer; }
+  .link.red { color: #a33a26; padding: 0; }
+  .btn.red { background: #a33a26; color: #fff; min-height: 44px; margin-right: 8px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 12px; background: #1d1d1d; color: #fff; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { background: #8a3b2c; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
