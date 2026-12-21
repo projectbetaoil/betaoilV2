@@ -62,6 +62,9 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   let skin: THREE.Mesh | null = null, skinMat: THREE.MeshStandardMaterial | null = null;
   const anchors: Record<string, THREE.Vector3> = {};
   let bodyBox = new THREE.Box3();
+  // พื้นที่ที่แผงข้อมูลบังอยู่ (px): x = ครึ่งความกว้างแผงด้านขวา, y = ครึ่งความสูงแผงด้านล่าง → เลื่อนภาพให้อวัยวะอยู่กลางพื้นที่ที่เหลือ
+  const inset = { x: 0, y: 0 }, insetNow = { x: 0, y: 0 };
+  const applyInset = () => { if (insetNow.x || insetNow.y) camera.setViewOffset(W(), H(), insetNow.x, insetNow.y, W(), H()); else camera.clearViewOffset(); };
 
   const homeView = () => {
     const tanV = Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
@@ -76,11 +79,13 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     else for (const n of g.parts) for (const m of groupMeshes.get(n) || []) box.expandByObject(m);
     if (box.isEmpty()) return homeView();
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const fh = Math.max(.35, (H() - 2 * inset.y) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
     const tanV = Math.tan(camera.fov * Math.PI / 360);
-    const d = Math.max(s.y * .62 / tanV, s.x * .62 / (tanV * camera.aspect), .32) + s.z / 2;
+    const d = Math.max(s.y * .62 / (tanV * fh), s.x * .62 / (tanV * camera.aspect * fw), .32) + s.z / 2;
     goal.tgt.copy(c); goal.pos.set(c.x, c.y + s.y * .08, c.z + d);
   };
 
+  function setInset(x: number, y: number) { inset.x = x; inset.y = y; if (reduced) { insetNow.x = x; insetNow.y = y; applyInset(); } kick(); }
   function select(k: BodyKey) {
     cur = k;
     if (k === 'all') homeView(); else focusView(k);
@@ -139,6 +144,9 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       if (camera.position.distanceTo(goal.pos) < .002 && controls.target.distanceTo(goal.tgt) < .002) flying = false;
       busy = true;
     }
+    if (Math.abs(insetNow.x - inset.x) > .5 || Math.abs(insetNow.y - inset.y) > .5) {
+      const k = 1 - Math.pow(.004, dt); insetNow.x += (inset.x - insetNow.x) * k; insetNow.y += (inset.y - insetNow.y) * k; applyInset(); busy = true;
+    } else if (insetNow.x !== inset.x || insetNow.y !== inset.y) { insetNow.x = inset.x; insetNow.y = inset.y; applyInset(); }
     busy = controls.update() || busy;
     // เฟดผิวและอวัยวะที่ไม่ได้เลือก
     const g = cur === 'all' ? null : GROUPS[cur];
@@ -171,10 +179,10 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     if (settleFrames > 0 && !document.hidden) requestAnimationFrame(frame); else running = false;
   }
 
-  const onResize = () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); if (!flying) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } kick(); };
+  const onResize = () => { camera.aspect = W() / H(); applyInset(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); if (!flying) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } kick(); };
   addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); kick(); } });
   renderer.domElement.addEventListener('pointerdown', () => { flying = false; });
 
-  return { select, home: () => select('all'), get current() { return cur; } };
+  return { select, setInset, home: () => select('all'), get current() { return cur; } };
 }
