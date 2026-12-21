@@ -61,7 +61,9 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
 
 ## เปิดใช้งาน (ทำตามลำดับ)
 
-1. **รัน migration** `supabase/migrations/20261219150000_back_office.sql` กับฐานข้อมูลจริง (เพิ่มอย่างเดียว ไม่ลบข้อมูลเดิม ตอนนี้ยังไม่มีออเดอร์)
+1. **รัน migration** ทุกไฟล์ใน `supabase/migrations/` ตามลำดับ (ครบชุด สร้างโปรเจกต์ใหม่จากศูนย์ได้: ตารางสินค้า → ข้อมูลสินค้า/ราคา → ออเดอร์ → หลังบ้าน)
+   - โปรเจกต์ที่เชื่อม GitHub ไว้ใน Supabase จะรันให้เองเมื่อ merge เข้า main (ถ้าเปิด "Deploy to production" ไว้) หรือรันเองด้วย `supabase db push`
+   - เปลี่ยนโปรเจกต์: แก้ `backend.url` และ `backend.key` (publishable key) ใน `src/data/site.ts` ให้ตรงกับโปรเจกต์ใหม่
 2. **เพิ่มแอดมิน**: Supabase > Authentication > Users > Add user (อีเมล + รหัสผ่าน ติ๊ก Auto confirm) แล้วใน SQL Editor
    ```sql
    insert into public.admins (user_id, name)
