@@ -229,6 +229,8 @@ const provOptions = en
   import { provinceNameEn } from '@/i18n/provinces-en';
   import { newId, save as saveOrder } from '@/lib/orders';
   import { lp } from '@/i18n/client';
+  import { token as authToken, signedIn, email as authEmail } from '@/lib/auth';
+  import { rpc } from '@/lib/backend';
   const EN = isEn();
 
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -447,6 +449,17 @@ const provOptions = en
   onChange(draw);
   onPromoChange(draw);
   draw();
+  // ---------- ลูกค้าที่ล็อกอิน: เติมชื่อ/ที่อยู่จากบัญชี (เฉพาะช่องที่ยังว่าง) ----------
+  if (signedIn()) (async () => {
+    const tk = await authToken(); if (!tk) return;
+    try {
+      const a = await rpc<{ profile: Record<string, string> }>('my_account', {}, { token: tk });
+      const p = a.profile ?? {};
+      const put = (n: string, v?: string) => { const el = F(n); if (el && v && !el.value) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } };
+      put('name', p.name); put('phone', p.phone); put('email', authEmail()); put('address', p.address_line);
+      put('postcode', p.postcode); put('province', p.province); put('district', p.district); put('subdistrict', p.subdistrict);
+    } catch { /* ไม่ได้ก็กรอกเองตามปกติ */ }
+  })();
   // วัดผล: เริ่มกรอกข้อมูลสั่งซื้อ / ส่งต่อไป LINE (ยังไม่ใช่ยอดขาย: ยอดขายจริงนับจากออเดอร์ที่ร้านยืนยันแล้วเท่านั้น)
   // ไม่ส่งชื่อ เบอร์ ที่อยู่ หรือข้อความออเดอร์เข้า GA
   const gaItems = () => rows().map((x) => itemOf(x.sku, x.variant.price ?? null, x.qty));
@@ -455,7 +468,7 @@ const provOptions = en
   // ส่งพร้อมกับตอนลูกค้ากดไป LINE: ร้านได้ทั้งข้อความใน LINE และออเดอร์ในระบบ (ระบบล่ม = ยังมีข้อความ LINE เป็นสำรอง)
   // keepalive = ส่งต่อให้จบแม้หน้าเปลี่ยนไปแอป LINE · ไม่สำเร็จลองใหม่ 3 ครั้ง (กุญแจเดิม ฐานข้อมูลไม่สร้างซ้ำ)
   const record = (id: string, key: string, payload: Record<string, unknown>, attempt = 0) => {
-    placeOrder(payload).then((rc) => {
+    authToken().catch(() => null).then((tk) => placeOrder(payload, tk)).then((rc) => {
       const local = findOrder(id);
       if (local) updateOrder(id, { token: rc.token, ...(rc.order_no !== id ? { id: rc.order_no } : {}) });
       track('order_recorded', { value: rc.total, currency: 'THB' });

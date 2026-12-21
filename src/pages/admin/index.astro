@@ -131,14 +131,16 @@ import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
   };
 
   // ---------- ล็อกอิน ----------
+  // ล็อกอินที่หน้าเดียวกับลูกค้า (/login/) แล้วระบบพากลับมาที่นี่ · ฟอร์มในหน้านี้เหลือไว้แจ้งกรณีบัญชีไม่มีสิทธิ์แอดมิน
   const showLogin = (msg = '') => {
+    if (!msg || msg === ERR.unauthorized) { location.replace('/login/?next=/admin/'); return; }
     $('[data-app]').hidden = true; $('[data-login]').hidden = false;
     const p = $('[data-login-err]'); p.hidden = !msg; p.textContent = msg;
   };
   const start = async () => {
     try {
       const ok = await call<boolean>('is_admin');
-      if (!ok) { await signOut(); showLogin(ERR.forbidden); return; }
+      if (!ok) { showLogin(ERR.forbidden); return; } // ไม่ออกจากระบบให้: ลูกค้าที่เผลอเข้ามายังล็อกอินอยู่ที่หน้าร้าน
     } catch { return; }
     $('[data-login]').hidden = true; $('[data-app]').hidden = false;
     $('[data-me]').textContent = email();

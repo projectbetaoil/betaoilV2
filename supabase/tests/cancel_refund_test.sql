@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP 1
 -- ลูกค้ายกเลิกเอง + ขอคืนเงิน (รันหลัง back_office_test.sql ในฐานข้อมูลเดียวกัน)
+reset role; reset request.jwt.sub; -- ชุดก่อนหน้าอาจค้าง session ของผู้ใช้อื่นไว้
 create or replace function pg_temp.ok(c boolean, m text) returns void language plpgsql as $$ begin if not coalesce(c,false) then raise exception 'FAIL: %', m; end if; raise notice 'ok: %', m; end $$;
 create temp table r(k text primary key, v jsonb); grant all on r to anon, authenticated;
 insert into r select 'base', jsonb_set(jsonb_set(v, '{order_no}', '""'), '{items}', '[{"sku":"beta-oil:1","qty":1}]') from t where k='p';

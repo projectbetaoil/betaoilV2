@@ -1,0 +1,209 @@
+---
+// /login/ เข้าสู่ระบบ / สมัครสมาชิก / ลืมรหัสผ่าน (ลูกค้าและแอดมินใช้หน้าเดียวกัน)
+// - ล็อกอินแล้ว: แอดมิน (อยู่ในตาราง admins) ไป /admin/ · ลูกค้าไป /account/ · มี ?next=/… ไปหน้านั้นแทน
+// - ลิงก์ในอีเมล (ยืนยันอีเมล / ตั้งรหัสใหม่) พากลับมาหน้านี้ (#access_token=…&type=…) ดู src/lib/auth.ts
+// - ไม่บังคับสมัคร: ลูกค้าสั่งซื้อได้โดยไม่มีบัญชีเหมือนเดิม
+import Base from '@/layouts/Base.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<Base title={t('เข้าสู่ระบบ / สมัครสมาชิก', 'Sign in / Create account')} description={t('เข้าสู่ระบบบัญชี BetaOil เพื่อดูคำสั่งซื้อและบันทึกที่อยู่จัดส่ง', 'Sign in to your BetaOil account to see your orders and save your address')} noindex hideBuyBar hideChat bodyClass="page-co" footer="minimal">
+  <div class="wrap au">
+    <section class="card" aria-live="polite">
+      <div class="seg" role="tablist" aria-label={t('เลือก', 'Choose')} data-tabs>
+        <button type="button" role="tab" id="tab-in" aria-controls="v-in" aria-selected="true" data-tab="in">{t('เข้าสู่ระบบ', 'Sign in')}</button>
+        <button type="button" role="tab" id="tab-up" aria-controls="v-up" aria-selected="false" data-tab="up">{t('สมัครสมาชิก', 'Create account')}</button>
+      </div>
+
+      <!-- เข้าสู่ระบบ -->
+      <form id="v-in" role="tabpanel" aria-labelledby="tab-in" data-v="in" novalidate>
+        <h1>{t('ยินดีต้อนรับกลับมา', 'Welcome back')}</h1>
+        <label class="f"><span>{t('อีเมล', 'Email')}</span><input name="email" type="email" inputmode="email" autocomplete="username" required maxlength="254" /></label>
+        <label class="f"><span>{t('รหัสผ่าน', 'Password')}</span>
+          <span class="pw"><input name="password" type="password" autocomplete="current-password" required /><button type="button" class="eye" data-eye aria-label={t('แสดงรหัสผ่าน', 'Show password')} aria-pressed="false">{t('แสดง', 'Show')}</button></span>
+        </label>
+        <button type="button" class="link" data-go="forgot">{t('ลืมรหัสผ่าน?', 'Forgot password?')}</button>
+        <p class="err" role="alert" data-err hidden></p>
+        <button class="btn buy go" type="submit">{t('เข้าสู่ระบบ', 'Sign in')}</button>
+      </form>
+
+      <!-- สมัครสมาชิก -->
+      <form id="v-up" role="tabpanel" aria-labelledby="tab-up" data-v="up" novalidate hidden>
+        <h1>{t('สมัครสมาชิก', 'Create an account')}</h1>
+        <ul class="perks">
+          <li><Icon name="package" size={18} />{t('ดูคำสั่งซื้อและเลขพัสดุได้ทุกเครื่อง', 'See your orders and tracking on any device')}</li>
+          <li><Icon name="map-pin" size={18} />{t('บันทึกที่อยู่ ครั้งหน้าไม่ต้องกรอกใหม่', 'Save your address for faster checkout')}</li>
+        </ul>
+        <label class="f"><span>{t('อีเมล', 'Email')}</span><input name="email" type="email" inputmode="email" autocomplete="email" required maxlength="254" /></label>
+        <label class="f"><span>{t('ตั้งรหัสผ่าน (อย่างน้อย 8 ตัว)', 'Password (8+ characters)')}</span>
+          <span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /><button type="button" class="eye" data-eye aria-label={t('แสดงรหัสผ่าน', 'Show password')} aria-pressed="false">{t('แสดง', 'Show')}</button></span>
+        </label>
+        <label class="ck"><input type="checkbox" name="pdpa" required />
+          <span>{t(<>ยอมรับ <a href="/privacy/" target="_blank">นโยบายความเป็นส่วนตัว</a> ให้ร้านเก็บอีเมล ที่อยู่ และประวัติคำสั่งซื้อไว้ในบัญชี</>, <>I accept the <a href="/privacy/" target="_blank">privacy policy</a> and let the store keep my email, address and orders in my account</>)}</span>
+        </label>
+        <p class="err" role="alert" data-err hidden></p>
+        <button class="btn buy go" type="submit">{t('สมัครสมาชิก', 'Create account')}</button>
+        <p class="small">{t('ไม่สมัครก็สั่งซื้อได้ตามปกติ', 'You can still order without an account.')}</p>
+      </form>
+
+      <!-- ลืมรหัสผ่าน -->
+      <form data-v="forgot" novalidate hidden>
+        <h1>{t('ลืมรหัสผ่าน', 'Reset your password')}</h1>
+        <p class="lead">{t('กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์ตั้งรหัสใหม่ให้', 'Enter your account email and we will send you a reset link.')}</p>
+        <label class="f"><span>{t('อีเมล', 'Email')}</span><input name="email" type="email" inputmode="email" autocomplete="username" required maxlength="254" /></label>
+        <p class="err" role="alert" data-err hidden></p>
+        <button class="btn buy go" type="submit">{t('ส่งลิงก์ตั้งรหัสใหม่', 'Send reset link')}</button>
+        <button type="button" class="link back" data-go="in"><Icon name="chevron-left" size={16} />{t('กลับไปเข้าสู่ระบบ', 'Back to sign in')}</button>
+      </form>
+
+      <!-- ตั้งรหัสใหม่ (มาจากลิงก์ในอีเมล) -->
+      <form data-v="reset" novalidate hidden>
+        <h1>{t('ตั้งรหัสผ่านใหม่', 'Set a new password')}</h1>
+        <label class="f"><span>{t('รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)', 'New password (8+ characters)')}</span>
+          <span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /><button type="button" class="eye" data-eye aria-label={t('แสดงรหัสผ่าน', 'Show password')} aria-pressed="false">{t('แสดง', 'Show')}</button></span>
+        </label>
+        <p class="err" role="alert" data-err hidden></p>
+        <button class="btn buy go" type="submit">{t('บันทึกรหัสใหม่', 'Save new password')}</button>
+      </form>
+
+      <!-- แจ้งให้ไปเช็กอีเมล -->
+      <div class="sent" data-v="sent" hidden tabindex="-1">
+        <span class="ic" aria-hidden="true"><Icon name="mail" size={28} /></span>
+        <h1 data-sent-h></h1>
+        <p data-sent-p></p>
+        <button type="button" class="link back" data-go="in"><Icon name="chevron-left" size={16} />{t('กลับไปเข้าสู่ระบบ', 'Back to sign in')}</button>
+      </div>
+
+      <p class="busy" data-v="busy" hidden>{t('กำลังเข้าสู่ระบบ…', 'Signing you in…')}</p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { signIn, signUp, sendReset, setPassword, fromLink, token, signedIn, authErr } from '@/lib/auth';
+  import { rpc } from '@/lib/backend';
+  import { tx, isEn, lp } from '@/i18n/client';
+  const EN = isEn();
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
+  const views = [...document.querySelectorAll<HTMLElement>('[data-v]')];
+  const tabs = $('[data-tabs]');
+  const show = (v: string) => {
+    for (const el of views) el.hidden = el.dataset.v !== v;
+    tabs.hidden = !(v === 'in' || v === 'up');
+    for (const b of tabs.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === v));
+    for (const p of document.querySelectorAll<HTMLElement>('[data-err]')) p.hidden = true;
+  };
+  const err = (f: HTMLElement, m: string) => { const p = $('[data-err]', f); p.textContent = m; p.hidden = false; };
+  const busy = (f: HTMLFormElement, on: boolean) => { const b = $<HTMLButtonElement>('button[type=submit]', f); b.disabled = on; b.classList.toggle('wait', on); };
+  const val = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement).value.trim();
+  const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  // ไปต่อหลังล็อกอิน: ?next= ต้องเป็นหน้าในเว็บเรา (กันลิงก์หลอกพาไปเว็บอื่น)
+  const nextParam = () => { const n = new URLSearchParams(location.search).get('next') || ''; return /^\/(?!\/)[\w\-./?=&%#]*$/.test(n) ? n : ''; };
+  const route = async () => {
+    show('busy');
+    let admin = false;
+    try { const t = await token(); if (t) admin = !!(await rpc<{ is_admin: boolean }>('my_account', {}, { token: t })).is_admin; } catch { /* ไปหน้าบัญชีตามปกติ */ }
+    const next = nextParam();
+    location.replace(next && (admin || !next.startsWith('/admin')) ? next : admin ? '/admin/' : lp('/account/'));
+  };
+
+  // ปุ่มสลับแท็บ / ลิงก์ภายในการ์ด
+  tabs.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('[data-tab]'); if (b) { show(b.dataset.tab!); $<HTMLInputElement>(`[data-v="${b.dataset.tab}"] input`).focus(); } });
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-go]')) b.addEventListener('click', () => {
+    const from = b.closest('[data-v]') as HTMLElement; const to = $<HTMLFormElement>(`[data-v="${b.dataset.go}"]`);
+    const em = from.querySelector<HTMLInputElement>('input[name=email]')?.value; // อีเมลที่พิมพ์ไว้ ตามไปด้วย
+    const ti = to.querySelector<HTMLInputElement>('input[name=email]'); if (em && ti && !ti.value) ti.value = em;
+    show(b.dataset.go!); to.querySelector<HTMLInputElement>('input')?.focus();
+  });
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-eye]')) b.addEventListener('click', () => {
+    const i = b.previousElementSibling as HTMLInputElement; const on = i.type === 'password';
+    i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? tx('ซ่อน', 'Hide') : tx('แสดง', 'Show');
+  });
+
+  const sent = (h: string, p: string) => { $('[data-sent-h]').textContent = h; $('[data-sent-p]').textContent = p; show('sent'); $('[data-v="sent"]').focus(); };
+
+  $<HTMLFormElement>('[data-v="in"]').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.currentTarget as HTMLFormElement;
+    const em = val(f, 'email'); const pw = (f.elements.namedItem('password') as HTMLInputElement).value;
+    if (!EMAIL.test(em) || !pw) return err(f, tx('กรอกอีเมลและรหัสผ่าน', 'Enter your email and password'));
+    busy(f, true);
+    try { await signIn(em, pw); await route(); } catch (x) { err(f, authErr(x, EN)); } finally { busy(f, false); }
+  });
+
+  $<HTMLFormElement>('[data-v="up"]').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.currentTarget as HTMLFormElement;
+    const em = val(f, 'email'); const pw = (f.elements.namedItem('password') as HTMLInputElement).value;
+    if (!EMAIL.test(em)) return err(f, tx('รูปแบบอีเมลไม่ถูกต้อง', 'Invalid email address'));
+    if (pw.length < 8) return err(f, tx('รหัสผ่านต้องมีอย่างน้อย 8 ตัว', 'Password must be at least 8 characters'));
+    if (!(f.elements.namedItem('pdpa') as HTMLInputElement).checked) return err(f, tx('กรุณายอมรับนโยบายความเป็นส่วนตัว', 'Please accept the privacy policy'));
+    busy(f, true);
+    try {
+      const s = await signUp(em, pw, lp('/login/') + location.search);
+      if (s) await route();
+      else sent(tx('ยืนยันอีเมลของคุณ', 'Confirm your email'), tx(`เราส่งลิงก์ยืนยันไปที่ ${em} แล้ว กดลิงก์ในอีเมลเพื่อเริ่มใช้บัญชี (ไม่เจอ ลองดูในจดหมายขยะ)`, `We sent a confirmation link to ${em}. Open it to start using your account (check spam if you can't find it).`));
+    } catch (x) { err(f, authErr(x, EN)); } finally { busy(f, false); }
+  });
+
+  $<HTMLFormElement>('[data-v="forgot"]').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.currentTarget as HTMLFormElement;
+    const em = val(f, 'email');
+    if (!EMAIL.test(em)) return err(f, tx('รูปแบบอีเมลไม่ถูกต้อง', 'Invalid email address'));
+    busy(f, true);
+    try {
+      await sendReset(em, lp('/login/'));
+      sent(tx('เช็กอีเมลของคุณ', 'Check your email'), tx(`ถ้า ${em} มีบัญชีอยู่ เราส่งลิงก์ตั้งรหัสใหม่ไปให้แล้ว (ไม่เจอ ลองดูในจดหมายขยะ)`, `If ${em} has an account, we sent it a reset link (check spam if you can't find it).`));
+    } catch (x) { err(f, authErr(x, EN)); } finally { busy(f, false); }
+  });
+
+  $<HTMLFormElement>('[data-v="reset"]').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.currentTarget as HTMLFormElement;
+    const pw = (f.elements.namedItem('password') as HTMLInputElement).value;
+    if (pw.length < 8) return err(f, tx('รหัสผ่านต้องมีอย่างน้อย 8 ตัว', 'Password must be at least 8 characters'));
+    busy(f, true);
+    try { await setPassword(pw); await route(); } catch (x) { err(f, authErr(x, EN)); } finally { busy(f, false); }
+  });
+
+  // เริ่มต้น: กลับมาจากลิงก์ในอีเมล / ล็อกอินอยู่แล้ว / เปิด ?tab=up
+  const link = fromLink();
+  if (link?.error) { show('in'); err($('[data-v="in"]'), authErr({ code: link.error }, EN)); }
+  else if (link?.type === 'recovery') { show('reset'); $<HTMLInputElement>('[data-v="reset"] input').focus(); }
+  else if (link || signedIn()) route();
+  else show(new URLSearchParams(location.search).get('tab') === 'up' ? 'up' : 'in');
+</script>
+
+<style>
+  .au { max-width: 460px; padding-top: 24px; padding-bottom: 56px; }
+  .au [hidden] { display: none !important; }
+  :global(.page-co) { background: #faf6f0; }
+  .card { background: #fff; border: 1px solid #f0e6d8; border-radius: 24px; padding: 20px; box-shadow: 0 1px 2px rgb(60 40 10 / .03); }
+  h1 { font-size: clamp(24px, 5vw, 28px); margin: 18px 0 6px; }
+  .lead { margin: 0 0 6px; color: var(--muted); }
+  .seg { display: flex; padding: 4px; border-radius: 999px; background: #f3f0e8; }
+  .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 15px; color: var(--muted); cursor: pointer; }
+  .seg button[aria-selected='true'] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  .f { display: block; margin-top: 14px; }
+  .f > span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+  input[type=email], input[type=password], input[type=text] { width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid #e3d9cb; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
+  input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+  .pw { position: relative; display: block; }
+  .pw input { padding-right: 72px; }
+  .eye { position: absolute; right: 4px; top: 4px; bottom: 4px; min-width: 60px; border: 0; border-radius: 9px; background: #f3f0e8; font: inherit; font-size: 13px; font-weight: 700; color: var(--color-navy); cursor: pointer; }
+  .link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--color-link); cursor: pointer; }
+  .link.back { margin-top: 8px; }
+  .ck { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; line-height: 1.5; }
+  .ck input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--color-cart); }
+  .err { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #fbeeeb; color: #8a3b2c; font-size: 14px; }
+  .go { width: 100%; margin-top: 16px; }
+  .go.wait { opacity: .6; pointer-events: none; }
+  .small { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+  .perks { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .perks li { display: flex; gap: 8px; align-items: center; }
+  .perks :global(svg) { color: var(--color-oil, #b9852f); flex: none; }
+  .sent { text-align: center; padding: 8px 0; }
+  .sent .ic { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-top: 8px; border-radius: 50%; background: var(--color-cream); color: var(--color-navy); }
+  .sent p { color: var(--muted); }
+  .busy { padding: 32px 0; text-align: center; color: var(--muted); }
+</style>
