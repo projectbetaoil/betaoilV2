@@ -207,8 +207,8 @@ export const shop = {
   ordersLive: false,
   // ระบบหลังบ้าน (Supabase): true = ตอนลูกค้ากด "ส่งคำสั่งซื้อทาง LINE" บันทึกออเดอร์ลงฐานข้อมูลด้วย
   // แล้วหน้า /orders/ ดึงสถานะจริง + เลขพัสดุที่แอดมินอัปเดตใน /admin/ (ดู docs/BACK-OFFICE.md)
-  // ฐานข้อมูลพร้อมแล้ว (รัน migration ครบในโปรเจกต์ projectbetaoil 21 ธ.ค. 2026) เปิดได้เมื่อสร้างบัญชีแอดมินแล้ว
-  recordOrders: false,
+  // เปิดแล้ว 21 ธ.ค. 2026 (ฐานข้อมูล projectbetaoil สิงคโปร์) ปิด = กลับไปส่ง LINE อย่างเดียว
+  recordOrders: true,
   // โค้ดส่วนลด: false = ยังไม่มีระบบตรวจโค้ด ลูกค้ากรอกได้ แล้วร้านตรวจ/หักให้ตอนยืนยันยอดทาง LINE
   // true = ตรวจผ่าน Supabase check_promo (ร่างอยู่ที่ supabase/drafts/promotions.sql) ห้ามใส่รายการโค้ดในหน้าเว็บ
   promoLive: false,
