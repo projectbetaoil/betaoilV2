@@ -118,6 +118,7 @@ const live = shop.recordOrders;
 <script>
   import { list, find, update, remove, isDone, onChange, normId, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
   import { baht } from '@/lib/cart';
+  import { telOk as isTel, bindTel } from '@/lib/phone';
   import { brand } from '@/data/site';
   import { tx, isEn, lp } from '@/i18n/client';
   import { icon } from '@/lib/icons';
@@ -290,16 +291,17 @@ const live = shop.recordOrders;
     const p = q(`[data-e="${k}"]`); p.hidden = !m; p.textContent = m;
     const f = k === 'id' ? fId : fTel; f.setAttribute('aria-invalid', String(!!m));
   };
+  bindTel(fTel);
   fId.addEventListener('blur', () => { if (fId.value.trim()) fId.value = normId(fId.value); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const id = normId(fId.value); const tel = fTel.value.replace(/\D/g, '');
-    const idOk = ID_RE.test(id); const telOk = /^0\d{8,9}$/.test(tel);
+    const idOk = ID_RE.test(id); const telOk = isTel(tel);
     setErr('id', idOk ? '' : tx('เลขคำสั่งซื้อขึ้นต้นด้วย BO- ตามด้วย 6 ตัว เช่น BO-24A7K9', 'Order numbers start with BO- and 6 characters, e.g. BO-24A7K9'));
     if (idOk) fId.value = id;
     // คำสั่งซื้อที่อยู่ในเครื่องนี้: เปิดดูได้เลย ไม่ต้องใช้เบอร์
     if (idOk && find(id)) { setErr('tel', ''); show(id, true); return; }
-    setErr('tel', telOk ? '' : tx('กรอกเบอร์มือถือ 10 หลัก เช่น 0812345678', 'Enter a 10-digit Thai phone number, e.g. 0812345678'));
+    setErr('tel', telOk ? '' : tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai phone number, e.g. 081-234-5678'));
     if (!idOk) { fId.focus(); return; }
     if (!telOk) { fTel.focus(); return; }
     if (!live) { open(lineHref(askMsg(id, tel)), '_blank', 'noopener'); return; }

@@ -45,7 +45,7 @@ const provOpts = lang === 'en'
           <p class="hint">{t('บันทึกไว้ หน้าชำระเงินจะกรอกให้อัตโนมัติ', 'Saved here, it is filled in for you at checkout.')}</p>
           <form data-profile novalidate>
             <label class="f"><span>{t('ชื่อ-นามสกุลผู้รับ', 'Recipient name')}</span><input name="name" autocomplete="name" maxlength="100" /></label>
-            <label class="f"><span>{t('เบอร์โทร', 'Phone')}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="08X-XXX-XXXX" maxlength="12" /></label>
+            <label class="f"><span>{t('เบอร์โทร', 'Phone')}</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="08X-XXX-XXXX" maxlength="12" /></label>
             <label class="f"><span>{t('บ้านเลขที่ ถนน ซอย', 'House no., street')}</span><textarea name="address" autocomplete="street-address" rows="2" maxlength="300"></textarea></label>
             <div class="two">
               <label class="f"><span>{t('ตำบล/แขวง', 'Subdistrict')}</span><input name="subdistrict" autocomplete="address-level3" maxlength="100" /></label>
@@ -90,6 +90,7 @@ const provOpts = lang === 'en'
   import { list, putMany, remove as removeLocal, STATUS_TEXT } from '@/lib/orders';
   import { merge } from '@/lib/orders-sync';
   import { tx, isEn, lp } from '@/i18n/client';
+  import { telOk, bindTel, fmtTel } from '@/lib/phone';
   const EN = isEn();
 
   type Profile = { name?: string; phone?: string; address_line?: string; subdistrict?: string; district?: string; province?: string; postcode?: string };
@@ -136,13 +137,15 @@ const provOpts = lang === 'en'
   // ---------- โปรไฟล์ ----------
   const pf = $<HTMLFormElement>('[data-profile]');
   const P = (n: string) => pf.elements.namedItem(n) as HTMLInputElement;
+  bindTel(P('phone'));
   const fill = (p: Profile) => {
-    P('name').value = p.name ?? ''; P('phone').value = p.phone ?? ''; P('address').value = p.address_line ?? '';
+    P('name').value = p.name ?? ''; P('phone').value = fmtTel(p.phone ?? ''); P('address').value = p.address_line ?? '';
     P('subdistrict').value = p.subdistrict ?? ''; P('district').value = p.district ?? ''; P('province').value = p.province ?? ''; P('postcode').value = p.postcode ?? '';
   };
   pf.addEventListener('submit', async (e) => {
     e.preventDefault();
     const er = $('[data-p-err]'); er.hidden = true;
+    if (P('phone').value.trim() && !telOk(P('phone').value)) { er.textContent = tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai phone number, e.g. 081-234-5678'); er.hidden = false; P('phone').focus(); return; }
     const btn = $<HTMLButtonElement>('button[type=submit]', pf); btn.disabled = true;
     try {
       const a = await call<Account>('save_my_profile', { p: {

@@ -1,6 +1,7 @@
 // หน้าชำระเงิน /checkout/ (และ /en/checkout/): ฟอร์มที่อยู่ สรุปยอด ส่งคำสั่งซื้อ (แยกออกจาก src/pages/checkout.astro)
 // ราคาและยอดรวมที่ใช้คิดเงินจริงคำนวณในฐานข้อมูล (place_order) ตัวเลขในหน้านี้เป็นแค่ตัวแสดงผล
 import { rows, onChange, baht, clear as clearCart } from '@/lib/cart';
+import { fmtTel, telOk, bindTel } from '@/lib/phone';
 import { totals as promoTotals, get as promo, onPromoChange } from '@/lib/promo';
 import { provinceFromZip } from '@/data/provinces';
 import { brand, shop } from '@/data/site';
@@ -69,10 +70,9 @@ tg.addEventListener('click', () => {
 
 // ---------- ตรวจข้อมูล ----------
 const digits = (s: string) => s.replace(/\D/g, '');
-const fmtTel = (s: string) => { const d = digits(s).slice(0, 10); return d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
 const rules: [name: string, errId: string, check: (v: string, el: HTMLInputElement) => string][] = [
   ['name', 'e-name', (v) => (v.trim().length >= 2 ? '' : tx('กรุณากรอกชื่อ-นามสกุล', 'Please enter your full name'))],
-  ['phone', 'e-tel', (v) => (/^0\d{8,9}$/.test(digits(v)) ? '' : v ? tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai mobile number, e.g. 081-234-5678') : tx('กรุณากรอกเบอร์มือถือ', 'Please enter your mobile number'))],
+  ['phone', 'e-tel', (v) => (telOk(v) ? '' : v ? tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai mobile number, e.g. 081-234-5678') : tx('กรุณากรอกเบอร์มือถือ', 'Please enter your mobile number'))],
   ['email', 'e-email', (v) => (!v.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()) ? '' : tx('อีเมลไม่ถูกต้อง', 'Invalid email address'))],
   ['address', 'e-addr', (v) => (v.trim().length >= 5 ? '' : tx('กรุณากรอกบ้านเลขที่และถนน', 'Please enter your house number and road'))],
   ['postcode', 'e-zip', (v) => (/^[1-9]\d{4}$/.test(v.trim()) ? '' : tx('รหัสไปรษณีย์ 5 หลัก', 'Postcode must be 5 digits'))],
@@ -90,11 +90,11 @@ const check = (name: string) => {
   q(`#${r[1]}`).textContent = msg;
   return !msg;
 };
+bindTel(F('phone'));
 const touched = new Set<string>();
 form.addEventListener('focusout', (e) => { const n = (e.target as HTMLInputElement).name; if (n && n !== 'email' || (e.target as HTMLInputElement).value) { touched.add(n); check(n); } });
 form.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
-  if (el.name === 'phone') { const pos = el.value.length; el.value = fmtTel(el.value); if (pos === el.value.length) el.setSelectionRange(pos, pos); }
   if (el.name === 'postcode') {
     el.value = digits(el.value).slice(0, 5);
     const p = provinceFromZip(el.value);
@@ -357,6 +357,13 @@ const donePlaced = (rc: { order_no: string }, pay: string) => {
   line.href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(tx(`สอบถามคำสั่งซื้อ ${rc.order_no}`, `Question about order ${rc.order_no}`))}`;
   line.classList.add('soft'); q('[data-line-txt]').textContent = tx('มีคำถาม? ทักร้านทาง LINE', 'Questions? Message us on LINE');
   const mine = q<HTMLAnchorElement>('[data-r-orders]'); mine.href = lp(`/orders/?id=${rc.order_no}`); mine.hidden = false; mine.classList.add('first');
+  // จอแรกต้องเห็นปุ่มหลักทันที: พับรายละเอียด (ยอด ที่อยู่) ไว้ แตะเพื่อดู
+  q('[data-co-done]').classList.add('placed');
+  const rv = q<HTMLDetailsElement>('[data-rv]'); rv.open = false;
+  const n = rows().reduce((s2, x) => s2 + x.qty, 0);
+  const sum = q('[data-rv-sum]'); const sp = document.createElement('span');
+  sp.textContent = `${n} ${tx('ชุด', n > 1 ? 'sets' : 'set')} · ${q('[data-r-total]').textContent ?? ''}`;
+  sum.replaceChildren(tx('รายละเอียดคำสั่งซื้อ', 'Order details'), sp);
   q('[data-co-edit]').hidden = true;
 };
 const ORDER_ERR: Record<string, string> = {
