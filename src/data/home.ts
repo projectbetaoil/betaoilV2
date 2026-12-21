@@ -41,18 +41,7 @@ export const heroVideoDemo: HeroVideo = {
   scrub: true,
 };
 
-// ส่วน 3: ภาพร่างกาย 6 จุด (artboard 3.x)
-// ⚠ ใน wireframe มีข้อความ "ลดไขมันเส้นเลือดในสมอง / ป้องกันสโตรก / ลดความเสี่ยงอัมพาต" และวิดีโอ "ไขมันลดลง"
-//   ผลิตภัณฑ์เสริมอาหารโฆษณาแบบนี้ไม่ได้ตามกฎ อย. จึงยังไม่ใส่ข้อความใดๆ ในโค้ด
-//   ใส่ได้เฉพาะข้อความที่ได้เลข ฆอ. แล้ว และรีวิวต้องไม่พูดถึงผลต่อโรค
-export const bodyPoints = [
-  { id: 'brain', name: 'สมอง' },
-  { id: 'nape', name: 'ท้ายทอย' },
-  { id: 'heart', name: 'หัวใจ' },
-  { id: 'liver', name: 'ตับ' },
-  { id: 'kidney', name: 'ไต' },
-  { id: 'hand', name: 'ปลายมือ' },
-] as { id: string; name: string; copy?: string; approvedAdNo?: string }[];
+// ส่วน 3: ภาพร่างกาย 6 จุด ย้ายไปอยู่ที่ src/data/body.ts (21 ธ.ค. 2569)
 
 // ส่วน 6: สินค้าอื่น (coming soon)
 export const moreProducts: { name: string; image?: string; href?: string }[] = [];
