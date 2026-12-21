@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 // ตัวช่วยของหน้าบทความ ใช้ร่วมกันระหว่างหน้ารวม (/articles/) กับหน้าอ่าน (/articles/{slug}/)
 import { getCollection, type CollectionEntry } from 'astro:content';
 
@@ -31,8 +32,24 @@ export const ogImage = (a: Article) => `/images/og/articles/${a.id}.jpg`;
 // รูปปกบนการ์ดและหัวบทความ: ใช้ภาพสมจริง (.webp 1200x675) ถ้ามี ไม่มีค่อยใช้ภาพประกอบ SVG เดิม
 // ที่มาภาพ: ภาพถ่ายจาก Pexels (ใช้เชิงพาณิชย์ได้ฟรี ไม่ต้องให้เครดิต https://www.pexels.com/license/)
 // ภาพหลอดเลือดแข็ง = ฉาก 3D ของเว็บเราเอง · ภาพน้ำมัน 3 เรื่อง = ภาพของทีมดีไซน์ (public/images/design/oils)
-const hasPhoto = (id: string) => existsSync(`${process.cwd()}/public/images/articles/${id}.webp`);
-export const coverImage = (a: Article) => `/images/articles/${a.id}.${hasPhoto(a.id) ? 'webp' : 'svg'}`;
+// ต่อท้าย ?v={แฮชของไฟล์} เพราะ /images/ แคชในเบราว์เซอร์ 1 วัน (+ใช้ของเก่าได้อีก 7 วัน, vercel.json)
+// พอเปลี่ยนรูปแต่ชื่อไฟล์เดิม เบราว์เซอร์จะยังโชว์รูปเก่าที่ซ้ำกัน ถ้าแฮชเปลี่ยน URL ก็เปลี่ยน เลยโหลดรูปใหม่ทันที
+const coverFile = (id: string) => {
+  const webp = `${process.cwd()}/public/images/articles/${id}.webp`;
+  return existsSync(webp) ? { ext: 'webp', path: webp } : { ext: 'svg', path: `${process.cwd()}/public/images/articles/${id}.svg` };
+};
+const versionCache = new Map<string, string>();
+const fileVersion = (path: string) => {
+  if (!versionCache.has(path)) {
+    versionCache.set(path, existsSync(path) ? createHash('sha1').update(readFileSync(path)).digest('hex').slice(0, 8) : '');
+  }
+  return versionCache.get(path)!;
+};
+export const coverImage = (a: Article) => {
+  const { ext, path } = coverFile(a.id);
+  const v = fileVersion(path);
+  return `/images/articles/${a.id}.${ext}${v ? `?v=${v}` : ''}`;
+};
 
 // ลำดับหมวดบนหน้ารวม: ตามลำดับใน topics ก่อน หมวดที่ไม่ได้ตั้งไว้ต่อท้าย
 export const topicOrder = (list: Article[]) => {
