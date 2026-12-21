@@ -100,7 +100,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
       root.querySelector<HTMLButtonElement>(`.rg-chips button[data-g="${CSS.escape(g)}"]`)?.click();
       set(false); btn.focus();
     };
-    btn.addEventListener('click', () => set(ul.hidden));
+    btn.addEventListener('click', () => set(Boolean(ul.hidden)));
     opts.forEach((o) => o.addEventListener('click', () => pick(o)));
     ul.addEventListener('keydown', (e) => {
       const i = opts.indexOf(document.activeElement as HTMLLIElement);

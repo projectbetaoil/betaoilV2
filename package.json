@@ -26,8 +26,10 @@
     "three": "^0.183.2"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@gltf-transform/cli": "^4.5.1",
     "@types/three": "^0.183.1",
-    "lucide-static": "^1.94.0"
+    "lucide-static": "^1.94.0",
+    "typescript": "^6.0.3"
   }
 }

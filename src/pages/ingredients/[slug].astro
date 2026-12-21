@@ -12,7 +12,8 @@ export function getStaticPaths() {
 }
 const { lang, t, u } = useLang(Astro);
 const { ingredients, sources } = ingredientsFor(lang);
-const slug = (Astro.props as { slug?: string }).slug ?? Astro.params.slug;
+interface Props { slug?: string }
+const slug = Astro.props.slug ?? Astro.params.slug;
 const i = ingredients.find((x) => x.slug === slug)!;
 const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: t(`${i.name} (${i.en}) ใน BetaOil`, `${i.name} in BetaOil`), inLanguage: bcp47[lang], mainEntityOfPage: `${SITE_URL}${u(`/ingredients/${i.slug}/`)}`, publisher: { '@id': `${SITE_URL}/#organization` } };
 const title = t(`${i.name} (${i.en})`, i.name);
