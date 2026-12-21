@@ -1,32 +1,32 @@
 ---
-// ส่วน 3: ภาพร่างกาย 6 จุด (ตามต้นแบบที่ลูกค้าส่งมา 21 ธ.ค. 2569) แตะจุดบนร่างกายหรือปุ่มด้านล่าง → หน้าอวัยวะ /body/<id>/
+// ส่วน 3: ภาพร่างกาย 6 จุด (ตามต้นแบบที่ลูกค้าส่งมา 21 ธ.ค. 2569) แตะจุดบนร่างกายหรือปุ่ม → หน้า 3D /body/3d/?p=<id> เปิดที่อวัยวะนั้น
+// (21 ธ.ค. 2569: ลูกค้าขอให้หน้าแรกกับหน้า 3D ต่อกันเป็นเรื่องเดียว หน้าอวัยวะแยก /body/<id>/ ยกเลิก ส่งต่อไปหน้า 3D ใน vercel.json)
+// หน้านี้ไม่โหลด 3D เลย เป็นภาพนิ่ง
 // ข้อมูล ตำแหน่งจุด และกฎ อย. ของส่วนนี้: src/data/body.ts
 // ⚠ หัวข้อในดีไซน์ "มีปัญหาจุดไหนอยู่?" ชวนให้คิดว่าสินค้าแก้ปัญหาได้ จึงใช้ "อยากรู้เรื่องจุดไหน?" (ส่วนนี้เป็นความรู้ ไม่ใช่สรรพคุณ)
 // ภาษาไทยอย่างเดียว (หน้าแรกภาษาอังกฤษไม่แสดงส่วนนี้ ดู src/pages/index.astro)
 import Pic from '@/components/ui/Pic.astro';
 import { bodyPoints, bodyImage } from '@/data/body';
-// ปุ่มเปิดหน้า 3D (/body/3d/) ซ่อนไว้ก่อนจนกว่าลูกค้าจะลองบนมือถือจริงแล้วโอเค (21 ธ.ค. 2569) เปลี่ยนเป็น true เพื่อแสดง
-const show3dButton = false;
 ---
 <section id="body" class="bm" aria-labelledby="bm-h">
   <div class="bm-in">
     <div class="bm-head">
       <p class="bm-eye">ความรู้คู่สุขภาพ</p>
       <h2 id="bm-h"><span class="g">อยากรู้</span> เรื่องจุดไหน<b aria-hidden="true">?</b></h2>
-      <p class="bm-sub">แตะจุดบนร่างกาย อ่านเรื่องที่ควรรู้ และสัญญาณที่ควรรีบพบแพทย์</p>
+      <p class="bm-sub">แตะจุดบนร่างกาย ดูแบบ 3D อ่านเรื่องที่ควรรู้ และสัญญาณที่ควรรีบพบแพทย์</p>
     </div>
     <div class="bm-fig">
       <Pic class="bm-img" name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="(max-width: 719px) 86vw, 460px" alt="ภาพร่างกายคนแสดงหัวใจและหลอดเลือด" />
       {bodyPoints.map((p, i) => (
-        <a class="hot" href={`/body/${p.id}/`} style={`left:${p.x}%;top:${p.y}%;--i:${i}`} aria-label={`${i + 1} ${p.name}`}>
+        <a class="hot" href={`/body/3d/?p=${p.id}`} style={`left:${p.x}%;top:${p.y}%;--i:${i}`} aria-label={`${i + 1} ${p.name}`}>
           <i aria-hidden="true"></i><span class="tip" aria-hidden="true">{p.name}</span>
         </a>
       ))}
     </div>
     <ol class="bm-list">
-      {bodyPoints.map((p, i) => <li><a href={`/body/${p.id}/`}><b>{i + 1}</b>{p.name}<span aria-hidden="true">→</span></a></li>)}
+      {bodyPoints.map((p, i) => <li><a href={`/body/3d/?p=${p.id}`}><b>{i + 1}</b>{p.name}<span aria-hidden="true">→</span></a></li>)}
     </ol>
-    {show3dButton && <a class="bm-3d" href="/body/3d/" target="_blank" rel="noopener">ดูแบบ 3D หมุนได้ <span aria-hidden="true">↗</span><small>(เปิดหน้าใหม่)</small></a>}
+    <a class="bm-3d" href="/body/3d/">ดูแบบ 3D หมุนได้ <span aria-hidden="true">→</span></a>
     <p class="bm-note">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์</p>
   </div>
 </section>
@@ -61,9 +61,9 @@ const show3dButton = false;
   .bm-list a b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; font-size: 14px; }
   .bm-list a span { margin-left: auto; color: #a8732a; }
   /* ปุ่มเปิดหน้า 3D แยก (หน้าแรกไม่โหลด 3D เลย จะได้ไม่กระตุก) */
-  .bm-3d { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 99px; background: #2a3156; color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 10px 24px -12px rgb(42 49 86 / .7); }
+  .bm-3d { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 99px; background: #2b2114; color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 10px 24px -12px rgb(43 33 20 / .6); }
   .bm-3d small { font-weight: 400; opacity: .75; font-size: 12px; }
-  .bm-3d:hover { background: #1c2244; }
+  .bm-3d:hover { background: #45361f; }
   .bm-list a:hover { background: #fff7e6; transform: translateY(-1px); }
   .bm-note { margin: 4px 0 0; font-size: 12.5px; color: #6f5f45; text-align: center; }
 
