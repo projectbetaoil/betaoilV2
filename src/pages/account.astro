@@ -86,8 +86,8 @@ const provOpts = lang === 'en'
 
 <script>
   import { token, email, signOut, setPassword, authErr } from '@/lib/auth';
-  import { rpc, RpcError, type PublicOrder } from '@/lib/backend';
-  import { list, putMany, remove as removeLocal } from '@/lib/orders';
+  import { authedRpc, RpcError, type PublicOrder } from '@/lib/backend';
+  import { list, putMany, remove as removeLocal, STATUS_TEXT } from '@/lib/orders';
   import { merge } from '@/lib/orders-sync';
   import { tx, isEn, lp } from '@/i18n/client';
   const EN = isEn();
@@ -109,18 +109,10 @@ const provOpts = lang === 'en'
   const msg = (e: unknown) => { const c = e instanceof RpcError ? e.code : ''; return ERR[c]?.[EN ? 1 : 0] ?? authErr(e, EN); };
 
   /** เรียกฟังก์ชันบัญชี: ไม่มี session / หมดอายุ = ไปหน้าเข้าสู่ระบบ */
-  const call = async <T,>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
-    const t = await token();
-    if (!t) { toLogin(); throw new RpcError('unauthorized', 401); }
-    try { return await rpc<T>(fn, args, { token: t }); }
-    catch (e) { if (e instanceof RpcError && e.code === 'unauthorized') { await signOut(); toLogin(); } throw e; }
-  };
+  const call = authedRpc(token, async (_e, noSession) => { if (!noSession) await signOut(); toLogin(); });
 
   // ---------- คำสั่งซื้อ ----------
-  const ST: Record<string, [string, string, string]> = {
-    placed: ['รอร้านยืนยัน', 'Waiting for confirmation', 'wait'], confirmed: ['ยืนยันแล้ว', 'Confirmed', ''], packed: ['กำลังแพ็ก', 'Packing', ''],
-    shipped: ['กำลังจัดส่ง', 'On the way', ''], delivered: ['ได้รับแล้ว', 'Delivered', 'ok'], cancelled: ['ยกเลิก', 'Cancelled', 'off'],
-  };
+  const ST_KIND: Record<string, string> = { placed: 'wait', delivered: 'ok', cancelled: 'off' };
   const when = (ms: number) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
   const drawOrders = (ids: string[]) => {
     const mine = list().filter((o) => ids.includes(o.id)).slice(0, 5);
@@ -134,8 +126,8 @@ const provOpts = lang === 'en'
       const no = document.createElement('strong'); no.textContent = o.id;
       const d = document.createElement('small'); d.textContent = `${when(o.at)} · ${o.totalText}`;
       top.append(no, d);
-      const s = ST[o.status] ?? ST.placed;
-      const chip = document.createElement('span'); chip.className = `chip ${s[2]}`; chip.append(document.createElement('i'), EN ? s[1] : s[0]);
+      const s = STATUS_TEXT[o.status] ? o.status : 'placed';
+      const chip = document.createElement('span'); chip.className = `chip ${ST_KIND[s] ?? ''}`; chip.append(document.createElement('i'), STATUS_TEXT[s][EN ? 1 : 0]);
       b.append(top, chip); a.append(b); li.append(a);
       return li;
     }));

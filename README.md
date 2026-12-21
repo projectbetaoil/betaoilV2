@@ -13,6 +13,9 @@
 npm install      # ติดตั้งครั้งแรกครั้งเดียว
 npm run dev      # เปิดเว็บทดลองที่ http://localhost:4321 แก้ไฟล์แล้วหน้าเว็บเปลี่ยนทันที
 npm run build    # สร้างเว็บจริงไว้ในโฟลเดอร์ dist/ เอาไปขึ้นโฮสติ้ง
+npm run check    # ตรวจ type ทั้งโปรเจกต์ (astro check) ต้องได้ 0 errors
+npm run check:prices  # เทียบราคาใน src/data/site.ts กับราคาจริงในฐานข้อมูล
+npm run test:db  # รัน migration + ชุดทดสอบ SQL บน Postgres ในเครื่อง (ดู supabase/tests/run.sh)
 ```
 
 ## ลองเปิดบนมือถือ
@@ -60,7 +63,7 @@ src/
 │  ├─ design.ts           ข้อความของฉากจากทีมดีไซน์
 │  └─ reviewGlobe.ts/.json  รายชื่อและเรื่องเล่าบนลูกโลกรีวิว
 ├─ content/articles/      บทความ (ไฟล์ .md)
-├─ lib/                   ตัวช่วยใช้ร่วม: cart.ts (ตะกร้าในเครื่องลูกค้า) · articles.ts (บทความ) · motion.ts (โหลด GSAP)
+├─ lib/                   ตัวช่วยใช้ร่วม: cart.ts (ตะกร้าในเครื่องลูกค้า) · articles.ts (บทความ) · motion.ts (โหลด GSAP) · backend.ts (เรียกฐานข้อมูล) · checkout.ts (สคริปต์หน้าชำระเงิน) · admin/ (หน้าแอดมิน)
 │                         inline-scripts.mjs (สคริปต์ฝังหน้า + hash ให้ CSP)
 └─ styles/                global.css (สไตล์ทั้งเว็บ) · tokens.css (สร้างอัตโนมัติจาก design/tokens.json)
 public/                   รูป โลโก้ โมเดล 3D (ไฟล์ในนี้เข้าถึงได้ตรงๆ เช่น /images/d/hero.webp)

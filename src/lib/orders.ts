@@ -7,6 +7,15 @@
 export type OrderStatus = 'placed' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
 // ขั้นบนไทม์ไลน์ (ยกเลิกไม่อยู่ในเส้นทาง แสดงแยก)
 export const STEPS: OrderStatus[] = ['placed', 'confirmed', 'packed', 'shipped', 'delivered'];
+/** ป้ายสถานะฝั่งลูกค้า [ไทย, อังกฤษ] ใช้ร่วมกันทั้งหน้า /orders/ และ /account/ (ฝั่งแอดมินใช้ src/lib/admin/ui.ts) */
+export const STATUS_TEXT: Record<OrderStatus, [string, string]> = {
+  placed: ['รอร้านยืนยัน', 'Awaiting confirmation'],
+  confirmed: ['ยืนยันแล้ว', 'Confirmed'],
+  packed: ['กำลังแพ็ก', 'Packing'],
+  shipped: ['กำลังจัดส่ง', 'On the way'],
+  delivered: ['ได้รับแล้ว', 'Received'],
+  cancelled: ['ยกเลิกแล้ว', 'Cancelled'],
+};
 
 export type OrderItem = { sku: string; name: string; qty: number; image: string; lineTotal: number | null };
 export type Order = {

@@ -36,6 +36,21 @@ export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>
   }
 }
 
+/**
+ * ตัวเรียก RPC ที่ต้องล็อกอิน (หน้าบัญชี, หน้าแอดมิน): แนบ token ให้เอง
+ * ไม่มี session หรือฐานข้อมูลตอบ code ที่อยู่ใน kick (ค่าเริ่มต้น unauthorized) = เรียก onAuthFail แล้วโยน error ต่อ
+ */
+export const authedRpc = (
+  getToken: () => Promise<string | null>,
+  onAuthFail: (e: RpcError, noSession: boolean) => unknown,
+  kick: string[] = ['unauthorized'],
+) => async <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
+  const t = await getToken();
+  if (!t) { const e = new RpcError('unauthorized', 401); await onAuthFail(e, true); throw e; }
+  try { return await rpc<T>(fn, args, { token: t }); }
+  catch (e) { if (e instanceof RpcError && kick.includes(e.code)) await onAuthFail(e, false); throw e; }
+};
+
 // ---------- คำสั่งซื้อ (ฝั่งลูกค้า) ----------
 export type DbStatus = 'new' | 'confirmed' | 'packing' | 'shipped' | 'delivered' | 'cancelled';
 export type PublicOrder = {
