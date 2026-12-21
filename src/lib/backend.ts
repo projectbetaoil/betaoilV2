@@ -44,13 +44,25 @@ export type PublicOrder = {
   subtotal: number; shipping_fee: number; cod_fee: number; discount: number; total: number;
   carrier: string | null; tracking_no: string | null;
   created_at: string; confirmed_at: string | null; shipped_at: string | null; delivered_at: string | null; cancelled_at: string | null;
+  // ยกเลิก / คืนเงิน (migration 20261221030000)
+  cancelled_by?: 'customer' | 'admin' | null;
+  refund_status?: RefundStatus | null; refund_reason?: string | null; refund_note?: string | null;
+  refund_requested_at?: string | null; refund_updated_at?: string | null; refund_until?: string | null;
+  can_cancel?: boolean; can_refund?: boolean;
   items: { sku: string; label: string; qty: number; line_total: number }[];
 };
+export type RefundStatus = 'requested' | 'approved' | 'rejected' | 'refunded';
 export type Receipt = { order_no: string; token: string; total: number; status: DbStatus };
 
 export const placeOrder = (p: Record<string, unknown>) => rpc<Receipt>('place_order', { p }, { keepalive: true, timeoutMs: 20000 });
 export const trackOrder = (orderNo: string, phone: string) => rpc<PublicOrder | null>('track_order', { p_order_no: orderNo, p_phone: phone });
 export const trackOrders = (list: { no: string; token: string }[]) => rpc<PublicOrder[]>('track_orders', { p: list });
+/** ลูกค้ายกเลิกเอง (ร้านยังไม่แพ็ก) · จ่ายเงินแล้วต้องส่งบัญชีรับเงินคืน · error: cannot_cancel, refund_account_required, detail_required */
+export const cancelOrder = (no: string, token: string, reason: string, detail: string | null, account: string | null) =>
+  rpc<PublicOrder>('customer_cancel_order', { p_order_no: no, p_token: token, p_reason: reason, p_detail: detail, p_refund_account: account });
+/** ขอคืนเงิน / แจ้งปัญหาสินค้า · error: cannot_refund, refund_account_required, detail_required */
+export const requestRefund = (no: string, token: string, reason: string, detail: string | null, account: string) =>
+  rpc<PublicOrder>('customer_request_refund', { p_order_no: no, p_token: token, p_reason: reason, p_detail: detail, p_refund_account: account });
 
 /** ลิงก์ติดตามพัสดุตามบริษัทขนส่ง (ไม่รู้จัก = null) ⚠ ลองกดจริงก่อนเปิดใช้ เว็บขนส่งเปลี่ยนรูปแบบลิงก์ได้ */
 export const trackingUrl = (carrier: string | null, no: string | null): string | null => {

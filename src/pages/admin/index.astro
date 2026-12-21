@@ -76,8 +76,9 @@ import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
   import { rpc, RpcError, CARRIERS } from '@/lib/backend';
   import { signIn, signOut, token, email } from '@/lib/admin-auth';
 
-  type Row = { id: number; order_no: string; status: string; payment_method: string; payment_status: string; customer_name: string; phone: string; province: string; total: number; tracking_no: string | null; carrier: string | null; created_at: string; sets: number };
+  type Row = { id: number; order_no: string; status: string; payment_method: string; payment_status: string; customer_name: string; phone: string; province: string; total: number; tracking_no: string | null; carrier: string | null; created_at: string; sets: number; refund_status: string | null };
   type Detail = Row & { subtotal: number; shipping_fee: number; cod_fee: number; discount: number; email: string | null; address_line: string; subdistrict: string; district: string; postcode: string; note: string | null; admin_note: string | null; promo_code: string | null; channel: string; lang: string; cancel_reason: string | null; slip_path: string | null;
+    cancelled_by: string | null; refund_reason: string | null; refund_detail: string | null; refund_account: string | null; refund_note: string | null; refund_requested_at: string | null;
     items: { label: string; qty: number; unit_price: number; line_total: number }[]; events: { type: string; payload: Record<string, unknown>; actor: string; at: string }[]; next: string[] };
 
   const STATUS: Record<string, string> = { new: 'ใหม่ รอยืนยัน', confirmed: 'ยืนยันแล้ว', packing: 'กำลังแพ็ก', shipped: 'ส่งแล้ว', delivered: 'ได้รับแล้ว', cancelled: 'ยกเลิก' };
@@ -93,11 +94,17 @@ import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
     'order.amounts_changed': (p) => `ปรับยอด ค่าส่ง ${baht(Number(p.shipping_fee))} ส่วนลด ${baht(Number(p.discount))}`,
     'payment.updated': (p) => `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}`,
     'payment.slip_uploaded': () => 'ลูกค้าแนบสลิป',
+    'refund.requested': (p) => `ลูกค้าขอคืนเงิน: ${p.reason ?? ''}${p.detail ? ` (${p.detail})` : ''}`,
+    'refund.updated': (p) => `คำขอคืนเงิน: ${REFUND[String(p.to)] ?? p.to}${p.note ? ` · ${p.note}` : ''}`,
   };
+  // คำขอคืนเงิน (supabase/migrations/20261221030000_customer_cancel_refund.sql)
+  const REFUND: Record<string, string> = { requested: 'รอตรวจ', approved: 'อนุมัติแล้ว รอโอน', rejected: 'ไม่อนุมัติ', refunded: 'คืนเงินแล้ว' };
+  const REFUND_WHY: Record<string, string> = { cancelled: 'ยกเลิกหลังชำระเงิน', damaged: 'สินค้าเสียหาย', missing: 'ได้รับไม่ครบ', wrong_item: 'ได้รับสินค้าผิด', expired: 'หมดอายุ/ใกล้หมดอายุ', not_received: 'ยังไม่ได้รับสินค้า', other: 'อื่นๆ' };
   const ERR: Record<string, string> = {
     invalid_transition: 'เปลี่ยนเป็นสถานะนี้ไม่ได้ (ลองรีเฟรช)', tracking_required: 'ส่งของต้องใส่เลขพัสดุ', invalid_amount: 'ยอดเงินไม่ถูกต้อง',
     not_found: 'ไม่พบออเดอร์', forbidden: 'บัญชีนี้ไม่มีสิทธิ์แอดมิน', unauthorized: 'หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่', network: 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต', timeout: 'ระบบตอบช้า ลองอีกครั้ง',
     invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', invalid_grant: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    note_required: 'ไม่อนุมัติต้องใส่เหตุผลให้ลูกค้า',
   };
 
   const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
@@ -161,11 +168,11 @@ import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
 
   // ---------- รายการออเดอร์ ----------
   let filter = 'new'; let q = ''; let rows: Row[] = []; let counts: Record<string, number> = {};
-  const FILTERS = ['new', 'confirmed', 'packing', 'shipped', 'delivered', 'cancelled', ''];
+  const FILTERS = ['new', 'refund', 'confirmed', 'packing', 'shipped', 'delivered', 'cancelled', ''];
   const drawFilters = () => {
-    const all = Object.values(counts).reduce((s, n) => s + n, 0);
-    $('[data-filters]').replaceChildren(...FILTERS.map((f) => {
-      const b = h('button', { type: 'button', 'aria-pressed': String(f === filter && !q), class: f === 'new' && counts.new ? 'hot' : undefined }, f ? STATUS[f] : 'ทั้งหมด', h('b', {}, String(f ? counts[f] ?? 0 : all)));
+    const all = Object.entries(counts).reduce((s, [k, n]) => (k === 'refund' ? s : s + n), 0); // refund = คำขอคืนเงิน ไม่ใช่สถานะ
+    $('[data-filters]').replaceChildren(...FILTERS.filter((f) => f !== 'refund' || counts.refund).map((f) => {
+      const b = h('button', { type: 'button', 'aria-pressed': String(f === filter && !q), class: (f === 'new' || f === 'refund') && counts[f] ? 'hot' : undefined }, f === 'refund' ? 'คำขอคืนเงิน' : f ? STATUS[f] : 'ทั้งหมด', h('b', {}, String(f ? counts[f] ?? 0 : all)));
       b.addEventListener('click', () => { filter = f; q = ''; $<HTMLInputElement>('[data-search] input').value = ''; loadOrders(true); });
       return b;
     }));
@@ -177,7 +184,8 @@ import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
       h('span', { class: 'r2' }, `${r.customer_name} · จ.${r.province}`),
       h('span', { class: 'r3' }, h('b', {}, baht(r.total)), ` · ${r.sets} ชุด · ${PAY[r.payment_method] ?? r.payment_method}`,
         r.payment_status === 'paid' ? h('span', { class: 'paid' }, 'ชำระแล้ว') : r.payment_status === 'slip_uploaded' ? h('span', { class: 'slip' }, 'มีสลิป') : null,
-        r.tracking_no ? h('span', { class: 'trk' }, r.tracking_no) : null));
+        r.tracking_no ? h('span', { class: 'trk' }, r.tracking_no) : null,
+        r.refund_status === 'requested' || r.refund_status === 'approved' ? h('span', { class: 'slip' }, `คืนเงิน: ${REFUND[r.refund_status]}`) : null));
     b.addEventListener('click', () => openOrder(r.order_no));
     li.append(b); return li;
   };
@@ -269,13 +277,43 @@ import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
     const note = h('form', { class: 'note' }, h('label', {}, 'โน้ตของร้าน (ลูกค้าไม่เห็น)', h('textarea', { name: 'n', rows: '2', maxlength: '1000' }, o.admin_note ?? '')), h('button', { class: 'b sm', type: 'submit' }, 'บันทึกโน้ต')) as HTMLFormElement;
     note.addEventListener('submit', (e) => { e.preventDefault(); act('admin_set_note', { p_note: new FormData(note).get('n') }, 'บันทึกโน้ตแล้ว'); });
 
+    // ---- คำขอคืนเงิน (บล็อกเดียว) ----
+    let refund: HTMLElement | null = null;
+    if (o.refund_status) {
+      refund = h('section', { class: `refund r-${o.refund_status}` },
+        h('h3', {}, 'คำขอคืนเงิน ', h('span', { class: 'st' }, REFUND[o.refund_status] ?? o.refund_status)),
+        h('p', {}, `${REFUND_WHY[o.refund_reason ?? ''] ?? o.refund_reason ?? ''} · ยอด ${baht(o.total)}${o.refund_requested_at ? ` · ขอเมื่อ ${when(o.refund_requested_at)}` : ''}`),
+        o.refund_detail ? h('p', { class: 'warn' }, `ลูกค้าแจ้ง: ${o.refund_detail}`) : null,
+        o.refund_account ? h('p', { class: 'acct' }, 'โอนคืนที่: ', h('b', {}, o.refund_account), ' ') : null,
+        !o.refund_account && (o.refund_status === 'requested' || o.refund_status === 'approved') ? h('p', { class: 'warn' }, 'ลูกค้ายังไม่ได้แจ้งบัญชี ขอทาง LINE หรือโทรถาม') : null,
+        o.refund_note ? h('p', {}, `ข้อความถึงลูกค้า: ${o.refund_note}`) : null);
+      if (o.refund_account) { const cb = h('button', { type: 'button', class: 'link' }, 'คัดลอก'); cb.addEventListener('click', () => copy(o.refund_account!)); refund.querySelector('.acct')!.append(cb); }
+      if (o.refund_status === 'requested' || o.refund_status === 'approved') {
+        const f = h('form', { class: 'rf' },
+          h('label', {}, 'ข้อความถึงลูกค้า (ลูกค้าเห็นในหน้าติดตาม)', h('textarea', { name: 'note', rows: '2', maxlength: '300', placeholder: 'เช่น ส่งสินค้ากลับมาที่ร้าน ร้านออกค่าส่งให้' }, o.refund_note ?? '')),
+          h('div', { class: 'acts' },
+            h('button', { class: 'b primary', type: 'submit', value: 'refunded' }, 'โอนคืนแล้ว'),
+            o.refund_status === 'requested' ? h('button', { class: 'b', type: 'submit', value: 'approved' }, 'อนุมัติ (ยังไม่โอน)') : null,
+            h('button', { class: 'b danger', type: 'submit', value: 'rejected' }, 'ไม่อนุมัติ'))) as HTMLFormElement;
+        f.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const st = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value; if (!st) return;
+          const b = (e as SubmitEvent).submitter as HTMLButtonElement;
+          if (st !== 'approved' && !b.dataset.arm) { b.dataset.arm = '1'; b.textContent = st === 'refunded' ? 'แตะอีกครั้ง: ยืนยันว่าโอนแล้ว' : 'แตะอีกครั้งเพื่อยืนยัน'; return; }
+          act('admin_set_refund', { p_status: st, p_note: new FormData(f).get('note') }, `คำขอคืนเงิน: ${REFUND[st]}`);
+        });
+        refund.append(f);
+      }
+    }
+
     const copyBtn = h('button', { type: 'button', class: 'b sm ghost' }, 'คัดลอกที่อยู่'); copyBtn.addEventListener('click', () => copy(addr));
     const close = h('button', { type: 'button', class: 'x', 'aria-label': 'ปิด' }, '✕'); close.addEventListener('click', () => sheet.close());
 
     box.replaceChildren(...[
       h('div', { class: 'd-head' }, h('h2', { id: 'd-no' }, o.order_no), h('span', { class: `st s-${o.status}` }, STATUS[o.status]), close),
       h('p', { class: 'd-meta' }, `สั่งเมื่อ ${when(o.created_at)} · ${o.channel === 'line' ? 'ผ่าน LINE' : 'หน้าเว็บ'}${o.lang === 'en' ? ' · หน้าภาษาอังกฤษ' : ''}`),
-      o.status === 'cancelled' && o.cancel_reason ? h('p', { class: 'warn' }, `เหตุผลที่ยกเลิก: ${o.cancel_reason}`) : null,
+      o.status === 'cancelled' && o.cancel_reason ? h('p', { class: 'warn' }, `${o.cancelled_by === 'customer' ? 'ลูกค้ายกเลิกเอง' : 'เหตุผลที่ยกเลิก'}: ${o.cancel_reason}`) : null,
+      refund,
       actions,
       h('section', {}, h('h3', {}, 'ลูกค้า'),
         h('p', { class: 'addr' }, addr),
@@ -405,6 +443,16 @@ import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
   .ship.fix { grid-template-columns: 1fr auto; } .ship.fix button { grid-column: auto; }
   .addr { white-space: pre-line; margin: 0 0 8px; line-height: 1.6; }
   .cta { display: flex; gap: 8px; margin: 0; }
+  .refund { margin-top: 12px; padding: 14px; border-radius: 14px; border: 2px solid var(--color-accent); background: #fffaf0; }
+  .refund.r-refunded, .refund.r-rejected { border-width: 1px; border-color: #d9d3c6; background: #faf8f3; }
+  .refund h3 { margin: 0 0 6px; }
+  .refund h3 .st { font-size: 13px; }
+  .refund p { margin: 4px 0 0; font-size: 14px; }
+  .refund .acct b { user-select: all; }
+  .refund .rf { margin-top: 10px; display: grid; gap: 8px; }
+  .refund .rf label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+  .refund .rf textarea { font: inherit; font-size: 15px; padding: 8px 10px; border: 1.5px solid #d9d3c6; border-radius: 10px; }
+  .refund .rf .acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: none; }
   .warn { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #fbf1dc; font-size: 14px; }
   .items { list-style: none; margin: 0 0 8px; padding: 0; }
   .items li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }

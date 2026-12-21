@@ -23,8 +23,18 @@ export function adminMessage(job: Job, adminUrl: string): string | null {
     }
     case 'payment.slip_uploaded':
       return o ? `💸 ลูกค้าแนบสลิปแล้ว ${o.order_no} ยอด ${baht(o.total)}\nตรวจแล้วกด "ชำระแล้ว"\n${link}` : null;
-    case 'order.cancelled':
-      return o ? `✖ ยกเลิกออเดอร์ ${o.order_no}${event.payload.reason ? `: ${event.payload.reason}` : ''} (คืนสต็อกแล้ว)` : null;
+    case 'order.cancelled': {
+      if (!o) return null;
+      const who = event.payload.by === 'customer' ? 'ลูกค้ายกเลิกเอง' : 'ยกเลิกออเดอร์';
+      return [
+        `✖ ${who} ${o.order_no}${event.payload.reason ? `: ${event.payload.reason}` : ''} (คืนสต็อกแล้ว)`,
+        ...(event.payload.refund ? [`💰 จ่ายเงินแล้ว ${baht(o.total)} ต้องคืนเงิน`, link] : []),
+      ].join('\n');
+    }
+    case 'refund.requested':
+      return o
+        ? [`↩ ลูกค้าขอคืนเงิน ${o.order_no} ยอด ${baht(o.total)}`, `เหตุผล: ${event.payload.reason ?? '-'}`, ...(event.payload.detail ? [`${event.payload.detail}`] : []), link].join('\n')
+        : null;
     case 'stock.low':
       return `⚠ สต็อกใกล้หมด เหลือ ${event.payload.on_hand} กล่อง\n${adminUrl}#stock`;
     default:

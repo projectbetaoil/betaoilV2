@@ -1,0 +1,470 @@
+---
+// ยกเลิกคำสั่งซื้อเอง + แจ้งปัญหา/ขอคืนเงิน (อยู่ในหน้ารายละเอียดของ /orders/)
+// - ปุ่มขึ้นตามกฎในฐานข้อมูล (can_cancel / can_refund ใน supabase/migrations/20261221030000_customer_cancel_refund.sql)
+// - หน้า /orders/ ส่งออเดอร์ที่เปิดอยู่มาทาง event "order:show" แล้วคอมโพเนนต์นี้วาดส่วนของมันเอง
+// - กดแล้วเปิดแผ่นล่าง (dialog): ถามเหตุผล → เสนอทางเลือกที่ไม่ต้องยกเลิก → (จ่ายแล้ว) บัญชีรับเงินคืน → สรุปผล → ยืนยัน
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<div class="oh" data-oh hidden>
+  <div class="oh-card" data-oh-card hidden aria-live="polite"></div>
+  <div class="oh-acts">
+    <button type="button" class="oh-btn" data-oh-open="cancel" hidden>
+      <span class="ic"><Icon name="x" size={18} stroke={2.4} /></span>
+      <span class="tx"><strong>{t('ยกเลิกคำสั่งซื้อ', 'Cancel order')}</strong><small>{t('ยกเลิกเองได้จนกว่าร้านจะเริ่มแพ็กสินค้า', 'You can cancel until the store starts packing')}</small></span>
+      <Icon name="chevron-right" size={18} />
+    </button>
+    <button type="button" class="oh-btn" data-oh-open="refund" hidden>
+      <span class="ic"><Icon name="undo-2" size={18} stroke={2.2} /></span>
+      <span class="tx"><strong data-oh-refund-h></strong><small data-oh-refund-s></small></span>
+      <Icon name="chevron-right" size={18} />
+    </button>
+    <p class="oh-locked" data-oh-locked hidden><Icon name="info" size={16} /><span></span></p>
+  </div>
+</div>
+
+<dialog class="sheet" data-oh-sheet aria-labelledby="oh-title">
+  <form class="sh" data-oh-form novalidate>
+    <header class="sh-head">
+      <h2 id="oh-title" data-oh-title></h2>
+      <button type="button" class="sh-x" data-oh-close aria-label={t('ปิด', 'Close')}><Icon name="x" size={20} /></button>
+    </header>
+    <div class="sh-body" data-oh-body></div>
+    <p class="sh-err" data-oh-err role="alert" hidden></p>
+    <footer class="sh-foot" data-oh-foot>
+      <button type="button" class="btn ghost" data-oh-keep></button>
+      <button type="submit" class="btn" data-oh-go></button>
+    </footer>
+  </form>
+</dialog>
+
+<script>
+  import { shop, brand } from '@/data/site';
+  import { tx, isEn, lp } from '@/i18n/client';
+  import { icon } from '@/lib/icons';
+  import { baht } from '@/lib/cart';
+  import { cancel, askRefund } from '@/lib/orders-sync';
+  import { RpcError } from '@/lib/backend';
+  import { track } from '@/lib/track';
+  import type { Order } from '@/lib/orders';
+
+  const EN = isEn();
+  const LANG = EN ? 'en' : 'th';
+  const q = <T extends HTMLElement = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!;
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+    const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e;
+  };
+  const fmtDay = (ms: number) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(ms);
+  const lineHref = (msg: string) => `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
+  const within = EN ? shop.refundWithin.en : shop.refundWithin.th;
+
+  const CANCEL_REASONS: [string, string][] = [
+    ['wrong_order', tx('สั่งผิดรายการ หรือผิดจำนวน', 'Ordered the wrong item or amount')],
+    ['change_info', tx('อยากแก้ที่อยู่หรือข้อมูลผู้รับ', 'Need to change the address or details')],
+    ['too_slow', tx('รอนานเกินไป', 'It is taking too long')],
+    ['found_cheaper', tx('เจอราคาที่ถูกกว่า', 'Found a better price')],
+    ['changed_mind', tx('เปลี่ยนใจ ไม่ต้องการแล้ว', 'Changed my mind')],
+    ['other', tx('เหตุผลอื่น', 'Other reason')],
+  ];
+  const REFUND_REASONS: [string, string][] = [
+    ['damaged', tx('สินค้าเสียหาย แตก หรือรั่ว', 'Damaged, broken or leaking')],
+    ['missing', tx('ได้รับไม่ครบ', 'Items missing')],
+    ['wrong_item', tx('ได้รับสินค้าผิด', 'Wrong item received')],
+    ['expired', tx('หมดอายุหรือใกล้หมดอายุ', 'Expired or close to expiry')],
+    ['not_received', tx('สถานะว่าส่งแล้ว แต่ยังไม่ได้รับ', 'Marked delivered but not received')],
+    ['other', tx('ปัญหาอื่น', 'Other problem')],
+  ];
+  // เหตุผลที่แก้ได้โดยไม่ต้องยกเลิก: เสนอทัก LINE ก่อน
+  const SAVE: Record<string, string> = {
+    wrong_order: tx('ร้านเปลี่ยนรายการหรือจำนวนให้ได้ ไม่ต้องยกเลิกแล้วสั่งใหม่', 'The store can change the item or amount for you, no need to cancel and reorder.'),
+    change_info: tx('ร้านแก้ที่อยู่หรือข้อมูลผู้รับให้ได้ ไม่ต้องยกเลิก', 'The store can update the address or recipient, no need to cancel.'),
+    too_slow: tx('ทักถามร้านได้ว่าจะส่งเมื่อไหร่ ส่วนใหญ่ตอบภายในวัน', 'Ask the store when it will ship. They usually reply the same day.'),
+  };
+  const BANKS = EN
+    ? ['Kasikorn Bank', 'SCB', 'Bangkok Bank', 'Krungthai Bank', 'Krungsri', 'ttb', 'GSB', 'BAAC', 'UOB', 'CIMB Thai', 'Kiatnakin Phatra', 'LH Bank', 'TISCO', 'Other']
+    : ['กสิกรไทย', 'ไทยพาณิชย์', 'กรุงเทพ', 'กรุงไทย', 'กรุงศรีอยุธยา', 'ทีเอ็มบีธนชาต (ttb)', 'ออมสิน', 'ธ.ก.ส.', 'ยูโอบี', 'ซีไอเอ็มบี ไทย', 'เกียรตินาคินภัทร', 'แลนด์ แอนด์ เฮ้าส์', 'ทิสโก้', 'อื่นๆ'];
+
+  const root = q('[data-oh]');
+  const card = q('[data-oh-card]');
+  const bCancel = q<HTMLButtonElement>('[data-oh-open="cancel"]');
+  const bRefund = q<HTMLButtonElement>('[data-oh-open="refund"]');
+  const locked = q('[data-oh-locked]');
+  const sheet = q<HTMLDialogElement>('[data-oh-sheet]');
+  const form = q<HTMLFormElement>('[data-oh-form]');
+  const body = q('[data-oh-body]');
+  const err = q('[data-oh-err]');
+  const foot = q('[data-oh-foot]');
+  const bKeep = q<HTMLButtonElement>('[data-oh-keep]');
+  const bGo = q<HTMLButtonElement>('[data-oh-go]');
+
+  let cur: Order | null = null;
+  let mode: 'cancel' | 'refund' | 'done' = 'cancel';
+  let busy = false;
+  const paid = (o: Order) => o.payStatus === 'paid' || o.payStatus === 'slip_uploaded';
+
+  // ---------- ส่วนในหน้ารายละเอียด ----------
+  const STEPS_R: [string, string][] = [['requested', tx('ส่งคำขอ', 'Requested')], ['approved', tx('ร้านอนุมัติ', 'Approved')], ['refunded', tx('โอนคืนแล้ว', 'Refunded')]];
+  const drawCard = (o: Order) => {
+    const r = o.refund;
+    card.hidden = !r && o.status !== 'cancelled';
+    if (card.hidden) return;
+    card.className = 'oh-card';
+    if (!r) {
+      // ยกเลิกแล้ว ไม่มีเงินต้องคืน
+      card.classList.add('muted');
+      card.replaceChildren(
+        el('p', 'h', o.cancelledBy === 'customer' ? tx('คุณยกเลิกคำสั่งซื้อนี้แล้ว', 'You cancelled this order') : tx('ร้านยกเลิกคำสั่งซื้อนี้', 'The store cancelled this order')),
+        el('p', 's', o.pay === 'cod' || !paid(o) ? tx('ไม่มีการเก็บเงิน ไม่ต้องทำอะไรเพิ่ม', 'No payment was taken. Nothing else to do.') : ''),
+      );
+      return;
+    }
+    const H: Record<string, [string, string]> = {
+      requested: [tx('ส่งคำขอคืนเงินแล้ว', 'Refund requested'), tx(`ร้านกำลังตรวจ แล้วจะแจ้งผลที่หน้านี้ โดยปกติโอนคืนภายใน ${within}`, `The store is reviewing it and will update this page. Refunds usually arrive within ${within}.`)],
+      approved: [tx('ร้านอนุมัติคำขอแล้ว', 'Refund approved'), tx(`ร้านจะโอนเงินคืนเข้าบัญชีที่คุณแจ้ง ภายใน ${within}`, `The store will transfer the money to the account you gave within ${within}.`)],
+      refunded: [tx('คืนเงินเรียบร้อยแล้ว', 'Refunded'), tx('ร้านโอนเงินคืนให้แล้ว ตรวจยอดในบัญชีได้เลย', 'The store has sent your refund. Please check your account.')],
+      rejected: [tx('ร้านไม่อนุมัติคำขอนี้', 'Refund not approved'), tx('ดูเหตุผลจากร้านด้านล่าง สงสัยอะไรทักร้านทาง LINE ได้', 'See the store note below. Questions? Message the store on LINE.')],
+    };
+    card.classList.add(r.status);
+    const [h, s] = H[r.status];
+    const top = el('div', 'top');
+    const ic = el('span', 'ric'); ic.innerHTML = icon(r.status === 'refunded' ? 'check' : r.status === 'rejected' ? 'triangle-alert' : 'hand-coins', 18, 2.2);
+    const tt = el('div'); tt.append(el('p', 'h', h), el('p', 's', s));
+    top.append(ic, tt);
+    const parts: HTMLElement[] = [top];
+    if (r.status !== 'rejected') {
+      const at = STEPS_R.findIndex(([k]) => k === r.status);
+      const ol = el('ol', 'rsteps');
+      STEPS_R.forEach(([, label], i) => { const li = el('li', i <= at ? 'done' : '', label); ol.append(li); });
+      parts.push(ol);
+    }
+    if (r.note) { const n = el('blockquote', 'note'); n.append(el('small', '', tx('ข้อความจากร้าน', 'From the store')), el('span', '', r.note)); parts.push(n); }
+    if (r.status !== 'refunded') {
+      const a = el('a', 'ask', tx('สอบถามเรื่องคืนเงินทาง LINE', 'Ask about the refund on LINE')) as HTMLAnchorElement;
+      a.href = lineHref(tx(`สอบถามเรื่องคืนเงิน คำสั่งซื้อ ${o.id}`, `Question about the refund for order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
+      parts.push(a);
+    }
+    card.replaceChildren(...parts);
+  };
+
+  const draw = (o: Order | null) => {
+    cur = o;
+    root.hidden = !o || !o.token; // ไม่มี token = ออเดอร์เก่าก่อนมีระบบหลังบ้าน (ถามทาง LINE แทน)
+    if (!o || !o.token) return;
+    drawCard(o);
+    bCancel.hidden = !o.canCancel;
+    bRefund.hidden = !o.canRefund;
+    if (o.canRefund) {
+      q('[data-oh-refund-h]', bRefund).textContent = o.status === 'cancelled' ? tx('ขอเงินคืน', 'Get your money back') : tx('แจ้งปัญหาสินค้า / ขอคืนเงิน', 'Report a problem / request a refund');
+      q('[data-oh-refund-s]', bRefund).textContent = o.status === 'cancelled'
+        ? tx('คุณชำระเงินแล้ว แจ้งบัญชีรับเงินคืน', 'You already paid. Tell us where to send it.')
+        : o.refundUntil ? tx(`แจ้งได้ถึง ${fmtDay(o.refundUntil)}`, `Available until ${fmtDay(o.refundUntil)}`) : '';
+    }
+    // ยกเลิกไม่ได้แล้ว (แพ็ก/ส่งแล้ว): บอกเหตุผล + ทางออก แทนที่จะซ่อนเงียบๆ
+    const lockMsg = (o.status === 'packed' || o.status === 'shipped') && !o.refund
+      ? tx('ร้านเริ่มแพ็กหรือส่งสินค้าแล้ว จึงยกเลิกเองไม่ได้ ถ้าจำเป็นทักร้านทาง LINE ได้ หลังได้รับสินค้าแจ้งปัญหาหรือขอคืนเงินได้ที่หน้านี้',
+        'The store has started packing or shipping, so you can no longer cancel here. Message the store on LINE if needed. After delivery you can report a problem here.')
+      : '';
+    locked.hidden = !lockMsg; q('span', locked).textContent = lockMsg;
+    root.querySelector('.oh-acts')!.toggleAttribute('hidden', bCancel.hidden && bRefund.hidden && locked.hidden);
+  };
+  addEventListener('order:show', (e) => draw((e as CustomEvent<Order | null>).detail));
+
+  // ---------- ช่องกรอก ----------
+  const radios = (name: string, opts: [string, string][]) => {
+    const fs = el('fieldset', 'rs');
+    opts.forEach(([v, label]) => {
+      const l = el('label', 'r'); const i = el('input'); i.type = 'radio'; i.name = name; i.value = v; i.required = true;
+      l.append(i, el('span', '', label)); fs.append(l);
+    });
+    return fs;
+  };
+  const field = (label: string, input: HTMLElement, hint?: string) => {
+    const l = el('label', 'fl'); l.append(el('span', 'lb', label), input); if (hint) l.append(el('small', 'hn', hint)); return l;
+  };
+  const textarea = (name: string, ph: string, max: number) => {
+    const ta = el('textarea'); ta.name = name; ta.rows = 3; ta.maxLength = max; ta.placeholder = ph; return ta;
+  };
+  // บัญชีรับเงินคืน: พร้อมเพย์ หรือ ธนาคาร (รวมเป็นข้อความเดียวให้ร้าน)
+  const accountBlock = () => {
+    const wrap = el('div', 'acct');
+    wrap.append(el('p', 'sec', tx('บัญชีรับเงินคืน', 'Where should we send the refund?')));
+    const seg = el('div', 'seg2');
+    [['pp', tx('พร้อมเพย์', 'PromptPay')], ['bank', tx('บัญชีธนาคาร', 'Bank account')]].forEach(([v, label], i) => {
+      const l = el('label'); const r = el('input'); r.type = 'radio'; r.name = 'acct_kind'; r.value = v; r.defaultChecked = i === 0;
+      l.append(r, el('span', '', label)); seg.append(l);
+    });
+    const pp = el('input'); pp.name = 'pp'; pp.inputMode = 'numeric'; pp.autocomplete = 'off'; pp.placeholder = tx('เบอร์มือถือ หรือ เลขบัตรประชาชน', 'Mobile number or national ID'); pp.maxLength = 17;
+    const ppBox = el('div', 'kind'); ppBox.dataset.kind = 'pp'; ppBox.append(field(tx('หมายเลขพร้อมเพย์', 'PromptPay number'), pp));
+    const sel = el('select'); sel.name = 'bank';
+    sel.append(Object.assign(el('option', '', tx('เลือกธนาคาร', 'Choose a bank')), { value: '' }), ...BANKS.map((b) => Object.assign(el('option', '', b), { value: b })));
+    const no = el('input'); no.name = 'bank_no'; no.inputMode = 'numeric'; no.autocomplete = 'off'; no.placeholder = 'xxx-x-xxxxx-x'; no.maxLength = 20;
+    const nm = el('input'); nm.name = 'bank_name'; nm.autocomplete = 'name'; nm.maxLength = 60;
+    const bankBox = el('div', 'kind'); bankBox.dataset.kind = 'bank'; bankBox.hidden = true;
+    bankBox.append(field(tx('ธนาคาร', 'Bank'), sel), field(tx('เลขบัญชี', 'Account number'), no), field(tx('ชื่อบัญชี', 'Account name'), nm));
+    seg.addEventListener('change', () => {
+      const k = (form.elements.namedItem('acct_kind') as RadioNodeList).value;
+      ppBox.hidden = k !== 'pp'; bankBox.hidden = k !== 'bank';
+    });
+    wrap.append(seg, ppBox, bankBox, el('small', 'hn', tx('ใช้โอนเงินคืนเท่านั้น ร้านลบข้อมูลนี้ทิ้งเมื่อคืนเงินเสร็จ', 'Used only for your refund. The store deletes it once the refund is done.')));
+    return wrap;
+  };
+  /** อ่านบัญชีจากฟอร์ม: คืนข้อความ หรือ error */
+  const readAccount = (): { ok: true; v: string } | { ok: false; m: string; f: string } => {
+    const g = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
+    if ((form.elements.namedItem('acct_kind') as RadioNodeList).value === 'pp') {
+      const d = g('pp').replace(/\D/g, '');
+      if (!/^(0\d{9}|\d{13})$/.test(d)) return { ok: false, f: 'pp', m: tx('กรอกพร้อมเพย์เป็นเบอร์มือถือ 10 หลัก หรือเลขบัตรประชาชน 13 หลัก', 'Enter a 10-digit mobile number or 13-digit national ID') };
+      return { ok: true, v: `${tx('พร้อมเพย์', 'PromptPay')} ${d}` };
+    }
+    const bank = g('bank'); const no = g('bank_no').replace(/\D/g, ''); const nm = g('bank_name');
+    if (!bank) return { ok: false, f: 'bank', m: tx('เลือกธนาคาร', 'Choose a bank') };
+    if (!/^\d{10,15}$/.test(no)) return { ok: false, f: 'bank_no', m: tx('เลขบัญชีควรมี 10–15 หลัก', 'Account numbers have 10–15 digits') };
+    if (nm.length < 2) return { ok: false, f: 'bank_name', m: tx('กรอกชื่อบัญชี', 'Enter the account name') };
+    return { ok: true, v: `${bank} ${no} ${tx('ชื่อ', 'name')} ${nm}` };
+  };
+  const consequences = (items: string[]) => {
+    const box = el('div', 'cons'); const ul = el('ul'); items.forEach((s) => ul.append(el('li', '', s))); box.append(ul); return box;
+  };
+  const summary = (o: Order) => {
+    const s = el('div', 'sum');
+    const n = o.items.reduce((a, x) => a + x.qty, 0);
+    s.append(el('strong', '', o.id), el('span', '', `${o.items[0]?.name ?? ''}${o.items.length > 1 ? tx(` และอีก ${o.items.length - 1} รายการ`, ` + ${o.items.length - 1} more`) : ''}`), el('span', 'st', `${n} ${tx('ชุด', n > 1 ? 'sets' : 'set')} · ${o.totalText}`));
+    return s;
+  };
+  const setErr = (m: string, focus?: string) => {
+    err.hidden = !m; err.textContent = m;
+    if (focus) (form.elements.namedItem(focus) as HTMLElement | null)?.focus?.();
+  };
+
+  // ---------- เปิดแผ่นยกเลิก ----------
+  const openCancel = (o: Order) => {
+    mode = 'cancel';
+    q('[data-oh-title]').textContent = tx('ยกเลิกคำสั่งซื้อนี้?', 'Cancel this order?');
+    const save = el('div', 'save'); save.hidden = true;
+    const detailBox = field(tx('เล่าเพิ่มเติม (ไม่บังคับ)', 'Anything else? (optional)'), textarea('detail', tx('เช่น อยากได้ 4 กล่องแทน 8 กล่อง', 'e.g. I wanted 4 boxes instead of 8'), 300));
+    const rs = radios('reason', CANCEL_REASONS);
+    rs.prepend(el('legend', 'sec', tx('ทำไมถึงอยากยกเลิก', 'Why do you want to cancel?')));
+    const parts: HTMLElement[] = [summary(o), rs, save, detailBox];
+    if (paid(o)) {
+      parts.push(el('p', 'paid', tx(`คุณชำระเงินแล้ว ${o.totalText} ร้านจะโอนคืนเต็มจำนวนภายใน ${within} หลังยกเลิก`, `You already paid ${o.totalText}. The store refunds the full amount within ${within} after you cancel.`)), accountBlock());
+    }
+    parts.push(consequences([
+      tx('ยกเลิกแล้วย้อนกลับไม่ได้ ถ้าต้องการสินค้าอีกให้สั่งใหม่', 'Cancelling cannot be undone. To get the items later, place a new order.'),
+      paid(o) ? tx('ติดตามการคืนเงินได้ที่หน้านี้', 'Follow your refund on this page.')
+        : o.pay === 'cod' ? tx('เก็บเงินปลายทาง: ไม่มีค่าใช้จ่ายใดๆ', 'Cash on delivery: there is nothing to pay.')
+        : tx('ถ้ายังไม่ได้โอนเงิน ไม่ต้องโอนแล้ว', 'If you have not paid yet, there is no need to pay now.'),
+    ]));
+    body.replaceChildren(...parts);
+    rs.addEventListener('change', (e) => {
+      const v = (form.elements.namedItem('reason') as RadioNodeList).value;
+      const msg = SAVE[v];
+      save.hidden = !msg;
+      // ข้อเสนอขึ้นใต้ตัวเลือกที่กด (ไม่ต้องเลื่อนหา)
+      const picked = (e.target as HTMLElement).closest('label'); if (picked) picked.after(save);
+      if (msg) {
+        const a = el('a', 'btn line sm', tx('ทักร้านทาง LINE', 'Message the store on LINE')) as HTMLAnchorElement;
+        a.href = lineHref(tx(`ขอแก้ไขคำสั่งซื้อ ${o.id}`, `I would like to change order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
+        a.addEventListener('click', () => track('cancel_saved', { reason: v }));
+        save.replaceChildren(el('p', 'h', tx('ไม่ต้องยกเลิกก็ได้', 'You may not need to cancel')), el('p', '', msg), a);
+        save.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+      q('.lb', detailBox).textContent = v === 'other' ? tx('เล่าเหตุผลให้ร้านทราบ', 'Tell the store why') : tx('เล่าเพิ่มเติม (ไม่บังคับ)', 'Anything else? (optional)');
+      bGo.disabled = false; setErr('');
+    });
+    bKeep.textContent = tx('ไม่ยกเลิก', 'Keep order');
+    bGo.textContent = tx('ยืนยันยกเลิก', 'Cancel order');
+    bGo.className = 'btn danger'; bGo.disabled = true;
+    foot.hidden = false;
+  };
+
+  // ---------- เปิดแผ่นขอคืนเงิน ----------
+  const openRefund = (o: Order) => {
+    mode = 'refund';
+    const afterCancel = o.status === 'cancelled';
+    q('[data-oh-title]').textContent = afterCancel ? tx('ขอเงินคืน', 'Get your money back') : tx('แจ้งปัญหาสินค้า', 'Report a problem');
+    const parts: HTMLElement[] = [summary(o)];
+    if (!afterCancel) {
+      const rs = radios('reason', REFUND_REASONS); rs.prepend(el('legend', 'sec', tx('เกิดอะไรขึ้น', 'What went wrong?')));
+      parts.push(rs, field(tx('เล่ารายละเอียด', 'Details'), textarea('detail', tx('เช่น กล่องบุบ แคปซูลแตก 3 เม็ด', 'e.g. box dented, 3 capsules broken'), 500)));
+      const photo = el('div', 'photo');
+      const a = el('a', 'btn line sm', tx('ส่งรูปทาง LINE', 'Send photos on LINE')) as HTMLAnchorElement;
+      a.href = lineHref(tx(`ส่งรูปประกอบการแจ้งปัญหา คำสั่งซื้อ ${o.id}`, `Photos for my problem report, order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
+      photo.append(el('p', '', tx('มีรูปสินค้าหรือกล่องไหม ส่งทาง LINE ช่วยให้ร้านตรวจได้เร็วขึ้น', 'Have photos of the item or box? Sending them on LINE helps the store check faster.')), a);
+      parts.push(photo);
+    }
+    parts.push(accountBlock(), consequences(afterCancel
+      ? [tx(`ร้านจะโอนคืนเต็มจำนวน ${o.totalText} ภายใน ${within}`, `The store refunds the full ${o.totalText} within ${within}.`), tx('ติดตามผลได้ที่หน้านี้', 'Follow the result on this page.')]
+      : [tx('ร้านจะตรวจและแจ้งผลที่หน้านี้ ถ้าต้องส่งสินค้ากลับ ร้านจะบอกวิธีส่ง', 'The store will review it and update this page. If the item needs to be returned, they will tell you how.'),
+         tx(`อนุมัติแล้วโอนคืนภายใน ${within}`, `Approved refunds arrive within ${within}.`),
+         tx('ขอได้ครั้งเดียวต่อคำสั่งซื้อ', 'One request per order.')]));
+    body.replaceChildren(...parts);
+    bKeep.textContent = tx('ยกเลิก', 'Back');
+    bGo.textContent = tx('ส่งคำขอ', 'Send request');
+    bGo.className = 'btn buy'; bGo.disabled = false;
+    foot.hidden = false;
+  };
+
+  const doneView = (o: Order, kind: 'cancel' | 'refund') => {
+    mode = 'done';
+    q('[data-oh-title]').textContent = kind === 'cancel' ? tx('ยกเลิกแล้ว', 'Cancelled') : tx('ส่งคำขอแล้ว', 'Request sent');
+    const d = el('div', 'done');
+    const ic = el('span', 'dic'); ic.innerHTML = icon('check', 30, 2.6);
+    const msgs = kind === 'cancel'
+      ? [tx(`ยกเลิกคำสั่งซื้อ ${o.id} เรียบร้อย`, `Order ${o.id} is cancelled`),
+         o.refund ? tx(`ร้านจะโอนคืน ${o.totalText} ภายใน ${within} ติดตามได้ที่หน้านี้`, `The store will refund ${o.totalText} within ${within}. Follow it on this page.`) : tx('ไม่มีค่าใช้จ่ายใดๆ', 'There is nothing to pay.')]
+      : [tx('ร้านได้รับคำขอแล้ว', 'The store has your request'), tx('ผลการตรวจจะขึ้นที่หน้านี้ เปิดดูได้ตลอด', 'The result will show on this page.')];
+    d.append(ic, el('p', 'h', msgs[0]), el('p', '', msgs[1]));
+    if (kind === 'cancel') { const a = el('a', 'link', tx('เลือกสินค้าใหม่', 'Shop again')) as HTMLAnchorElement; a.href = lp('/#order'); d.append(a); }
+    body.replaceChildren(d);
+    bKeep.textContent = tx('ปิด', 'Close');
+    bGo.hidden = true;
+  };
+
+  const open = (kind: 'cancel' | 'refund') => {
+    if (!cur) return;
+    setErr(''); bGo.hidden = false; busy = false;
+    form.reset();
+    if (kind === 'cancel') openCancel(cur); else openRefund(cur);
+    sheet.showModal();
+    body.scrollTop = 0;
+    track(kind === 'cancel' ? 'cancel_open' : 'refund_open', {});
+  };
+  bCancel.addEventListener('click', () => open('cancel'));
+  bRefund.addEventListener('click', () => open('refund'));
+  const close = () => { if (!busy) sheet.close(); };
+  q('[data-oh-close]').addEventListener('click', close);
+  bKeep.addEventListener('click', close);
+  sheet.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); }); // แตะพื้นหลัง = ปิด
+
+  const ERR: Record<string, string> = {
+    cannot_cancel: tx('ร้านเริ่มแพ็กสินค้าแล้ว ยกเลิกเองไม่ได้ ทักร้านทาง LINE ได้เลย', 'The store has started packing, so this can no longer be cancelled here. Please message the store on LINE.'),
+    cannot_refund: tx('คำสั่งซื้อนี้ขอคืนเงินไม่ได้แล้ว ทักร้านทาง LINE ได้เลย', 'This order can no longer be refunded here. Please message the store on LINE.'),
+    refund_account_required: tx('กรอกบัญชีรับเงินคืน', 'Enter where to send the refund'),
+    detail_required: tx('เล่าเหตุผลให้ร้านทราบสั้นๆ', 'Please tell the store briefly why'),
+    not_found: tx('ไม่พบคำสั่งซื้อนี้ในระบบ ทักร้านทาง LINE ได้เลย', 'We could not find this order. Please message the store on LINE.'),
+  };
+
+  form.addEventListener('input', () => { if (!err.hidden) setErr(''); }); // แก้แล้ว = ซ่อนข้อความเตือน
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!cur || busy || mode === 'done') return;
+    const o = cur;
+    const reason = (form.elements.namedItem('reason') as RadioNodeList | null)?.value || (mode === 'refund' && o.status === 'cancelled' ? 'cancelled' : '');
+    if (!reason) { setErr(mode === 'cancel' ? tx('เลือกเหตุผลก่อน', 'Choose a reason first') : tx('เลือกปัญหาที่เจอ', 'Choose what went wrong')); return; }
+    const detail = ((form.elements.namedItem('detail') as HTMLTextAreaElement | null)?.value ?? '').trim() || null;
+    if (reason === 'other' && !detail) { setErr(ERR.detail_required, 'detail'); return; }
+    let account: string | null = null;
+    if (mode === 'refund' || paid(o)) {
+      const a = readAccount();
+      if (!a.ok) { setErr(a.m, a.f); return; }
+      account = a.v;
+    }
+    setErr(''); busy = true; bGo.disabled = true; bGo.setAttribute('aria-busy', 'true'); bKeep.disabled = true;
+    try {
+      const kind = mode;
+      const n = kind === 'cancel' ? await cancel(o, reason, detail, account, LANG) : await askRefund(o, reason, detail, account!, LANG);
+      track(kind === 'cancel' ? 'order_cancelled' : 'refund_requested', { reason });
+      cur = n; doneView(n, kind);
+    } catch (x) {
+      const code = x instanceof RpcError ? x.code : 'network';
+      setErr(ERR[code] ?? tx('ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 'Could not send. Check your connection and try again.'));
+    } finally {
+      busy = false; bGo.disabled = false; bGo.removeAttribute('aria-busy'); bKeep.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .oh { margin-top: 14px; display: grid; gap: 10px; }
+  .oh[hidden], .oh [hidden], .sheet [hidden] { display: none !important; }
+  .oh-acts { display: grid; gap: 8px; }
+  .oh-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg, 20px); background: #fff; font: inherit; color: var(--color-ink); text-align: left; cursor: pointer; }
+  .oh-btn:hover { border-color: #cfc8b9; }
+  .oh-btn:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+  .oh-btn .ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--color-cream); }
+  .oh-btn .tx { flex: 1; display: grid; gap: 2px; min-width: 0; }
+  .oh-btn strong { font-size: 15px; }
+  .oh-btn small { font-size: 13px; color: var(--muted); }
+  .oh-btn > :global(svg:last-child) { flex: none; color: #9b958a; }
+  .oh-locked { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--color-cream); font-size: 14px; color: var(--muted); }
+  .oh-locked :global(svg) { flex: none; margin-top: 3px; }
+
+  .oh-card { padding: 16px; border-radius: var(--radius-lg, 20px); background: #fdf6e7; border: 1px solid #efdcb4; }
+  .oh-card.muted { background: #f6f4ef; border-color: var(--line); }
+  .oh-card.refunded { background: #e8f3ec; border-color: #c4e0cf; }
+  .oh-card.rejected { background: #f9eeeb; border-color: #ecd0c8; }
+  .oh-card :global(.top) { display: flex; gap: 12px; align-items: flex-start; }
+  .oh-card :global(.ric) { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #8a6a1f; }
+  .oh-card.refunded :global(.ric) { color: #1f6b41; }
+  .oh-card.rejected :global(.ric) { color: #a13b25; }
+  .oh-card :global(.h) { margin: 0; font-weight: 800; font-size: 16px; }
+  .oh-card :global(.s) { margin: 2px 0 0; font-size: 14px; color: #5d574c; }
+  .oh-card :global(.s:empty) { display: none; }
+  .oh-card :global(.rsteps) { display: flex; list-style: none; margin: 14px 0 0; padding: 0; counter-reset: r; }
+  .oh-card :global(.rsteps li) { flex: 1; position: relative; padding-top: 18px; font-size: 12px; color: #9b958a; text-align: center; }
+  .oh-card :global(.rsteps li::before) { content: ''; position: absolute; top: 0; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #e2d9c5; z-index: 1; }
+  .oh-card :global(.rsteps li::after) { content: ''; position: absolute; top: 5px; left: -50%; right: 50%; height: 2px; background: #e2d9c5; }
+  .oh-card :global(.rsteps li:first-child::after) { display: none; }
+  .oh-card :global(.rsteps li.done) { color: var(--color-ink); font-weight: 700; }
+  .oh-card :global(.rsteps li.done::before), .oh-card :global(.rsteps li.done::after) { background: var(--color-ink); }
+  .oh-card :global(.note) { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #fff; display: grid; gap: 2px; font-size: 14px; }
+  .oh-card :global(.note small) { color: var(--muted); font-size: 12px; }
+  .oh-card :global(.ask) { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--color-link); }
+
+  /* แผ่นล่าง: มือถือขึ้นจากด้านล่าง จอใหญ่อยู่กลาง */
+  .sheet { width: 100%; max-width: 520px; max-height: min(92dvh, 760px); margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: #fff; color: var(--color-ink); box-shadow: 0 -8px 40px rgb(0 0 0 / .18); }
+  .sheet::backdrop { background: rgb(20 18 14 / .5); }
+  .sheet[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  @media (min-width: 640px) { .sheet { margin: auto; border-radius: 24px; } }
+  @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
+  .sh { display: flex; flex-direction: column; max-height: inherit; }
+  .sh-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 10px; }
+  .sh-head h2 { margin: 0; font-size: 20px; }
+  .sh-x { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; border-radius: 50%; background: none; color: var(--color-ink); cursor: pointer; }
+  .sh-body { flex: 1; overflow-y: auto; padding: 0 18px 8px; overscroll-behavior: contain; }
+  .sh-err { margin: 0 18px; padding: 10px 12px; border-radius: 12px; background: #fbeceb; color: #a1261c; font-size: 14px; font-weight: 600; }
+  .sh-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .sh-foot .btn { min-height: 50px; padding: 0 12px; }
+  .sh-foot .btn[hidden] + .btn, .sh-foot:has(.btn[hidden]) { grid-template-columns: 1fr; }
+  .sh-foot :global(.btn.danger) { background: #b3261e; color: #fff; }
+  .sh-foot .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .sh-foot .btn[aria-busy='true'] { opacity: .7; cursor: progress; }
+
+  .sh-body :global(.sum) { display: grid; gap: 0; padding: 12px 14px; border-radius: 14px; background: var(--color-cream); font-size: 14px; }
+  .sh-body :global(.sum strong) { letter-spacing: .03em; }
+  .sh-body :global(.sum .st) { font-weight: 700; }
+  .sh-body :global(.sec) { margin: 18px 0 8px; padding: 0; font-weight: 800; font-size: 15px; }
+  .sh-body :global(fieldset.rs) { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+  .sh-body :global(.r) { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1.5px solid #e2ddd2; border-radius: 14px; cursor: pointer; font-size: 15px; }
+  .sh-body :global(.r:has(input:checked)) { border-color: var(--color-ink); background: #faf8f3; }
+  .sh-body :global(.r input) { width: 20px; height: 20px; margin: 0; accent-color: var(--color-ink); flex: none; }
+  .sh-body :global(.save) { margin-top: 0; padding: 14px; border-radius: 14px; background: #eef7f0; border: 1px solid #cfe7d6; }
+  .sh-body :global(.save p) { margin: 0 0 10px; font-size: 14px; }
+  .sh-body :global(.save .h) { margin: 0 0 2px; font-weight: 800; font-size: 15px; }
+  .sh-body :global(.btn.sm) { min-height: 44px; padding: 0 18px; font-size: 15px; }
+  .sh-body :global(.fl) { display: grid; gap: 6px; margin-top: 14px; }
+  .sh-body :global(.lb) { font-size: 14px; font-weight: 700; }
+  .sh-body :global(.hn) { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .sh-body :global(textarea), .sh-body :global(.fl input), .sh-body :global(select) { width: 100%; min-height: 50px; padding: 12px 14px; border: 1.5px solid #e2ddd2; border-radius: 14px; background: #fff; font: inherit; font-size: 16px; color: var(--color-ink); }
+  .sh-body :global(textarea) { resize: vertical; min-height: 84px; }
+  .sh-body :global(textarea:focus), .sh-body :global(.fl input:focus), .sh-body :global(select:focus) { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px rgb(197 160 89 / .35); }
+  .sh-body :global(.paid) { margin: 18px 0 0; padding: 12px 14px; border-radius: 14px; background: #fdf6e7; font-size: 14px; font-weight: 600; }
+  .sh-body :global(.seg2) { display: flex; padding: 4px; border-radius: 999px; background: #f3f0e8; }
+  .sh-body :global(.seg2 label) { flex: 1; }
+  .sh-body :global(.seg2 input) { position: absolute; opacity: 0; pointer-events: none; }
+  .sh-body :global(.seg2 span) { display: grid; place-items: center; min-height: 42px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .sh-body :global(.seg2 input:checked + span) { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  .sh-body :global(.seg2 input:focus-visible + span) { outline: 3px solid var(--color-accent); }
+  .sh-body :global(.photo) { margin-top: 14px; padding: 14px; border-radius: 14px; background: #f6f4ef; }
+  .sh-body :global(.photo p) { margin: 0 0 10px; font-size: 14px; }
+  .sh-body :global(.cons) { margin: 18px 0 6px; padding: 12px 14px; border-radius: 14px; border: 1px dashed #d9d3c6; }
+  .sh-body :global(.cons ul) { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: #5d574c; }
+  .sh-body :global(.done) { display: grid; justify-items: center; gap: 4px; padding: 14px 0 10px; text-align: center; }
+  .sh-body :global(.dic) { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 8px; border-radius: 50%; background: #e8f3ec; color: #1f6b41; }
+  .sh-body :global(.done p) { margin: 0; font-size: 15px; color: #5d574c; }
+  .sh-body :global(.done .h) { font-size: 18px; font-weight: 800; color: var(--color-ink); }
+  .sh-body :global(.done .link) { margin-top: 10px; font-weight: 700; color: var(--color-link); }
+</style>
