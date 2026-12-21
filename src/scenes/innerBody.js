@@ -167,7 +167,7 @@ const GLSL_NOISE=`
 `;
 function organShader(m,org,geo){geo.computeBoundingBox();const bC=geo.boundingBox.getCenter(new THREE.Vector3()),bS=geo.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(.5);
  const L=LOOK[org];m.color.setHex(L.c);m.roughness=L.r;m.clearcoat=L.cc;m.clearcoatRoughness=L.ccr;m.sheen=0;m.envMap=organEnv;m.envMapIntensity=1.1;m.customProgramCacheKey=()=>'organ'+org+(location.search.includes('dbg')?location.search:'');
- m.userData.boost={value:1};m.onBeforeCompile=sh=>{sh.uniforms.bC={value:bC};sh.uniforms.bS={value:bS};sh.uniforms.uBoost=m.userData.boost;
+ m.userData.boost={value:1};if(LITE)return;/* รุ่นเบา: สีเรียบ ไม่มี noise ต่อพิกเซล */m.onBeforeCompile=sh=>{sh.uniforms.bC={value:bC};sh.uniforms.bS={value:bS};sh.uniforms.uBoost=m.userData.boost;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float crv;attribute float cav;attribute float ves;varying float vCrv;varying float vCav;varying float vVes;varying vec3 vOP;varying vec3 vON;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;vON=normal;vCrv=crv;vCav=cav;vVes=ves;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n#define ORG '+org+'\nvarying float vCrv;varying float vCav;varying float vVes;varying vec3 vOP;varying vec3 vON;uniform vec3 bC,bS;uniform float uBoost;\n'+GLSL_NOISE+'\nfloat gH;vec3 gSSS;float gWet;float gAO;float gEmit;')
@@ -267,7 +267,7 @@ new GLTFLoader().load(BASE+'anatomy.glb',gltf=>{
       if(/^Kidney_\d/.test(o.name))o.name='Kidney'; // adrenal glands exported as Kidney_1/_2
       const old=o.material;const m=new THREE.MeshPhysicalMaterial({color:old.color,metalness:0,side:THREE.DoubleSide,transparent:true});
       const tag=(o.name==='Kidney'&&o.geometry.attributes.position.count<5000)?'Adrenal':o.name;
-      curvatureAttrs(o.geometry);if(ORG[tag])organShader(m,ORG[tag],o.geometry);m.emissive=m.color.clone();m.emissiveIntensity=0;o.material=m;o.renderOrder=5;o.userData.base=1;parts.push(o);
+      if(!LITE)curvatureAttrs(o.geometry);if(ORG[tag])organShader(m,ORG[tag],o.geometry);m.emissive=m.color.clone();m.emissiveIntensity=0;o.material=m;o.renderOrder=5;o.userData.base=1;parts.push(o);
       if(!meshes[o.name])meshes[o.name]=o;
     }
   });
