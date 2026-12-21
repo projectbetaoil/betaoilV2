@@ -117,7 +117,41 @@ const ext = { target: '_blank', rel: 'noopener' };
 
     <div class="fda-wrap">
       <h2 class="fda-h" id="fda-h2" data-rv="up">{t(<>สินค้ามี อย<i>.</i></>, <>Thai FDA registered<i>.</i></>)}</h2>
-      <a class="pill gold-pill" data-rv="up" style="--d:.12s" href={checkUrl} {...ext}>{t('เช็คผ่านเว็บไซต์ด้วยตัวเอง ↗', 'Check on the Thai FDA website ↗')}</a>
+      {/* ตรวจเลข อย. ในเว็บนี้เลย: ระบบ อย. ไม่มี API ให้เว็บอื่นเรียกได้ (oryor.com เป็นแอปที่ดึงข้อมูลภายใน ไม่เปิด CORS)
+          จึงเทียบกับข้อมูลที่เราบันทึกจากระบบ อย. (fdaRecord ใน src/data/site.ts) ในเครื่องลูกค้า แล้วบอกวันที่ตรวจล่าสุด + ลิงก์ตรวจซ้ำที่เว็บ อย.
+          เลขอื่นที่ไม่ใช่ของเรา: บอกว่าไม่ใช่เลขของ BetaOil และพาไปตรวจที่เว็บ อย. (ไม่ได้บอกว่าเลขนั้นปลอม) */}
+      <form class="vf fv" data-rv="up" style="--d:.12s" id="fda-check" data-fda={product.fdaNumber} data-oryor={checkUrl} novalidate>
+        <label for="fda-no">{t('ตรวจเลข อย. ได้ที่นี่เลย', 'Check a Thai FDA number here')}</label>
+        <div class="vrow">
+          <input id="fda-no" name="fda" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="40" placeholder={t('เลข 13 หลักบนกล่อง', '13-digit number on the box')} />
+          <button type="submit">{t('ตรวจ', 'Check')}</button>
+        </div>
+        <button type="button" class="fill" data-fill={product.fdaNumber}>{t(`ใช้เลขบนกล่อง BetaOil: ${product.fdaNumber}`, `Use the BetaOil box number: ${product.fdaNumber}`)}</button>
+        <div class="vres" aria-live="polite">
+          <div class="ok" hidden>
+            <p class="vt"><i aria-hidden="true">✓</i>{t('เลข อย. ถูกต้อง ตรงกับ BetaOil', 'Valid number, matches BetaOil')}</p>
+            <dl>
+              <dt>{t('เลข อย.', 'Number')}</dt><dd><b>{fdaRecord.number}</b></dd>
+              <dt>{t('ชื่อ', 'Name')}</dt><dd>{fdaRecord.nameTh}</dd>
+              <dt>{t('ประเภท', 'Type')}</dt><dd>{fdaRecord.type}</dd>
+              <dt>{t('ผู้รับอนุญาต', 'Licensee')}</dt><dd>{fdaRecord.licensee}</dd>
+              <dt>{t('สถานะ', 'Status')}</dt><dd><span class="st"><i></i>{fdaRecord.statusShort}</span></dd>
+            </dl>
+            <p class="fsrc">{t(`เทียบกับข้อมูลที่เราบันทึกจากระบบ อย. (oryor.com) เมื่อ ${fdaRecord.checkedAt}`, `Checked against the record we saved from the Thai FDA system (oryor.com) on ${fdaRecord.checkedAt}`)}</p>
+            <p class="vacts"><a class="vlink" href={checkUrl} {...ext}>{t('ตรวจซ้ำที่เว็บ อย. ↗', 'Check again on the Thai FDA website ↗')}</a></p>
+          </div>
+          <div class="no" hidden>
+            <p class="vt"><i aria-hidden="true">!</i><span>{t('ไม่ใช่เลข อย. ของ BetaOil', 'Not the BetaOil number')} <b data-typed></b></span></p>
+            <p>{t(`เลขของ BetaOil คือ ${product.fdaNumber} เว็บนี้ตรวจได้เฉพาะเลขของสินค้าเรา ถ้าเป็นสินค้าอื่น ตรวจได้ที่เว็บ อย.`, `BetaOil's number is ${product.fdaNumber}. This site can only confirm our own product; for other products, check on the Thai FDA website.`)}</p>
+            <p class="vacts"><a class="vlink" href={checkUrl} {...ext}>{t('ตรวจเลขนี้ที่เว็บ อย. ↗', 'Check this number on the Thai FDA website ↗')}</a></p>
+          </div>
+          <div class="no bad" hidden>
+            <p class="vt"><i aria-hidden="true">!</i><span>{t('รูปแบบเลขไม่ถูก', 'That does not look like a Thai FDA food number')}</span></p>
+            <p>{t('เลข อย. อาหารมี 13 หลัก เช่น 13-1-01566-5-0001 ดูได้ในกรอบ อย. บนกล่อง', 'Thai FDA food numbers have 13 digits, like 13-1-01566-5-0001, printed in the FDA box on the pack.')}</p>
+          </div>
+          <p class="empty" hidden>{t('พิมพ์เลข อย. ก่อนกดตรวจ', 'Type the number first')}</p>
+        </div>
+      </form>
       <div class="fda-art" data-rv="page" style="--d:.1s">
         <Pic name="fda-page" w={800} h={283} class="fda-page" sizes="(max-width: 719px) 100vw, 560px" alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย.`, `The Thai FDA product page for ${product.fdaNumber}`)} />
         {/* มือถือแผงซอฟต์เจล: เป็นภาพแยกชั้น ลอยทับมุมขวาบนของหน้า อย. เห็นแผงครบทั้งแผง ไม่โดนขอบภาพตัด */}
@@ -195,6 +229,29 @@ const ext = { target: '_blank', rel: 'noopener' };
     // ลิงก์ /?dealer=VIP0083#dealer-check จะใส่รหัสและตรวจให้เลย
     const q = new URLSearchParams(location.search).get('dealer');
     if (q) { inp.value = q.slice(0, 200); vf.requestSubmit(); }
+  }
+  // ตรวจเลข อย.: ใช้เฉพาะตัวเลข (ขีด ช่องว่าง จุด ไม่สน) เลขอาหารมี 13 หลัก
+  const fv = document.querySelector<HTMLFormElement>('[data-fda]');
+  if (fv) {
+    const digits = (v: string) => v.replace(/\D/g, '');
+    const ours = digits(fv.dataset.fda!);
+    const inp = fv.querySelector('input')!;
+    const box = (sel: string) => fv.querySelector<HTMLElement>(sel)!;
+    const all = [box('.ok'), box('.no:not(.bad)'), box('.bad'), box('.empty')];
+    const [ok, no, bad, empty] = all;
+    const show = (el: HTMLElement | null) => { for (const x of all) x.hidden = x !== el; fv.dataset.state = el ? 'on' : ''; };
+    fv.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const raw = inp.value.trim().slice(0, 40);
+      if (!raw) { show(empty); inp.focus(); return; }
+      const d = digits(raw);
+      if (d === ours) return show(ok);
+      if (d.length !== 13 || /[^\d\s\-./]/.test(raw)) return show(bad);
+      no.querySelector('[data-typed]')!.textContent = `(${d.slice(0, 2)}-${d.slice(2, 3)}-${d.slice(3, 8)}-${d.slice(8, 9)}-${d.slice(9)})`;
+      show(no);
+    });
+    inp.addEventListener('input', () => { if (fv.dataset.state) show(null); });
+    fv.querySelector<HTMLButtonElement>('[data-fill]')!.addEventListener('click', (ev) => { inp.value = (ev.currentTarget as HTMLButtonElement).dataset.fill!; fv.requestSubmit(); });
   }
   document.querySelector('[data-trust]')?.addEventListener('click', async (ev) => {
     const b = (ev.target as Element).closest<HTMLButtonElement>('[data-copy]');
@@ -371,7 +428,10 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fda-wrap { margin-top: 28px; display: grid; grid-template-areas: "h" "pill" "art" "tbl" "src"; justify-items: center; text-align: center; }
   .fda-h { grid-area: h; }
   .fda-h i { font-style: normal; color: var(--red); }
-  .gold-pill { grid-area: pill; margin-top: 8px; min-height: 40px; padding: 0 18px; font-size: 13.5px; border-radius: 10px; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; box-shadow: 0 3px 8px rgb(120 80 20 / .3); }
+  .vf.fv { grid-area: pill; max-width: 420px; margin-top: 12px; scroll-margin-top: 140px; }
+  .fv .fill { display: block; margin-top: 8px; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 12.5px; color: #8a5a1a; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+  .fv .fsrc { margin-top: 8px; font-size: 12px; color: #5f6b62; }
+  .fv .vacts { margin-top: 6px; }
   .fda-art { grid-area: art; position: relative; width: 100%; margin-top: 18px; padding-top: 12%; }
   .fda-page { display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 14px 34px -16px rgb(40 60 140 / .45); }
   .fda-hand { position: absolute; z-index: 2; right: -1%; top: 0; width: 32%; filter: drop-shadow(0 16px 22px rgb(70 40 10 / .28)); -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); animation: fda-float 5s ease-in-out infinite; transform-origin: 60% 100%; }
