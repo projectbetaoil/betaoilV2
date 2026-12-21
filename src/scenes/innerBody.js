@@ -596,5 +596,5 @@ const loop=()=>{
 };renderer.setAnimationLoop(loop);
 G.__look=(x,y,z,tx,ty,tz)=>{userDrag=true;camera.position.set(x,y,z);controls.target.set(tx,ty,tz);goal.tgt.set(tx,ty,tz);};G.__select=select;G.__cam=camera;
 document.addEventListener('visibilitychange',()=>{renderer.setAnimationLoop(document.hidden?null:loop);});
-return {select,home:()=>{userDrag=false;select('all');},get current(){return cur;}};
+return {select,home:()=>{userDrag=false;select('all');},get current(){return cur;},_bake:()=>({scene,parts,skin,FPT,meshes,anchors})};
 }
