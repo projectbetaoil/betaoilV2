@@ -111,8 +111,8 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
     </div>
     {/* มือถือ: เมนูพับอยู่ในปุ่ม ☰ (หัวเว็บเหลือแถวเดียว 56px) · แท็บเล็ต/คอม: แถวเมนูใต้โลโก้เหมือนเดิม */}
     <nav id="site-nav" aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
+      <a class="nav-ord" href={u('/orders/')}><Icon name="package" size={20} /><span>{t('คำสั่งซื้อของฉัน', 'My orders')}<small>{t('ติดตามสถานะและเลขพัสดุ', 'Status and tracking number')}</small></span><Icon name="chevron-right" size={18} /></a>
       {nav.map((n) => <a href={n.href} aria-current={stripLang(path).startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
-      <a class="nav-ord" href={u('/orders/')}><Icon name="package" size={18} /><span>{t('คำสั่งซื้อของฉัน / ติดตามพัสดุ', 'My orders / Track parcel')}</span></a>
       <a class="nav-acct" href="/login/" data-acct data-in={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /><span data-acct-l>{t('เข้าสู่ระบบ / สมัครสมาชิก', 'Sign in / Create account')}</span></a>
       <a class="nav-lang" href={switchHref} data-lang-switch hreflang={other} lang={other}><Icon name="languages" size={18} />{t('English', 'ภาษาไทย')}</a>
     </nav>
