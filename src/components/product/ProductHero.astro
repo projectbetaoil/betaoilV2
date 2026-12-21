@@ -28,10 +28,18 @@ const best = packs.reduce((a, b) => (perBox(b) < perBox(a) ? b : a)); // รา�
 const caps = (n: number) => n * 10;
 // ภาพ (public/images/product/{name}-hero-{480|800|1000}.{avif|webp})
 const P = (name: string, w: number, ext: string) => v(`/images/product/${name}-hero-${w}.${ext}`);
+// ภาพตัดขอบโปร่งใสแล้ว (scripts/product-shots/trim.py): แสดงแบบ contain เห็นครบทุกกล่อง อยู่กลางกรอบเสมอ
+// (ภาพ hero เดิมวางของไม่ตรงกลาง ต้องครอปด้วย CSS ทำให้กล่องโดนตัดบนมือถือ)
+const T = (name: string, w: number, ext: string) => v(`/images/product/${name}-trim-${w}.${ext}`);
+const TRIM: Record<string, [number, number]> = { // ขนาดภาพ trim-800 (กว้าง × สูง)
+  'box-1': [800, 789], 'pack-4': [800, 618], 'pack-8': [800, 557], 'pack-15': [800, 660], 'pack-24': [800, 551], 'box-3': [800, 678],
+  pouch: [800, 727], blister: [645, 721], softgel: [800, 880],
+};
 const shot = (name: string) => ({
-  avif: `${P(name, 480, 'avif')} 480w, ${P(name, 800, 'avif')} 800w, ${P(name, 1000, 'avif')} 1000w`,
-  webp: `${P(name, 480, 'webp')} 480w, ${P(name, 800, 'webp')} 800w, ${P(name, 1000, 'webp')} 1000w`,
-  src: P(name, 800, 'webp'),
+  avif: `${T(name, 480, 'avif')} 480w, ${T(name, 800, 'avif')} 800w`,
+  webp: `${T(name, 480, 'webp')} 480w, ${T(name, 800, 'webp')} 800w`,
+  src: T(name, 800, 'webp'),
+  w: TRIM[name]?.[0] ?? 800, h: TRIM[name]?.[1] ?? 800,
 });
 const SIZES = '(min-width: 960px) 560px, 100vw';
 // ภาพชุด: 1 กล่อง = box-1, ชุดอื่นเรนเดอร์กล่องจริงตามจำนวน (pack-4/8/15/24) ให้นับได้ · ไม่มีภาพตรงจำนวน ใช้ box-3
@@ -62,7 +70,7 @@ const facts = [
                     สคริปต์ด้านล่างใส่ที่อยู่จริงเมื่อหน้าโหลดเสร็จ หรือทันทีที่แตะเลือกชุดนั้น */}
                 <picture>
                   <source type="image/avif" srcset={i === 0 ? sh.avif : undefined} data-srcset={i === 0 ? undefined : sh.avif} sizes={SIZES} />
-                  <img src={i === 0 ? sh.src : undefined} srcset={i === 0 ? sh.webp : undefined} data-src={i === 0 ? undefined : sh.src} data-srcset={i === 0 ? undefined : sh.webp} sizes={SIZES} alt={p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width="1000" height="1000" decoding="async"
+                  <img src={i === 0 ? sh.src : undefined} srcset={i === 0 ? sh.webp : undefined} data-src={i === 0 ? undefined : sh.src} data-srcset={i === 0 ? undefined : sh.webp} sizes={SIZES} alt={p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width={sh.w} height={sh.h} decoding="async"
                     loading="eager" fetchpriority={i === 0 ? 'high' : undefined} />
                 </picture>
                 {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{boxesT(p.boxes)}</b>}
@@ -74,7 +82,7 @@ const facts = [
               {/* ภาพถัดไปในแกลเลอรี (ซอง แผง เม็ด): โหลดหลังภาพหลัก หรือทันทีที่เริ่มปัด/กดดู (เหมือนภาพชุดด้านบน) */}
               <picture>
                 <source type="image/avif" data-srcset={sh.avif} sizes={SIZES} />
-                <img data-src={sh.src} data-srcset={sh.webp} sizes={SIZES} alt={v.alt} width="1000" height="1000" loading="lazy" decoding="async" />
+                <img data-src={sh.src} data-srcset={sh.webp} sizes={SIZES} alt={v.alt} width={sh.w} height={sh.h} loading="lazy" decoding="async" />
               </picture>
             </figure>
           ); })}
@@ -109,7 +117,7 @@ const facts = [
               data-i={i} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)}
               aria-label={t(`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${caps(p.boxes)} capsules, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
               <span class="pk-r" aria-hidden="true"></span>
-              <img class="pk-img" src={`/images/product/${boxShot(p.boxes)}-hero-240.webp`} alt="" width="240" height="240" loading="lazy" decoding="async" fetchpriority="low" />
+              <img class="pk-img" src={v(`/images/product/${boxShot(p.boxes)}-trim-240.webp`)} alt="" width="240" height="240" loading="lazy" decoding="async" fetchpriority="low" />
               <span class="pk-n"><b>{boxesT(p.boxes)}</b><small>{caps(p.boxes)} {t('แคปซูล', 'capsules')}</small></span>
               <span class="pk-p"><b>{baht(p.price!)}</b>{p.compareAt ? <small><s>{baht(p.compareAt)}</s></small> : <small>{t('กล่องละ', 'per box')} {baht(perBox(p))}</small>}</span>
               {save(p) > 0 && <span class="pk-save"><span class="sv-l">{t('ประหยัด ', 'Save ')}</span>{baht(save(p))}</span>}
@@ -370,7 +378,7 @@ const facts = [
   .ph-track:focus-visible { box-shadow: inset 0 0 0 3px var(--color-link); }
   .ph-slide { position: relative; flex: 0 0 100%; margin: 0; aspect-ratio: 1; max-height: min(90cqw, 460px); scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; }
   .ph-slide picture, .ph-stack { position: absolute; inset: 0; display: grid; place-items: center; }
-  .ph-slide picture { display: block; width: 100%; height: 100%; }
+  .ph-slide picture { display: block; width: 100%; height: 100%; padding: 8%; box-sizing: border-box; } /* ภาพตัดขอบแล้ว เว้นที่รอบภาพเอง */
   .ph-slide img { width: 100%; height: 100%; object-fit: contain; }
   .ph-count { position: absolute; right: 6%; top: 8%; padding: 6px 14px; border-radius: 99px; background: var(--color-brand); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 8px 20px rgb(59 35 20 / .3); }
   .ph-3d { position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .92); color: var(--color-brand); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .18); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
@@ -487,10 +495,9 @@ const facts = [
     .ph-body { padding-bottom: 20px; }
     .ph-media { position: relative; margin: 4px 12px 0; }
     .ph-gal { border-radius: 26px; overflow: hidden; background: radial-gradient(80% 80% at 50% 40%, #fffdf8, #f3e7d0); }
-    .ph-slide { max-height: min(58cqw, 230px); }
-    .ph-slide:first-child img, .ph-slide:nth-child(2) img { object-fit: cover; object-position: 50% 86%; }
-    /* ชุดหลายกล่อง: ย่อให้เห็นครบทุกกล่อง และยกขึ้นให้พ้นปุ่ม 3D กับรูปย่อด้านล่าง (ภาพพื้นโปร่งใส) */
-    .ph-slide:first-child .ph-stack--n img { object-fit: contain; transform: translateY(-26%) scale(1.28); }
+    .ph-slide { max-height: min(62cqw, 248px); }
+    /* ภาพอยู่กลางกรอบครบทุกกล่อง เว้นแถบล่างไว้ให้ปุ่ม 3D กับรูปย่อ ไม่ให้ทับภาพ */
+    .ph-slide picture { padding: 10px 14px 58px; }
     /* รูปย่อวางมุมล่างขวาของภาพ ปุ่ม 3D มุมล่างซ้าย */
     .ph-dots { position: absolute; right: 10px; bottom: 10px; gap: 6px; padding: 0; }
     .ph-dots button { width: 40px; height: 40px; padding: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .1); overflow: hidden; border: 1.5px solid transparent; }
@@ -517,7 +524,7 @@ const facts = [
     .ph-pack { flex: none; width: 104px; display: grid; grid-template-columns: 1fr; grid-template-areas: 'i' 'n' 'p' 's'; justify-items: start; align-content: start; row-gap: 0; min-height: 0; padding: 8px 10px 10px; border: 1.5px solid transparent; border-radius: 18px; background: #fff; scroll-snap-align: start; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -8px rgb(0 0 0 / .14); }
     .ph-pack[aria-checked='true'] { border-color: #1d1d1d; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 20px -8px rgb(0 0 0 / .22); }
     .ph-pack .pk-r { display: none; }
-    .pk-img { grid-area: i; display: block; justify-self: stretch; width: 100%; height: 46px; object-fit: cover; object-position: 50% 85%; border-radius: 10px; }
+    .pk-img { grid-area: i; display: block; justify-self: stretch; width: 100%; height: 56px; object-fit: contain; padding: 4px; box-sizing: border-box; border-radius: 10px; background: radial-gradient(80% 80% at 50% 45%, #fffdf8, #f6ecd9); }
     .pk-n { grid-area: n; margin-top: 4px; }
     .pk-n b { font-size: 15px; font-weight: 600; }
     .pk-n small { display: none; }
