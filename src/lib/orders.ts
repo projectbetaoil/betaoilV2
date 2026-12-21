@@ -26,6 +26,13 @@ export type Order = {
   times?: Partial<Record<OrderStatus, number>>; // เวลาที่ร้านเปลี่ยนแต่ละสถานะ (ms)
   paid?: boolean;            // ร้านยืนยันว่าได้รับเงินแล้ว
   syncedAt?: number;         // ดึงสถานะจากร้านล่าสุดเมื่อ
+  // ยกเลิก / คืนเงิน (จากระบบหลังบ้าน)
+  canCancel?: boolean;       // ร้านยังไม่แพ็ก ลูกค้ายกเลิกเองได้
+  canRefund?: boolean;       // ขอคืนเงินได้ (ยกเลิกหลังจ่าย หรือได้รับของแล้วไม่เกิน refundUntil)
+  refundUntil?: number;
+  cancelledBy?: 'customer' | 'admin';
+  payStatus?: string;        // unpaid | slip_uploaded | paid | refunded | failed
+  refund?: { status: 'requested' | 'approved' | 'rejected' | 'refunded'; reason?: string; note?: string; at?: number; updatedAt?: number };
 };
 
 const KEY = 'betaoil-orders-v1';

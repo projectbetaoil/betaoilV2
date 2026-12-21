@@ -7,6 +7,7 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
+import OrderHelp from '@/components/orders/OrderHelp.astro';
 import { useLang } from '@/i18n';
 import { shop } from '@/data/site';
 const { t } = useLang(Astro);
@@ -92,6 +93,8 @@ const live = shop.recordOrders;
           <div><dt>{t('จัดส่งไป', 'Ship to')}</dt><dd data-d-prov></dd></div>
         </dl>
       </div>
+
+      {live && <OrderHelp />}
 
       <a class="btn line big" href="#" rel="noopener" target="_blank" data-d-line data-track-line="orders">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
@@ -204,7 +207,9 @@ const live = shop.recordOrders;
     q('[data-d-id]').textContent = o.id;
     const [rh, rs] = ROUTE[o.status];
     q('[data-r-h]').textContent = rh;
-    q('[data-r-s]').textContent = o.status === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : o.status === 'shipped' && o.tracking ? `${o.carrier ?? ''} ${o.tracking}`.trim() : rs;
+    q('[data-r-s]').textContent = o.status === 'cancelled' && o.refund && o.refund.status !== 'rejected'
+      ? (o.refund.status === 'refunded' ? tx('คืนเงินเรียบร้อยแล้ว', 'Your refund has been sent') : tx('ร้านกำลังดำเนินการคืนเงิน', 'The store is processing your refund'))
+      : o.status === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : o.status === 'shipped' && o.tracking ? `${o.carrier ?? ''} ${o.tracking}`.trim() : rs;
     const p = POS[o.status]; const road = q('[data-d-route]');
     road.classList.remove('go'); road.style.setProperty('--p', '0');
     // รถวิ่งจากร้านมาถึงตำแหน่งปัจจุบันครั้งเดียวตอนเปิด (ปิดแอนิเมชันได้ด้วย prefers-reduced-motion)
@@ -246,6 +251,8 @@ const live = shop.recordOrders;
     q<HTMLAnchorElement>('[data-d-line]').href = lineHref(askMsg(o.id));
     q('[data-d-recv]').hidden = isDone(o); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
     const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
+    // ยกเลิก / ขอคืนเงิน (src/components/orders/OrderHelp.astro)
+    dispatchEvent(new CustomEvent('order:show', { detail: o }));
   };
 
   const show = (id: string | null, push = false) => {
