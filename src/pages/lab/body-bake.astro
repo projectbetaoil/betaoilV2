@@ -1,0 +1,12 @@
+---
+// หน้าทำงานเบื้องหลัง (noindex, ไม่มีลิงก์): รันฉากหุ่นต้นแบบตัวเต็ม แล้วให้สคริปต์ scripts/bake-body.cjs
+// ดึงรูปทรงที่จัดเสร็จแล้วไปทำเป็นไฟล์เดียว public/models/body/body-lite.glb (หน้า /body/3d/ โหลดไฟล์นั้น ไม่ใช่ฉากนี้)
+import Base from '@/layouts/Base.astro';
+---
+<Base title="bake" description="bake" noindex hideBuyBar hideChat>
+  <div id="bake" style="position:fixed;inset:0"></div>
+</Base>
+<script>
+  import { mountInnerBody } from '@/scenes/innerBody.js';
+  (window as any).__ibApi = mountInnerBody(document.getElementById('bake')!, { lite: false, onReady: () => ((window as any).__ibReady = true) });
+</script>

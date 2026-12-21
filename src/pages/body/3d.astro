@@ -1,10 +1,10 @@
 ---
 // หน้า "สำรวจร่างกาย 3D" แยกจากหน้าแรก (ตามที่ลูกค้าขอ 21 ธ.ค. 2569: หน้าแรกต้องไม่กระตุก กดแล้วค่อยเปิดหน้านี้)
 // แบบอ้างอิงจากทีม: vibrant.noomoagency.com (หุ่นแก้ว จุดกระพริบ กดแล้วกล้องบินเข้าอวัยวะ ‹ › สลับส่วน)
-// ฉาก 3D มาจากต้นแบบ "Inner Body" ใน Google Drive ของทีม → src/scenes/innerBody.js
+// ฉาก 3D: src/scenes/bodyLite.ts (หุ่นที่เตรียมล่วงหน้าจากต้นแบบ "Inner Body" ของทีม ไฟล์เดียว ~1.4 MB)
 // ประหยัดทรัพยากร:
-//  - หน้าแรกไม่โหลด 3D เลย (มีแค่ปุ่มเปิดหน้านี้) · หน้านี้เริ่มโหลด 3D เอง (~8 MB) ระหว่างนั้นเห็นภาพนิ่ง
-//  - มือถือ/จอสัมผัสได้รุ่นเบา (ไม่มีเงา ไม่มีเบลอฉากหลัง ความละเอียดต่ำลง) · สลับแท็บแล้วหยุดวาด
+//  - หน้าแรกไม่โหลด 3D เลย (มีแค่ปุ่มเปิดหน้านี้) · หน้านี้เริ่มโหลด 3D เอง ระหว่างนั้นเห็นภาพนิ่ง
+//  - ไม่มีเงา/เอฟเฟกต์ วาดเฉพาะตอนมีอะไรขยับ · สลับแท็บแล้วหยุดวาด
 //  - ประหยัดดาต้า/เน็ต 2G-3G → ไม่โหลดเอง รอให้กด "เริ่มสำรวจ 3D" · ไม่มี WebGL → ภาพนิ่ง + รายการ 6 จุด
 // เนื้อหาความรู้และกฎ อย.: src/data/body.ts (ข้อความเดียวกับหน้า /body/<id>/ ไม่ใช่สรรพคุณสินค้า)
 import Base from '@/layouts/Base.astro';
@@ -34,7 +34,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
       <h1 id="ib-h">มองเข้าไป<br />ในร่างกาย</h1>
       <p class="ib-sub">หมุนดูหุ่นโปร่งแสง แตะจุดเพื่อซูมเข้าไปดูอวัยวะ แล้วอ่านเรื่องที่ควรรู้</p>
       <button type="button" class="ib-start" id="ib-start">เริ่มสำรวจ 3D</button>
-      <p class="ib-size" id="ib-size">ใช้เน็ตราว 8 MB · แนะนำ Wi-Fi</p>
+      <p class="ib-size" id="ib-size">ใช้เน็ตราว 1.5 MB</p>
       <p class="ib-status" id="ib-status" role="status" aria-live="polite"></p>
     </section>
 
@@ -83,11 +83,11 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   // เครื่องที่ไม่ควรโหลด: ไม่มี WebGL / ประหยัดดาต้า / เน็ต 2G-3G
   const conn = (navigator as any).connection;
   const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-  const lowData = conn?.saveData || /2g|3g/.test(conn?.effectiveType || '');
+  const lowData = !!conn?.saveData;
   if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
-  else if (lowData) $('ib-size').textContent = 'เน็ตช้าหรือเปิดประหยัดดาต้าอยู่ อาจโหลดนาน (ราว 8 MB)';
+  else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 1.5 MB)';
 
-  let api: { select(k: string): void; home(): void } | null = null;
+  let api: { select(k: any): void; home(): void } | null = null;
   let cur = 'all';
   const show = (k: string) => {
     cur = k;
@@ -121,14 +121,15 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     const t0 = performance.now();
     const slow = setTimeout(() => { status.textContent = 'ยังโหลดอยู่ เน็ตช้านิดหน่อย…'; }, 8000);
     try {
-      const { mountInnerBody } = await import('@/scenes/innerBody.js');
-      api = mountInnerBody($('ib-stage'), {
+      const { mountBodyLite } = await import('@/scenes/bodyLite');
+      api = mountBodyLite($('ib-stage'), {
         hotspots,
-        onSelect: show,
+        onSelect: (k) => show(k),
         onReady: () => {
           clearTimeout(slow); ib.dataset.state = 'ready'; status.textContent = '';
           (window as any).__ibReadyMs = Math.round(performance.now() - t0);
         },
+        onError: (e) => { clearTimeout(slow); ib.dataset.state = 'failed'; start.disabled = false; status.textContent = 'โหลด 3D ไม่สำเร็จ ลองใหม่ หรือดูรายการด้านล่างแทนได้'; console.error(e); },
       });
     } catch (err) {
       clearTimeout(slow); ib.dataset.state = 'failed'; start.disabled = false;
