@@ -31,6 +31,7 @@ const was = (p: (typeof packs)[number]) => (p.boxes === 1 ? p.compareAt ?? null 
 // ป้ายบนปุ่มชุด: ตั้งเองใน site.ts (badge) · ไม่ตั้ง = ชุดที่ราคาต่อกล่องต่ำสุดได้ "คุ้มที่สุด"
 const off = (p: (typeof packs)[number]) => { const w = was(p); return w && w > p.price! ? Math.round((1 - p.price! / w) * 100) : 0; };
 const note = (p: (typeof packs)[number]) => (p.boxes === 1 ? t('ราคาทดลอง ลดจากราคาปกติตามฉลาก', 'Trial price, down from the label price') : t(`ตกกล่องละ ${baht(perBox(p))} ประหยัด ${baht(save(p))}`, `${baht(perBox(p))} per box, save ${baht(save(p))}`));
+const dealNote = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))}`, `Save ${baht(save(p))}`) : t('ราคาทดลอง', 'Trial price'));
 const tagOf = (p: (typeof packs)[number]) => p.badge ?? (p === best && packs.length > 2 ? t('คุ้มที่สุด', 'Best value') : null);
 // ภาพ (public/images/product/{name}-hero-{480|800|1000}.{avif|webp})
 const P = (name: string, w: number, ext: string) => v(`/images/product/${name}-hero-${w}.${ext}`);
@@ -110,10 +111,19 @@ const facts = [
 
     <!-- ราคา ชื่อ ตัวเลือก (รูปแบบหน้าสินค้าที่คนไทยคุ้นจาก Shopee/Lazada/iHerb: ราคาเด่นบนสุด ตัวเลือกมีรูป ปุ่มซื้อเลย) -->
     <div class="ph-side">
+      <!-- แถบราคา (แบบแถบดีลบน Lazada/Shopee): ไม่มีนับถอยหลังหรือยอดขายปลอม บอกแค่ราคาและส่วนที่ประหยัดจริง -->
+      <div class="ph-deal" aria-live="polite">
+        <p class="ph-price"><span data-o-price>{baht(first.price!)}</span><s data-was hidden={!was(first)}>{was(first) ? baht(was(first)!) : ''}</s><b class="ph-off" data-o-off hidden={!off(first)}>-{off(first)}%</b></p>
+        <p class="ph-deal-r"><b>{t('ราคาจากตัวแทน', 'Dealer price')}</b><small data-o-save2>{dealNote(first)}</small></p>
+      </div>
       <div class="ph-head">
-        <p class="ph-price" aria-live="polite"><span data-o-price>{baht(first.price!)}</span><s data-was hidden={!was(first)}>{was(first) ? baht(was(first)!) : ''}</s><b class="ph-off" data-o-off hidden={!off(first)}>-{off(first)}%</b></p>
         <h1 id="ph-title" class="ph-title"><span class="ph-mall">{t('ตัวแทนแท้', 'Authorized')}</span>{product.name.split(' ').map((w, i) => <>{i > 0 && ' '}<span class="nw">{w}</span></>)}</h1>
         <p class="ph-sub">{t('ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', 'Softgels with 3 plant oils and rice extract')}</p>
+        <ul class="ph-perks">
+          <li class="g"><Icon name="shield-check" size={15} />{t('ของแท้ มี อย.', 'Genuine, FDA listed')}</li>
+          <li class="o"><Icon name="hand-coins" size={15} />{t('เก็บเงินปลายทาง', 'Cash on delivery')}</li>
+          <li class="b"><Icon name="clipboard-list" size={15} />{t('ไม่ต้องสมัครสมาชิก', 'No account needed')}</li>
+        </ul>
       </div>
 
       <form id="buy" class="ph-buy" data-ph-buy>
@@ -124,7 +134,7 @@ const facts = [
               data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-was={was(p) ?? ''} data-off={off(p)}
               aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
               <img class="pk-img" src={v(`/images/product/${boxShot(p.boxes)}-trim-240.webp`)} alt="" width="240" height="240" loading="lazy" decoding="async" />
-              <span class="pk-t"><b>{boxesT(p.boxes)}</b><small>{baht(p.price!)}</small></span>
+              <span class="pk-t"><b>{boxesT(p.boxes)}</b><small>{baht(p.price!)}</small>{save(p) > 0 && <i class="pk-sv">{t('ลด', 'Save')} {baht(save(p))}</i>}</span>
               {tagOf(p) && <em class="pk-tag">{tagOf(p)}</em>}
             </button>
           ))}
@@ -285,6 +295,7 @@ const facts = [
       $('[data-o-note]').textContent = sv > 0 ? tx(`ตกกล่องละ ${baht(Number(b.dataset.per))} ประหยัด ${baht(sv)}`, `${baht(Number(b.dataset.per))} per box, save ${baht(sv)}`) : tx('ราคาทดลอง ลดจากราคาปกติตามฉลาก', 'Trial price, down from the label price');
       remember(b);
       $('[data-o-sel]').textContent = b.dataset.short!;
+      $('[data-o-save2]').textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)}`, `Save ${baht(sv)}`) : tx('ราคาทดลอง', 'Trial price');
       const of = Number(b.dataset.off || 0); const offEl = $('[data-o-off]'); offEl.hidden = !of; offEl.textContent = `-${of}%`;
       setQty(1);
     };
@@ -417,12 +428,24 @@ const facts = [
   /* ----- ราคา ชื่อ (แบบหน้าสินค้า Shopee/Lazada: ราคาเด่นบนสุด ป้ายร้านทางการหน้าชื่อ) ----- */
   .ph-side { min-width: 0; display: grid; background: #fff; }
   .ph-head, .ph-buy, .ph-rows { padding: 14px 16px; }
-  .ph-price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: var(--sale); }
-  .ph-price span { font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .ph-price s { color: #9a948a; font-size: 15px; font-variant-numeric: tabular-nums; }
-  .ph-off { align-self: center; padding: 1px 6px; border-radius: 4px; background: #fdecec; color: var(--sale); font-size: 13px; }
-  .ph-title { margin: 8px 0 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
-  .ph-mall { display: inline-block; vertical-align: 2px; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: #1d1d1d; color: #fff; font-size: 12px; line-height: 1.5; }
+  .ph-deal { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: linear-gradient(100deg, #d9302f 0%, #ee5a2c 62%, #f5873a 100%); color: #fff; position: relative; overflow: hidden; }
+  /* ลายวงกลมจางๆ มุมขวา ให้แถบมีมิติแบบแถบดีลของแอปช้อปปิ้ง */
+  .ph-deal::after { content: ''; position: absolute; right: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / .22), rgb(255 255 255 / 0) 70%); pointer-events: none; }
+  .ph-price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .ph-price span { font-size: 32px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgb(120 20 10 / .25); }
+  .ph-price s { color: rgb(255 255 255 / .75); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .ph-off { align-self: center; padding: 1px 6px; border-radius: 4px; background: #ffe14d; color: #9b1c12; font-size: 13px; font-weight: 800; }
+  .ph-deal-r { position: relative; z-index: 1; margin: 0; display: grid; justify-items: end; text-align: right; line-height: 1.3; }
+  .ph-deal-r b { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .2); }
+  .ph-deal-r small { margin-top: 4px; font-size: 14px; font-weight: 700; color: #ffe14d; }
+  .ph-perks { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; }
+  .ph-perks li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 12.5px; font-weight: 700; }
+  .ph-perks .g { background: #e8f5ec; color: #1f7a42; }
+  .ph-perks .o { background: #fff1e6; color: #c2561a; }
+  .ph-perks .b { background: #eaf1fb; color: #2b5ea8; }
+  .pk-sv { justify-self: start; width: fit-content; margin-top: 2px; padding: 0 5px; border-radius: 3px; background: #fdecec; color: var(--sale); font-style: normal; font-size: 11px; font-weight: 700; line-height: 16px; }
+  .ph-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
+  .ph-mall { display: inline-block; vertical-align: 2px; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: linear-gradient(90deg, #b08a45, #d8b670); color: #fff; font-size: 12px; line-height: 1.5; }
   .ph-title .nw { white-space: nowrap; } /* ไม่ตัดกลางคำ เช่น เบต้าออยล์ (ตัวตัดคำไทยของเบราว์เซอร์ไม่รู้จักชื่อแบรนด์) */
   .ph-sub { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
 
@@ -433,9 +456,9 @@ const facts = [
   .ph-label small b { color: var(--ink); }
   .ph-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
   .ph-pack { position: relative; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px 6px 6px; border: 1px solid #e2ded5; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
-  .ph-pack[aria-checked='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .ph-pack[aria-checked='true'] { border-color: var(--sale); box-shadow: inset 0 0 0 1px var(--sale); background: #fff8f6; }
   /* มุมขวาล่างมีเครื่องหมายถูกเมื่อเลือก (แบบ Shopee) */
-  .ph-pack[aria-checked='true']::after { content: ''; position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") 9px 8px / 8px no-repeat; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .ph-pack[aria-checked='true']::after { content: ''; position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; background: var(--sale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") 9px 8px / 8px no-repeat; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
   .ph-pack:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .pk-img { flex: none; width: 44px; height: 44px; object-fit: contain; border-radius: 4px; background: #f6f4ef; }
   .pk-t { display: grid; line-height: 1.3; }
@@ -449,9 +472,9 @@ const facts = [
   .ph-qty button:disabled { color: #cfc9bd; cursor: default; }
   .ph-qty output { min-width: 40px; height: 32px; line-height: 32px; text-align: center; border-inline: 1px solid #d9d4c9; font-size: 15px; font-variant-numeric: tabular-nums; }
   .ph-actions { display: none; gap: 10px; margin-top: 18px; }
-  .ph-actions .ph-cta { min-height: 48px; border: 1px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); font-size: 16px; box-shadow: none; }
+  .ph-actions .ph-cta { min-height: 48px; border: 1px solid #ee5a2c; border-radius: 6px; background: #fff1e6; color: #c2441f; font-size: 16px; box-shadow: none; }
   .ph-actions .ph-cta[data-state='done'] { color: #fff; border-color: #1f8a4c; }
-  .ph-now { flex: 1; min-height: 48px; border: 0; border-radius: 6px; background: var(--ink); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .ph-now { flex: 1; min-height: 48px; border: 0; border-radius: 6px; background: linear-gradient(90deg, #d9302f, #ee5a2c); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 
   /* ----- แถวข้อมูล: ของแท้ เลข อย. การจัดส่ง ----- */
   .ph-rows { list-style: none; margin: 0; display: grid; gap: 0; }
@@ -465,21 +488,21 @@ const facts = [
   /* ----- มือถือ: คั่นแต่ละส่วนด้วยแถบเทาแบบแอปช้อปปิ้ง ----- */
   @container (max-width: 959px) {
     .ph-side { background: #f2f0eb; gap: 8px; }
-    .ph-side > * { background: #fff; }
+    .ph-side > :not(.ph-deal) { background: #fff; }
   }
 
   /* แถบซื้อติดล่างจอ (มือถือ): แชท | ใส่ตะกร้า | ซื้อเลย */
   .ph-bar { position: fixed; inset: auto 0 0 0; z-index: 22; display: flex; align-items: stretch; height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid #e6e2d9; }
   .b-chat { flex: 0 0 64px; display: grid; place-items: center; align-content: center; gap: 1px; color: var(--ink); font-size: 11px; text-decoration: none; }
   .b-cta, .b-now { flex: 1; display: grid; place-items: center; border: 0; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .b-cta { background: #f6f4ef; color: var(--ink); border-left: 1px solid #e6e2d9; }
+  .b-cta { background: #fff1e6; color: #c2441f; border-left: 1px solid #e6e2d9; }
   .b-l { display: inline-flex; align-items: center; gap: 6px; }
   .b-cta[data-state='done'] { background: #e6f4ea; color: #1f6b3a; }
   .b-cta[data-state='done'] .b-l { font-size: 0; }
   .b-cta[data-state='done'] .b-l::after { content: 'เพิ่มแล้ว ✓'; font-size: 15px; }
   :global(html[lang='en']) .b-cta[data-state='done'] .b-l::after { content: 'Added ✓'; }
   .b-cta[data-state='done'] .b-l :global(svg) { display: none; }
-  .b-now { background: var(--ink); color: #fff; }
+  .b-now { background: linear-gradient(90deg, #d9302f, #ee5a2c); color: #fff; }
   @media (max-width: 959px) { :global(body:has(.ph-bar)) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); } }
 
   /* มือถือ: ภาพเต็มกว้าง ตัวนับภาพมุมขวาล่าง (1/4) */
@@ -547,7 +570,9 @@ const facts = [
     .ph-dots .ph-num { display: none; }
     .ph-dots button[aria-current] { border-color: var(--color-brand); color: var(--ink); font-weight: 600; }
     .ph-side { padding: 0; }
-    .ph-head { padding: 4px 0 18px; }
+    .ph-deal { border-radius: 10px; padding: 14px 18px; }
+    .ph-head { padding: 14px 0 18px; }
+    .ph-side > .ph-head { border-top: 0; }
     .ph-title { font-size: 24px; }
     .ph-price span { font-size: 38px; }
     .ph-buy { padding: 18px 0; }
