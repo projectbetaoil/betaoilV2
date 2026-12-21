@@ -96,7 +96,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
   else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 1.5 MB)';
 
-  let api: { select(k: any): void; setInset(x: number, y: number): void; home(): void } | null = null;
+  let api: { select(k: any, instant?: boolean): void; setInset(x: number, y: number): void; home(): void } | null = null;
   const sheet = $('ib-sheet');
   const wide = matchMedia('(min-width: 900px)');
   let cur = 'all';
@@ -118,9 +118,9 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     if (k === 'all') return [0, 0];
     return wide.matches ? [(sheet.offsetWidth + 24) / 2, 0] : [0, (sheet.offsetHeight + 70) / 2];
   };
-  const go = (k: string) => {
+  const go = (k: string, instant = false) => {
     if (!api) return show(k);
-    show(k); const [x, y] = insetFor(k); api.setInset(x, y); api.select(k);
+    show(k); const [x, y] = insetFor(k); api.setInset(x, y); api.select(k, instant);
   };
   addEventListener('resize', () => { if (api && cur !== 'all') { const [x, y] = insetFor(cur); api.setInset(x, y); } });
   const step = (d: number) => go(order[(order.indexOf(cur) + d + order.length) % order.length]);
@@ -162,7 +162,8 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
           clearTimeout(slow); ib.dataset.state = 'ready'; status.textContent = '';
           (window as any).__ibReadyMs = Math.round(performance.now() - t0);
           const want = pending !== 'all' ? pending : initial;
-          if (want !== 'all') go(want);
+          // เปิดมาที่อวัยวะเลย: วางกล้องที่อวัยวะทันที ไม่บินจากทั้งร่าง (ภาพไม่ซ้อนกันตอนเข้า)
+          if (want !== 'all') go(want, true);
         },
         onError: (e) => { clearTimeout(slow); ib.dataset.state = 'failed'; start.disabled = false; status.textContent = 'โหลด 3D ไม่สำเร็จ ลองใหม่ หรือดูรายการด้านล่างแทนได้'; console.error(e); },
       });
@@ -173,18 +174,22 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     }
   };
   start.addEventListener('click', boot);
-  if (gl && !lowData) boot(); else if (initial !== 'all') show(initial);
+  // เปิดมาที่อวัยวะเลย: ไม่โชว์ภาพทั้งร่างระหว่างรอ (ไม่งั้นเห็นทั้งร่างแล้วเปลี่ยนเป็นอวัยวะ ดูเหมือนภาพซ้อน)
+  if (initial !== 'all') ib.dataset.direct = '';
+  if (gl && !lowData) boot(); else { ib.dataset.ask = ''; if (initial !== 'all') show(initial); }
 </script>
 
 <style>
   :global(body.ib-page) { overflow: hidden; }
   .ib { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #2b2114; background: radial-gradient(120% 70% at 50% 38%, #fffaf0 0%, #f8ead0 55%, #f1dcb4 100%); font-size: 15px; }
   .ib-stage { position: absolute; inset: 0; }
-  .ib-stage :global(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
+  .ib-stage :global(canvas) { display: block; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .45s ease-out; }
+  /* หุ่นค่อย ๆ ปรากฏ แทนการโผล่ทันที (เฟรมแรกที่วาดเสร็จพร้อมกันกับสถานะ ready) */
+  .ib[data-state="ready"] .ib-stage :global(canvas) { opacity: 1; }
 
-  .ib-poster { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity .8s; }
+  .ib-poster { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
   .ib-poster :global(img) { width: min(70vw, 380px); height: auto; opacity: .9; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-  .ib[data-state="ready"] .ib-poster { opacity: 0; }
+  .ib[data-state="ready"] .ib-poster { visibility: hidden; }
 
   .ib-top { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; align-items: center; gap: 14px; z-index: 3; }
   .ib-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: rgb(255 255 255 / .9); border: 1px solid #fff; color: #2b2114; font-weight: 600; text-decoration: none; }
@@ -198,15 +203,21 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   .ib-sub { margin: 0; max-width: 34ch; color: #4a4f6a; }
   .ib-start { margin-top: 6px; min-height: 52px; padding: 0 30px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px -10px rgb(43 33 20 / .5); }
   .ib-start:disabled { opacity: .55; cursor: default; }
-  .ib[data-state="loading"] .ib-start { display: none; }
+  .ib:is([data-state="loading"], [data-state="ready"]) .ib-start { display: none; }
   .ib-size, .ib-status { margin: 0; font-size: 13px; color: #5d6280; min-height: 1em; }
   .ib:not([data-state="idle"]):not([data-state="failed"]) .ib-size { display: none; }
-  .ib[data-state="ready"] .ib-intro { opacity: 0; translate: 0 20px; pointer-events: none; visibility: hidden; transition: opacity .5s, translate .5s, visibility 0s .5s; }
+  /* มี JS: ก่อนสคริปต์ตัดสินใจ ไม่โชว์ปุ่มเริ่ม (ส่วนใหญ่โหลดเองเลย ปุ่มจะกระพริบโผล่แล้วหาย) — โชว์เมื่อต้องถาม (data-ask) */
+  @media (scripting: enabled) { .ib[data-state="idle"]:not([data-ask]) :is(.ib-start, .ib-size) { visibility: hidden; } }
+  .ib[data-direct] .ib-poster { display: none; }
+  /* พร้อมแล้ว: ข้อความเปิดและภาพรอโหลดหายทันที แล้วหุ่น 3D ค่อย ๆ ปรากฏแทน (ไม่ให้สองภาพจางซ้อนกัน) */
+  .ib[data-state="ready"] .ib-intro { visibility: hidden; pointer-events: none; }
 
   /* จุดกระพริบ: ปุ่ม 44px วงขาวเต้นเป็นจังหวะ ชื่อโผล่ตอนชี้ */
   .ib-hots { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
   .ib-hot { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; will-change: transform; }
   .ib-hot[hidden] { display: none; }
+  .ib-hots { transition: opacity .6s ease-in .15s; }
+  .ib:not([data-state="ready"]) .ib-hots { opacity: 0; visibility: hidden; } /* จุดค่อยโผล่ตามหุ่น ไม่ลอยมาก่อน */
   .ib-hot i { position: relative; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #fff 0 34%, rgb(255 255 255 / .5) 36% 100%); box-shadow: 0 0 0 3px rgb(255 255 255 / .55), 0 2px 8px rgb(40 60 100 / .25); }
   /* วงเต้น: ขยาย/จางด้วย transform + opacity (การ์ดจอทำเอง ไม่ต้องวาดหน้าใหม่ทุกเฟรมเหมือน box-shadow) */
   .ib-hot i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #fff; opacity: 0; }
@@ -243,6 +254,11 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   /* แผงข้อมูลอวัยวะ */
   .ib-sheet { position: absolute; z-index: 4; overflow-y: auto; overscroll-behavior: contain; background: #fffdf6; border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 20px 50px -20px rgb(80 60 20 / .35); color: #2b2114; display: none; }
   .ib:is([data-state="ready"], [data-state="failed"]):not([data-sel="all"]) .ib-sheet { display: block; }
+  /* แผงข้อมูลเลื่อนขึ้นนุ่ม ๆ ตอนเปิด (ขยับด้วย transform การ์ดจอทำเอง ไม่กระตุก) */
+  @media (prefers-reduced-motion: no-preference) {
+    .ib:is([data-state="ready"], [data-state="failed"]):not([data-sel="all"]) .ib-sheet { animation: ib-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+  }
+  @keyframes ib-in { from { transform: translateY(28px); opacity: 0; } }
   .ib:not([data-sel="all"]) .ib-card { display: none; }
   .ib-org { padding: 16px 16px 20px; }
   .ib-org-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -256,6 +272,9 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   .ib-credit { position: absolute; left: 12px; right: 12px; bottom: 6px; margin: 0; font-size: 8.5px; line-height: 1.35; text-align: center; opacity: .6; z-index: 3; }
 
   @media (max-width: 899px) {
+    /* ภาพรอโหลดอยู่ช่วงบน ไม่ทับหัวข้อด้านล่าง */
+    .ib-poster { align-items: start; padding-top: 84px; }
+    .ib-poster :global(img) { width: min(58vw, 300px); }
     .ib-sheet { left: 0; right: 0; bottom: 0; height: 56svh; border-radius: 22px 22px 0 0; }
     .ib[data-state="ready"]:not([data-sel="all"]) .ib-ui { bottom: calc(56svh + 8px); }
     .ib:not([data-sel="all"]) .ib-credit { display: none; }
