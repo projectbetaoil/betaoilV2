@@ -16,7 +16,7 @@ import OrganTabs from '@/components/body/OrganTabs.astro';
 const sceneKey: Record<string, string> = { brain: 'brain', nape: 'neck', heart: 'heart', liver: 'liver', kidney: 'kidney', hand: 'hand' };
 const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1, name: p.name, intro: p.intro }));
 ---
-<Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page" noindex>
+<Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page">
   <main class="ib" id="ib" data-state="idle" data-sel="all">
     <div class="ib-stage" id="ib-stage"></div>
 
@@ -26,7 +26,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     </div>
 
     <header class="ib-top">
-      <a class="ib-back" href="/#body">← กลับ</a>
+      <a class="ib-back" href="/#body" data-back>← กลับ</a>
       <div class="ib-brand"><b>สำรวจร่างกาย</b><small>ภาพจำลอง 3D เพื่อการเรียนรู้</small></div>
     </header>
 
@@ -51,9 +51,11 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     <!-- การ์ดข้อมูลของส่วนที่เลือก + ‹ › สลับส่วน -->
     <div class="ib-ui">
       <article class="ib-card" id="ib-card" aria-live="polite">
-        <h2 id="ib-name">ทั้งร่าง</h2>
-        <p id="ib-text">แตะจุดที่กระพริบบนหุ่น หรือกด ‹ › เพื่อเลือกส่วนที่อยากดู ลากเพื่อหมุน</p>
-        <a id="ib-more" class="ib-more" href="/#body" hidden>อ่านเรื่องนี้ต่อ →</a>
+        <h2><span class="g">อยากรู้</span> เรื่องจุดไหน?</h2>
+        <p>แตะจุดบนหุ่นหรือเลือกด้านล่าง ลากเพื่อหมุนดูรอบตัว</p>
+        <ol class="ib-pick">
+          {items.map((it) => <li><a href={`/body/3d/?p=${it.id}`} data-k={it.k}><b>{it.n}</b>{it.name}<span aria-hidden="true">→</span></a></li>)}
+        </ol>
       </article>
       <nav class="ib-nav" aria-label="เลือกส่วนของร่างกาย">
         <button type="button" class="ib-arrow" id="ib-prev" aria-label="ส่วนก่อนหน้า">‹</button>
@@ -67,16 +69,12 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     <aside class="ib-sheet" id="ib-sheet" aria-label="ข้อมูลอวัยวะ">
       {bodyPoints.map((p, i) => (
         <section class="ib-org" data-k={items[i].k} hidden>
-          <header class="ib-org-h"><b>{i + 1}</b><h2>{p.name}</h2><a href={`/body/${p.id}/`}>เปิดเป็นหน้าเต็ม ↗</a></header>
+          <header class="ib-org-h"><b>{i + 1}</b><h2>{p.name}</h2><button type="button" class="ib-x" data-home aria-label="ปิด กลับไปดูทั้งร่าง">✕</button></header>
           <OrganTabs p={p} pre={`${p.id}-`} />
         </section>
       ))}
     </aside>
 
-    <!-- ใช้ได้เสมอ (ไม่ต้องมี 3D): ลิงก์ไปหน้าอวัยวะทั้ง 6 -->
-    <ol class="ib-list">
-      {items.map((it) => <li><a href={`/body/${it.id}/`}><b>{it.n}</b>{it.name}</a></li>)}
-    </ol>
 
     <p class="ib-credit">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์ · 3D models (CC BY 4.0, modified): body “James” by StormierTunic16 · “Realistic Human Heart” by neshallads · “Human liver and gallbladder” by ElliotSS · “Human Kidney” by Liam_Pernell · “Human brain, Cerebrum &amp; Brainstem” by FrankJohansson, all via Sketchfab · Vessels: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 JP</p>
   </main>
@@ -102,14 +100,14 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   const sheet = $('ib-sheet');
   const wide = matchMedia('(min-width: 900px)');
   let cur = 'all';
+  // เปิดมาจากหน้าแรก /body/3d/?p=<id> (หรือหน้าอวัยวะเดิมที่ส่งต่อมา) → เลือกอวัยวะนั้นเลย
+  const initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
   const show = (k: string) => {
     cur = k;
     const it = byK[k];
-    $('ib-name').textContent = it ? it.name : 'ทั้งร่าง';
-    $('ib-text').textContent = it ? it.intro : 'แตะจุดที่กระพริบบนหุ่น หรือกด ‹ › เพื่อเลือกส่วนที่อยากดู ลากเพื่อหมุน';
     $('ib-cur').textContent = it ? it.name : 'ทั้งร่าง';
-    const more = $('ib-more') as HTMLAnchorElement;
-    more.hidden = !it; if (it) { more.href = `/body/${it.id}/`; more.textContent = `อ่านเรื่อง${it.name}ต่อ →`; }
+    // ที่อยู่หน้าเปลี่ยนตามอวัยวะ (แชร์ลิงก์ได้ เช่น /body/3d/?p=heart)
+    history.replaceState(null, '', it ? `?p=${it.id}` : location.pathname);
     $('ib-home').hidden = !it;
     ib.dataset.sel = k;
     sheet.querySelectorAll<HTMLElement>('.ib-org').forEach((s) => { s.hidden = s.dataset.k !== k; });
@@ -129,9 +127,18 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   $('ib-prev').addEventListener('click', () => step(-1));
   $('ib-next').addEventListener('click', () => step(1));
   $('ib-home').addEventListener('click', () => go('all'));
+  document.querySelectorAll<HTMLElement>('[data-home]').forEach((b) => b.addEventListener('click', () => go('all')));
+  document.querySelectorAll<HTMLAnchorElement>('.ib-pick a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(a.dataset.k!); }));
   addEventListener('keydown', (e) => {
     if (ib.dataset.state !== 'ready') return;
     if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') go('all');
+  });
+
+  // ← กลับ: มาจากหน้าในเว็บเรา = ย้อนกลับไปตำแหน่งเดิม ไม่งั้นไปส่วนร่างกายบนหน้าแรก
+  document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
+    let same = false;
+    try { same = !!document.referrer && new URL(document.referrer).origin === location.origin && !new URL(document.referrer).pathname.startsWith('/body/'); } catch { /* อ่าน referrer ไม่ได้ */ }
+    if (same && history.length > 1) { e.preventDefault(); history.back(); }
   });
 
   const hotspots: Record<string, HTMLElement> = {};
@@ -140,7 +147,9 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     b.addEventListener('click', () => go(b.dataset.k!));
   });
 
+  let pending = 'all';
   const boot = async () => {
+    pending = cur;
     start.disabled = true; ib.dataset.state = 'loading'; status.textContent = 'กำลังโหลดหุ่น 3D…';
     const t0 = performance.now();
     const slow = setTimeout(() => { status.textContent = 'ยังโหลดอยู่ เน็ตช้านิดหน่อย…'; }, 8000);
@@ -148,10 +157,12 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
       const { mountBodyLite } = await import('@/scenes/bodyLite');
       api = mountBodyLite($('ib-stage'), {
         hotspots,
-        onSelect: (k) => show(k),
+        onSelect: (k) => { if (ib.dataset.state === 'ready') show(k); },
         onReady: () => {
           clearTimeout(slow); ib.dataset.state = 'ready'; status.textContent = '';
           (window as any).__ibReadyMs = Math.round(performance.now() - t0);
+          const want = pending !== 'all' ? pending : initial;
+          if (want !== 'all') go(want);
         },
         onError: (e) => { clearTimeout(slow); ib.dataset.state = 'failed'; start.disabled = false; status.textContent = 'โหลด 3D ไม่สำเร็จ ลองใหม่ หรือดูรายการด้านล่างแทนได้'; console.error(e); },
       });
@@ -162,12 +173,12 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     }
   };
   start.addEventListener('click', boot);
-  if (gl && !lowData) boot();
+  if (gl && !lowData) boot(); else if (initial !== 'all') show(initial);
 </script>
 
 <style>
   :global(body.ib-page) { overflow: hidden; }
-  .ib { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #2a3156; background: radial-gradient(120% 80% at 50% 40%, #fff6d6 0%, #fbe7a6 60%, #f3d47e 100%); font-size: 15px; }
+  .ib { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #2b2114; background: radial-gradient(120% 70% at 50% 38%, #fffaf0 0%, #f8ead0 55%, #f1dcb4 100%); font-size: 15px; }
   .ib-stage { position: absolute; inset: 0; }
   .ib-stage :global(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
 
@@ -176,7 +187,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   .ib[data-state="ready"] .ib-poster { opacity: 0; }
 
   .ib-top { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; align-items: center; gap: 14px; z-index: 3; }
-  .ib-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: rgb(255 255 255 / .55); border: 1px solid rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #2a3156; font-weight: 600; text-decoration: none; }
+  .ib-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: rgb(255 255 255 / .55); border: 1px solid rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #2b2114; font-weight: 600; text-decoration: none; }
   .ib-brand { display: grid; line-height: 1.2; }
   .ib-brand b { letter-spacing: .08em; font-size: 14px; }
   .ib-brand small { font-size: 12px; opacity: .7; }
@@ -185,7 +196,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   .ib-eye { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; color: #8a5e14; }
   #ib-h { margin: 0; font-size: clamp(34px, 8vw, 60px); line-height: 1.08; }
   .ib-sub { margin: 0; max-width: 34ch; color: #4a4f6a; }
-  .ib-start { margin-top: 6px; min-height: 52px; padding: 0 30px; border: 0; border-radius: 99px; background: #2a3156; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px -10px rgb(42 49 86 / .6); }
+  .ib-start { margin-top: 6px; min-height: 52px; padding: 0 30px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px -10px rgb(43 33 20 / .5); }
   .ib-start:disabled { opacity: .55; cursor: default; }
   .ib[data-state="loading"] .ib-start { display: none; }
   .ib-size, .ib-status { margin: 0; font-size: 13px; color: #5d6280; min-height: 1em; }
@@ -199,7 +210,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   .ib-hot i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #fff 0 34%, rgb(255 255 255 / .5) 36% 100%); box-shadow: 0 0 0 3px rgb(255 255 255 / .55), 0 2px 8px rgb(40 60 100 / .25); }
   .ib-hot span { position: absolute; bottom: calc(100% - 2px); padding: 3px 12px; border-radius: 99px; background: rgb(255 255 255 / .95); font-size: 14px; font-weight: 600; white-space: nowrap; color: #1f2440; box-shadow: 0 4px 14px rgb(60 60 90 / .18); opacity: 0; transition: opacity .2s; }
   .ib-hot:hover span, .ib-hot:focus-visible span { opacity: 1; }
-  .ib-hot:focus-visible { outline: 3px solid #2a3156; border-radius: 50%; }
+  .ib-hot:focus-visible { outline: 3px solid #2b2114; border-radius: 50%; }
   @media (prefers-reduced-motion: no-preference) {
     .ib-hot i { animation: ib-ping 2.2s ease-out infinite; }
     .ib-hot:nth-child(2n) i { animation-delay: .6s; } .ib-hot:nth-child(3n) i { animation-delay: 1.2s; }
@@ -207,35 +218,38 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   @keyframes ib-ping { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / .95), 0 2px 8px rgb(40 60 100 / .25); } 80%, 100% { box-shadow: 0 0 0 16px rgb(255 255 255 / 0), 0 2px 8px rgb(40 60 100 / .25); } }
 
   .ib-ui { position: absolute; left: 16px; right: 16px; bottom: 44px; display: grid; gap: 10px; justify-items: center; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .5s .2s; }
-  .ib[data-state="ready"] .ib-ui { opacity: 1; pointer-events: auto; }
+  .ib[data-state="ready"] .ib-ui, .ib[data-state="failed"] .ib-ui { opacity: 1; pointer-events: auto; }
+  .ib[data-state="failed"] .ib-nav { display: none; }
   .ib-card { width: min(100%, 420px); padding: 14px 18px; border-radius: 20px; background: rgb(255 255 255 / .5); border: 1px solid rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  .ib-card h2 { margin: 0 0 4px; font-size: 20px; }
+  .ib-card h2 { margin: 0 0 4px; font-size: 24px; color: #2b2114; }
+  .ib-card h2 .g { background: linear-gradient(180deg, #e4b865 0%, #c08a2e 55%, #8f5e14 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* ปุ่ม 6 จุด แบบเดียวกับหน้าแรก (เลขทอง พื้นขาว) */
+  .ib-pick { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .ib-pick a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 6px; white-space: nowrap; border-radius: 14px; background: #fff; color: #1f1a12; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgb(60 40 0 / .08); }
+  .ib-pick a b { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; font-size: 13px; }
+  .ib-pick a span { margin-left: auto; color: #a8732a; }
+  .ib-pick a:hover { background: #fff7e6; }
+  @media (min-width: 900px) { .ib-pick { grid-template-columns: repeat(3, 1fr); } }
+  .ib-x { margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f3e6c8; color: #2b2114; font-size: 16px; cursor: pointer; }
   .ib-card p { margin: 0; font-size: 14px; line-height: 1.6; color: #3c4160; }
-  .ib-more { display: inline-flex; align-items: center; min-height: 40px; margin-top: 6px; padding: 0 16px; border-radius: 99px; background: #2a3156; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; }
-  .ib-more[hidden] { display: none; }
   .ib-nav { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 99px; background: rgb(255 255 255 / .55); border: 1px solid rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-  .ib-arrow { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #2a3156; font-size: 24px; line-height: 1; cursor: pointer; }
+  .ib-arrow { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #2b2114; font-size: 24px; line-height: 1; cursor: pointer; }
   .ib-cur { min-width: 7em; text-align: center; font-weight: 700; font-size: 16px; }
-  .ib-home { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #2a3156; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .ib-home { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   .ib-home[hidden] { display: none; }
 
   /* แผงข้อมูลอวัยวะ */
   .ib-sheet { position: absolute; z-index: 4; overflow-y: auto; overscroll-behavior: contain; background: rgb(255 253 246 / .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 20px 50px -20px rgb(80 60 20 / .35); color: #2b2114; display: none; }
-  .ib[data-state="ready"]:not([data-sel="all"]) .ib-sheet { display: block; }
+  .ib:is([data-state="ready"], [data-state="failed"]):not([data-sel="all"]) .ib-sheet { display: block; }
   .ib:not([data-sel="all"]) .ib-card { display: none; }
   .ib-org { padding: 16px 16px 20px; }
   .ib-org-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .ib-org-h b { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; }
   .ib-org-h h2 { margin: 0; font-size: 24px; }
-  .ib-org-h a { margin-left: auto; font-size: 13px; color: #8a5e14; }
   .ib-sheet :global(.panel) { padding: 16px; }
   .ib-sheet :global(.panel h2) { font-size: 19px; }
 
   /* รายการ 6 จุดแบบข้อความ: แสดงก่อนเริ่ม/ตอนใช้ 3D ไม่ได้ ซ่อนเมื่อ 3D พร้อม (การ์ดมีลิงก์แทน) */
-  .ib-list { position: absolute; left: 50%; bottom: 40px; translate: -50% 0; z-index: 3; margin: 0; padding: 0; list-style: none; display: none; }
-  .ib[data-state="failed"] .ib-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: calc(100% - 32px); }
-  .ib-list a { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 99px; background: #fff; color: #2a3156; font-weight: 600; text-decoration: none; }
-  .ib-list b { color: #a8732a; }
 
   .ib-credit { position: absolute; left: 12px; right: 12px; bottom: 6px; margin: 0; font-size: 8.5px; line-height: 1.35; text-align: center; opacity: .6; z-index: 3; }
 
@@ -250,7 +264,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   }
   @media (min-width: 900px) {
     .ib-intro { inset: 0 auto 0 6vw; width: 420px; align-content: center; justify-items: start; text-align: left; }
-    .ib-ui { left: 28px; right: auto; bottom: 48px; justify-items: start; width: 400px; }
+    .ib-ui { left: 28px; right: auto; bottom: 48px; justify-items: start; width: 460px; }
     .ib-sheet { top: 16px; right: 16px; bottom: 16px; width: min(460px, 42vw); border-radius: 24px; }
     .ib:not([data-sel="all"]) .ib-nav { left: calc((100% - min(460px, 42vw) - 16px) / 2); }
     .ib:not([data-sel="all"]) .ib-nav { bottom: 74px; }

@@ -79,7 +79,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     else for (const n of g.parts) for (const m of groupMeshes.get(n) || []) box.expandByObject(m);
     if (box.isEmpty()) return homeView();
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-    const fh = Math.max(.35, (H() - 2 * inset.y) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
+    const fh = Math.max(.3, (H() - 2 * inset.y - (inset.y ? 90 : 0)) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
     const tanV = Math.tan(camera.fov * Math.PI / 360);
     const d = Math.max(s.y * .62 / (tanV * fh), s.x * .62 / (tanV * camera.aspect * fw), .32) + s.z / 2;
     goal.tgt.copy(c); goal.pos.set(c.x, c.y + s.y * .08, c.z + d);
