@@ -37,7 +37,7 @@ header.site .home img { height: 26px; width: auto; }
 .hbtn.ord { border: 1.5px solid var(--line); color: var(--color-navy); padding: 0 10px; }
 .hbtn.ord[hidden] { display: none; }
 .hbtn.lang { border: 1.5px solid var(--line); color: var(--color-navy); padding: 0 10px; }
-.hbtn.acct { border: 1.5px solid var(--line); color: var(--color-navy); padding: 0 10px; }
+.hbtn.acct { border: 1.5px solid var(--line); color: var(--color-navy); }
 header.site nav { display: flex; gap: 4px 20px; overflow-x: auto; font-size: 14px; scrollbar-width: none; border-top: 1px solid var(--line); }
 header.site nav a { flex: none; text-decoration: none; white-space: nowrap; padding: 10px 0; color: #333; }
 .hbtn, header.site .home { flex: none; }
@@ -163,10 +163,12 @@ body.page-home { padding-bottom: 0; }
   /* หัวเว็บมือถือ: ย่อปุ่มให้พอดีจอ (ตะกร้าเหลือไอคอน ปุ่มภาษาเหลือตัวอักษร) */
   .hbtn { padding: 0 10px; }
   .hbtn .long, .hbtn.lang svg { display: none; }
-  .hbtn.cart .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hbtn.cart .lbl, .hbtn.acct .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* เมนูหลักพับเข้าปุ่ม ☰ ปุ่มภาษาย้ายเข้าไปในเมนู: หัวเว็บเหลือแถวเดียว ไม่กินจอ และเห็นเมนูครบทุกข้อ */
   .hbtn.menu { display: inline-flex; }
-  .hbtn.lang, .hbtn.acct { display: none; }
+  .hbtn.lang { display: none; }
+  /* มีปุ่มคำสั่งซื้อแล้ว หัวเว็บมือถือไม่พอที่: ปุ่มบัญชีอยู่ในเมนู ☰ แทน (เข้าสู่ระบบ / บัญชีของฉัน) */
+  .hbtn.ord:not([hidden]) ~ .hbtn.acct { display: none; }
   header.site nav { display: none; position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; gap: 0; padding: 4px var(--space-page) 12px; background: #fff; box-shadow: 0 12px 24px rgb(0 0 0 / .12); font-size: 16px; max-height: calc(100svh - 56px); overflow-y: auto; }
   header.site.menu-open nav { display: flex; }
   header.site nav a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; border-bottom: 1px solid var(--line); }
