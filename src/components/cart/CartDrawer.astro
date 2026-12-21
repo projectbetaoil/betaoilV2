@@ -13,8 +13,8 @@ const extras = catalog.flatMap((p) => {
   const one = p.variants.find((v) => v.units === 1)?.price ?? null;
   return p.variants.filter((v) => v.price != null).map((v) => ({
     ...v, label: en ? v.labelEn : v.label, name: p.name,
-    save: one != null && v.units > 1 ? one * v.units - v.price! : 0,
-    each: v.units > 1 ? Math.round(v.price! / v.units) : null,
+    save: one != null && v.units > 1 ? one * v.units - (v.price ?? 0) : 0,
+    each: v.units > 1 ? Math.round((v.price ?? 0) / v.units) : null,
   }));
 });
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;

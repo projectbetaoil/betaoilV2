@@ -6,7 +6,7 @@ import { labReport } from '@/data/site';
 import MedalImg from './MedalImg.astro';
 import { useLang } from '@/i18n';
 const { t, en } = useLang(Astro);
-const L = (p: [string, string]) => (en ? p[1] : p[0]);
+const L = (p: readonly string[]) => (en ? p[1] : p[0]);
 // เรียงบนเวที: ทองกลาง เงินซ้าย-ขวา พิเศษด้านนอก
 // ประกายทองลอยขึ้น (ค่าคงที่ ไม่สุ่มตอน build เพื่อให้หน้าเหมือนเดิมทุกครั้ง)
 const dust = Array.from({ length: 12 }, (_, i) => ({ x: (i * 37) % 100, s: 3 + (i * 7) % 6, t: 7 + (i * 5) % 8, d: -((i * 1.7) % 12) }));

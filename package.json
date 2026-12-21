@@ -11,7 +11,10 @@
     "model": "bash scripts/optimize-model.sh",
     "prebuild": "node scripts/build-tokens.mjs",
     "design-assets": "node scripts/design-assets.mjs",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "check": "astro check",
+    "check:prices": "node --experimental-strip-types --no-warnings scripts/check-prices.mjs",
+    "test:db": "bash supabase/tests/run.sh"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
@@ -26,8 +29,10 @@
     "three": "^0.183.2"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@gltf-transform/cli": "^4.5.1",
     "@types/three": "^0.183.1",
-    "lucide-static": "^1.94.0"
+    "lucide-static": "^1.94.0",
+    "typescript": "^6.0.3"
   }
 }

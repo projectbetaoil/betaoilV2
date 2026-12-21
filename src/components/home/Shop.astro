@@ -15,8 +15,8 @@ const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null;
 const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 แคปซูล
 const money = (n: number) => `฿${Math.round(n).toLocaleString(locale)}`;
-const perBox = (p: (typeof packs)[number]) => Math.round(p.price! / p.boxes);
-const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - p.price! : 0);
+const perBox = (p: (typeof packs)[number]) => Math.round((p.price ?? 0) / p.boxes);
+const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - (p.price ?? 0) : 0);
 const boxes = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
 const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/product/pack-${n}-hero`);
 ---

@@ -10,7 +10,7 @@ import { awardList, nrct, research } from '@/data/awards';
 interface Props { hero?: 'dark' | 'light'; body?: 'dark' | 'light'; title: string; path: string }
 const { hero = 'dark', body = 'dark', title, path } = Astro.props;
 const { lang, t, en } = useLang(Astro);
-const L = (p: [string, string]) => (en ? p[1] : p[0]);
+const L = (p: readonly string[]) => (en ? p[1] : p[0]);
 const { product, labReport } = siteFor(lang);
 const fan = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find((a) => a.id === id)!);
 const tabs = [

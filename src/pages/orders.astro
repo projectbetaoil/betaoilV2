@@ -116,7 +116,7 @@ const live = shop.recordOrders;
 </Base>
 
 <script>
-  import { list, find, update, remove, isDone, onChange, normId, ID_RE, STEPS, type Order, type OrderStatus } from '@/lib/orders';
+  import { list, find, update, remove, isDone, onChange, normId, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
   import { baht } from '@/lib/cart';
   import { brand } from '@/data/site';
   import { tx, isEn, lp } from '@/i18n/client';
@@ -139,15 +139,8 @@ const live = shop.recordOrders;
   const PAY: Record<string, string> = EN
     ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
     : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
-  const CHIP: Record<OrderStatus, [string, string]> = {
-    placed: [tx('รอร้านยืนยัน', 'Awaiting confirmation'), 'wait'],
-    confirmed: [tx('ยืนยันแล้ว', 'Confirmed'), 'go'],
-    packed: [tx('กำลังแพ็ก', 'Packing'), 'go'],
-    shipped: [tx('กำลังจัดส่ง', 'On the way'), 'go'],
-    delivered: [tx('ได้รับแล้ว', 'Received'), 'ok'],
-    cancelled: [tx('ยกเลิกแล้ว', 'Cancelled'), 'off'],
-  };
-  const chip = (s: OrderStatus) => { const [txt, k] = CHIP[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };
+  const CHIP_KIND: Record<OrderStatus, string> = { placed: 'wait', confirmed: 'go', packed: 'go', shipped: 'go', delivered: 'ok', cancelled: 'off' };
+  const chip = (s: OrderStatus) => { const txt = tx(...STATUS_TEXT[s]), k = CHIP_KIND[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };
 
   // ---------- รายการ ----------
   let tab: 'open' | 'done' = 'open';
