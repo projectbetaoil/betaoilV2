@@ -1,0 +1,437 @@
+---
+// /admin/ หลังบ้านร้าน: ดูออเดอร์ ยืนยันยอด เปลี่ยนสถานะ ใส่เลขพัสดุ บันทึกการชำระเงิน ตั้งสต็อก
+// หน้านี้เป็น HTML นิ่ง ข้อมูลทั้งหมดดึงหลังล็อกอิน (Supabase Auth) และทุกคำสั่งตรวจสิทธิ์ในฐานข้อมูลอีกชั้น
+// เพิ่มแอดมิน: ดู docs/BACK-OFFICE.md หัวข้อ "เพิ่มแอดมิน"
+// ภาษาไทยอย่างเดียว ไม่ขึ้น Google (noindex + robots.txt + X-Robots-Tag)
+import '@/styles/global.css';
+import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
+---
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>หลังบ้าน BetaOil</title>
+  <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#1d1d1d" />
+</head>
+<body class="adm">
+  <!-- ล็อกอิน -->
+  <main class="login" data-login hidden>
+    <form class="card" data-login-form novalidate>
+      <img src="/brand/logo.svg" alt="BetaOil" width="120" height="40" />
+      <h1>หลังบ้านร้าน</h1>
+      <label>อีเมล<input name="email" type="email" autocomplete="username" required /></label>
+      <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required /></label>
+      <p class="err" data-login-err role="alert" hidden></p>
+      <button class="b primary" type="submit">เข้าสู่ระบบ</button>
+    </form>
+  </main>
+
+  <!-- แอป -->
+  <div class="app" data-app hidden>
+    <header class="top">
+      <strong class="brand">BetaOil หลังบ้าน</strong>
+      <nav class="tabs" aria-label="เมนู">
+        <button type="button" data-view="orders" aria-pressed="true">ออเดอร์</button>
+        <button type="button" data-view="stock" aria-pressed="false">สต็อก</button>
+      </nav>
+      <span class="health" data-health title="สถานะระบบแจ้งเตือน"></span>
+      <span class="me" data-me></span>
+      <button type="button" class="b ghost sm" data-logout>ออกจากระบบ</button>
+    </header>
+
+    <section class="view" data-v="orders">
+      <div class="bar">
+        <div class="chips" role="group" aria-label="กรองสถานะ" data-filters></div>
+        <form class="search" data-search role="search">
+          <input name="q" type="search" placeholder="เลขออเดอร์ / เบอร์ / ชื่อ" aria-label="ค้นหาออเดอร์" />
+          <button class="b sm" type="submit">ค้นหา</button>
+        </form>
+      </div>
+      <p class="empty" data-empty hidden>ไม่มีออเดอร์ในหมวดนี้</p>
+      <ul class="list" data-list></ul>
+      <button type="button" class="b ghost more" data-more hidden>โหลดเพิ่ม</button>
+    </section>
+
+    <section class="view" data-v="stock" hidden>
+      <h2>สต็อก (หน่วย: กล่อง)</h2>
+      <p class="hint">ตั้งจำนวนกล่องที่มีจริง ระบบตัดอัตโนมัติเมื่อมีออเดอร์ และคืนเมื่อยกเลิก ถ้าสต็อกไม่พอ ลูกค้าจะสั่งไม่ผ่าน · ว่าง = ไม่นับสต็อก (ขายได้ไม่จำกัด)</p>
+      <ul class="stock" data-stock></ul>
+    </section>
+  </div>
+
+  <!-- รายละเอียดออเดอร์ -->
+  <dialog class="sheet" data-sheet aria-labelledby="d-no">
+    <div class="sheet-in" data-detail></div>
+  </dialog>
+
+  <div class="toast" data-toast role="status" aria-live="polite"></div>
+</body>
+</html>
+
+<script>
+  import { rpc, RpcError, CARRIERS } from '@/lib/backend';
+  import { signIn, signOut, token, email } from '@/lib/admin-auth';
+
+  type Row = { id: number; order_no: string; status: string; payment_method: string; payment_status: string; customer_name: string; phone: string; province: string; total: number; tracking_no: string | null; carrier: string | null; created_at: string; sets: number };
+  type Detail = Row & { subtotal: number; shipping_fee: number; cod_fee: number; discount: number; email: string | null; address_line: string; subdistrict: string; district: string; postcode: string; note: string | null; admin_note: string | null; promo_code: string | null; channel: string; lang: string; cancel_reason: string | null; slip_path: string | null;
+    items: { label: string; qty: number; unit_price: number; line_total: number }[]; events: { type: string; payload: Record<string, unknown>; actor: string; at: string }[]; next: string[] };
+
+  const STATUS: Record<string, string> = { new: 'ใหม่ รอยืนยัน', confirmed: 'ยืนยันแล้ว', packing: 'กำลังแพ็ก', shipped: 'ส่งแล้ว', delivered: 'ได้รับแล้ว', cancelled: 'ยกเลิก' };
+  const ACTION: Record<string, string> = { confirmed: 'ยืนยันออเดอร์', packing: 'เริ่มแพ็ก', shipped: 'ส่งของ (ใส่เลขพัสดุ)', delivered: 'ลูกค้าได้รับแล้ว', cancelled: 'ยกเลิกออเดอร์' };
+  const PAY: Record<string, string> = { promptpay: 'พร้อมเพย์/โอน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต', line: 'ตกลงใน LINE' };
+  const PAYST: Record<string, string> = { unpaid: 'ยังไม่ชำระ', slip_uploaded: 'แนบสลิปแล้ว รอตรวจ', paid: 'ชำระแล้ว', refunded: 'คืนเงินแล้ว', failed: 'ชำระไม่สำเร็จ' };
+  const EVT: Record<string, (p: Record<string, unknown>) => string> = {
+    'order.placed': () => 'ลูกค้าสั่งซื้อ',
+    'order.status_changed': (p) => `เปลี่ยนสถานะเป็น "${STATUS[String(p.to)] ?? p.to}"`,
+    'order.shipped': (p) => `ส่งของ ${p.carrier ?? ''} ${p.tracking_no ?? ''}`,
+    'order.tracking_updated': (p) => `แก้เลขพัสดุเป็น ${p.tracking_no}`,
+    'order.cancelled': (p) => `ยกเลิก${p.reason ? `: ${p.reason}` : ''}`,
+    'order.amounts_changed': (p) => `ปรับยอด ค่าส่ง ${baht(Number(p.shipping_fee))} ส่วนลด ${baht(Number(p.discount))}`,
+    'payment.updated': (p) => `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}`,
+    'payment.slip_uploaded': () => 'ลูกค้าแนบสลิป',
+  };
+  const ERR: Record<string, string> = {
+    invalid_transition: 'เปลี่ยนเป็นสถานะนี้ไม่ได้ (ลองรีเฟรช)', tracking_required: 'ส่งของต้องใส่เลขพัสดุ', invalid_amount: 'ยอดเงินไม่ถูกต้อง',
+    not_found: 'ไม่พบออเดอร์', forbidden: 'บัญชีนี้ไม่มีสิทธิ์แอดมิน', unauthorized: 'หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่', network: 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต', timeout: 'ระบบตอบช้า ลองอีกครั้ง',
+    invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', invalid_grant: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+  };
+
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
+  const baht = (n: number) => `฿${Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 })}`;
+  const when = (s: string) => new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
+  const telFmt = (p: string) => p.replace(/^(\d{3})(\d{3})(\d+)$/, '$1-$2-$3');
+  /** สร้าง element: ข้อความทุกตัวใส่เป็น text (ข้อมูลลูกค้าไม่ถูกตีความเป็น HTML) */
+  const h = (tag: string, a: Record<string, string | boolean | undefined> = {}, ...kids: (Node | string | null | false | undefined)[]) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(a)) { if (v === false || v == null) continue; if (k === 'class') e.className = String(v); else e.setAttribute(k, v === true ? '' : String(v)); }
+    for (const c of kids) if (c != null && c !== false) e.append(c);
+    return e;
+  };
+  const toastEl = $('[data-toast]'); let tt = 0;
+  const toast = (m: string, bad = false) => { clearTimeout(tt); toastEl.textContent = m; toastEl.className = `toast on${bad ? ' bad' : ''}`; tt = window.setTimeout(() => (toastEl.className = 'toast'), 3000); };
+  const errText = (e: unknown) => { const c = e instanceof RpcError ? e.code : e instanceof Error ? e.message : 'network'; return ERR[c] ?? `เกิดข้อผิดพลาด (${c})`; };
+
+  /** เรียกฟังก์ชันแอดมิน: แนบ token, หมดเวลาเข้าสู่ระบบ = กลับหน้าล็อกอิน */
+  const call = async <T,>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
+    const t = await token();
+    if (!t) { showLogin(); throw new RpcError('unauthorized', 401); }
+    try { return await rpc<T>(fn, args, { token: t }); }
+    catch (e) { if (e instanceof RpcError && (e.code === 'unauthorized' || e.code === 'forbidden')) showLogin(errText(e)); throw e; }
+  };
+
+  // ---------- ล็อกอิน ----------
+  const showLogin = (msg = '') => {
+    $('[data-app]').hidden = true; $('[data-login]').hidden = false;
+    const p = $('[data-login-err]'); p.hidden = !msg; p.textContent = msg;
+  };
+  const start = async () => {
+    try {
+      const ok = await call<boolean>('is_admin');
+      if (!ok) { await signOut(); showLogin(ERR.forbidden); return; }
+    } catch { return; }
+    $('[data-login]').hidden = true; $('[data-app]').hidden = false;
+    $('[data-me]').textContent = email();
+    await loadOrders(true);
+    const o = new URLSearchParams(location.search).get('o');
+    if (o) openOrder(o);
+    if (location.hash === '#stock') setView('stock');
+    health();
+  };
+  $<HTMLFormElement>('[data-login-form]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement; const b = $<HTMLButtonElement>('button', f);
+    const fd = new FormData(f); b.disabled = true;
+    try { await signIn(String(fd.get('email')).trim(), String(fd.get('password'))); await start(); }
+    catch (err) { showLogin(errText(err)); }
+    finally { b.disabled = false; }
+  });
+  $('[data-logout]').addEventListener('click', async () => { await signOut(); showLogin(); });
+
+  // ---------- เมนู ----------
+  const setView = (v: string) => {
+    document.querySelectorAll<HTMLElement>('[data-v]').forEach((s) => (s.hidden = s.dataset.v !== v));
+    document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+    if (v === 'stock') loadStock();
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)));
+
+  // ---------- รายการออเดอร์ ----------
+  let filter = 'new'; let q = ''; let rows: Row[] = []; let counts: Record<string, number> = {};
+  const FILTERS = ['new', 'confirmed', 'packing', 'shipped', 'delivered', 'cancelled', ''];
+  const drawFilters = () => {
+    const all = Object.values(counts).reduce((s, n) => s + n, 0);
+    $('[data-filters]').replaceChildren(...FILTERS.map((f) => {
+      const b = h('button', { type: 'button', 'aria-pressed': String(f === filter && !q), class: f === 'new' && counts.new ? 'hot' : undefined }, f ? STATUS[f] : 'ทั้งหมด', h('b', {}, String(f ? counts[f] ?? 0 : all)));
+      b.addEventListener('click', () => { filter = f; q = ''; $<HTMLInputElement>('[data-search] input').value = ''; loadOrders(true); });
+      return b;
+    }));
+  };
+  const card = (r: Row) => {
+    const li = h('li');
+    const b = h('button', { type: 'button', class: 'row' },
+      h('span', { class: 'r1' }, h('strong', {}, r.order_no), h('span', { class: `st s-${r.status}` }, STATUS[r.status] ?? r.status), h('small', {}, when(r.created_at))),
+      h('span', { class: 'r2' }, `${r.customer_name} · จ.${r.province}`),
+      h('span', { class: 'r3' }, h('b', {}, baht(r.total)), ` · ${r.sets} ชุด · ${PAY[r.payment_method] ?? r.payment_method}`,
+        r.payment_status === 'paid' ? h('span', { class: 'paid' }, 'ชำระแล้ว') : r.payment_status === 'slip_uploaded' ? h('span', { class: 'slip' }, 'มีสลิป') : null,
+        r.tracking_no ? h('span', { class: 'trk' }, r.tracking_no) : null));
+    b.addEventListener('click', () => openOrder(r.order_no));
+    li.append(b); return li;
+  };
+  const loadOrders = async (reset = false) => {
+    try {
+      const before = reset ? null : rows.at(-1)?.id ?? null;
+      const res = await call<{ orders: Row[]; counts: Record<string, number> | null }>('admin_list_orders', { p_status: q ? null : filter || null, p_q: q || null, p_before: before, p_limit: 50 });
+      rows = reset ? res.orders : [...rows, ...res.orders]; counts = res.counts ?? {};
+      drawFilters();
+      $('[data-list]').replaceChildren(...rows.map(card));
+      $('[data-empty]').hidden = rows.length > 0;
+      $('[data-more]').hidden = res.orders.length < 50;
+    } catch (e) { toast(errText(e), true); }
+  };
+  $('[data-more]').addEventListener('click', () => loadOrders(false));
+  $<HTMLFormElement>('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); q = String(new FormData(e.currentTarget as HTMLFormElement).get('q')).trim(); loadOrders(true); });
+  // รีเฟรชเองทุก 60 วินาทีเมื่อหน้าเปิดอยู่ (ไม่รีเฟรชตอนเปิดรายละเอียดค้างไว้)
+  setInterval(() => { if (document.visibilityState === 'visible' && !$<HTMLDialogElement>('[data-sheet]').open && !$('[data-app]').hidden) { loadOrders(true); health(); } }, 60_000);
+
+  // ---------- รายละเอียด ----------
+  const sheet = $<HTMLDialogElement>('[data-sheet]');
+  let cur: Detail | null = null;
+  const openOrder = async (no: string) => {
+    try { cur = await call<Detail>('admin_get_order', { p_order_no: no }); drawDetail(); if (!sheet.open) sheet.showModal(); history.replaceState(null, '', `?o=${cur.order_no}`); }
+    catch (e) { toast(errText(e), true); }
+  };
+  sheet.addEventListener('close', () => { cur = null; history.replaceState(null, '', location.pathname); loadOrders(true); });
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+
+  const act = async (fn: string, args: Record<string, unknown>, ok: string) => {
+    if (!cur) return;
+    try { cur = await call<Detail>(fn, { p_order_no: cur.order_no, ...args }); drawDetail(); toast(ok); }
+    catch (e) { toast(errText(e), true); }
+  };
+  const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); toast('คัดลอกแล้ว'); } catch { toast(t); } };
+
+  const drawDetail = () => {
+    const o = cur!; const box = $('[data-detail]');
+    const addr = `${o.customer_name}\n${telFmt(o.phone)}\n${o.address_line} ต.${o.subdistrict} อ.${o.district} จ.${o.province} ${o.postcode}`;
+    const editable = ['new', 'confirmed', 'packing'].includes(o.status);
+
+    // ปุ่มเปลี่ยนสถานะ: ส่งของต้องกรอกเลขพัสดุ · ยกเลิกต้องแตะ 2 ครั้ง + ใส่เหตุผล
+    const actions = h('div', { class: 'acts' });
+    for (const n of o.next) {
+      if (n === 'shipped') {
+        const f = h('form', { class: 'ship' },
+          h('label', {}, 'ขนส่ง', h('select', { name: 'carrier' }, ...CARRIERS.map((c) => h('option', { value: c, selected: c === o.carrier }, c)), h('option', { value: '' }, 'อื่นๆ'))),
+          h('label', {}, 'เลขพัสดุ', h('input', { name: 'tracking', required: true, autocomplete: 'off', autocapitalize: 'characters', value: o.tracking_no ?? '' })),
+          h('button', { class: 'b primary', type: 'submit' }, ACTION.shipped)) as HTMLFormElement;
+        f.addEventListener('submit', (e) => { e.preventDefault(); const d = new FormData(f); act('admin_set_status', { p_status: 'shipped', p_tracking_no: d.get('tracking'), p_carrier: d.get('carrier') }, 'บันทึกการส่งของแล้ว'); });
+        actions.append(f);
+      } else if (n === 'cancelled') {
+        const f = h('form', { class: 'cancel' },
+          h('input', { name: 'reason', placeholder: 'เหตุผลที่ยกเลิก (ไม่บังคับ)', maxlength: '300' }),
+          h('button', { class: 'b danger', type: 'submit' }, ACTION.cancelled)) as HTMLFormElement;
+        f.addEventListener('submit', (e) => {
+          e.preventDefault(); const b = $<HTMLButtonElement>('button', f);
+          if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'แตะอีกครั้งเพื่อยืนยันยกเลิก (คืนสต็อก)'; return; }
+          act('admin_set_status', { p_status: 'cancelled', p_reason: new FormData(f).get('reason') }, 'ยกเลิกออเดอร์แล้ว');
+        });
+        actions.append(f);
+      } else {
+        const b = h('button', { type: 'button', class: 'b primary' }, ACTION[n] ?? n);
+        b.addEventListener('click', () => act('admin_set_status', { p_status: n }, `เปลี่ยนเป็น "${STATUS[n]}" แล้ว`));
+        actions.append(b);
+      }
+    }
+    // แก้เลขพัสดุหลังส่งแล้ว (กรอกผิด)
+    if (o.status === 'shipped') {
+      const f = h('form', { class: 'ship fix' }, h('label', {}, 'แก้เลขพัสดุ', h('input', { name: 'tracking', value: o.tracking_no ?? '', required: true })), h('button', { class: 'b sm', type: 'submit' }, 'บันทึก')) as HTMLFormElement;
+      f.addEventListener('submit', (e) => { e.preventDefault(); act('admin_set_status', { p_status: 'shipped', p_tracking_no: new FormData(f).get('tracking') }, 'แก้เลขพัสดุแล้ว'); });
+      actions.append(f);
+    }
+
+    const amounts = h('form', { class: 'amt' },
+      h('dl', {},
+        h('div', {}, h('dt', {}, 'ยอดสินค้า'), h('dd', {}, baht(o.subtotal))),
+        h('div', {}, h('dt', {}, 'ค่าส่ง'), h('dd', {}, editable ? h('input', { name: 'ship', type: 'number', min: '0', step: '1', value: String(o.shipping_fee), inputmode: 'numeric', 'aria-label': 'ค่าส่ง' }) : baht(o.shipping_fee))),
+        o.cod_fee ? h('div', {}, h('dt', {}, 'ค่าเก็บปลายทาง'), h('dd', {}, baht(o.cod_fee))) : null,
+        h('div', {}, h('dt', {}, 'ส่วนลด', o.promo_code ? h('small', {}, ` โค้ด ${o.promo_code}`) : null), h('dd', {}, editable ? h('input', { name: 'disc', type: 'number', min: '0', step: '1', value: String(o.discount), inputmode: 'numeric', 'aria-label': 'ส่วนลด' }) : `−${baht(o.discount)}`)),
+        h('div', { class: 'tot' }, h('dt', {}, 'ยอดชำระ'), h('dd', {}, baht(o.total)))),
+      editable ? h('button', { class: 'b sm', type: 'submit' }, 'บันทึกยอด') : null) as HTMLFormElement;
+    amounts.addEventListener('submit', (e) => { e.preventDefault(); const d = new FormData(amounts); act('admin_set_amounts', { p_shipping_fee: Number(d.get('ship')), p_discount: Number(d.get('disc')) }, 'บันทึกยอดแล้ว'); });
+
+    const pay = h('div', { class: 'pay' }, h('span', {}, `${PAY[o.payment_method] ?? o.payment_method} · `, h('b', { class: o.payment_status === 'paid' ? 'paid' : undefined }, PAYST[o.payment_status] ?? o.payment_status)));
+    if (o.payment_status !== 'paid') { const b = h('button', { type: 'button', class: 'b sm' }, 'ได้รับเงินแล้ว'); b.addEventListener('click', () => act('admin_set_payment', { p_payment_status: 'paid' }, 'บันทึกการชำระเงินแล้ว')); pay.append(b); }
+    else { const b = h('button', { type: 'button', class: 'link' }, 'ย้อนเป็นยังไม่ชำระ'); b.addEventListener('click', () => act('admin_set_payment', { p_payment_status: 'unpaid' }, 'แก้สถานะการชำระเงินแล้ว')); pay.append(b); }
+
+    const note = h('form', { class: 'note' }, h('label', {}, 'โน้ตของร้าน (ลูกค้าไม่เห็น)', h('textarea', { name: 'n', rows: '2', maxlength: '1000' }, o.admin_note ?? '')), h('button', { class: 'b sm', type: 'submit' }, 'บันทึกโน้ต')) as HTMLFormElement;
+    note.addEventListener('submit', (e) => { e.preventDefault(); act('admin_set_note', { p_note: new FormData(note).get('n') }, 'บันทึกโน้ตแล้ว'); });
+
+    const copyBtn = h('button', { type: 'button', class: 'b sm ghost' }, 'คัดลอกที่อยู่'); copyBtn.addEventListener('click', () => copy(addr));
+    const close = h('button', { type: 'button', class: 'x', 'aria-label': 'ปิด' }, '✕'); close.addEventListener('click', () => sheet.close());
+
+    box.replaceChildren(...[
+      h('div', { class: 'd-head' }, h('h2', { id: 'd-no' }, o.order_no), h('span', { class: `st s-${o.status}` }, STATUS[o.status]), close),
+      h('p', { class: 'd-meta' }, `สั่งเมื่อ ${when(o.created_at)} · ${o.channel === 'line' ? 'ผ่าน LINE' : 'หน้าเว็บ'}${o.lang === 'en' ? ' · หน้าภาษาอังกฤษ' : ''}`),
+      o.status === 'cancelled' && o.cancel_reason ? h('p', { class: 'warn' }, `เหตุผลที่ยกเลิก: ${o.cancel_reason}`) : null,
+      actions,
+      h('section', {}, h('h3', {}, 'ลูกค้า'),
+        h('p', { class: 'addr' }, addr),
+        h('p', { class: 'cta' }, h('a', { class: 'b sm ghost', href: `tel:${o.phone}` }, 'โทร'), copyBtn),
+        o.email ? h('p', {}, o.email) : null,
+        o.note ? h('p', { class: 'warn' }, `หมายเหตุจากลูกค้า: ${o.note}`) : null),
+      h('section', {}, h('h3', {}, 'สินค้า'),
+        h('ul', { class: 'items' }, ...o.items.map((i) => h('li', {}, h('span', {}, `${i.label} × ${i.qty}`), h('b', {}, baht(i.line_total))))),
+        amounts),
+      h('section', {}, h('h3', {}, 'การชำระเงิน'), pay),
+      h('section', {}, note),
+      h('section', {}, h('h3', {}, 'ประวัติ'),
+        h('ol', { class: 'events' }, ...[...o.events].reverse().map((ev) => h('li', {}, h('span', {}, (EVT[ev.type] ?? (() => ev.type))(ev.payload)), h('small', {}, `${when(ev.at)} · ${ev.actor.startsWith('admin') ? 'แอดมิน' : ev.actor === 'customer' ? 'ลูกค้า' : 'ระบบ'}`))))),
+    ].filter((x): x is HTMLElement => !!x));
+  };
+
+  // ---------- สต็อก ----------
+  type Stock = { product_id: number; slug: string; name: string; on_hand: number | null; reserved_open: number };
+  const loadStock = async () => {
+    try { drawStock(await call<Stock[]>('admin_stock')); } catch (e) { toast(errText(e), true); }
+  };
+  const drawStock = (list: Stock[]) => {
+    $('[data-stock]').replaceChildren(...list.map((s) => {
+      const f = h('form', { class: 'srow' },
+        h('div', {}, h('strong', {}, s.name), h('small', {}, s.on_hand == null ? 'ไม่นับสต็อก' : `เหลือ ${s.on_hand} กล่อง · ออเดอร์ที่ยังไม่ส่ง ${s.reserved_open} กล่อง (ตัดไปแล้ว)`)),
+        h('input', { name: 'n', type: 'number', min: '0', step: '1', inputmode: 'numeric', value: s.on_hand == null ? '' : String(s.on_hand), placeholder: 'ไม่นับ', 'aria-label': `จำนวนกล่อง ${s.name}` }),
+        h('input', { name: 'note', placeholder: 'หมายเหตุ เช่น รับของล็อตใหม่', maxlength: '300', 'aria-label': 'หมายเหตุ' }),
+        h('button', { class: 'b sm', type: 'submit' }, 'บันทึก')) as HTMLFormElement;
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault(); const d = new FormData(f); const v = String(d.get('n')).trim();
+        try { drawStock(await call<Stock[]>('admin_set_stock', { p_product_id: s.product_id, p_on_hand: v === '' ? null : Number(v), p_note: d.get('note') || null })); toast('บันทึกสต็อกแล้ว'); }
+        catch (err) { toast(errText(err), true); }
+      });
+      return h('li', {}, f);
+    }));
+  };
+
+  // ---------- สุขภาพระบบแจ้งเตือน ----------
+  const health = async () => {
+    try {
+      const j = await call<{ pending: number; dead: number; oldest_pending: string | null }>('admin_job_health');
+      const late = j.oldest_pending && Date.now() - Date.parse(j.oldest_pending) > 10 * 60_000;
+      const el = $('[data-health]');
+      el.className = `health ${j.dead || late ? 'bad' : 'ok'}`;
+      el.textContent = j.dead ? `แจ้งเตือนล้มเหลว ${j.dead}` : late ? `แจ้งเตือนค้าง ${j.pending}` : 'ระบบปกติ';
+    } catch { /* ไม่สำคัญพอจะแจ้ง */ }
+  };
+
+  // เริ่ม: มี session แล้วเข้าเลย ไม่มีก็แสดงหน้าล็อกอิน
+  token().then((t) => (t ? start() : showLogin()));
+</script>
+
+<style is:global>
+  body.adm { margin: 0; background: #f5f3ef; color: var(--color-ink); font-size: 16px; }
+  .adm [hidden] { display: none !important; }
+  .adm .b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1.5px solid var(--color-ink); background: #fff; color: var(--color-ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+  .adm .b.primary { background: var(--color-ink); color: #fff; }
+  .adm .b.danger { border-color: #b4533f; color: #b4533f; }
+  .adm .b.ghost { border-color: #d9d3c6; }
+  .adm .b.sm { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+  .adm .b:disabled { opacity: .5; cursor: wait; }
+  .adm .link { background: none; border: 0; color: var(--color-link, #2a5bd7); font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; }
+  .adm input, .adm select, .adm textarea { min-height: 42px; padding: 8px 12px; border: 1.5px solid #d9d3c6; border-radius: 10px; background: #fff; font: inherit; color: inherit; box-sizing: border-box; }
+  .adm input:focus-visible, .adm select:focus-visible, .adm textarea:focus-visible, .adm button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+
+  .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  .login .card { width: min(380px, 100%); display: grid; gap: 14px; padding: 28px 24px; background: #fff; border-radius: 20px; box-shadow: 0 10px 40px rgb(0 0 0 / .08); }
+  .login h1 { margin: 0; font-size: 22px; }
+  .login label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+  .adm .err { margin: 0; color: #b4533f; font-size: 14px; }
+
+  .top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 16px; background: var(--color-ink); color: #fff; }
+  .top .brand { margin-right: auto; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { min-height: 38px; padding: 6px 14px; border: 0; border-radius: 10px; background: transparent; color: #cfc9bd; font: inherit; font-weight: 700; cursor: pointer; }
+  .tabs button[aria-pressed='true'] { background: #fff; color: var(--color-ink); }
+  .top .me { font-size: 13px; color: #cfc9bd; }
+  .top .b.ghost { background: transparent; color: #fff; border-color: #555; }
+  .health { font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  .health.ok { background: #1f4d33; color: #bfe8cf; }
+  .health.bad { background: #6b2a1e; color: #ffd8cf; }
+
+  .view { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .bar { display: grid; gap: 10px; margin-bottom: 12px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .chips button { flex: none; display: inline-flex; gap: 6px; align-items: center; min-height: 38px; padding: 6px 12px; border: 1.5px solid #d9d3c6; border-radius: 999px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+  .chips button b { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: #efeae0; }
+  .chips button.hot b { background: var(--color-accent); color: #1d1d1d; }
+  .chips button[aria-pressed='true'] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+  .chips button[aria-pressed='true'] b { background: #fff; color: var(--color-ink); }
+  .search { display: flex; gap: 8px; }
+  .search input { flex: 1; }
+
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .row { width: 100%; display: grid; gap: 4px; padding: 12px 14px; border: 1px solid #e7e1d6; border-radius: 14px; background: #fff; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .row:hover { border-color: var(--color-ink); }
+  .r1 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .r1 small { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .r2 { font-size: 15px; }
+  .r3 { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .r3 b { color: var(--color-ink); }
+  .st { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #efeae0; }
+  .s-new { background: #fbe9c4; color: #7a5200; }
+  .s-shipped, .s-packing, .s-confirmed { background: #e3ecfb; color: #234c94; }
+  .s-delivered { background: #e3f3e9; color: #1f6b41; }
+  .s-cancelled { background: #f4e4e0; color: #8a3b2c; }
+  .paid, .slip, .trk { font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+  .paid { background: #e3f3e9; color: #1f6b41; } .slip { background: #fbe9c4; color: #7a5200; } .trk { background: #efeae0; color: var(--color-ink); font-weight: 700; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  .more { width: 100%; margin-top: 10px; }
+
+  .sheet { width: min(640px, 100%); max-height: 100dvh; margin: 0 0 0 auto; height: 100dvh; padding: 0; border: 0; border-radius: 0; background: #fff; }
+  .sheet::backdrop { background: rgb(0 0 0 / .4); }
+  .sheet-in { padding: 18px 18px 40px; display: grid; gap: 14px; }
+  .d-head { display: flex; align-items: center; gap: 10px; }
+  .d-head h2 { margin: 0; font-size: 22px; letter-spacing: .02em; }
+  .d-head .x { margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f1ede5; font-size: 18px; cursor: pointer; }
+  .d-meta { margin: -8px 0 0; color: var(--muted); font-size: 14px; }
+  .sheet h3 { margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+  .sheet section { padding-top: 12px; border-top: 1px solid #eee8dd; }
+  .acts { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: #f8f5ed; }
+  .acts:empty { display: none; }
+  .ship, .cancel { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; align-items: end; }
+  .ship label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+  .ship button, .cancel button { grid-column: 1 / -1; }
+  .cancel input { grid-column: 1 / -1; }
+  .ship.fix { grid-template-columns: 1fr auto; } .ship.fix button { grid-column: auto; }
+  .addr { white-space: pre-line; margin: 0 0 8px; line-height: 1.6; }
+  .cta { display: flex; gap: 8px; margin: 0; }
+  .warn { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #fbf1dc; font-size: 14px; }
+  .items { list-style: none; margin: 0 0 8px; padding: 0; }
+  .items li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
+  .amt dl { margin: 0 0 8px; }
+  .amt dl div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; font-size: 15px; }
+  .amt dd { margin: 0; } .amt dd input { width: 110px; text-align: right; min-height: 38px; }
+  .amt .tot { font-weight: 800; font-size: 17px; border-top: 1px dashed #ddd; margin-top: 4px; padding-top: 8px; }
+  .pay { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pay b.paid { color: #1f6b41; }
+  .note label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .events { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .events li { display: grid; font-size: 14px; } .events small { color: var(--muted); font-size: 12px; }
+
+  .stock { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .srow { display: grid; gap: 8px; grid-template-columns: 1fr 120px; align-items: center; padding: 14px; background: #fff; border-radius: 14px; border: 1px solid #e7e1d6; }
+  .srow > div { display: grid; grid-column: 1 / -1; } .srow small { color: var(--muted); font-size: 13px; }
+  .srow input[name='note'] { grid-column: 1 / -1; } .srow button { grid-column: 1 / -1; }
+  .hint { color: var(--muted); font-size: 14px; }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); padding: 10px 18px; border-radius: 12px; background: var(--color-ink); color: #fff; font-size: 14px; opacity: 0; pointer-events: none; transition: .2s; z-index: 50; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { background: #8a3b2c; }
+
+  @media (min-width: 720px) {
+    .search { max-width: 460px; }
+    .srow { grid-template-columns: 1fr 120px 1fr auto; } .srow > div { grid-column: auto; } .srow input[name='note'], .srow button { grid-column: auto; }
+  }
+  @media (max-width: 719px) { .top .me { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>

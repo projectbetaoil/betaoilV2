@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { SITE_URL } from './src/data/site.ts';
+import { SITE_URL, backend } from './src/data/site.ts';
 import { inlineScriptHashes } from './src/lib/inline-scripts.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -41,8 +41,9 @@ export default defineConfig({
         ["img-src 'self' data: blob:", ...ga].join(' '),
         "media-src 'self' blob:",
         "font-src 'self'",
+        // backend.url = ฐานข้อมูล Supabase (บันทึก/ติดตามคำสั่งซื้อ, หน้าแอดมิน)
         // gstatic = ตัวถอดรหัสโมเดล 3D แบบบีบอัด (Draco/KTX2) ของ model-viewer ถ้าวันหน้าใช้โมเดลแบบนั้น
-        ["connect-src 'self' blob: data: https://www.gstatic.com", ...ga].join(' '),
+        ["connect-src 'self' blob: data: https://www.gstatic.com", backend.url, ...ga].join(' '),
         "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",
@@ -61,7 +62,7 @@ export default defineConfig({
   vite: { define: { __ASSET_V__: JSON.stringify(ASSET_V) } },
   integrations: [
     sitemap({
-      filter: (page) => !/\/(cart|checkout|account|orders|lab)\//.test(page) && !drafts.some((d) => page.endsWith(d)),
+      filter: (page) => !/\/(cart|checkout|account|orders|admin|lab)\//.test(page) && !drafts.some((d) => page.endsWith(d)),
       // 2 ภาษา: ใส่ลิงก์ hreflang คู่ไทย-อังกฤษใน sitemap ให้ Google (หน้าอังกฤษอยู่ใต้ /en/)
       i18n: { defaultLocale: 'th', locales: { th: 'th-TH', en: 'en-US' } },
     }),
