@@ -19,7 +19,12 @@ const ext = { target: '_blank', rel: 'noopener' };
 <section class="trust" id="dealer" aria-labelledby="co-h" data-trust>
   <div class="co">
     <div class="co-art">
-      <Pic name="company" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')} />
+      {/* ภาพบริษัทแยกเป็นชั้น: ฉากอาคาร + ผู้บริหาร 2 ท่านเป็นภาพตัดแยก (จากไฟล์ดีไซน์) จึงขยับเข้าฉากและเคลื่อนไหวได้ทีละคน */}
+      <div class="co-stage" data-rv="duo" role="img" aria-label={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')}>
+        <Pic class="co-bg" name="company-bg" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt="" />
+        <span class="fd fl"><Pic name="founder-l" w={187} h={359} sizes="(max-width: 1119px) 24vw, 270px" alt="" /></span>
+        <span class="fd fr"><Pic name="founder-r" w={251} h={336} sizes="(max-width: 1119px) 33vw, 360px" alt="" /></span>
+      </div>
     </div>
     {/* ซอฟต์เจลลอยรอบภาพบริษัท ต่อจากเม็ดที่ลอยมาจากฉากแกะกล่อง ขยับตามการเลื่อนจอ (ตกแต่งอย่างเดียว) */}
     <i class="co-gel g1" aria-hidden="true"></i><i class="co-gel g2" aria-hidden="true"></i><i class="co-gel g3" aria-hidden="true"></i>
@@ -141,6 +146,12 @@ const ext = { target: '_blank', rel: 'noopener' };
     trust.classList.add('rv-on');
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
     trust.querySelectorAll('[data-rv]').forEach((el) => io.observe(el));
+    // ฉากบริษัทขยับตามเมาส์ (เฉพาะจอที่มีเมาส์): คนอยู่ใกล้กว่าฉากหลังจึงขยับมากกว่า
+    const stage = trust.querySelector<HTMLElement>('.co-stage');
+    if (stage && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); stage.style.setProperty('--px', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3)); stage.style.setProperty('--py', ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3)); });
+      stage.addEventListener('pointerleave', () => { stage.style.removeProperty('--px'); stage.style.removeProperty('--py'); });
+    }
     // บัตรตัวแทนเอียงตามเมาส์ (คอม) เหมือนถือบัตรจริงหันรับแสง
     const ci = trust.querySelector<HTMLElement>('.cimg');
     if (ci && matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -219,13 +230,34 @@ const ext = { target: '_blank', rel: 'noopener' };
     @media (prefers-reduced-motion: no-preference) {
       .co-art { overflow: hidden; }
       /* ภาพซูมออกตอนเข้าจอ แล้วเลื่อนช้ากว่าหน้าเว็บต่อจนพ้นจอ (parallax) ภาพจึงขยับตลอดช่วงที่เห็น */
-      .co-art :global(img) { animation: co-zoom linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+      .co-stage { animation: co-zoom linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
       .co-art::after { animation: co-sheen linear both; animation-timeline: view(); animation-range: entry 60% cover 70%; }
       .co-gel { animation: co-gel-float linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
       .g2 { --gy: 90%; }
       .g3 { --gy: 140%; }
     }
   }
+  /* ผู้บริหาร 2 ท่าน: ตำแหน่งตรงกับภาพต้นฉบับ (% ของฉาก 1170x686) · เข้าฉากจากซ้าย/ขวาเมื่อเลื่อนถึง แล้วขยับเบาๆ ต่อเนื่อง
+     ขยับตามเมาส์บนจอใหญ่ (ฉากหลังกับคนขยับต่างระยะ ให้ดูมีมิติ) */
+  .co-stage { position: relative; }
+  .fd { position: absolute; bottom: 0; display: block; transform-origin: 50% 100%; }
+  .fd :global(img) { transform-origin: 50% 100%; }
+  .fl { left: 51.1%; width: 24.02%; z-index: 1; }
+  .fr { left: 66.58%; width: 32.22%; z-index: 2; }
+  .co-bg :global(img), .fd { translate: calc(var(--px, 0) * var(--k, -6px)) calc(var(--py, 0) * var(--k, -6px)); transition: translate .5s ease-out; }
+  .fl { --k: 10px; }
+  .fr { --k: 16px; }
+  .rv-on [data-rv="duo"]:not(.in) { opacity: 1; }
+  .rv-on [data-rv="duo"] .fd { transition: opacity .9s ease var(--fd, 0s), transform 1.3s cubic-bezier(.16,.9,.25,1) var(--fd, 0s), translate .5s ease-out; }
+  .rv-on [data-rv="duo"] .fl { --fd: .15s; }
+  .rv-on [data-rv="duo"] .fr { --fd: .4s; }
+  .rv-on [data-rv="duo"]:not(.in) .fl { opacity: 0; transform: translateX(-38%) scale(.94); }
+  .rv-on [data-rv="duo"]:not(.in) .fr { opacity: 0; transform: translateX(34%) scale(.94); }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-q="low"]) .co-stage.in .fl :global(img) { animation: fd-sway 5.5s ease-in-out 1.5s infinite; }
+    :root:not([data-q="low"]) .co-stage.in .fr :global(img) { animation: fd-sway 6.5s ease-in-out 1.9s infinite reverse; }
+  }
+  @keyframes fd-sway { 0%, 100% { transform: none; } 30% { transform: translateY(-1.6%) rotate(.8deg); } 65% { transform: translateY(.4%) rotate(-.6deg); } }
   @keyframes co-zoom { from { scale: 1.18; translate: 0 4%; } 45% { scale: 1.08; translate: 0 0; } to { scale: 1.08; translate: 0 -3.5%; } }
   @keyframes co-sheen { 0% { opacity: 0; background-position: 100% 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
   @keyframes co-gel-float { from { translate: 0 var(--gy, 180%); } to { translate: 0 calc(var(--gy, 180%) * -1.2); } }
