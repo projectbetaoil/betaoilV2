@@ -24,6 +24,7 @@ import { bodyPoints, bodyImage } from '@/data/body';
     <ol class="bm-list">
       {bodyPoints.map((p, i) => <li><a href={`/body/${p.id}/`}><b>{i + 1}</b>{p.name}<span aria-hidden="true">→</span></a></li>)}
     </ol>
+    <a class="bm-3d" href="/body/3d/" target="_blank" rel="noopener">ดูแบบ 3D หมุนได้ <span aria-hidden="true">↗</span><small>(เปิดหน้าใหม่)</small></a>
     <p class="bm-note">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์</p>
   </div>
 </section>
@@ -57,6 +58,10 @@ import { bodyPoints, bodyImage } from '@/data/body';
   .bm-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px 0 8px; border-radius: 14px; background: #fff; color: #1f1a12; font-size: 16px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgb(60 40 0 / .08); transition: background .2s, transform .2s; }
   .bm-list a b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; font-size: 14px; }
   .bm-list a span { margin-left: auto; color: #a8732a; }
+  /* ปุ่มเปิดหน้า 3D แยก (หน้าแรกไม่โหลด 3D เลย จะได้ไม่กระตุก) */
+  .bm-3d { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 99px; background: #2a3156; color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 10px 24px -12px rgb(42 49 86 / .7); }
+  .bm-3d small { font-weight: 400; opacity: .75; font-size: 12px; }
+  .bm-3d:hover { background: #1c2244; }
   .bm-list a:hover { background: #fff7e6; transform: translateY(-1px); }
   .bm-note { margin: 4px 0 0; font-size: 12.5px; color: #6f5f45; text-align: center; }
 
@@ -66,11 +71,12 @@ import { bodyPoints, bodyImage } from '@/data/body';
   }
   /* คอม: หัวข้อซ้าย ภาพกลางขวา ปุ่มใต้หัวข้อ */
   @media (min-width: 1024px) {
-    .bm-in { grid-template-columns: 1fr 460px; grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: ". fig" "head fig" "list fig" "note fig" ". fig"; column-gap: 56px; row-gap: 22px; justify-items: start; }
+    .bm-in { grid-template-columns: 1fr 460px; grid-template-rows: 1fr auto auto auto auto 1fr; grid-template-areas: ". fig" "head fig" "list fig" "btn fig" "note fig" ". fig"; column-gap: 56px; row-gap: 22px; justify-items: start; }
     .bm-head { grid-area: head; text-align: left; }
     .bm-sub { margin-left: 0; }
     .bm-fig { grid-area: fig; width: 460px; }
     .bm-list { grid-area: list; margin: 0; width: 100%; align-self: start; }
     .bm-note { grid-area: note; text-align: left; margin-top: -8px; }
+    .bm-3d { grid-area: btn; }
   }
 </style>

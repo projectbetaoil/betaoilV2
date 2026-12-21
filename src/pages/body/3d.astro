@@ -1,0 +1,218 @@
+---
+// หน้า "สำรวจร่างกาย 3D" แยกจากหน้าแรก (ตามที่ลูกค้าขอ 21 ธ.ค. 2569: หน้าแรกต้องไม่กระตุก กดแล้วค่อยเปิดหน้านี้)
+// แบบอ้างอิงจากทีม: vibrant.noomoagency.com (หุ่นแก้ว จุดกระพริบ กดแล้วกล้องบินเข้าอวัยวะ ‹ › สลับส่วน)
+// ฉาก 3D มาจากต้นแบบ "Inner Body" ใน Google Drive ของทีม → src/scenes/innerBody.js
+// ประหยัดทรัพยากร:
+//  - หน้าแรกไม่โหลด 3D เลย (มีแค่ปุ่มเปิดหน้านี้) · หน้านี้เริ่มโหลด 3D เอง (~8 MB) ระหว่างนั้นเห็นภาพนิ่ง
+//  - มือถือ/จอสัมผัสได้รุ่นเบา (ไม่มีเงา ไม่มีเบลอฉากหลัง ความละเอียดต่ำลง) · สลับแท็บแล้วหยุดวาด
+//  - ประหยัดดาต้า/เน็ต 2G-3G → ไม่โหลดเอง รอให้กด "เริ่มสำรวจ 3D" · ไม่มี WebGL → ภาพนิ่ง + รายการ 6 จุด
+// เนื้อหาความรู้และกฎ อย.: src/data/body.ts (ข้อความเดียวกับหน้า /body/<id>/ ไม่ใช่สรรพคุณสินค้า)
+import Base from '@/layouts/Base.astro';
+import Pic from '@/components/ui/Pic.astro';
+import { bodyPoints, bodyImage } from '@/data/body';
+
+// คีย์ในฉาก 3D → id หน้าอวัยวะ
+const sceneKey: Record<string, string> = { brain: 'brain', nape: 'neck', heart: 'heart', liver: 'liver', kidney: 'kidney', hand: 'hand' };
+const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1, name: p.name, intro: p.intro }));
+---
+<Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page" noindex>
+  <main class="ib" id="ib" data-state="idle">
+    <div class="ib-stage" id="ib-stage"></div>
+
+    <!-- ภาพนิ่ง (ก่อนกดเริ่ม และเป็นทางสำรองถ้า 3D ใช้ไม่ได้) -->
+    <div class="ib-poster" aria-hidden="true">
+      <Pic name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="(max-width: 719px) 70vw, 380px" alt="" />
+    </div>
+
+    <header class="ib-top">
+      <a class="ib-back" href="/#body">← กลับ</a>
+      <div class="ib-brand"><b>สำรวจร่างกาย</b><small>ภาพจำลอง 3D เพื่อการเรียนรู้</small></div>
+    </header>
+
+    <section class="ib-intro" aria-labelledby="ib-h">
+      <p class="ib-eye">ความรู้คู่สุขภาพ</p>
+      <h1 id="ib-h">มองเข้าไป<br />ในร่างกาย</h1>
+      <p class="ib-sub">หมุนดูหุ่นโปร่งแสง แตะจุดเพื่อซูมเข้าไปดูอวัยวะ แล้วอ่านเรื่องที่ควรรู้</p>
+      <button type="button" class="ib-start" id="ib-start">เริ่มสำรวจ 3D</button>
+      <p class="ib-size" id="ib-size">ใช้เน็ตราว 8 MB · แนะนำ Wi-Fi</p>
+      <p class="ib-status" id="ib-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- จุดกระพริบบนหุ่น (ตำแหน่งมาจากฉาก 3D ทุกเฟรม) -->
+    <div class="ib-hots" id="ib-hots">
+      {items.map((it) => (
+        <button type="button" class="ib-hot" data-k={it.k} hidden aria-label={`ซูมดู${it.name}`}>
+          <i aria-hidden="true"></i><span aria-hidden="true">{it.name}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- การ์ดข้อมูลของส่วนที่เลือก + ‹ › สลับส่วน -->
+    <div class="ib-ui">
+      <article class="ib-card" id="ib-card" aria-live="polite">
+        <h2 id="ib-name">ทั้งร่าง</h2>
+        <p id="ib-text">แตะจุดที่กระพริบบนหุ่น หรือกด ‹ › เพื่อเลือกส่วนที่อยากดู ลากเพื่อหมุน</p>
+        <a id="ib-more" class="ib-more" href="/#body" hidden>อ่านเรื่องนี้ต่อ →</a>
+      </article>
+      <nav class="ib-nav" aria-label="เลือกส่วนของร่างกาย">
+        <button type="button" class="ib-arrow" id="ib-prev" aria-label="ส่วนก่อนหน้า">‹</button>
+        <span class="ib-cur" id="ib-cur">ทั้งร่าง</span>
+        <button type="button" class="ib-arrow" id="ib-next" aria-label="ส่วนถัดไป">›</button>
+        <button type="button" class="ib-home" id="ib-home" hidden>ทั้งร่าง</button>
+      </nav>
+    </div>
+
+    <!-- ใช้ได้เสมอ (ไม่ต้องมี 3D): ลิงก์ไปหน้าอวัยวะทั้ง 6 -->
+    <ol class="ib-list">
+      {items.map((it) => <li><a href={`/body/${it.id}/`}><b>{it.n}</b>{it.name}</a></li>)}
+    </ol>
+
+    <p class="ib-credit">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์ · 3D models (CC BY 4.0, modified): body “James” by StormierTunic16 · “Realistic Human Heart” by neshallads · “Human liver and gallbladder” by ElliotSS · “Human Kidney” by Liam_Pernell · “Human brain, Cerebrum &amp; Brainstem” by FrankJohansson, all via Sketchfab · Vessels: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 JP</p>
+  </main>
+  <script type="application/json" id="ib-data" set:html={JSON.stringify(items)} />
+</Base>
+
+<script>
+  type Item = { k: string; id: string; n: number; name: string; intro: string };
+  const items: Item[] = JSON.parse(document.getElementById('ib-data')!.textContent || '[]');
+  const order = ['all', ...items.map((i) => i.k)];
+  const byK = Object.fromEntries(items.map((i) => [i.k, i]));
+  const $ = (id: string) => document.getElementById(id)!;
+  const ib = $('ib'), status = $('ib-status'), start = $('ib-start') as HTMLButtonElement;
+
+  // เครื่องที่ไม่ควรโหลด: ไม่มี WebGL / ประหยัดดาต้า / เน็ต 2G-3G
+  const conn = (navigator as any).connection;
+  const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+  const lowData = conn?.saveData || /2g|3g/.test(conn?.effectiveType || '');
+  if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
+  else if (lowData) $('ib-size').textContent = 'เน็ตช้าหรือเปิดประหยัดดาต้าอยู่ อาจโหลดนาน (ราว 8 MB)';
+
+  let api: { select(k: string): void; home(): void } | null = null;
+  let cur = 'all';
+  const show = (k: string) => {
+    cur = k;
+    const it = byK[k];
+    $('ib-name').textContent = it ? it.name : 'ทั้งร่าง';
+    $('ib-text').textContent = it ? it.intro : 'แตะจุดที่กระพริบบนหุ่น หรือกด ‹ › เพื่อเลือกส่วนที่อยากดู ลากเพื่อหมุน';
+    $('ib-cur').textContent = it ? it.name : 'ทั้งร่าง';
+    const more = $('ib-more') as HTMLAnchorElement;
+    more.hidden = !it; if (it) { more.href = `/body/${it.id}/`; more.textContent = `อ่านเรื่อง${it.name}ต่อ →`; }
+    $('ib-home').hidden = !it;
+    ib.dataset.sel = k;
+  };
+  const go = (k: string) => (api ? api.select(k) : show(k));
+  const step = (d: number) => go(order[(order.indexOf(cur) + d + order.length) % order.length]);
+  $('ib-prev').addEventListener('click', () => step(-1));
+  $('ib-next').addEventListener('click', () => step(1));
+  $('ib-home').addEventListener('click', () => go('all'));
+  addEventListener('keydown', (e) => {
+    if (ib.dataset.state !== 'ready') return;
+    if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') go('all');
+  });
+
+  const hotspots: Record<string, HTMLElement> = {};
+  document.querySelectorAll<HTMLButtonElement>('.ib-hot').forEach((b) => {
+    hotspots[b.dataset.k!] = b;
+    b.addEventListener('click', () => go(b.dataset.k!));
+  });
+
+  const boot = async () => {
+    start.disabled = true; ib.dataset.state = 'loading'; status.textContent = 'กำลังโหลดหุ่น 3D…';
+    const t0 = performance.now();
+    const slow = setTimeout(() => { status.textContent = 'ยังโหลดอยู่ เน็ตช้านิดหน่อย…'; }, 8000);
+    try {
+      const { mountInnerBody } = await import('@/scenes/innerBody.js');
+      api = mountInnerBody($('ib-stage'), {
+        hotspots,
+        onSelect: show,
+        onReady: () => {
+          clearTimeout(slow); ib.dataset.state = 'ready'; status.textContent = '';
+          (window as any).__ibReadyMs = Math.round(performance.now() - t0);
+        },
+      });
+    } catch (err) {
+      clearTimeout(slow); ib.dataset.state = 'failed'; start.disabled = false;
+      status.textContent = 'โหลด 3D ไม่สำเร็จ ลองใหม่ หรือดูรายการด้านล่างแทนได้';
+      console.error(err);
+    }
+  };
+  start.addEventListener('click', boot);
+  if (gl && !lowData) boot();
+</script>
+
+<style>
+  :global(body.ib-page) { overflow: hidden; }
+  .ib { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #2a3156; background: radial-gradient(120% 80% at 50% 40%, #fff6d6 0%, #fbe7a6 60%, #f3d47e 100%); font-size: 15px; }
+  .ib-stage { position: absolute; inset: 0; }
+  .ib-stage :global(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .ib-poster { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity .8s; }
+  .ib-poster :global(img) { width: min(70vw, 380px); height: auto; opacity: .9; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .ib[data-state="ready"] .ib-poster { opacity: 0; }
+
+  .ib-top { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; align-items: center; gap: 14px; z-index: 3; }
+  .ib-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: rgb(255 255 255 / .55); border: 1px solid rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #2a3156; font-weight: 600; text-decoration: none; }
+  .ib-brand { display: grid; line-height: 1.2; }
+  .ib-brand b { letter-spacing: .08em; font-size: 14px; }
+  .ib-brand small { font-size: 12px; opacity: .7; }
+
+  .ib-intro { position: absolute; inset: auto 16px max(96px, 14vh); display: grid; justify-items: center; text-align: center; gap: 8px; z-index: 3; transition: opacity .5s, translate .5s; }
+  .ib-eye { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; color: #8a5e14; }
+  #ib-h { margin: 0; font-size: clamp(34px, 8vw, 60px); line-height: 1.08; }
+  .ib-sub { margin: 0; max-width: 34ch; color: #4a4f6a; }
+  .ib-start { margin-top: 6px; min-height: 52px; padding: 0 30px; border: 0; border-radius: 99px; background: #2a3156; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px -10px rgb(42 49 86 / .6); }
+  .ib-start:disabled { opacity: .55; cursor: default; }
+  .ib[data-state="loading"] .ib-start { display: none; }
+  .ib-size, .ib-status { margin: 0; font-size: 13px; color: #5d6280; min-height: 1em; }
+  .ib:not([data-state="idle"]):not([data-state="failed"]) .ib-size { display: none; }
+  .ib[data-state="ready"] .ib-intro { opacity: 0; translate: 0 20px; pointer-events: none; visibility: hidden; transition: opacity .5s, translate .5s, visibility 0s .5s; }
+
+  /* จุดกระพริบ: ปุ่ม 44px วงขาวเต้นเป็นจังหวะ ชื่อโผล่ตอนชี้ */
+  .ib-hots { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .ib-hot { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; will-change: transform; }
+  .ib-hot[hidden] { display: none; }
+  .ib-hot i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #fff 0 34%, rgb(255 255 255 / .5) 36% 100%); box-shadow: 0 0 0 3px rgb(255 255 255 / .55), 0 2px 8px rgb(40 60 100 / .25); }
+  .ib-hot span { position: absolute; bottom: calc(100% - 2px); padding: 3px 12px; border-radius: 99px; background: rgb(255 255 255 / .95); font-size: 14px; font-weight: 600; white-space: nowrap; color: #1f2440; box-shadow: 0 4px 14px rgb(60 60 90 / .18); opacity: 0; transition: opacity .2s; }
+  .ib-hot:hover span, .ib-hot:focus-visible span { opacity: 1; }
+  .ib-hot:focus-visible { outline: 3px solid #2a3156; border-radius: 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ib-hot i { animation: ib-ping 2.2s ease-out infinite; }
+    .ib-hot:nth-child(2n) i { animation-delay: .6s; } .ib-hot:nth-child(3n) i { animation-delay: 1.2s; }
+  }
+  @keyframes ib-ping { 0% { box-shadow: 0 0 0 0 rgb(255 255 255 / .95), 0 2px 8px rgb(40 60 100 / .25); } 80%, 100% { box-shadow: 0 0 0 16px rgb(255 255 255 / 0), 0 2px 8px rgb(40 60 100 / .25); } }
+
+  .ib-ui { position: absolute; left: 16px; right: 16px; bottom: 44px; display: grid; gap: 10px; justify-items: center; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .5s .2s; }
+  .ib[data-state="ready"] .ib-ui { opacity: 1; pointer-events: auto; }
+  .ib-card { width: min(100%, 420px); padding: 14px 18px; border-radius: 20px; background: rgb(255 255 255 / .5); border: 1px solid rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .ib-card h2 { margin: 0 0 4px; font-size: 20px; }
+  .ib-card p { margin: 0; font-size: 14px; line-height: 1.6; color: #3c4160; }
+  .ib-more { display: inline-flex; align-items: center; min-height: 40px; margin-top: 6px; padding: 0 16px; border-radius: 99px; background: #2a3156; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; }
+  .ib-more[hidden] { display: none; }
+  .ib-nav { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 99px; background: rgb(255 255 255 / .55); border: 1px solid rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .ib-arrow { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #2a3156; font-size: 24px; line-height: 1; cursor: pointer; }
+  .ib-cur { min-width: 7em; text-align: center; font-weight: 700; font-size: 16px; }
+  .ib-home { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #2a3156; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .ib-home[hidden] { display: none; }
+
+  /* รายการ 6 จุดแบบข้อความ: แสดงก่อนเริ่ม/ตอนใช้ 3D ไม่ได้ ซ่อนเมื่อ 3D พร้อม (การ์ดมีลิงก์แทน) */
+  .ib-list { position: absolute; left: 50%; bottom: 40px; translate: -50% 0; z-index: 3; margin: 0; padding: 0; list-style: none; display: none; }
+  .ib[data-state="failed"] .ib-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: calc(100% - 32px); }
+  .ib-list a { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 99px; background: #fff; color: #2a3156; font-weight: 600; text-decoration: none; }
+  .ib-list b { color: #a8732a; }
+
+  .ib-credit { position: absolute; left: 12px; right: 12px; bottom: 6px; margin: 0; font-size: 8.5px; line-height: 1.35; text-align: center; opacity: .6; z-index: 3; }
+
+  @media (max-width: 899px) {
+    .ib-ui { bottom: 58px; }
+    .ib-home { display: none; }
+    .ib-card { padding: 12px 16px; }
+    .ib-credit { font-size: 7.5px; }
+  }
+  @media (min-width: 900px) {
+    .ib-intro { inset: 0 auto 0 6vw; width: 420px; align-content: center; justify-items: start; text-align: left; }
+    .ib-ui { left: 28px; right: auto; bottom: 48px; justify-items: start; width: 400px; }
+    .ib-nav { position: fixed; left: 50%; bottom: 48px; translate: -50% 0; }
+    .ib-poster { justify-items: end; padding-right: 12vw; }
+    .ib-credit { left: auto; right: 24px; width: 380px; text-align: right; font-size: 9px; }
+  }
+</style>
