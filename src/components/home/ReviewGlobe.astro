@@ -155,8 +155,11 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   :global(body.rg-page) { height: 100svh; padding-bottom: 0; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; }
   :global(body.rg-page > main) { flex: 1; min-height: 0; }
   :global(body.rg-page > footer.site) { display: none; }
-  :global(body.rg-page .chat-btn) { bottom: calc(16px + env(safe-area-inset-bottom)); } /* ไม่มีแถบซื้อ ปุ่มปรึกษาลงไปมุมล่าง */
-  .rg-full :global(.maplibregl-ctrl-bottom-right) { bottom: calc(76px + env(safe-area-inset-bottom)); } /* ปุ่มซูมอยู่เหนือปุ่มปรึกษา ไม่โดนบัง */
+  /* ปุ่มซูมอยู่เหนือปุ่มปรึกษาเสมอ: ตรึงกับขอบจอแบบเดียวกับปุ่มปรึกษา (position: fixed ทั้งคู่)
+     เดิมวัดจากขอบล่างแผนที่ ซึ่งบน iPhone Safari ไม่ตรงขอบจอจริงเสมอไป ปุ่มซูมเลยจมไปใต้ปุ่มปรึกษา
+     ตัวเลข = ระยะล่างของปุ่มปรึกษา + ความสูงปุ่ม + ช่องว่าง 12px − margin 10px ของกลุ่มปุ่มซูม · กึ่งกลางตรงกับปุ่มปรึกษา */
+  .rg-full :global(.maplibregl-ctrl-bottom-right) { position: fixed; right: 5px; bottom: calc(68px + env(safe-area-inset-bottom)); }
+  @media (min-width: 900px) { .rg-full :global(.maplibregl-ctrl-bottom-right) { right: 22px; bottom: 82px; } }
   .rg-map :global(.rg-grabbing), .rg-map :global(.rg-grabbing .maplibregl-canvas) { cursor: grabbing; }
   :global(html:has(body.rg-page)) { overflow: hidden; overscroll-behavior: none; }
   /* ข้อความระหว่างรอโหลด (ไม่วาดลูกโลกปลอม เพื่อไม่ให้ซ้อนกับลูกโลกจริง) */
