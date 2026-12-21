@@ -29,7 +29,8 @@ export const lastUpdated = (a: Article) => a.data.updated ?? a.data.published;
 export const ogImage = (a: Article) => `/images/og/articles/${a.id}.jpg`;
 
 // รูปปกบนการ์ดและหัวบทความ: ใช้ภาพสมจริง (.webp 1200x675) ถ้ามี ไม่มีค่อยใช้ภาพประกอบ SVG เดิม
-// ภาพเส้นเลือดถ่ายจากฉาก 3D ของเว็บเราเอง ภาพน้ำมันมาจากภาพของทีมดีไซน์ (public/images/design/oils)
+// ที่มาภาพ: ภาพถ่ายจาก Pexels (ใช้เชิงพาณิชย์ได้ฟรี ไม่ต้องให้เครดิต https://www.pexels.com/license/)
+// ภาพหลอดเลือดแข็ง = ฉาก 3D ของเว็บเราเอง · ภาพน้ำมัน 3 เรื่อง = ภาพของทีมดีไซน์ (public/images/design/oils)
 const hasPhoto = (id: string) => existsSync(`${process.cwd()}/public/images/articles/${id}.webp`);
 export const coverImage = (a: Article) => `/images/articles/${a.id}.${hasPhoto(a.id) ? 'webp' : 'svg'}`;
 
