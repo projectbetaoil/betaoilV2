@@ -7,7 +7,7 @@ import PromoField from '@/components/cart/PromoField.astro';
 import { catalog } from '@/data/catalog';
 import { product } from '@/data/site';
 import { useLang } from '@/i18n';
-const { t, en, locale } = useLang(Astro);
+const { t, en, locale, u } = useLang(Astro);
 // ชุดอื่นที่แนะนำในลิ้นชัก: บอกส่วนที่ประหยัดเทียบกับซื้อทีละ 1 กล่อง และราคาต่อกล่อง
 const extras = catalog.flatMap((p) => {
   const one = p.variants.find((v) => v.units === 1)?.price ?? null;
@@ -32,7 +32,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
         <div class="cd-empty-ic" aria-hidden="true"><Icon name="shopping-bag" size={40} stroke={1.6} /></div>
         <p class="cd-empty-h">{t('ตะกร้ายังว่างอยู่', 'Your cart is empty')}</p>
         <p class="cd-empty-p">{t('เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย', 'Choose a set that suits you, then tap the cart button.')}</p>
-        <a class="btn buy" href="/#order" data-cd-shop>{t('เลือกชุดสินค้า', 'Choose a set')}</a>
+        <a class="btn buy" href={u('/products/beta-oil/')} data-cd-shop>{t('เลือกชุดสินค้า', 'Choose a set')}</a>
       </div>
       <ul class="cl-list" data-cd-lines></ul>
 
@@ -169,7 +169,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     if (t === dlg || t.closest('[data-cd-close]')) close(); // แตะพื้นหลังมืดเพื่อปิด
     const addBtn = t.closest<HTMLElement>('[data-cd-add]');
     if (addBtn) { add(addBtn.dataset.cdAdd!, 1); toast(tx('เพิ่มลงตะกร้าแล้ว', 'Added to cart')); }
-    if (t.closest('[data-cd-shop]') && (location.pathname === '/' || location.pathname === '/en/')) close();
+    if (t.closest('[data-cd-shop]') && /\/products\/beta-oil\/?$/.test(location.pathname)) close(); // อยู่หน้าสินค้าอยู่แล้ว แค่ปิดลิ้นชัก
   });
 
   // ปุ่มตะกร้าบนหัวเว็บ + ปุ่ม "ดูตะกร้า" ล่างจอ

@@ -12,7 +12,7 @@ import { brand, product } from '@/data/site';
 import PromoField from '@/components/cart/PromoField.astro';
 import { useLang } from '@/i18n';
 import { provinceNameEn } from '@/i18n/provinces-en';
-const { t, en } = useLang(Astro);
+const { t, en , u } = useLang(Astro);
 // หน้าอังกฤษ: แสดงชื่อจังหวัดภาษาอังกฤษ เรียงตามตัวอักษรอังกฤษ แต่ค่าที่ส่งให้ร้านยังเป็นชื่อไทย
 const provOptions = en
   ? [...provinces].map(([p]) => ({ value: p, label: `${provinceNameEn[p] ?? p} (${p})`, key: provinceNameEn[p] ?? p })).sort((a, b) => a.key.localeCompare(b.key, 'en'))
@@ -30,7 +30,7 @@ const provOptions = en
 
     <div class="co-empty" data-co-empty hidden>
       <p class="h">{t('ยังไม่มีสินค้าในตะกร้า', 'Your cart is empty')}</p>
-      <a class="btn buy" href="/#order">{t('เลือกชุดสินค้า', 'Choose a set')}</a>
+      <a class="btn buy" href={u('/products/beta-oil/')}>{t('เลือกชุดสินค้า', 'Choose a set')}</a>
     </div>
 
     <div class="co-grid" data-co-main hidden>

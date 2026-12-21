@@ -10,7 +10,7 @@ import Icon from '@/components/ui/Icon.astro';
 import OrderHelp from '@/components/orders/OrderHelp.astro';
 import { useLang } from '@/i18n';
 import { shop } from '@/data/site';
-const { t } = useLang(Astro);
+const { t , u } = useLang(Astro);
 const live = shop.recordOrders;
 ---
 <Base title={t('คำสั่งซื้อของฉัน', 'My orders')} description={t('ติดตามสถานะคำสั่งซื้อ BetaOil', 'Track your BetaOil orders')} noindex hideBuyBar bodyClass="page-co">
@@ -34,7 +34,7 @@ const live = shop.recordOrders;
           <span class="e-ic" aria-hidden="true"><Icon name="package" size={30} stroke={1.8} /></span>
           <p class="h">{t('ยังไม่มีคำสั่งซื้อในเครื่องนี้', 'No orders on this device yet')}</p>
           <p>{live ? t('สั่งซื้อแล้ว คำสั่งซื้อจะขึ้นที่นี่ให้ติดตามได้', 'Once you place an order, it shows up here so you can follow it.') : t('สั่งซื้อแล้วกดส่งทาง LINE คำสั่งซื้อจะขึ้นที่นี่ให้ติดตามได้', 'Once you send an order on LINE, it shows up here so you can follow it.')}</p>
-          <a class="btn buy" href="/#order">{t('เลือกชุดสินค้า', 'Choose a set')}</a>
+          <a class="btn buy" href={u('/products/beta-oil/')}>{t('เลือกชุดสินค้า', 'Choose a set')}</a>
         </div>
       </section>
 
