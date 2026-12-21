@@ -4,16 +4,13 @@
 // การเปลี่ยนภาพเป็น CSS transition ล้วน: JS แค่คำนวณว่าอยู่จุดไหนแล้วสลับ class (ไม่เขียน style ทุกเฟรม) ลื่นบนมือถือ
 // เลย์เอาต์: มือถือแนวตั้ง = หัวข้อ / แถบคืบหน้า / รูป / คำอธิบาย · จอกว้าง = รูปใหญ่ด้านซ้าย ข้อความด้านขวา
 // กรอบแดงชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring) · ท้ายฉาก: แผงสรุป + ตรวจเลข อย. + ปุ่มสั่งซื้อ
-// ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps, fdaVerify)
+// ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps) · ตรวจเลข อย. อยู่ที่เดียวใน DealerTrust (#fda-check)
 import Pic from '@/components/ui/Pic.astro';
-import { oryorCheckUrl } from '@/data/design';
-import { fdaCheckUrl } from '@/data/site';
 import { designFor, siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
-const { genuineSteps, fdaVerify } = designFor(lang);
-const { fdaRecord, product, brand, store } = siteFor(lang);
-const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
+const { genuineSteps } = designFor(lang);
+const { brand, store } = siteFor(lang);
 const n = genuineSteps.length;
 // สัดส่วนกว้าง/สูงของรูป ใช้คำนวณขนาดการ์ดให้พอดีพื้นที่ (กว้าง/สูงจริงของไฟล์)
 const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'inner-pouch': 1.76, desiccant: 1.78, 'blister-emboss': 1.58, 'parcel-compare': 1.57 };
@@ -39,7 +36,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
                 <i>{t(`จุดที่ ${i + 1} จาก ${n}`, `Check ${i + 1} of ${n}`)} · {s.short}</i>
                 <b>{s.title} <em>{s.em}</em>{s.after && ` ${s.after}`}</b>
                 <span>{s.fda
-                  ? <><button type="button" class="see" data-fda>{t('ดูผลตรวจจาก อย.', 'See the Thai FDA result')}</button> {t('หรือ', 'or')} <a href={checkUrl} target="_blank" rel="noopener">{t('ตรวจกับ อย. ได้เอง ↗', 'check with the Thai FDA yourself ↗')}</a></>
+                  ? <a class="see" href="#fda-check">{t('ตรวจเลข อย. ในเว็บนี้ ↑', 'Check the FDA number on this site ↑')}</a>
                   : s.sub}</span>
               </div>
             </li>
@@ -64,24 +61,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
           <div><p class="lbl">{t(`ครบ ${n} จุดที่ต้องเช็ก`, `All ${n} points to check`)}</p><small class="tap"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>{t('แตะแต่ละข้อ เพื่อเปิดดูรูปเทียบของแท้-ของปลอมได้ทันที', 'Tap any item to see genuine vs fake photos')}</small></div>
         </div>
         <ul class="tiles">{genuineSteps.map((s, i) => <li style={`--i:${i}`}><button type="button" data-zoom={i} aria-label={t(`เปิดดูจุดที่ ${i + 1} ${s.short}`, `Open check ${i + 1}: ${s.short}`)}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>{s.short}</span><em class="vw"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><u>{t('ดูรูป', 'Photo')}</u></em></button></li>)}</ul>
-      </div>
-
-      <div class="verify">
-        <div class="vh">
-          <p class="lbl"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Z" fill="currentColor" opacity=".16"/><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Zm-3.5 9.6 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{t('เลข อย. ของ BETA OIL', 'BETA OIL Thai FDA number')}</p>
-          <span class="st"><i></i>{t('สถานะ', 'Status: ')}{fdaRecord.statusShort}</span>
-        </div>
-        <b class="fda">{product.fdaNumber}</b>
-        <p class="src">{t('ข้อมูลจากระบบ อย. · ตรวจล่าสุด', 'From the Thai FDA database · last checked')} {fdaRecord.checkedAt}</p>
-        <div class="acts">
-          <button type="button" class="chk" data-fda>{t('ดูผลตรวจจาก อย.', 'See the Thai FDA result')} <span aria-hidden="true">→</span></button>
-          <button type="button" class="copy" data-copy={product.fdaNumber}>{t('คัดลอกเลข', 'Copy number')}</button>
-        </div>
-        <details>
-          <summary>{t('อยากตรวจเองที่เว็บ อย.? ดูวิธี 3 ขั้น', 'Want to check on the Thai FDA website? 3 steps')}</summary>
-          <ol>{fdaVerify.steps.map((st, i) => <li>{i === 0 ? <a href={checkUrl} target="_blank" rel="noopener">{st} ↗</a> : st}{i === 2 && <small>{t('ผลิตโดย', 'Made by')} {product.manufacturer.name}</small>}</li>)}</ol>
-          <p class="other">{fdaVerify.other}</p>
-        </details>
       </div>
 
       <div class="cta">
@@ -113,43 +92,12 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     </div>
   </dialog>
 
-  <dialog class="sheet" aria-labelledby="fda-h">
-    <div class="sh-in">
-      <button type="button" class="x" data-close aria-label={t('ปิด', 'Close')}>✕</button>
-      <p class="sh-ok"><i>✓</i> {t('พบในฐานข้อมูล อย.', 'Found in the Thai FDA database')} · {fdaRecord.statusShort}</p>
-      <h3 id="fda-h">{t('ผลตรวจเลข อย.', 'Thai FDA check for')} {fdaRecord.number}</h3>
-      <dl>
-        <dt>{t('สถานะ', 'Status')}</dt><dd>{fdaRecord.status}</dd>
-        <dt>{t('ชื่อผลิตภัณฑ์', 'Product name')}</dt><dd>{fdaRecord.nameTh}<small>{fdaRecord.nameEn}</small></dd>
-        <dt>{t('ประเภท', 'Type')}</dt><dd>{fdaRecord.type}</dd>
-        <dt>{t('ผู้รับอนุญาต', 'License holder')}</dt><dd>{fdaRecord.licensee}</dd>
-      </dl>
-      <figure>
-        <Pic dir="design/fda" name="oryor-result" w={733} h={460} sizes="(max-width: 719px) 92vw, 560px" alt={t(`หน้าจอผลค้นเลข ${fdaRecord.number} บนเว็บ อย. วันที่ ${fdaRecord.checkedAt}`, `Screenshot of the search result for ${fdaRecord.number} on the Thai FDA website, ${fdaRecord.checkedAt}`)} />
-        <figcaption>{t('หน้าจอผลค้นจากเว็บ อย. เมื่อ', 'Thai FDA search result, captured')} {fdaRecord.checkedAt} · {t('ที่มา', 'Source:')} {fdaRecord.source}</figcaption>
-      </figure>
-      <div class="sh-acts">
-        <button type="button" class="copy" data-copy={product.fdaNumber}>{t('คัดลอกเลข', 'Copy number')}</button>
-        <a href={checkUrl} target="_blank" rel="noopener">{t('ตรวจซ้ำที่เว็บ อย. ↗', 'Check again on the Thai FDA website ↗')}</a>
-      </div>
-      <p class="sh-note">{t('ลิงก์ตรวจซ้ำเปิดในแท็บใหม่ หน้านี้ยังเปิดอยู่', 'The link opens in a new tab. This page stays open.')}</p>
-    </div>
-  </dialog>
 </section>
 
 <script>
   import { reduceMotion, calm, syncHeaderVar, headerH } from '@/lib/motion';
-  import { tx } from '@/i18n/client';
   const sec = document.querySelector<HTMLElement>('[data-real]');
   if (sec) {
-    // ปุ่มคัดลอกเลข อย.
-    sec.addEventListener('click', async (ev) => {
-      const b = (ev.target as Element).closest<HTMLButtonElement>('[data-copy]');
-      if (!b) return;
-      const t = b.textContent;
-      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = tx('คัดลอกแล้ว ✓', 'Copied ✓'); } catch { b.textContent = b.dataset.copy!; }
-      setTimeout(() => (b.textContent = t), 1800);
-    });
     // หน้าต่างซูมรูป: แตะการ์ดเพื่อเปิด · ถ่างนิ้ว / แตะสองครั้ง / ปุ่ม +− · เลื่อนดูด้วยการลาก (scroll ของเบราว์เซอร์เอง ลื่นบนมือถือ)
     const zd = sec.querySelector<HTMLDialogElement>('.zoom')!;
     const items = JSON.parse(zd.dataset.src!) as { src: string; t: string; d?: string; fda: boolean; ring?: number[]; sides?: number[][] }[];
@@ -260,13 +208,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     sec.addEventListener('click', (ev) => { const c = (ev.target as Element).closest<HTMLElement>('[data-zoom]'); if (c) openZoom(+c.dataset.zoom!); });
     sec.addEventListener('keydown', (ev) => { const c = (ev.target as Element).closest<HTMLElement>('[data-zoom]'); if (c && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openZoom(+c.dataset.zoom!); } });
 
-    // แผ่นผลตรวจเลข อย. (เปิดในหน้าเว็บเรา)
-    const dlg = sec.querySelector<HTMLDialogElement>('.sheet')!;
-    sec.addEventListener('click', (ev) => {
-      const t = ev.target as Element;
-      if (t.closest('[data-fda]')) dlg.showModal();
-      else if (t.closest('[data-close]') || t === dlg) dlg.close();
-    });
   }
   if (sec && !calm()) {
     syncHeaderVar();
@@ -334,7 +275,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .cap em { font-style: normal; color: var(--red); }
   .cap span { font-size: clamp(14px, 1.3vw, 17px); opacity: .85; }
   .cap a { color: #b3261e; font-weight: 600; }
-  .copy { font: inherit; font-weight: 600; font-size: .92em; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--red); background: #fff; color: #b3261e; cursor: pointer; }
 
   /* แถบความคืบหน้า: จุด 1–7 ต่อด้วยเส้นที่เติมสีตามจุดที่ดูแล้ว */
   .rnav { position: relative; display: flex; margin: 16px auto 0; padding: 0 12px; width: min(100%, 620px); }
@@ -436,24 +376,8 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .tiles button:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
   .real:not(.anim) .recap { display: none; }
 
-  .verify { position: relative; display: grid; align-content: center; background: linear-gradient(160deg, #fffdf6, #fff4d8); box-shadow: 0 0 0 1px #ecd9a3 inset, 0 18px 44px -20px rgb(90 62 10 / .35); }
-  .vh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .vh .lbl svg { color: var(--ok); }
-  .st { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: #e6f4ea; color: #1d6b33; font-size: 13px; font-weight: 700; }
-  .st i { width: 7px; height: 7px; border-radius: 50%; background: #2f8f46; box-shadow: 0 0 0 3px rgb(47 143 70 / .2); }
-  .fda { display: block; margin: 14px 0 2px; font-size: clamp(28px, 3.4vw, 38px); line-height: 1.1; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-  .src { margin: 0 0 16px; font-size: 12.5px; opacity: .62; }
-  .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-  .acts button { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .15s, box-shadow .2s; }
-  .acts button:active { transform: scale(.97); }
-  .acts .chk { flex: 1 1 auto; border: 0; background: linear-gradient(180deg, #e3261c, #c3140d); color: #fff; box-shadow: 0 8px 18px -6px rgb(211 23 15 / .55); }
-  .acts .copy { border: 1.5px solid #e2c98a; background: #fff; color: var(--ink); }
-  .verify details { margin-top: 12px; font-size: 14px; border: 0; padding: 0; }
-  .verify summary { min-height: 0; padding: 4px 0; }
-  summary { cursor: pointer; color: #8a5a00; font-weight: 600; width: fit-content; }
   details ol { margin: 10px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
   details ol small { display: block; opacity: .7; }
-  .other { margin: 8px 0 0; font-size: 13px; opacity: .7; }
 
   .cta { position: relative; overflow: hidden; display: grid; align-content: center; justify-items: start; gap: 10px; color: #fff4dc; background: radial-gradient(120% 90% at 100% 0%, #6b4a12 0%, #3d2806 45%, #1e1303 100%); box-shadow: 0 24px 50px -22px rgb(40 25 2 / .75); }
   .cta::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1px rgb(229 207 143 / .28) inset; pointer-events: none; }
@@ -544,30 +468,9 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .zpm { display: flex; gap: 6px; }
   .zctl small { flex-basis: 100%; text-align: center; font-size: 12px; opacity: .6; }
   @media (min-width: 900px) { .zoom { width: min(1100px, 94vw); height: min(860px, 92svh); margin: auto; border-radius: 18px; } .zoom::backdrop { background: rgb(10 8 4 / .8); } }
-  .see { font: inherit; font-weight: 700; font-size: .92em; padding: 5px 14px; border-radius: 999px; border: 0; background: var(--red); color: #fff; cursor: pointer; }
+  .see { display: inline-block; font-weight: 700; font-size: .92em; padding: 5px 14px; border-radius: 999px; background: var(--red); color: #fff; text-decoration: none; }
   /* แผ่นผลตรวจ อย.: มือถือเป็นแผ่นเลื่อนขึ้นจากล่าง จอกว้างเป็นกล่องกลางจอ */
-  .sheet { width: min(600px, 100vw); max-width: 100vw; max-height: 90svh; margin: auto auto 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: #fffdf7; color: var(--ink); box-shadow: 0 -10px 40px rgb(0 0 0 / .25); overscroll-behavior: contain; }
-  .sheet[open] { animation: up .32s cubic-bezier(.2, .7, .2, 1); }
-  .sheet::backdrop { background: rgb(30 20 4 / .5); }
   @keyframes up { from { transform: translateY(40px); opacity: 0; } }
-  .sh-in { position: relative; padding: 22px 20px 24px; }
   .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgb(61 40 6 / .08); color: inherit; font-size: 16px; cursor: pointer; }
-  .sh-ok { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 5px 12px 5px 6px; border-radius: 999px; background: #e6f4ea; color: #1d6b33; font-size: 14px; font-weight: 700; }
-  .sh-ok i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font-style: normal; font-size: 13px; }
-  .sheet h3 { margin: 10px 40px 12px 0; font-size: clamp(19px, 2.4vw, 24px); line-height: 1.3; }
-  .sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 14.5px; }
-  .sheet dt { opacity: .65; white-space: nowrap; }
-  .sheet dd { margin: 0; font-weight: 600; }
-  .sheet dd small { display: block; font-weight: 400; opacity: .75; }
-  .sheet figure { margin: 16px 0 0; }
-  .sheet figure :global(img) { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #ecdcb0; }
-  .sheet figcaption { margin-top: 6px; font-size: 12.5px; opacity: .75; }
-  .sh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
-  .sh-acts a { color: #b3261e; font-weight: 700; }
-  .sh-note { margin: 6px 0 0; font-size: 12px; opacity: .65; }
-  @media (min-width: 720px) {
-    .sheet { margin: auto; border-radius: 22px; box-shadow: 0 30px 80px rgb(0 0 0 / .3); }
-    .sh-in { padding: 28px 28px 26px; }
-  }
-  @media (prefers-reduced-motion: reduce) { .ring { animation: none !important; } .sheet[open], .zoom[open] { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ring { animation: none !important; } .zoom[open] { animation: none; } }
 </style>
