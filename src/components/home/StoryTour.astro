@@ -8,6 +8,8 @@
 // ความลื่น: ขยับแต่ transform/opacity · ไม่วัดขนาดหน้าระหว่างเลื่อน · ไม่ใช้ filter กับของที่ขยับ · เขียนสไตล์เฉพาะบทที่เห็นอยู่
 // ไม่มี JS / ลดการเคลื่อนไหว = 3 บทเรียงลงมาเป็นภาพนิ่ง
 import Pic from '@/components/ui/Pic.astro';
+import { blurOf } from '@/lib/blur-images.mjs';
+const paddyLq = await blurOf('/images/design/story/rice-field.webp').catch(() => 'none');      // ทุ่งนาแบบเบลอ เห็นก่อนภาพจริงโหลดเสร็จ
 import { designFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
@@ -48,7 +50,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
 <section class="tour" data-tour aria-label={t('ที่มาของ BETA OIL', 'The story of BETA OIL')}>
   <div class="pin" style={`background:${peptide.bg}`}>
     <div class="ch field" data-bg={peptide.bg}>
-      <div class="paddy"></div>
+      <div class="paddy" style={`--lq:${paddyLq}`}></div>
       <div class="glow" aria-hidden="true"></div>
       <div class="rise" aria-hidden="true">{sparks.map((s) => <i style={s}></i>)}</div>
       <div class="obj"><div class="halo" aria-hidden="true"></div><div class="bob"><Pic dir="design/story" name="black-rice" w={440} h={436} sizes="(max-width: 800px) 88vw, 44vw" alt={t('สารสกัดจากข้าวหอมมะลิและข้าวหอมนิล', 'Hom Mali and Hom Nil rice extract')} /></div></div>
@@ -282,8 +284,8 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .anim .ch.flip .obj { left: 28%; }
   .anim .paddy { display: block; position: absolute; inset: 0; background: #1c0f22 70% 100% / cover no-repeat; transform-origin: 70% 100%; }
   /* รูปทุ่งนาเริ่มโหลดเมื่อฉากเหลืออีก 1 จอจะถึง (.near) · มือถือใช้ขนาดเล็ก */
-  .near .paddy { background-image: image-set(url(/images/design/story/rice-field.avif) type('image/avif'), url(/images/design/story/rice-field.webp) type('image/webp')); }
-  @media (min-width: 801px) { .near .paddy { background-image: image-set(url(/images/design/story/rice-field@3x.avif) type('image/avif'), url(/images/design/story/rice-field@3x.webp) type('image/webp')); } }
+  .near .paddy { background-image: image-set(url(/images/design/story/rice-field.avif) type('image/avif'), url(/images/design/story/rice-field.webp) type('image/webp')), var(--lq); }
+  @media (min-width: 801px) { .near .paddy { background-image: image-set(url(/images/design/story/rice-field@3x.avif) type('image/avif'), url(/images/design/story/rice-field@3x.webp) type('image/webp')), var(--lq); } }
   .anim .paddy::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(16 6 20 / .82), rgb(16 6 20 / .35) 45%, transparent 65%); }
   .anim .rise { display: block; position: absolute; inset: 0; }
   .rise i { position: absolute; bottom: 4%; border-radius: 50%; opacity: 0; will-change: transform, opacity;

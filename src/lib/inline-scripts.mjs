@@ -42,5 +42,8 @@ export const layLaterScript = "try{var n=performance.getEntriesByType('navigatio
 // รันในหัวเอกสาร ตอนที่ยังไม่มีอะไรให้จัดวาง จึงไม่ทำให้หน้าค้าง · 56/103/115 = ความสูงหัวเว็บ (ค่าเดียวกับ --hdr ใน OpeningScene.astro)
 export const tallScript = "(function(){var w=innerWidth;document.documentElement.classList.toggle('tall',w/Math.max(440,innerHeight-(w<720?56:w<1024?103:115))<=1.28)})()";
 
+// ภาพเบลอระหว่างรอโหลด (ดู src/lib/blur-images.mjs): ภาพจริงมาถึงแล้วเอาภาพเบลอที่อยู่ข้างหลังออก · อยู่ในหัวเอกสารเพื่อรับทุกภาพตั้งแต่ภาพแรก
+export const blurScript = "document.documentElement.classList.add('lq');document.addEventListener('load',function(e){var t=e.target;if(t.tagName==='IMG'&&t.hasAttribute('data-lq'))t.removeAttribute('data-lq')},true)";
+
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript].map(sha);
+export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, blurScript].map(sha);

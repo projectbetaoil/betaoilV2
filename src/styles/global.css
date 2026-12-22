@@ -217,3 +217,8 @@ html[data-q='low'] *, html[data-q='low'] *::before, html[data-q='low'] *::after 
 
 /* ตอนเปิดหน้าแรก: ข้ามการจัดวางส่วนที่ยังไม่เห็น ชั่วคราว (src/lib/lay-later.ts เอาออกให้เองเมื่อจัดครบ) */
 @media screen { html.lay .page-home main > :not(.hero, script, style, .seam) { content-visibility: auto; contain-intrinsic-size: auto 1200px; } }
+
+/* ภาพเบลอระหว่างรอโหลด (src/lib/blur-images.mjs) */
+.lq img[data-lq] { background: var(--lq) center / contain no-repeat content-box; filter: blur(6px); }
+.lq .bin img[data-lq] { background-position: left bottom; }
+.lq img.vessel[data-lq], .lq .vimg img[data-lq], .lq img.vimg[data-lq] { background-size: cover; }
