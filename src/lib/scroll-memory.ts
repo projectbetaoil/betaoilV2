@@ -15,6 +15,8 @@ function load(): Saved[] { try { return JSON.parse(sessionStorage.getItem(KEY) |
 function store(list: Saved[]) { try { sessionStorage.setItem(KEY, JSON.stringify(list.slice(-MAX))); } catch { /* เก็บไม่ได้ก็ไม่เป็นไร */ } }
 
 function save() {
+  // ยังอยู่บนสุด: ไม่มีอะไรต้องจำ (การวัดหัวข้อทั้งหน้าทำให้ค้างตอนหน้ายังจัดวางไม่ครบ)
+  if (scrollY < 10) { const l = load(), k = pageKey(); if (l.some((s) => s.k === k)) store(l.filter((s) => s.k !== k)); return; }
   // หน้าที่ล็อกไม่ให้เลื่อน (เช่นแผนที่เต็มจอ /reviews/) ไม่ต้องจำ
   if (document.documentElement.scrollHeight <= innerHeight + 10) return;
   const k = pageKey();

@@ -27,7 +27,9 @@ export const headerH = () => document.querySelector<HTMLElement>('header.site')?
 
 /** ตั้ง --hdr (ความสูงหัวเว็บ) ให้ฉากที่ค้างจออยู่ใต้หัวเว็บพอดี */
 export function syncHeaderVar() {
-  const set = () => document.documentElement.style.setProperty('--hdr', `${headerH()}px`);
+  // เขียนเฉพาะตอนค่าเปลี่ยน: ตั้งตัวแปรที่ <html> แต่ละครั้งเบราว์เซอร์คำนวณสไตล์ใหม่ทั้งหน้า
+  const root = document.documentElement;
+  const set = () => { const v = `${headerH()}px`; if (getComputedStyle(root).getPropertyValue('--hdr').trim() !== v) root.style.setProperty('--hdr', v); };
   set();
   addEventListener('resize', set, { passive: true });
 }
