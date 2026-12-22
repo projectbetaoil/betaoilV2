@@ -36,5 +36,12 @@ export function layLater() {
   addEventListener('scroll', () => scene.splice(0).forEach(show), { once: true, passive: true });
   // กดลิงก์ไปหัวข้อในหน้า: ต้องรู้ความสูงจริงก่อนเลื่อน จึงจัดให้ครบทันที
   addEventListener('click', (e) => { if ((todo.length || parts.length) && (e.target as Element).closest?.('a[href*="#"]')) all(); }, { capture: true });
-  document.readyState === 'complete' ? idle(step) : addEventListener('load', () => idle(step), { once: true });
+  // เริ่มเมื่อฟอนต์มาครบ (วัดครั้งเดียวจบ) ไม่รอภาพ: เน็ตช้าช่วงนั้นเครื่องว่างอยู่ จัดเสร็จก่อนฉาก 3D เริ่มเตรียมการ์ดจอ
+  const go = () => idle(step);
+  if (document.readyState === 'complete') go();
+  else {
+    let once = false; const first = () => { if (!once) { once = true; go(); } };
+    addEventListener('load', first, { once: true });
+    addEventListener('DOMContentLoaded', () => void document.fonts?.ready.then(first), { once: true });
+  }
 }

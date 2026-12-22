@@ -68,9 +68,13 @@ const fonts = face(regular, '400') + face(bold, '500 700');
   import { syncHeaderVar } from '@/lib/motion';
   import { track } from '@/lib/track';
   syncHeaderVar();                                        // ความสูงหัวเว็บ ต้องตั้งก่อนฉากวัดขนาดจอ
-  const sec = document.querySelector('[data-opening]');
+  const sec = document.querySelector<HTMLElement>('[data-opening]');
   if (sec) {
     new IntersectionObserver(([e]) => document.documentElement.classList.toggle('opening-off', !e.isIntersecting)).observe(sec);
+    // ภาพแรกมาถึงแล้วค่อยดึงโค้ด 3D ทุกไฟล์พร้อมกัน (รายชื่อมาจาก src/lib/preload-scene.mjs)
+    const fetchCode = () => sec.dataset.code?.split(' ').forEach((href, k) => setTimeout(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href })), k * 5));
+    const m1 = sec.querySelector<HTMLImageElement>('#m1')!;
+    if (m1.complete) fetchCode(); else m1.addEventListener('load', fetchCode, { once: true });
     void import('@/scenes/opening/scene.js');
   }
   document.querySelectorAll<HTMLAnchorElement>('[data-hero-cta]').forEach((a) => a.addEventListener('click', () => track('click_hero_cta', { location: a.dataset.heroCta })));

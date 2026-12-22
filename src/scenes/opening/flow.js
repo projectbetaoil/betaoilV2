@@ -3,6 +3,7 @@
 // พิกัดในไฟล์นี้: พิกเซลของภาพต้นฉบับ (จุดกลาง 520,690) แล้วค่อยย่อด้วย u เป็นหน่วยโลกของ scene.js
 import { img } from './assets.js';
 import * as THREE from 'three';
+import { grab, bitmap } from './base.js';
 import { createTubes } from './oil.js';
 const CX = 520, CY = 690, N = 1100;                      // N = ความละเอียดตามยาวของสาย
 // จุดบนเกลียว [x, y, ครึ่งความกว้าง]
@@ -26,8 +27,8 @@ const back = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 
 export async function createFlow() {
   // แตกไฟล์ภาพนอกเธรดหลัก หน้าเว็บจึงไม่สะดุดตอนส่งภาพเข้าการ์ดจอ
   const load = async n => {
-    const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
-    const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
+    const r = await grab(img(`${n}.webp`));
+    const t = new THREE.Texture(await bitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
     t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
   };
   const names = [...new Set(ITEMS.map(i => 's-' + i[0]))], tex = Object.fromEntries(await Promise.all(names.map(async n => [n, await load(n)])));

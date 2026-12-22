@@ -3,12 +3,12 @@
 // unbox.js = กล่อง ซอง แผง · press.js = มือบีบเม็ด · flow.js = เกลียวน้ำมันกับส่วนผสม · oil.js = เนื้อน้ำมัน · ไฟล์นี้ = จังหวะ และก้อนน้ำมันที่กลายเป็นกล่อง (shader)
 // พิกัด: หน่วยโลก ระนาบ z=0 ตรงกับจอ ทุกส่วนใช้พิกัดเดียวกัน จึงส่งต่อกันได้พอดี
 import { img } from './assets.js';
-import { LIGHT, PILL, BURST, NOZZLE, GRAVITY } from './base.js';
+import { LIGHT, PILL, BURST, NOZZLE, GRAVITY, BOX, grab, bitmap, wake, rest as sleep } from './base.js';
 import { TALL } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 22.2;                  // ความยาวฉาก (วินาที) เดินตามการเลื่อน: เลื่อนสุดราง = จบฉาก
-const PER_SEC = 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
+const PER_SEC = matchMedia('(pointer:coarse)').matches ? 55 : 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
 const MAX_SPEED = 2.1;            // ฉากวิ่งเร็วสุดกี่เท่าของเวลาจริง แม้เลื่อนเมาส์แรง (ถ้าเลื่อนนำไปไกล จะเร่งตามเองไม่ให้รอนาน)
 const HOLD = 60;                   // ระยะเลื่อนท้ายราง ให้ภาพจบค้างไว้ก่อนไปส่วนถัดไป
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
@@ -168,12 +168,14 @@ const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bott
 const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2, Math.max(1, Math.sqrt(3.2e6 / (W * H))));      // จอใหญ่ละเอียดสูง: คุมจำนวนจุดรวม ไม่ให้การ์ดจอในคอมทั่วไปวาดไม่ทัน
 const NAMES = ['tF', 'tK', 'tG', 'tL', 'tR', 'tU', 'tB'];
 const done = async g => { const f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); do await new Promise(r => setTimeout(r)); while (!locked && !g.isContextLost() && g.clientWaitSync(f, 0, 0) === g.TIMEOUT_EXPIRED); g.deleteSync(f); };      // รอการ์ดจอโดยหน้าเว็บไม่ค้าง
-async function setup(after) {
+async function setup(files, after) {
+  await new Promise(r => setTimeout(r));
   gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
-  if (!gl) throw new Error('no webgl2');
+  if (!gl) throw new Error('no webgl2');      // เปิดตั้งแต่ต้น: ถ้ารอจนการ์ดจอมีงานค้าง หน้าเว็บจะค้างรอ
+  await files;
   const bmps = await Promise.all(TEX.map(async n => {
-    const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
-    return createImageBitmap(await r.blob());
+    const r = await grab(img(`${n}.webp`));
+    return bitmap(await r.blob());
   }));
   await after;                                                     // โหลดภาพรอไว้ก่อน ส่วนงานหนักของการ์ดจอให้ช่วงแกะกล่องได้ใช้ก่อน
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -562,8 +564,8 @@ function flip(t) {
 function toStill() { stage.classList.remove('cut'); lite = true; stage.classList.add('lite'); gaps(); render(t); }
 function to3D() { stage.classList.toggle('cut', Math.abs(vel) > .05); lite = false; bad = slow = 0; stage.classList.remove('lite'); gaps(); }
 function toLite(reason) {
-  if (locked) return; locked = true; why = reason; info(); ready = false; fences = []; flag(false); console.info('ฉากเปิดตัว: โหมดเบา', reason);
-  lite = true; render(t);
+  if (locked) return; locked = true; why = reason; info(); ready = false; fences = []; flag(false); sleep(); console.info('ฉากเปิดตัว: โหมดเบา', reason);
+  lite = true; render(t); later();
   const swap = () => { stage.classList.add('lite'); gaps(); for (const g of [gl, un?.renderer.getContext()]) g?.getExtension('WEBGL_lose_context')?.loseContext(); un = flow = press = null; };
   const first = pic(FLIP.findLastIndex((v, k) => t >= (k ? (FLIP[k - 1] + v) / 2 : -1))); if (first && !first.ok) first.decode().then(swap, swap); else swap();       // รอภาพพร้อมก่อนค่อยสลับ จอไม่วูบ
 }
@@ -573,12 +575,22 @@ addEventListener('pagehide', () => flag(false));
 track.style.setProperty('--len', `${END * PER_SEC + HOLD}`);
 const ro = new ResizeObserver(() => { start = top0(); idle = 0; layout(); render(t); }); ro.observe(stage);
 addEventListener('load', () => { start = top0(); });
+// โหลดโค้ดไม่ได้: ลองซ้ำหนึ่งครั้ง
+const code = f => f().catch(() => new Promise(r => setTimeout(r, 900)).then(f));
+// เว็บอัปเดตระหว่างที่หน้านี้เปิดค้าง ไฟล์ชุดเก่าจึงหายไป: โหลดหน้าใหม่ให้หนึ่งครั้ง เฉพาะตอนที่ผู้ใช้ยังไม่ได้แตะหรือเลื่อน (นอกนั้นใช้ภาพนิ่งต่อ ไม่ขัดจังหวะ)
+async function renew() {
+  const r = await fetch(import.meta.url, { method: 'HEAD', cache: 'no-store' }).catch(() => null);
+  if (r?.status !== 404 || scrollY > 40 || navigator.userActivation?.hasBeenActive) return;
+  try { if (Date.now() - (+sessionStorage.renewed || 0) < 6e5) return; sessionStorage.renewed = Date.now(); } catch { return; }
+  location.reload();
+}
 async function build() {
   // ดึงทุกไฟล์พร้อมกัน แต่เตรียมการ์ดจอทีละช่วง: ช่วงแกะกล่องเสร็จก่อนก็ใช้ได้เลย ไม่ต้องรอทั้งเรื่อง
   let open; const first = new Promise(r => { open = r; });
   let got; const mine = new Promise(r => { got = r; });                                            // ไฟล์ของช่วงแกะกล่องมาครบก่อน ค่อยโหลดไฟล์ของช่วงถัดไป (สำคัญกับเน็ตช้า)
-  const u = import('./unbox.js').then(m => m.createUnbox(cu, got)), f = mine.then(() => import('./flow.js')).then(m => m.createFlow());
-  const p = mine.then(() => import('./press.js')).then(m => m.createPress(f.then(x => x.rope), SMALL)), g = setup(first), all = Promise.all([f, p, g]);
+  wake(); const early = Object.fromEntries(BOX.map(n => { const p = grab(img(`${n}.webp`)); p.catch(() => {}); return [n, p]; }));
+  const u = code(() => import('./unbox.js')).then(m => m.createUnbox(cu, got, early)), f = mine.then(() => code(() => import('./flow.js'))).then(m => m.createFlow());
+  const p = mine.then(() => code(() => import('./press.js'))).then(m => m.createPress(f.then(x => x.rope), SMALL)), g = setup(mine, first), all = Promise.all([f, p, g, mine.then(later)]);
   all.catch(() => {});                              // ข้อผิดพลาดไปจัดการตอน await ด้านล่าง
   const rest = async () => { const end = performance.now() + (lite ? 0 : 1200); do await new Promise(r => setTimeout(r, 4)); while (!locked && performance.now() < end && (playing || Math.abs(vel) > .01)); return !locked; };       // รอจังหวะผู้ใช้หยุดเลื่อน แต่รอไม่นาน ไม่อย่างนั้นคนที่เลื่อนต่อเนื่องจะไม่ได้เห็น 3D
   const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
@@ -611,7 +623,7 @@ async function build() {
   };
   const warm = async list => { for (const v of list) { if (!await rest()) return false; keep = true; try { await paint(v); } finally { keep = false; } } return rest(); };
 
-  un = await u; if (locked) return;
+  un = await u; if (locked) return; un.size(W, H, L.half, DPR() * sharp); await new Promise(r => setTimeout(r));      // จองผ้าใบแยกจากการวาดครั้งแรก
   if (!await rest()) return;
   // กล่องพร้อมก่อนก็ขึ้น 3D เลย ซองกับแผงยาตามมาทีละชิ้น · เครื่องที่วาดกล่องช้าอยู่ภาพนิ่งต่อจนวัดความแรงเสร็จ
   await paint(1); const quick = await paint(1) < 40;
@@ -637,14 +649,14 @@ async function build() {
   for (const v of [TB + 1.4, T.crash + .5]) if (!await fit(v)) return;
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
   if (!await warm([8.6, T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END])) return;
-  flag(false); upto = END; ready = true; whole = performance.now(); info();
+  flag(false); upto = END; ready = true; whole = performance.now(); info(); sleep();
 }
 var ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
 // ภาพที่ใช้ช่วงหลัง โหลดหลังภาพแรกขึ้นแล้ว ไม่แย่งเน็ตกัน
 const later = () => document.querySelectorAll('#stage img[data-src]').forEach(el => { el.src = el.dataset.src; el.removeAttribute('data-src'); });
-$('m1').complete ? later() : ['load', 'error'].forEach(e => $('m1').addEventListener(e, later, { once: true }));
+await new Promise(r => setTimeout(r));                       // แบ่งงานตอนเปิดหน้าเป็นสองก้อน
 start = top0(); layout(); stage.classList.add('lite');
-why = weak() || ''; locked = !!why; info();
+why = weak() || ''; locked = !!why; info(); if (locked || calm.matches) later();
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = END; layout(); render(END); }
 else {
   t = fromScroll(); render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
@@ -652,7 +664,7 @@ else {
   let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
   if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
-  if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
+  if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });
 }
 // ใช้ตรวจภาพทีละจังหวะ
 window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };

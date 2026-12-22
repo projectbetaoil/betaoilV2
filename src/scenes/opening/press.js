@@ -3,7 +3,7 @@
 // พิกัดในไฟล์นี้: พิกเซลของภาพมือต้นฉบับ จุดศูนย์กลาง = กลางเม็ด แกน y ชี้ขึ้น แล้วคูณ u เป็นหน่วยโลก
 import { img } from './assets.js';
 import * as THREE from 'three';
-import { LIGHT, PILL, BURST, GRAVITY, NOZZLE } from './base.js';
+import { LIGHT, PILL, BURST, GRAVITY, NOZZLE, grab, bitmap } from './base.js';
 import { createMerge } from './oil.js';
 
 const PIECES = [{ n: 'index', box: [176, 60, 480, 345], pivot: [185, 150] }, { n: 'thumb', box: [164, 372, 480, 792], pivot: [200, -230] }];
@@ -26,8 +26,8 @@ const drops = Array.from({ length: 6 }, (_, i) => {
 export async function createPress(getRope, small) {
   // แตกไฟล์ภาพนอกเธรดหลัก หน้าเว็บจึงไม่สะดุดตอนส่งภาพเข้าการ์ดจอ
   const load = async (n, srgb) => {
-    const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
-    const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
+    const r = await grab(img(`${n}.webp`));
+    const t = new THREE.Texture(await bitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
     t.flipY = false; if (srgb) t.anisotropy = 8; t.needsUpdate = true; return t;
   };
   const group = new THREE.Group(), hand = new THREE.Group(), textures = [];

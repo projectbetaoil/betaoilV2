@@ -5,6 +5,37 @@ export const BURST = .26;                      // น้ำมันพุ่ง
 export const GRAVITY = 300;                    // แรงโน้มถ่วง (พิกเซล/วินาที^2) น้อย = น้ำมันหนืดช้าแบบสโลว์โมชัน
 export const NOZZLE = [-74, -1];               // ปากรอยแตก: ปลายนิ้วด้านซ้าย
 
+// โหลดไฟล์ เน็ตสะดุดก็ลองซ้ำหนึ่งครั้ง · ปล่อยทีละไฟล์ ไม่ยิงหลายสิบไฟล์ในงานก้อนเดียว
+let queue = Promise.resolve();
+export const grab = async (url, opt) => {
+  await (queue = queue.then(() => new Promise(r => setTimeout(r))));
+  for (let k = 0; ; k++) {
+    const r = await fetch(url, opt).catch(() => null); if (r?.ok) return r;
+    if (k) throw new Error('โหลดไฟล์ไม่ได้ ' + url.split('/').pop());
+    await new Promise(r => setTimeout(r, 900));
+  }
+};
+
+// แตกไฟล์ภาพในเธรดแยก (decode.js) ถ้าใช้ไม่ได้ก็ทำในหน้านี้แทน
+let hand = null, id = 0; const wait = new Map();
+export function wake() {
+  if (hand !== null) return; hand = false;
+  try {
+    hand = new Worker(new URL('./decode.js', import.meta.url), { type: 'module' });
+    hand.onmessage = ({ data }) => { wait.get(data.id)?.(data.out); wait.delete(data.id); };
+    hand.onerror = () => { hand = false; for (const f of wait.values()) f(); wait.clear(); };
+  } catch { hand = false; }
+}
+export const rest = () => { if (hand) hand.terminate(); hand = null; for (const f of wait.values()) f(); wait.clear(); };
+export const bitmap = async (blob, opt) => {
+  wake();
+  const out = hand && await new Promise(r => { wait.set(++id, r); hand.postMessage({ id, blob, opt }); });
+  return out || (await import('./decode.js')).work(blob, opt);
+};
+
+// ไฟล์ภาพที่กล่อง 3D ต้องใช้ เริ่มโหลดพร้อมโค้ด 3D ไม่รอให้โค้ดมาถึงก่อน
+export const BOX = ['studio', 'front-r', 'front-1654', 'front-n', 'left', 'right', 'top', 'bottom'];
+
 export const LIGHT = `
 float soft(vec3 d,vec3 c,vec2 s,float e){       // กล่องไฟสตูดิโอ
   vec3 x=normalize(cross(vec3(0,1,.001),c)),y=cross(c,x);float z=dot(d,c);
