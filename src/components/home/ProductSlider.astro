@@ -2,7 +2,7 @@
 // สไลด์สินค้าทั้งหมดบนหน้าแรก (ขอ 22 ธ.ค. 2569 จากต้นแบบ claude.ai "Beta Oil website") ต่อจากส่วนร่างกาย ก่อนคำถามที่พบบ่อย
 // สินค้าทั้งหมดมาจาก src/data/products.ts (status = 'active') เพิ่ม/ซ่อนสินค้าที่นั่น สไลด์เปลี่ยนตามเอง · สีฉากของแต่ละตัว = tone
 // - พื้นหลังเป็นแถบสีต่อกันตามลำดับสินค้า เลื่อนไปพร้อมสไลด์ จอจึงไล่จากสีตัวก่อนหน้า → ตัวนี้ → ตัวถัดไปเอง (ขยับด้วย transform อย่างเดียว)
-// - ใช้ได้ทุกวิธี: ปัดซ้ายขวา ปุ่มลูกศร แป้นลูกศร หรือแตะรูปกล่องเล็กด้านล่าง · วนรอบ · ไม่เลื่อนเอง ให้ผู้สูงอายุอ่านทัน
+// - ใช้ได้ทุกวิธี: ปัดซ้ายขวา ปุ่มลูกศร แป้นลูกศร หรือแตะจุดด้านล่าง · วนรอบ · ไม่เลื่อนเอง ให้ผู้สูงอายุอ่านทัน
 // ⚠ กฎ อย.: ต้นแบบมีป้าย "ดูแลตับ" กับภาพอวัยวะหลังกล่อง ไม่ใส่ที่นี่ เพราะเป็นการสื่อสรรพคุณ ต้องได้ ฆอ. ของสินค้าตัวนั้นก่อน
 //   ข้อความใต้กล่องใช้ tagline ชุดเดียวกับหน้า /products/
 // หน้าอังกฤษไม่แสดง: หน้าสินค้าตัวอื่นๆ ยังมีแค่ภาษาไทย
@@ -49,16 +49,11 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
       </ul>
       <button type="button" class="ps-ar prev" aria-label="สินค้าก่อนหน้า" data-step="-1"><Icon name="chevron-left" size={30} /></button>
       <button type="button" class="ps-ar next" aria-label="สินค้าถัดไป" data-step="1"><Icon name="chevron-right" size={30} /></button>
+      <div class="ps-dots" role="group" aria-label="เลือกสินค้า">
+        {items.map((p, i) => <button type="button" aria-label={p.shortName} aria-pressed={i === 0 ? 'true' : 'false'} data-to={i}></button>)}
+      </div>
     </div>
 
-    <div class="ps-rail" role="group" aria-label="เลือกสินค้า" data-rail>
-      {items.map((p, i) => (
-        <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-to={i} style={`--b:${p.tone}`}>
-          <span><img src={p.image} alt="" width="900" height="660" loading="lazy" decoding="async" /></span>
-          {p.shortName}
-        </button>
-      ))}
-    </div>
     <p class="sr" aria-live="polite" data-live></p>
   </section>
 )}
@@ -70,11 +65,10 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
   const root = document.querySelector<HTMLElement>('[data-ps]');
   if (root) {
     const stage = root.querySelector<HTMLElement>('[data-stage]')!;
-    const rail = root.querySelector<HTMLElement>('[data-rail]')!;
     const live = root.querySelector<HTMLElement>('[data-live]')!;
     const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
     const bgs = [...root.querySelectorAll<HTMLElement>('[data-bg]')];
-    const thumbs = [...rail.querySelectorAll<HTMLButtonElement>('[data-to]')];
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-to]')];
     const n = slides.length;
     const mod = (x: number) => ((x % n) + n) % n;
     let pos = 0;      // ตำแหน่งปัจจุบัน (ทศนิยมได้ระหว่างเลื่อน ไม่จำกัดช่วง วนรอบด้วย mod)
@@ -110,9 +104,7 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
       if (i !== cur) {
         cur = i;
         slides.forEach((s, k) => s.querySelectorAll<HTMLElement>('.ps-tx').forEach((el) => (el.inert = k !== i)));
-        thumbs.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-        const b = thumbs[i];
-        rail.scrollTo({ left: b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2, behavior: reduceMotion() ? 'auto' : 'smooth' });
+        dots.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
         live.textContent = `${slides[i].dataset.name} รายการที่ ${i + 1} จาก ${n}`;
       }
       run();
@@ -121,7 +113,7 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
     const goTo = (i: number) => settle(target + (mod(i - target + n / 2) - n / 2));
 
     root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => settle(Math.round(target) + Number(b.dataset.step))));
-    thumbs.forEach((b, i) => b.addEventListener('click', () => goTo(i)));
+    dots.forEach((b, i) => b.addEventListener('click', () => goTo(i)));
     stage.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
@@ -197,7 +189,7 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
   /* แสงหลังกล่อง + เงาขอบล่างให้ฉากมีน้ำหนัก */
   .ps-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(calc(var(--box) * .95) calc(var(--box) * .62) at 50% 43%, rgb(255 255 255 / .34), rgb(255 255 255 / .1) 55%, transparent), linear-gradient(transparent 60%, rgb(0 0 0 / .22)); }
 
-  .ps-slides { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 40px 0 44px; }
+  .ps-slides { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 40px 0 68px; }
   .ps-slides li { grid-area: 1 / 1; justify-self: center; width: var(--step); display: grid; grid-template: auto auto 1fr / 100%; justify-items: center; transform: translateX(calc(var(--d) * var(--step))); pointer-events: none; }
   .ps-tx { width: min(88vw, 560px); text-align: center; opacity: calc(1 - var(--k) * 2.4); pointer-events: auto; }
   .ps-tx[inert] { pointer-events: none; }
@@ -225,28 +217,21 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
   .ps-ar.next { right: 8px; }
   .ps-go:focus-visible, .ps-ar:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 3px #1d1d1d; }
 
-  /* แถวกล่องเล็ก: แตะไปสินค้าที่ต้องการได้ทันที แทนจุดเล็กๆ ที่ไม่บอกว่าเป็นตัวไหน */
-  .ps-rail { position: relative; display: flex; gap: 8px; padding: 16px 20px 8px; overflow-x: auto; scrollbar-width: none; }
-  .ps-rail::-webkit-scrollbar { display: none; }
-  .ps-rail button { flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #4b453b; font: inherit; font-size: 14px; line-height: 1.35; cursor: pointer; }
-  .ps-rail span { display: block; box-sizing: border-box; width: 100%; padding: 10px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px #eadfc8; }
-  .ps-rail img { display: block; width: 100%; height: auto; aspect-ratio: 900 / 660; object-fit: contain; }
-  .ps-rail button:hover span { box-shadow: inset 0 0 0 2px #d9c4a3; }
-  .ps-rail [aria-pressed='true'] { color: var(--ink); font-weight: 700; }
-  .ps-rail [aria-pressed='true'] span, .ps-rail [aria-pressed='true']:hover span { box-shadow: inset 0 0 0 3px var(--b); }
-  .ps-rail button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
+  /* จุดบอกตำแหน่ง: จุดเล็ก แต่พื้นที่แตะสูง 44px และแบ่งความกว้างเท่ากัน (จอ 360px ได้จุดละ 27px) */
+  .ps-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; padding-inline: 16px; }
+  .ps-dots button { flex: 0 1 32px; min-width: 0; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+  .ps-dots button::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #fff; opacity: .5; transition: scale .2s, opacity .2s; }
+  .ps-dots button:hover::before { opacity: .8; }
+  .ps-dots [aria-pressed='true']::before { opacity: 1; scale: 1.5; }
+  .ps-dots button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; border-radius: 10px; }
+  @media (prefers-reduced-motion: reduce) { .ps-dots button::before { transition: none; } }
 
   @media (min-width: 720px) {
     .ps-stage { --step: clamp(380px, 38vw, 640px); --box: clamp(300px, min(32vw, 42svh), 460px); }
-    .ps-slides { padding: 40px 0 44px; }
+    .ps-slides { padding: 40px 0 76px; }
     .ps-tg { max-width: 44ch; min-height: 0; }
     .ps-ar { width: 60px; height: 60px; top: calc(40px + clamp(30px, 8vw, 50px) * 1.25 + 20px + var(--box) * .367); }
     .ps-ar.prev { left: calc(50% - var(--box) / 2 - 84px); }
     .ps-ar.next { right: calc(50% - var(--box) / 2 - 84px); }
-  }
-  @media (min-width: 1240px) {
-    .ps-rail { max-width: 1240px; margin-inline: auto; }
-    .ps-rail button { flex: 1 1 0; min-width: 0; }
-    .ps-rail span { padding: 8px; }
   }
 </style>
