@@ -159,7 +159,7 @@ void main(){
 /* ---------- WebGL ---------- */
 const cv = $('gl'), cu = $('un'), stage = $('stage');
 let un = null, flow = null, press = null, unKey = '';
-let crisp = false, gl, U = {}, ready = false, glOK = false, scale = 1;
+let crisp = false, gl, U = {}, ready = false, glOK = false, scale = 1, sharp = 1;      // sharp = ความละเอียดของช่วงกล่อง ซอง แผงยา ต้องคมพอให้อ่านตัวหนังสือออก
 const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bottom'];
 // มือถือ: จอละเอียดเกินที่ตาเห็น วาดเต็มความละเอียดจะหนักโดยเปล่าประโยชน์
 const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2, Math.max(1, Math.sqrt(3.2e6 / (W * H))));      // จอใหญ่ละเอียดสูง: คุมจำนวนจุดรวม ไม่ให้การ์ดจอในคอมทั่วไปวาดไม่ทัน
@@ -243,11 +243,12 @@ const blisterPose = t => {
 const pouchY = t => mix(0, -.24 * L.pouchH, inOut(ramp(t, T.up[0] - .3, T.up[1]))) - ramp(t, ...T.pouchOff) ** 2 * (L.half + L.pouchH * .8);
 function unbox(t) {
   const f = inOut(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), off = ramp(t, ...T.boxOff) ** 2;
-  const by = mix(L.b0[1], -.62 * S, f) - off * (L.half + 1.2);
+  const rest = mix(L.b0[1], -.62 * S, f), by = rest - off * (L.half + 1.2);
   const r = inOut(ramp(t, ...T.rise)), tn = inOut(ramp(t, ...T.turn)), ps = mix(1.84 * S, L.pouchH, tn);
   const box = t < T.boxOff[1] && { x: L.b0[0] * (1 - f), y: by, z: 0, s: mix(L.b0[2], S, f), ry: Math.sin(f * Math.PI) * -.55 + .22 * f, rx: .3 * f };
   const pouch = t > T.lid[0] && t < T.pouchOff[1] && {
-    x: 0, y: mix(by + .02 + r * 1.36 * S, pouchY(t), tn), z: tn * .1, s: ps,
+    // ซองเลื่อนออกตามแนวเอียงของกล่อง (เอียงเข้าหากล้อง .3) จึงอยู่หน้าฝาที่พับไปข้างหลังเสมอ ไม่ทะลุฝา
+    x: 0, y: mix(rest + .02 + r * 1.36 * S, pouchY(t), tn), z: mix((.02 + r * 1.36 * S) * Math.tan(.3 * f), .1, inOut(ramp(t, 4, 4.55))), s: ps,
     rz: mix(Math.PI / 2, 0, tn), ry: mix(.0, .1, tn) + Math.sin(tn * Math.PI) * .45, rx: mix(.3, 0, tn) };
   if (pouch && tn < 1) { const a = .22 * (1 - tn); pouch.ry += a; }
   const bl = t > T.tear[0] && t < T.blOff[1] && blisterPose(t);
@@ -334,9 +335,11 @@ function render(t) {
   /* แกะกล่อง เกลียวน้ำมัน และแผงยาตอนจบ (three.js) */
   const ub = un && t > T.boxOut[0] && t < T.blOff[1], sp = un && flow && press && t > T.hand[0] && t < T.tail[1], fin = un && t > T.blIn[0];
   cu.style.visibility = ub || sp || fin ? '' : 'hidden';
+  if (un) {                                       // เปลี่ยนความละเอียดเฉพาะตอนผ้าใบซ่อนอยู่ระหว่างช่วง จึงไม่สะดุดให้เห็น
+    const oil = t > T.blOff[1] && t < T.tail[1], d = DPR() * (oil ? Math.max(scale, .6) : sharp), key = [W, H, d].join();
+    if (key !== unKey) { un.size(W, H, L.half, d); un.renderer.clear(); unKey = key; }
+  }
   if (ub || sp || fin) {
-    const d = DPR() * Math.max(scale, .6), key = [W, H, d].join();
-    if (key !== unKey) { un.size(W, H, L.half, d); unKey = key; }
     if (ub) un.render(unbox(t));
     else if (sp) { pour(t); press.before(un.renderer, un.camera, L.half, 1 - io(ramp(t, T.pan[1] - .3, T.pan[1])), live); if (press.merge.mesh.visible && t < T.pan[1] - .3) flow.rope.mesh.visible = false; un.renderer.render(flow.scene, un.camera); }
     else {
@@ -419,7 +422,7 @@ function frame(now) {
     if (Q !== 'high' && scale <= .55 && gap > 50) { if (++bad > 24) return toLite('เฟรมตก'); } else bad = Math.max(0, bad - 2);
     slow = late && gap > 20 ? slow + 1 : Math.max(0, slow - .1);
     // ปรับความละเอียดตอนภาพหยุดนิ่ง จะได้ไม่สะดุดระหว่างเล่น ยกเว้นช้ามากจริงๆ
-    if (scale > .5 && slow > (playing || vel ? 40 : 6)) { scale = Math.max(.5, scale * .8); slow = 0; }
+    if (slow > (playing || vel ? 40 : 6)) { if (t < T.blOff[1] || t > T.blIn[0]) sharp = Math.max(.9, sharp * .95); if (scale > .5) scale = Math.max(.5, scale * .8); slow = 0; }
   }
   late = false;
   if (root.scrollTop > track.offsetTop + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
@@ -555,6 +558,8 @@ async function build() {
   const judge = ms => { ready3 = Math.max(ready3, ms); if (ms > 110 && Q !== 'high') { toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(ms)} ms`); return false; } if (ms > 13) scale = Math.min(scale, clamp(Math.sqrt(13 / ms), .55, 1)); return true; };
   glOK = true;
   for (const v of [TB + 1.4, T.crash + .5]) if (!await rest() || !judge(cost(v))) return;
+  if (!await rest()) return;
+  sharp = clamp(Math.sqrt(13 / cost(3.4)), .9, 1);
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
   for (const v of [3, 5.2, 8.6, T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END]) { if (!await rest()) return; draw(v); }
   if (!await rest()) return;
@@ -570,4 +575,4 @@ else {
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
 }
 // ใช้ตรวจภาพทีละจังหวะ
-window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fences = []; scale = q; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return ready || locked; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return ready || locked; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };

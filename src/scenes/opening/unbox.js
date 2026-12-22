@@ -136,7 +136,9 @@ export async function createUnbox(canvas) {
     capAt(p) { put(blister, p); blister.updateMatrixWorld(); v.copy(capC); blister.localToWorld(v); return [v.x, v.y, v.z]; },
     render(s) {
       put(box, s.box); put(pouch, s.pouch); put(blister, s.blister);
-      lid.rotation.x = -s.lid * 1.95; tongue.rotation.x = -Math.min(1, s.lid * 1.6) * 1.35;
+      // ลิ้นฝาห้อยตรงลงในกล่องจนพ้นขอบหน้า แล้วค่อยคลี่ออก จึงไม่ทะลุผนังหน้า
+      const la = s.lid * 1.95, un = Math.min(1, Math.max(0, (s.lid - .6) / .4)), k = un * un * (3 - 2 * un);
+      lid.rotation.x = -la; tongue.rotation.x = la * (1 - k) - 1.35 * k;
       const q = s.tear, fly = Math.max(0, q - 1);          // 0..1 ฉีกจากซ้ายไปขวา, 1..2 แถบหลุดปลิวออก
       peel.rotation.set(0, -Math.min(1, q) * .5 - fly * 1.2, -Math.min(1, q) * .42 - fly * 1.1);
       peel.position.set(.315 + fly * 1.1, TEAR + fly * .35 - fly * fly * 1.5, .02 + fly * .5); peel.visible = q < 1.99;
