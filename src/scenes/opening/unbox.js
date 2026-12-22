@@ -3,6 +3,7 @@
 // ใช้พิกัดเดียวกับ scene.js: กล้องอยู่ที่ z=9 ระนาบ z=0 ตรงกับจอ กล่องขนาดเต็มกว้าง 2 หน่วย
 import { img, modelsUrl } from './assets.js';
 import * as THREE from 'three';
+import { LIGHT } from './base.js';
 
 const W = 2, H = 1.428, D = .2298, TH = .012;
 export const BLISTER_CAP = { row: 0, col: 1 };          // เม็ดที่ถูกแกะ: แถวบน ช่องขวา
@@ -97,19 +98,20 @@ export async function createUnbox(canvas) {
   const face = new THREE.MeshStandardMaterial({ map: blTex, roughness: .38, metalness: .35 });
   const plate = new THREE.Mesh(geometry(models.blister[0]), face);
   const plateBack = new THREE.Mesh(plate.geometry, new THREE.MeshStandardMaterial({ color: '#c9c9c9', roughness: .4, metalness: .5, side: THREE.BackSide }));
-  const capG = geometry(models.blister[1]), P = capG.attributes.position, idx = capG.index.array, N = P.count / 10;
-  const boxes = Array.from({ length: 10 }, (_, k) => {
-    const b = new THREE.Box3(), v = new THREE.Vector3();
-    for (let q = k * N; q < (k + 1) * N; q++) b.expandByPoint(v.fromBufferAttribute(P, q)); return b;
-  });
-  let pick = 0; boxes.forEach((b, k) => { const a = b.getCenter(new THREE.Vector3()), z = boxes[pick].getCenter(new THREE.Vector3()); if (a.x + a.y * 2 > z.x + z.y * 2) pick = k; });
-  const inPick = v => Math.floor(v / N) === pick;
-  const sub = f => { const g = capG.clone(), a = []; for (let q = 0; q < idx.length; q += 3) if (inPick(idx[q]) === f) a.push(idx[q], idx[q + 1], idx[q + 2]); g.setIndex(a); return g; };
-  const gel = new THREE.MeshPhysicalMaterial({ color: '#e6a51f', roughness: .18, clearcoat: 1, clearcoatRoughness: .05 });
-  const caps = new THREE.Mesh(sub(false), gel), one = new THREE.Mesh(sub(true), gel);
+  // เม็ดทุกเม็ดใช้ผิวเจลเดียวกับเม็ดในมือ ขนาดและตำแหน่งทับเม็ดในภาพถ่ายพอดี ฐานอยู่ที่ผิวแผงจึงไม่เหลื่อมเป็นขอบซ้อนตอนแผงเอียง
+  const CAP = new THREE.Vector3(.186, .121, .125), CZ = -.086, spots = [.672, .311, -.0385, -.39, -.7495].flatMap(y => [[-.2475, y], [.2455, y]]), pick = BLISTER_CAP.row * 2 + BLISTER_CAP.col;
+  const gel = new THREE.ShaderMaterial({
+    toneMapped: false, uniforms: { R: { value: CAP } },
+    vertexShader: `uniform vec3 R;varying vec3 vP,vN;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position*R,1.);vP=w.xyz;vN=mat3(modelMatrix)*(position/R);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `${LIGHT}
+      varying vec3 vP,vN;void main(){gl_FragColor=vec4(tone(gelcap(normalize(vP-vec3(0,0,9)),normalize(vN))),1.);}` });
+  const ball = new THREE.SphereGeometry(1, 40, 28), pills = at => {
+    const m = new THREE.InstancedMesh(ball, gel, at.length), q = new THREE.Matrix4(); at.forEach(([x, y], k) => m.setMatrixAt(k, q.makeTranslation(x, y, CZ))); m.frustumCulled = false; return m;
+  };
+  const caps = pills(spots.filter((_, k) => k !== pick)), one = pills([spots[pick]]);
   const dome = new THREE.Mesh(geometry(models.blister[2]), new THREE.MeshPhysicalMaterial({ color: '#eef4ff', transparent: true, opacity: .2, roughness: .05, depthWrite: false }));
   blister.add(plate, plateBack, caps, one, dome); blister.children.forEach(o => o.scale.setScalar(K));
-  const capC = boxes[pick].getCenter(new THREE.Vector3()).multiplyScalar(K), capR = boxes[pick].getSize(new THREE.Vector3()).multiplyScalar(K / 2);
+  const capC = new THREE.Vector3(...spots[pick], CZ).multiplyScalar(K), capR = CAP.clone().multiplyScalar(K);
 
   /* ---------- เงานุ่มหลังวัตถุ ---------- */
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const g2 = sc.getContext('2d');
