@@ -7,7 +7,7 @@ export type JobStore = {
   claim(limit: number): Promise<Job[]>;
   finish(id: number, r: JobResult): Promise<void>;
 };
-export type Deps = { store: JobStore; notifiers: Notifier[]; couriers: CourierTracker[]; adminUrl: string };
+export type Deps = { store: JobStore; notifiers: Notifier[]; courier: CourierTracker | null; adminUrl: string };
 type Handler = (job: Job, d: Deps) => Promise<JobResult>;
 
 const handlers: Record<string, Handler> = {
@@ -24,10 +24,9 @@ const handlers: Record<string, Handler> = {
   },
   async track_shipment(job, d) {
     const o = job.order;
-    if (!o?.carrier || !o.tracking_no) return { result: 'skipped', error: 'no carrier/tracking' };
-    const c = d.couriers.find((x) => x.supports(o.carrier!));
-    if (!c) return { result: 'skipped', error: `no tracker for ${o.carrier}` };
-    await c.latest(o.tracking_no); // TODO เมื่อมี API ขนส่ง: ถ้า delivered ให้เรียก RPC เปลี่ยนสถานะ
+    if (!o?.tracking_no) return { result: 'skipped', error: 'no tracking' };
+    if (!d.courier) return { result: 'skipped', error: 'no courier API configured' };
+    await d.courier.register([{ order_no: o.order_no, carrier: o.carrier, tracking_no: o.tracking_no }]);
     return { result: 'done' };
   },
 };

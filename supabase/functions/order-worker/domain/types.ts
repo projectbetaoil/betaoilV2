@@ -31,9 +31,14 @@ export interface Notifier {
   send(text: string, dedupeKey: string): Promise<void>;
 }
 
-/** ระบบติดตามพัสดุของขนส่ง (ยังไม่มีตัวจริง: เพิ่มเมื่อได้ API ของขนส่ง) */
+export type CourierStatus = 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered';
+export type Shipment = { order_no: string; carrier: string | null; tracking_no: string };
+export type CourierUpdate = { tracking_no: string; status: CourierStatus; at: string | null };
+
+/** ระบบถามสถานะพัสดุ (ตัวจริง: adapters/track17.ts รวมทุกขนส่งในที่เดียว) */
 export interface CourierTracker {
-  supports(carrier: string): boolean;
-  /** คืนสถานะล่าสุดของพัสดุ เช่น 'delivered' หรือ null ถ้ายังไม่ถึง */
-  latest(trackingNo: string): Promise<'delivered' | 'in_transit' | null>;
+  /** ลงทะเบียนเลขพัสดุใหม่ (เรียกซ้ำได้) */
+  register(list: Shipment[]): Promise<void>;
+  /** สถานะล่าสุด เฉพาะเลขที่ขนส่งมีข้อมูลแล้ว · เลขที่ยังไม่ลงทะเบียนจะลงให้เอง */
+  check(list: Shipment[]): Promise<CourierUpdate[]>;
 }

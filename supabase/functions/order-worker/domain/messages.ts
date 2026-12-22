@@ -35,6 +35,8 @@ export function adminMessage(job: Job, adminUrl: string): string | null {
       return o
         ? [`↩ ลูกค้าขอคืนเงิน ${o.order_no} ยอด ${baht(o.total)}`, `เหตุผล: ${event.payload.reason ?? '-'}`, ...(event.payload.detail ? [`${event.payload.detail}`] : []), link].join('\n')
         : null;
+    case 'shipment.failed':
+      return o ? `🚚 ขนส่งส่งไม่สำเร็จ ${o.order_no}\n${event.payload.carrier ?? ''} ${event.payload.tracking_no ?? ''}\nโทรหาลูกค้าหรือขนส่ง\n${link}` : null;
     case 'stock.low':
       return `⚠ สต็อกใกล้หมด เหลือ ${event.payload.on_hand} กล่อง\n${adminUrl}#stock`;
     default:

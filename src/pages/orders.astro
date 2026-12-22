@@ -66,6 +66,9 @@ const live = shop.recordOrders;
       </div>
       <p class="od-meta"><span data-d-at></span></p>
 
+      <!-- จอ ≥ 760px แบ่ง 2 คอลัมน์: ซ้าย = สถานะ, ขวา = สินค้า + ปุ่ม (มือถือเรียงต่อกันตามลำดับเดิม) -->
+      <div class="od-cols">
+      <div class="od-col">
       <!-- เส้นทางพัสดุ: รถเลื่อนตามสถานะ (เมื่อมีระบบหลังบ้าน + ข้อมูลขนส่ง สถานะจะอัปเดตเอง) -->
       <div class="route" data-d-route>
         <p class="r-k">{t('สถานะตอนนี้', 'Current status')}</p>
@@ -83,7 +86,9 @@ const live = shop.recordOrders;
       </div>
 
       <div class="box"><h2>{t('ความคืบหน้า', 'Progress')}</h2><ol class="tl" data-d-tl></ol></div>
+      </div>
 
+      <div class="od-col">
       <div class="box">
         <h2>{t('สินค้า', 'Items')}</h2>
         <ul class="od-items" data-d-items></ul>
@@ -104,6 +109,8 @@ const live = shop.recordOrders;
         <button type="button" class="btn ghost" data-d-recv><Icon name="check" size={18} />{t('ได้รับสินค้าแล้ว', 'I received it')}</button>
         <button type="button" class="link" data-d-undo hidden>{t('ยังไม่ได้รับ ย้ายกลับ', 'Not received yet, move back')}</button>
         <button type="button" class="link del" data-d-del>{t('ลบออกจากเครื่องนี้', 'Remove from this device')}</button>
+      </div>
+      </div>
       </div>
     </section>
 
@@ -194,13 +201,19 @@ const live = shop.recordOrders;
     delivered: [tx('ได้รับสินค้าแล้ว', 'Received'), ''],
     cancelled: [tx('คำสั่งซื้อนี้ถูกยกเลิก', 'This order was cancelled'), tx('สงสัยอะไร ทักถามร้านทาง LINE ได้เลย', 'Questions? Ask the store on LINE.')],
   };
+  // ข่าวล่าสุดจากขนส่ง ขึ้นแทนหัวข้อ "กำลังเดินทางไปหาคุณ"
+  const COURIER: Partial<Record<NonNullable<Order['courier']>, string>> = {
+    out_for_delivery: tx('กำลังนำจ่ายถึงคุณ', 'Out for delivery'),
+    pickup: tx('พัสดุรอให้ไปรับ', 'Ready for pickup'),
+    failed: tx('ขนส่งส่งไม่สำเร็จ', 'Delivery attempt failed'),
+  };
   const POS: Record<OrderStatus, number> = { placed: 0, confirmed: .16, packed: .3333, shipped: .82, delivered: 1, cancelled: 0 };
   let cur: Order | null = null;
   const drawDetail = (o: Order) => {
     cur = o;
     q('[data-d-id]').textContent = o.id;
     const [rh, rs] = ROUTE[o.status];
-    q('[data-r-h]').textContent = rh;
+    q('[data-r-h]').textContent = (o.status === 'shipped' && o.courier && COURIER[o.courier]) || rh;
     q('[data-r-s]').textContent = o.status === 'cancelled' && o.refund && o.refund.status !== 'rejected'
       ? (o.refund.status === 'refunded' ? tx('คืนเงินเรียบร้อยแล้ว', 'Your refund has been sent') : tx('ร้านกำลังดำเนินการคืนเงิน', 'The store is processing your refund'))
       : o.status === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : o.status === 'shipped' && o.tracking ? `${o.carrier ?? ''} ${o.tracking}`.trim() : rs;
@@ -219,7 +232,10 @@ const live = shop.recordOrders;
       const st = i <= at ? 'done' : i === at + 1 ? 'now' : 'later';
       const li = el('li', st); li.append(el('em'));
       if (st === 'done') li.querySelector('em')!.innerHTML = icon('check', 12, 3.2);
-      const [h, sub] = STEP_TXT[s];
+      const [h, base] = STEP_TXT[s];
+      // ส่งแล้ว: บอกว่าไม่ต้องกดอะไร ระบบปิดให้เองวันไหน
+      const auto = s === 'delivered' && o.status === 'shipped' && o.autoDeliverAt ? new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(o.autoDeliverAt) : '';
+      const sub = s === 'delivered' && o.status === 'shipped' && o.courier ? tx('ไม่ต้องกดอะไร ขนส่งส่งถึงแล้วสถานะจะเปลี่ยนเอง', 'Nothing to tap. This updates when the courier delivers it.') : auto ? tx(`ไม่ต้องกดอะไร ระบบจะปรับเป็นได้รับแล้วให้เอง ${auto}`, `Nothing to tap. This updates by itself on ${auto}.`) : base;
       li.append(el('strong', '', h));
       const t = o.times?.[s];
       const when = s === 'placed' ? fmt(o.at) : s === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : st === 'done' && t ? fmt(t) : '';
@@ -243,7 +259,8 @@ const live = shop.recordOrders;
     q('[data-d-pay]').textContent = PAY[o.pay] ?? o.pay;
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
     q<HTMLAnchorElement>('[data-d-line]').href = lineHref(askMsg(o.id));
-    q('[data-d-recv]').hidden = isDone(o); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
+    // มีระบบหลังบ้าน: ปุ่มขึ้นเฉพาะตอนของออกจากร้านแล้ว (ก่อนหน้านั้นยังไม่มีอะไรให้รับ)
+    q('[data-d-recv]').hidden = isDone(o) || (!!o.token && o.status !== 'shipped'); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
     const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
     // ยกเลิก / ขอคืนเงิน (src/components/orders/OrderHelp.astro)
     dispatchEvent(new CustomEvent('order:show', { detail: o }));
@@ -329,12 +346,13 @@ const live = shop.recordOrders;
 
 <style>
   .op { padding-bottom: 48px; }
+  :global(body:has(.op)) { padding-bottom: 0; } /* หน้านี้ไม่มีแถบซื้อล่างจอ ไม่ต้องเผื่อที่ (เดิมเป็นแถบขาวใต้ footer) */
   .op [hidden] { display: none !important; }
   h1 { font-size: clamp(26px, 6vw, 34px); margin: 6px 0 4px; }
   .sub { margin: 0 0 14px; color: var(--muted); }
 
   .seg { display: flex; padding: 4px; border-radius: 999px; background: #f3f0e8; margin-bottom: 14px; }
-  .seg button { flex: 1; min-height: 42px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 15px; color: var(--muted); cursor: pointer; }
+  .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 15px; color: var(--muted); cursor: pointer; }
   .seg button[aria-pressed='true'] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
   .seg button span:not(:empty) { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 12px; }
   .seg button[aria-pressed='false'] span:not(:empty) { background: #d9d3c6; color: var(--color-ink); }
@@ -384,18 +402,19 @@ const live = shop.recordOrders;
   .look .small { margin: 8px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 
   /* รายละเอียด */
-  .od { max-width: 620px; outline: none; }
+  .od { outline: none; }
+  .od-col { min-width: 0; }
   .od-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -4px; color: var(--color-ink); font-weight: 700; text-decoration: none; }
   .od-k { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
   .od-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .od-head h1 { margin: 0; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-  .cp { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1.5px solid var(--color-ink); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: var(--color-ink); cursor: pointer; }
+  .cp { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--color-ink); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: var(--color-ink); cursor: pointer; }
   .od-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; color: var(--muted); font-size: 14px; }
   .od-meta :global(.chip) { margin-top: 0; }
   .route { margin-top: 16px; padding: 20px 20px 16px; border-radius: 24px; background: #1d1d1d; color: #fff; --p: 0; }
   .r-k { margin: 0; font-size: 13px; color: #bdb6a8; }
   .r-h { margin: 4px 0 2px; font-size: clamp(22px, 5.6vw, 28px); font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
-  .r-s { margin: 0; font-size: 14px; color: #d6d0c4; min-height: 1.4em; }
+  .r-s { margin: 0; overflow-wrap: anywhere; font-size: 14px; color: #d6d0c4; min-height: 1.4em; }
   .road { position: relative; height: 44px; margin: 22px 14px 6px; }
   .rail { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 4px; background: repeating-linear-gradient(90deg, #4a4740 0 8px, transparent 8px 14px); }
   .rail i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: 4px; background: var(--color-accent); }
@@ -423,9 +442,9 @@ const live = shop.recordOrders;
   .tl :global(li.later strong) { color: #9b958a; font-weight: 400; }
   .tl :global(small) { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
   .tl :global(.trk) { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--color-cream); }
-  .tl :global(.trk code) { font-family: inherit; font-weight: 800; letter-spacing: .04em; }
+  .tl :global(.trk code) { min-width: 0; overflow-wrap: anywhere; font-family: inherit; font-weight: 800; letter-spacing: .04em; }
   .tl :global(.trk) { flex-wrap: wrap; align-items: center; }
-  .tl :global(.trk-go) { flex-basis: 100%; font-size: 14px; font-weight: 700; color: var(--color-link); }
+  .tl :global(.trk-go) { display: flex; align-items: center; min-height: 44px; margin-bottom: -10px; flex-basis: 100%; font-size: 14px; font-weight: 700; color: var(--color-link); }
 
   .od-items { list-style: none; margin: 0; padding: 0; }
   .od-items :global(li) { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
@@ -445,16 +464,38 @@ const live = shop.recordOrders;
   .link { min-height: 44px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .link.del { color: #b3261e; font-size: 14px; }
 
-  .priv { display: flex; gap: 8px; align-items: flex-start; max-width: 620px; margin: 24px 0 0; font-size: 13px; color: var(--muted); }
+  .priv { display: flex; gap: 8px; align-items: flex-start; max-width: 80ch; margin: 24px 0 0; font-size: 13px; color: var(--muted); }
   .priv :global(svg) { flex: none; margin-top: 2px; }
 
-  .cp-toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap; }
+  .cp-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 60; width: max-content; max-width: calc(100vw - 32px); text-align: center; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
   .cp-toast:global(.on) { opacity: 1; transform: translate(-50%, 0); }
 
+  /* จอแคบมาก: ย่อรถไม่ให้ทับจุดขนส่ง */
+  @media (max-width: 374px) { .truck { width: 34px; height: 34px; box-shadow: 0 0 0 4px rgb(197 160 89 / .35); } }
+  /* แท็บเล็ต + มือถือแนวนอน: ช่องค้นหาวางคู่กัน */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .look form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+    .look form > * { grid-column: 1 / -1; }
+    .look .f[for='lk-id'] { grid-area: 3 / 1; } .look #lk-id-e { grid-area: 4 / 1; }
+    .look .f[for='lk-tel'] { grid-area: 3 / 2; } .look #lk-tel-e { grid-area: 4 / 2; }
+  }
+  @media (min-width: 760px) {
+    .od-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); gap: 20px; align-items: start; margin-top: 18px; }
+    .od-col > :first-child { margin-top: 0; }
+  }
+  /* จอที่คอลัมน์ขวาชิดขอบ: ปุ่มแชตเป็นวงกลม ไม่บังปุ่ม LINE / ยกเลิก */
+  @media (min-width: 900px) and (max-width: 1599px) {
+    :global(body:has(.op) .chat-fab .chat-btn:not(:hover, :focus-visible)) { max-width: 56px; padding: 0 6px; }
+    :global(body:has(.op) .chat-fab .chat-btn:not(:hover, :focus-visible) .lbl) { opacity: 0; }
+  }
+  @media (min-width: 1024px) {
+    .od-cols { grid-template-columns: minmax(0, 1fr) 420px; gap: 28px; }
+    .route { padding: 26px 28px 22px; }
+    .box { padding: 22px 24px 8px; }
+  }
   @media (min-width: 900px) {
     .op-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 36px; align-items: start; }
     .look { margin-top: 56px; position: sticky; top: 124px; }
-    .op-main { max-width: 640px; }
   }
   @media (prefers-reduced-motion: reduce) { .route.go .rail i, .route.go .truck, .cp-toast, .ol :global(.oc) { transition: none; } }
 </style>
