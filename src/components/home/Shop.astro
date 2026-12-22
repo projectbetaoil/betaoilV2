@@ -5,6 +5,8 @@
 //   ราคาเฉลี่ยต่อกล่องปัดเป็นบาทเต็ม (เหมือนหน้าสินค้า) ส่วนที่ประหยัด = ราคา 1 กล่อง × จำนวนกล่อง − ราคาชุด (ตัวเลขจริง)
 // - ไม่มีป้าย "ขายดี" "คุ้มที่สุด" หรือนับถอยหลัง: ข้อมูลยอดขายยังไม่ได้ยืนยัน และไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
 // - ภาพกองกล่องตามจำนวนจริง: public/images/product/pack-{4,8,15,24}-hero-*.webp (ชุดเดียวกับหน้าสินค้า)
+// - พี่บินอยู่ในการ์ดใบเดียวกันทุกชุด (ภาพนิ่ง ไม่โหลดซ้ำตอนเปลี่ยนชุด) กองกล่องวางด้านหน้าและเปลี่ยนตามชุดที่เลือก
+//   ภาพ: public/images/product/bin-shop-*.webp ตัดจาก src/scenes/opening/img/bin.webp ช่วงศีรษะถึงเอว ไม่แต่งใบหน้า
 // - ⚠ หัวข้อในดีไซน์เดิม "ดูแลไขมัน ความดัน" ใช้ไม่ได้ตามกฎ อย.
 import { skuOf } from '@/data/catalog';
 import { siteFor } from '@/i18n/data';
@@ -18,6 +20,8 @@ const money = (n: number) => `฿${Math.round(n).toLocaleString(locale)}`;
 const perBox = (p: (typeof packs)[number]) => Math.round((p.price ?? 0) / p.boxes);
 const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - (p.price ?? 0) : 0);
 const boxes = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
+const BIN_SIZES = '(min-width: 1024px) 440px, (min-width: 720px) 370px, 250px';
+const PACK_SIZES = '(min-width: 1024px) 270px, (min-width: 720px) 250px, 160px';
 const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/product/pack-${n}-hero`);
 ---
 <section id="order" class="shop" aria-labelledby="shop-h">
@@ -41,6 +45,10 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
       </fieldset>
       {/* การ์ดของชุดที่เลือก: แสดงทีละใบ (ไม่มี JS ก็เห็นใบแรก) */}
       <div class="det" aria-live="polite">
+        <picture class="bin">
+          <source type="image/avif" srcset="/images/product/bin-shop-480.avif 480w, /images/product/bin-shop-800.avif 800w, /images/product/bin-shop-1200.avif 1200w" sizes={BIN_SIZES} />
+          <img src="/images/product/bin-shop-480.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes={BIN_SIZES} width="1200" height="1098" alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} loading="lazy" decoding="async" />
+        </picture>
         {packs.map((p, i) => (
           <div class="dt" data-b={p.boxes} hidden={i !== 0}>
             <div class="dtx">
@@ -53,8 +61,8 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
               {save(p) > 0 && <p class="sv">{t(`ประหยัด ${money(save(p))} เทียบกับซื้อทีละกล่อง`, `Save ${money(save(p))} vs. single boxes`)}</p>}
             </div>
             <picture class="pv" aria-hidden="true">
-              <source type="image/avif" srcset={`${img(p.boxes)}-480.avif 480w, ${img(p.boxes)}-800.avif 800w`} sizes="(min-width: 1024px) 320px, (min-width: 720px) 220px, 130px" />
-              <img src={`${img(p.boxes)}-480.webp`} srcset={`${img(p.boxes)}-480.webp 480w, ${img(p.boxes)}-800.webp 800w`} sizes="(min-width: 1024px) 320px, (min-width: 720px) 220px, 130px" width="480" height="480" alt="" loading="lazy" decoding="async" />
+              <source type="image/avif" srcset={`${img(p.boxes)}-480.avif 480w, ${img(p.boxes)}-800.avif 800w`} sizes={PACK_SIZES} />
+              <img src={`${img(p.boxes)}-480.webp`} srcset={`${img(p.boxes)}-480.webp 480w, ${img(p.boxes)}-800.webp 800w`} sizes={PACK_SIZES} width="480" height="480" alt="" loading="lazy" decoding="async" />
             </picture>
           </div>
         ))}
@@ -114,7 +122,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     // (ภาพซ่อนอยู่ใน hidden ถ้าเป็น lazy เบราว์เซอร์จะไม่โหลดจนกว่าจะเห็น เปลี่ยนเป็น eager จึงโหลดไว้ก่อนได้ รวมราว 110 KB)
     const pre = new IntersectionObserver((es) => {
       if (!es.some((x) => x.isIntersecting)) return;
-      f.querySelectorAll<HTMLImageElement>('.dt img').forEach((im) => (im.loading = 'eager'));
+      f.querySelectorAll<HTMLImageElement>('.det img').forEach((im) => (im.loading = 'eager'));
       pre.disconnect();
     }, { rootMargin: '150% 0px' });
     pre.observe(f);
@@ -155,17 +163,21 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
   /* ปุ่มที่เลือก: มีเครื่องหมายถูกที่มุม ไม่บอกด้วยสีอย่างเดียว */
   .pk:has(input:checked)::after { content: '✓'; position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #c5a059; color: #fff; font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px #fff; }
   .pk:has(input:focus-visible) { outline: 3px solid #c5a059; outline-offset: 2px; }
-  /* การ์ดชุดที่เลือก: ข้อความซ้าย ภาพกองกล่องขวา */
-  .det { margin-top: 12px; border-radius: 16px; background: #fff; box-shadow: 0 1px 0 #fff inset, 0 14px 36px -18px rgb(90 62 10 / .3); }
-  .dt { display: grid; grid-template-columns: 1fr 128px; align-items: center; gap: 8px; min-height: 140px; padding: 12px 8px 12px 16px; }
+  /* การ์ดชุดที่เลือก: บน = พี่บินกับกองกล่องของชุดที่เลือก · ล่าง = จำนวนและราคา (--st = ความสูงของส่วนภาพ) */
+  .det { --st: 224px; position: relative; overflow: hidden; margin-top: 12px; border-radius: 16px; background: linear-gradient(#f3e3b8, #e2c583) top / 100% var(--st) no-repeat #fff; box-shadow: 0 14px 36px -18px rgb(90 62 10 / .3); }
+  .bin { position: absolute; left: 0; top: 0; display: flex; align-items: flex-end; width: 70%; height: var(--st); }
+  .bin img { display: block; width: 100%; height: calc(100% - 10px); object-fit: contain; object-position: left bottom; }
+  .dt { position: relative; padding: var(--st) 16px 0; text-align: center; }
   .dt[hidden] { display: none; }
+  .dtx { box-sizing: border-box; min-height: 144px; padding: 12px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
+  .pv { position: absolute; right: 2%; top: calc(var(--st) + 8px); width: 44%; transform: translateY(-100%); }
   .dn { margin: 0; font-size: 15px; color: #4a463f; }
   .dp { margin: 2px 0 0; display: grid; line-height: 1.2; }
   .dp b { font-size: 30px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
   .dp span { font-size: 15px; color: #4a463f; margin-top: 2px; }
   .dp s { color: #4a463f; }
   .sv { display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #e3d3ad; color: #7a5a1e; font-size: 12px; font-weight: 600; line-height: 1.4; }
-  .pv, .pv img { display: block; width: 100%; height: auto; }
+  .pv img { display: block; width: 100%; height: auto; }
   /* ปุ่มใส่ตะกร้า: มือถือติดล่างจอตลอดระหว่างเลื่อนอยู่ในส่วนนี้ */
   .act { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; align-items: stretch; margin: 12px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--cv, #fff) 96%, transparent); border-top: 1px solid #efe9dc; }
   .qty { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1.5px solid #e6dfd1; border-radius: 999px; background: #fff; flex: none; }
@@ -180,7 +192,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
   .notes li::before { content: ''; position: absolute; left: 3px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: #c5a059; }
   @media (max-width: 359px) {
     .pk b { font-size: 15px; }
-    .dt { grid-template-columns: 1fr 96px; min-height: 120px; }
+    .det { --st: 190px; }
     .dp b { font-size: 26px; }
     .add { font-size: 16px; gap: 6px; padding: 0 12px; }
   }
@@ -190,7 +202,10 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     .pf { max-width: 680px; }
     .packs { grid-template-columns: repeat(5, 1fr); }
     .pk, .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: auto; min-height: 88px; }
-    .dt { grid-template-columns: 1fr 220px; min-height: 200px; padding: 16px 16px 16px 28px; }
+    .det { --st: 340px; }
+    .bin { left: 8%; width: 60%; }
+    .pv { right: 8%; width: 38%; }
+    .dtx { min-height: 151px; }
     .dp b { font-size: 36px; }
     .act { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
     .notes { margin-top: 14px; }
@@ -202,10 +217,11 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     .packs { grid-area: packs; grid-template-columns: repeat(6, 1fr); }
     .pk { grid-column: span 2; }
     .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: span 3; }
-    .det { grid-area: det; margin: 0; align-self: stretch; display: grid; }
-    .dt { grid-template-columns: 1fr; grid-template-rows: 1fr auto; justify-items: center; text-align: center; padding: 28px; gap: 12px; }
-    .dt .pv { grid-row: 1; width: min(100%, 320px); align-self: center; }
-    .dtx { grid-row: 2; }
+    .det { --st: 420px; grid-area: det; margin: 0; }
+    .bin { width: 80%; left: 0; }
+    .pv { right: 1%; width: 50%; }
+    .dt[data-b="1"] .pv { width: 43%; } /* ภาพ 1 กล่องมีช่อวัตถุดิบสูงกว่าชุดอื่น ย่อไว้ไม่ให้บังมือพี่บิน */
+    .dtx { min-height: 165px; padding: 18px 0 24px; }
     .act { grid-area: act; }
     .notes { grid-area: notes; }
   }
