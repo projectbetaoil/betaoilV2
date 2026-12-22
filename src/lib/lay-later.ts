@@ -4,6 +4,12 @@ let finish = () => {};
 /** หน้าจัดวางครบทุกส่วนแล้ว: ฉากที่ต้องวัดตำแหน่งบนหน้าให้รออันนี้ */
 export const laid = new Promise<void>((r) => { finish = r; });
 
+/** ส่วนที่กำลังทยอยเปิดอยู่ ความสูงยังไม่จริง */
+export let laying: HTMLElement | null = null;
+/** ส่วนที่อยู่ใกล้จอ (src/lib/far-rest.ts คอยเติม) และตัวรับข่าวเมื่อจัดวางเสร็จทีละส่วน */
+export const near = new Set<Element>();
+export const onDone: ((el: HTMLElement) => void)[] = [];
+
 const BIG = 60;            // ส่วนที่มีชิ้นข้างในมากกว่านี้ แบ่งจัดวางเป็นก้อนย่อย ไม่ให้ก้อนเดียวทำหน้าค้าง
 const size = (el: Element) => el.querySelectorAll('*').length;
 /** แบ่งส่วนใหญ่เป็นก้อนย่อย (ภาพ svg แบ่งไม่ได้ นับเป็นก้อนเดียว) */
@@ -20,13 +26,21 @@ export function layLater() {
   const scene = skipped('.opening #stage > *', 'hidden');              // ข้อความช่วงหลังของฉากเปิดตัว
   const todo = skipped('main > *, .opening-info, footer.site', 'auto');
   let parts: HTMLElement[] = [];
+  const done = () => { if (laying) onDone.forEach((f) => f(laying!)); laying = null; };
   const all = () => { scene.splice(0).forEach(show); todo.splice(0).forEach(show); parts.splice(0).forEach(open); finish(); };
+  // กำลังเลื่อนอยู่: ไม่จัดวางส่วนที่ยังไกลแทรกกลางการเลื่อน (ส่วนที่เลื่อนไปถึงเบราว์เซอร์จัดให้เอง) หยุดเลื่อนเมื่อไรค่อยทำต่อ
+  let moved = -1e9;
+  addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
   const step = () => {
+    if (performance.now() - moved < 250 && !(laying && near.has(laying))) { setTimeout(step, 120); return; }
+    // ผู้ใช้เลื่อนมาใกล้ส่วนที่กำลังทยอยเปิดอยู่: เปิดให้ครบเลย ไม่ให้เห็นช่องว่าง
+    if (laying && near.has(laying) && scrollY > 40) parts.splice(0).forEach(open);
+    if (!parts.length) done();
     let el = parts.shift();
     if (el) { let n = size(el); open(el); while (parts.length && (n += size(parts[0])) < 20) open((el = parts.shift()!)); }      // ชิ้นเล็กเปิดพร้อมกันหลายชิ้น
     else if ((el = scene.shift())) show(el);
     else if ((el = todo.shift())) {
-      parts = size(el) > BIG ? chunks(el) : [];
+      laying = el; parts = size(el) > BIG && !(near.has(el) && scrollY > 40) ? chunks(el) : [];
       parts.forEach((p) => { p.style.contentVisibility = 'hidden'; p.style.visibility = 'hidden'; });
       show(el);
     } else return finish();

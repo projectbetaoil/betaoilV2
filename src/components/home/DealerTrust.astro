@@ -357,11 +357,12 @@ const ext = { target: '_blank', rel: 'noopener' };
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-q="low"]) .card.in .cimg::after { animation: card-shine 5s ease-in-out 1.2s infinite; }
     :root:not([data-q="low"]) .boxes.in :global(img) { animation: box-float 6s ease-in-out 1.3s infinite; }
-    :root:not([data-q="low"]) .st i { animation: st-pulse 2s ease-out infinite; }
+    :root:not([data-q="low"]) .st i { position: relative; }
+    :root:not([data-q="low"]) .st i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgb(31 157 76 / .55); animation: st-pulse 2s ease-out infinite; }
   }
   @keyframes card-shine { 0% { translate: -110% 0; } 30%, 100% { translate: 110% 0; } }
   @keyframes box-float { 50% { transform: translateY(-12px) rotate(-1.5deg); } }
-  @keyframes st-pulse { 0% { box-shadow: 0 0 0 0 rgb(31 157 76 / .55); } 100% { box-shadow: 0 0 0 10px rgb(31 157 76 / 0); } }
+  @keyframes st-pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(3.5); } }
 
   /* ---------- ก่อนสั่งกับเรา (พื้นทอง) ---------- */
   .gold { background: linear-gradient(180deg, #e8c78c 0%, #eed3a2 40%, #f3dfba 75%, #f6e7cc 100%); padding: 26px 14px 30px; }
@@ -437,9 +438,10 @@ const ext = { target: '_blank', rel: 'noopener' };
   .chip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 9px; min-height: 56px; padding: 0 22px; border-radius: 99px; background: rgb(24 19 15 / .82); color: #fff; font-size: 18px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
   .chip i { width: 9px; height: 9px; border-radius: 50%; background: #f2b84b; box-shadow: 0 0 0 4px rgb(242 184 75 / .25); }
   @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-q="low"]) .clip.in .chip i { animation: chip-dot 1.8s ease-in-out infinite; }
+    :root:not([data-q="low"]) .clip.in .chip i { position: relative; }
+    :root:not([data-q="low"]) .clip.in .chip i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgb(242 184 75 / .4); animation: chip-dot 1.8s ease-in-out infinite; }
   }
-  @keyframes chip-dot { 50% { box-shadow: 0 0 0 7px rgb(242 184 75 / 0); } }
+  @keyframes chip-dot { 0%, 100% { opacity: 1; transform: scale(1.9); } 50% { opacity: 0; transform: scale(2.55); } }
   .ct { font-size: 18px; color: #2b2622; }
   .cs { font-size: 16px; line-height: 1.45; color: #6b665d; }
   .clip .vlink { margin-top: 2px; justify-self: start; font-size: 16px; }

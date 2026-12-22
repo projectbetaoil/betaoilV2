@@ -3,7 +3,7 @@
 // ใช้พิกัดเดียวกับ scene.js: กล้องอยู่ที่ z=9 ระนาบ z=0 ตรงกับจอ กล่องขนาดเต็มกว้าง 2 หน่วย
 import { img, modelsUrl } from './assets.js';
 import * as THREE from 'three';
-import { LIGHT, grab, bitmap } from './base.js';
+import { LIGHT, grab, bitmap, quiet } from './base.js';
 
 const W = 2, H = 1.428, D = .2298, TH = .009;
 export const BLISTER_CAP = { row: 0, col: 1 };          // เม็ดที่ถูกแกะ: แถวบน ช่องขวา
@@ -26,7 +26,7 @@ function geometry(e) {                                    // models.json: ตำ
   return g;
 }
 
-const tick = () => new Promise(r => setTimeout(r));          // คืนจังหวะให้หน้าเว็บตอบสนองระหว่างงานแต่ละก้อน
+const tick = () => new Promise(r => setTimeout(r)).then(quiet);          // คืนจังหวะให้หน้าเว็บตอบสนองระหว่างงานแต่ละก้อน
 export async function createUnbox(canvas, loaded, early) {
   await tick();
   // ภาพมาถึงเมื่อไรค่อยเติม: กล่องขึ้นจอได้เลยโดยไม่ต้องรอภาพของซองกับแผงยา
@@ -62,7 +62,7 @@ export async function createUnbox(canvas, loaded, early) {
   camera.position.z = 9;
   const gl = renderer.getContext();
   // รอการ์ดจอทำงานที่ค้างให้หมดแบบไม่ค้างหน้าเว็บ ถามค่าใดๆ ระหว่างที่มีงานค้าง เบราว์เซอร์จะหยุดรอทั้งหน้า
-  const settle = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await new Promise(r => setTimeout(r)); while (!gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); gl.deleteSync(f); };
+  const settle = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await new Promise(r => setTimeout(r)); while (!gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); gl.deleteSync(f); await quiet(); };
   const known = new Set(), prime = async (s, roots = [s]) => {              // คอมไพล์ shader เบื้องหลังทีละชิ้น แล้วอ่านรายชื่อตัวแปรทีละตัวก่อนวาดจริง
     const jobs = [], mats = new Set(), all = []; roots.forEach(q => q.traverse(o => { const m = o.material && [o.material].flat(); if (m && m.some(x => !mats.has(x))) { m.forEach(x => mats.add(x)); all.push(o); } }));
     for (const o of all) {

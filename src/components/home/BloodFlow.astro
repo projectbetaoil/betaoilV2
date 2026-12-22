@@ -106,6 +106,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
 <script>
   import type { Mode } from '@/scenes/bloodScene';
   import { isLow, isHigh, guardBuild, onTier } from '@/lib/quality';
+  import { scrollIdle } from '@/lib/scroll-idle';
   const sec = document.querySelector<HTMLElement>('[data-flow]');
   const band = sec?.querySelector<HTMLElement>('.band');
   if (sec && band) {
@@ -158,13 +159,6 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     };
     const mobile = innerWidth < 760;
     // รอจนผู้ใช้หยุดเลื่อน ~250 มิลลิวินาที แล้วรอเครื่องว่างอีกที (ไม่เกิน 1.5 วิ)
-    const scrollIdle = () => new Promise<void>((done) => {
-      let t = 0;
-      const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 50));
-      const arm = () => { clearTimeout(t); t = window.setTimeout(() => { removeEventListener('scroll', arm); ric(done); }, 250); };
-      addEventListener('scroll', arm, { passive: true });
-      arm();
-    });
     const boot = async () => {
       const { createBloodFlat } = await import('@/scenes/bloodFlat');
       const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, strong: isHigh(), still, onFocus: focusRing });
@@ -246,10 +240,15 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       setTimeout(() => box.replaceChildren(), 3200);
     };
     let lastY = scrollY, lastT = performance.now(), speed = 0; // px ต่อ ms
-    addEventListener('scroll', () => {
+    const pace = () => {
       const now = performance.now(), dt = now - lastT;
       if (dt > 16) { speed = speed * 0.5 + (Math.abs(scrollY - lastY) / dt) * 0.5; lastY = scrollY; lastT = now; }
-    }, { passive: true });
+    };
+    // วัดความเร็วเลื่อนเฉพาะตอนฉากอยู่ใกล้จอ ส่วนอื่นของหน้าจึงไม่ต้องทำงานนี้ทุกเฟรม
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { lastY = scrollY; lastT = performance.now(); addEventListener('scroll', pace, { passive: true }); }
+      else removeEventListener('scroll', pace);
+    }, { rootMargin: '100% 0px' }).observe(band);
     // relax = รอนานแล้วยังไม่มีตัวกลางภาพ (เช่น ไตรกลีเซอไรด์มีน้อย ช่องเลือดแคบตอนมีคราบ) → ยอมรับตัวไหนก็ได้ที่อยู่บนจอ
     const pickCenter = (m: Mode, relax = false) => { // ไม่เลือกตัวที่ชิดขวา (ป้ายชื่อล้นจอ) หรือใต้การ์ดข้อมูล (จอกว้าง)
       const w = band.clientWidth, h = band.clientHeight;

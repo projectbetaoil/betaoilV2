@@ -200,8 +200,14 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <CartDrawer />
   <script>
     // หยุดแอนิเมชัน CSS ของส่วนที่อยู่นอกจอ (ดู [data-offscreen] ใน global.css) · ห่างจอเกิน 1 จอค่อยหยุด กลับมาใกล้จอก็เล่นต่อเอง
+    // หน้าแรกพักทั้งส่วนแทน (src/lib/far-rest.ts): การสลับ data-offscreen ทำให้ต้องคำนวณสไตล์ของทุกชิ้นในส่วนนั้นใหม่กลางการเลื่อน
+    import { canRest, farRest } from '@/lib/far-rest';
+    const parts = [...document.querySelectorAll<HTMLElement>('main > :not(script, style), footer.site')];
+    if (document.body.classList.contains('page-home') && canRest()) farRest(parts);
+    else {
     const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-offscreen', !e.isIntersecting)), { rootMargin: '100% 0px' });
-    document.querySelectorAll('main > *, footer.site').forEach((el) => off.observe(el));
+    parts.forEach((el) => off.observe(el));
+    }
   </script>
   <script>
     // วัดเฟรมจริงตอนเลื่อนจอ เครื่องที่กระตุกต่อเนื่องลดระดับคุณภาพลงเอง (ดู src/lib/quality.ts)

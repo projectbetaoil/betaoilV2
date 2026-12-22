@@ -103,7 +103,9 @@ const greet = bot ? chat.greet : chat.greetLine;
     if (!skip) {
       let fired = false;
       const go = () => { if (fired) return; fired = true; removeEventListener('scroll', deep); show(); };
-      const deep = () => { if (performance.now() > 4000 && scrollY > (document.body.scrollHeight - innerHeight) * 0.33) go(); };
+      // อ่านความสูงหน้าไม่เกินครั้งละครึ่งวินาที: อ่านทุกครั้งที่เลื่อนบังคับให้เบราว์เซอร์จัดวางหน้าใหม่ทุกเฟรม
+      let next = 4000;
+      const deep = () => { const now = performance.now(); if (now < next) return; next = now + 500; requestAnimationFrame(() => { if (scrollY > (document.documentElement.scrollHeight - innerHeight) * 0.33) go(); }); };
       setTimeout(go, after * 1000);
       addEventListener('scroll', deep, { passive: true });
     }

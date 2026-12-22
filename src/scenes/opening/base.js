@@ -5,6 +5,10 @@ export const BURST = .26;                      // น้ำมันพุ่ง
 export const GRAVITY = 300;                    // แรงโน้มถ่วง (พิกเซล/วินาที^2) น้อย = น้ำมันหนืดช้าแบบสโลว์โมชัน
 export const NOZZLE = [-74, -1];               // ปากรอยแตก: ปลายนิ้วด้านซ้าย
 
+// ผู้ใช้เลื่อนพ้นฉากไปแล้วและกำลังเลื่อนส่วนอื่นอยู่: งานเตรียมการ์ดจอรอไว้ก่อน ไม่แย่งเครื่องกัน
+export const away = { on: false, at: 0 };
+export const quiet = async () => { while (away.on && performance.now() - away.at < 500) await new Promise(r => setTimeout(r, 120)); };
+
 // โหลดไฟล์ เน็ตสะดุดก็ลองซ้ำหนึ่งครั้ง · ปล่อยทีละไฟล์ ไม่ยิงหลายสิบไฟล์ในงานก้อนเดียว
 let queue = Promise.resolve();
 export const grab = async (url, opt) => {
