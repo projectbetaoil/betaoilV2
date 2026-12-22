@@ -1,7 +1,15 @@
 // ข้อมูลกลางของแบรนด์: แก้ที่นี่ที่เดียว แล้วทุกหน้า + schema จะตรงกัน
 // ค่าที่ขึ้นต้นด้วย "รอ" หรือ TODO = ยังไม่ได้ยืนยัน ต้องได้จากทีมก่อนเปิดเว็บจริง
 
-export const SITE_URL = 'https://www.betaoil.com'; // TODO: ยืนยันโดเมนจริง
+// โดเมนหลักของเว็บ ใช้ทำ canonical, sitemap, og:image, hreflang และ schema ทุกหน้า
+// ลำดับที่ใช้: 1) PUBLIC_SITE_URL ถ้าตั้งไว้ (ใส่เมื่อมีโดเมนของตัวเอง เช่น https://www.example.com)
+//              2) โดเมน production ที่ Vercel แจ้งตอน build (VERCEL_PROJECT_PRODUCTION_URL: ถ้าผูกโดเมนเองใน Vercel จะได้โดเมนนั้นอัตโนมัติ)
+//              3) ที่อยู่ Vercel ปัจจุบัน
+// เดิมเขียนตายตัวเป็น www.betaoil.com ซึ่งยังไม่ได้ผูกกับโปรเจกต์ ทำให้ทุกหน้าบอก Google ว่าตัวจริงอยู่ที่อื่น
+// ค่า env อ่านได้เฉพาะตอน build (ฝั่งเบราว์เซอร์ไม่มี process จึงใช้ค่าสุดท้าย แต่ไม่มีสคริปต์ฝั่งเบราว์เซอร์ใช้ SITE_URL)
+const env = typeof process !== 'undefined' && process.env ? process.env : {} as Record<string, string | undefined>;
+const vercelProd = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '';
+export const SITE_URL = (env.PUBLIC_SITE_URL || vercelProd || 'https://projectbetaoil-com.vercel.app').replace(/\/+$/, '');
 
 export const brand = {
   name: 'BetaOil',
