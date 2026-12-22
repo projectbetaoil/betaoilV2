@@ -8,9 +8,9 @@ import { TALL } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 22.2;                  // ความยาวฉาก (วินาที) เดินตามการเลื่อน: เลื่อนสุดราง = จบฉาก
-const PER_SEC = matchMedia('(pointer:coarse)').matches ? 55 : 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
+const PER_SEC = matchMedia('(pointer:coarse)').matches ? 88 : 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
 const MAX_SPEED = 2.1;            // ฉากวิ่งเร็วสุดกี่เท่าของเวลาจริง แม้เลื่อนเมาส์แรง (ถ้าเลื่อนนำไปไกล จะเร่งตามเองไม่ให้รอนาน)
-const HOLD = 60;                   // ระยะเลื่อนท้ายราง ให้ภาพจบค้างไว้ก่อนไปส่วนถัดไป
+const HOLD = PER_SEC > 44 ? 180 : 60;                   // ระยะเลื่อนท้ายราง ให้ภาพจบค้างไว้ก่อนไปส่วนถัดไป
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 const T = {
   boxOut: [.3, 1.95],              // กล่องลอยออกจากมือพี่บิน
@@ -431,7 +431,23 @@ const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END 
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
 let start = 0, held = false;
 const toScroll = v => start + v * perSec();
-const fromScroll = () => clamp((root.scrollTop - start) / perSec(), 0, END);
+const raw = () => clamp((root.scrollTop - start) / perSec(), 0, END);
+/* ปัดนิ้วหนึ่งครั้ง = ไปได้ไม่เกินหนึ่งช่วง: แรงเฉื่อยของมือถือวิ่งไกลหลายจอ ถ้าปล่อยตามจริงฉากจะข้ามไปเกือบจบ
+   ฉากค้างอยู่กับจอตลอดราง พอหน้าหยุดไหลจึงดึงตำแหน่งเลื่อนกลับมาตรงกับภาพได้โดยไม่เห็นอะไรขยับ */
+let gate = null, finger = false, calmer = 0;
+const inside = () => root.scrollTop >= start - 2 && root.scrollTop <= start + track.offsetHeight - stage.offsetHeight + 2;
+const fromScroll = () => gate && inside() ? clamp(raw(), ...gate) : raw();
+function rein() { if (!gate || playing || !inside()) return; const v = fromScroll(); if (Math.abs(v - raw()) > .02) root.scrollTop = toScroll(v); }
+addEventListener('touchstart', () => {
+  if (playing) sync(); else rein();
+  finger = true; const at = fromScroll();
+  gate = inside() ? [[...CH].reverse().find(v => v < at - 1) ?? 0, CH.find(v => v > at + 1) ?? END] : null;
+}, { passive: true });
+const lift = e => { finger = e.touches.length > 0; settleScroll(); };
+for (const n of ['touchend', 'touchcancel']) addEventListener(n, lift, { passive: true });
+function settleScroll() { clearTimeout(calmer); if (gate && !finger) calmer = setTimeout(rein, 160); }
+addEventListener('scroll', settleScroll, { passive: true });
+addEventListener('wheel', () => { gate = null; }, { passive: true });
 function frame(now) {
   raf = requestAnimationFrame(frame);
   // ให้การ์ดจอมีงานค้างได้ไม่เกิน 2 เฟรม (ถ้ารอทีละเฟรม เครื่องที่วาดทันก็ยังโดนข้ามเฟรมจนไม่สม่ำเสมอ)
@@ -464,7 +480,7 @@ function frame(now) {
     if (goal > upto) { stall += t > upto - .1 ? dt : 0; if (stall > .8 && next && next[0].ok) toStill(); else goal = upto; } else stall = 0;
   }
   // เลื่อนเร็วจนฉากกำลังพ้นจอ: ไล่ให้ทันฉากจบ ไม่ให้เห็นภาพค้างกลางเรื่อง
-  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || root.scrollTop > toScroll(END) + 40 ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
+  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || !inside() || !TOUCH && root.scrollTop > toScroll(END) + 40 ? 99 : TOUCH && !playing ? 1.4 + Math.max(0, far - 2.5) * .3 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
   vel += (clamp(gap * 3.75, -cap, cap) - vel) * (1 - Math.exp(-15 * dt));                       // ออกตัวและหยุดแบบนุ่ม
   const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
   // ของที่ลอยเองค่อยๆ หยุดหลังผู้ใช้หยุดนิ่งราว 4 วินาที: ไม่กวนสายตาตอนอ่าน (WCAG 2.2.2) และไม่เปลืองแบต
@@ -486,7 +502,7 @@ function stop() { rush = null; if (playing) { sync(); playing = false; } }
    ป้าย "เลื่อนลง" หรือแตะที่ฉาก = เดินไปหนึ่งช่วง · กดซ้ำระหว่างเล่น = กรอไปจบช่วงนั้นเลย · แตะริมซ้าย (มือถือ) = ย้อนหนึ่งช่วง · เลื่อนเองได้ตลอด */
 const STEP_SPEED = 1.25;
 let step = false;                                 // กำลังเล่นทีละช่วง (ไม่ใช่เล่นทั้งเรื่อง)
-function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parked = root.scrollTop; } until = to; step = one; playing = true; }
+function play(to = END, one = false) { if (!playing) { pos = fromScroll(); gate = null; root.scrollTop = toScroll(pos); parked = root.scrollTop; } until = to; step = one; playing = true; }
 // กดก่อน 3D โหลดเสร็จ: รอให้พร้อมก่อนสั้นๆ จะได้เห็นภาพเคลื่อนไหวจริงตั้งแต่ต้น นานเกินนั้นเล่นด้วยโหมดเบาไปก่อน
 let queued = 0;
 function whenReady(go) {
@@ -503,7 +519,6 @@ function advance() {
 }
 function prev() { const from = playing ? pos : fromScroll(), to = [...CH].reverse().find(v => v < from - .5) ?? 0; play(to, true); rush = to; }
 $('next').onclick = next;
-addEventListener('touchstart', () => { if (playing) sync(); }, { passive: true });
 let press0 = null;
 stage.addEventListener('pointerdown', e => { press0 = e.isPrimary && !e.target.closest('a,button,input') ? [e.clientX, e.clientY, performance.now()] : null; });
 stage.addEventListener('pointercancel', () => { press0 = null; });
