@@ -33,8 +33,8 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
               <h3>{p.shortName}</h3>
             </div>
             {/* แตะกล่อง: กล่องกลาง = ไปหน้าสินค้า · กล่องข้าง = เลื่อนมาตรงกลาง (แป้นพิมพ์/โปรแกรมอ่านจอใช้ปุ่ม "ดูสินค้า") */}
-            <a class:list={['ps-box', { tall: p.heroImage }]} href={p.url} tabindex="-1" aria-hidden="true" draggable="false">
-              <img src={p.heroImage ?? p.image} alt="" width="900" height="660" loading="lazy" decoding="async" draggable="false" />
+            <a class="ps-box" href={p.url} tabindex="-1" aria-hidden="true" draggable="false">
+              <img src={p.image} alt="" width="900" height="660" loading="lazy" decoding="async" draggable="false" />
             </a>
             <div class="ps-tx" inert={i !== 0}>
               {/* ตัดบรรทัดตรงช่องว่างก่อน ไม่ให้ชื่อส่วนผสมขาดกลางคำ */}
@@ -198,8 +198,6 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
   .ps-box { position: relative; display: block; width: var(--box); aspect-ratio: 900 / 660; pointer-events: auto; transform: scale(calc(1 - var(--k) * .32)); opacity: calc(1 - var(--k) * .35); -webkit-user-drag: none; }
   .ps-box::before { content: ''; position: absolute; left: 2%; right: 2%; bottom: -7%; height: 15%; background: radial-gradient(closest-side, rgb(0 0 0 / .5), transparent); }
   .ps-box img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
-  /* ภาพ BetaOil มีดอกไม้กับมะกอกลอยเหนือกล่อง ขยายนิดหน่อย มากกว่านี้จะบังชื่อสินค้า */
-  .ps-box.tall img { transform: scale(1.06); transform-origin: 50% 100%; }
 
   .ps-tg { margin: 30px auto 0; max-width: 30ch; min-height: 3.1em; font-size: clamp(17px, 4.6vw, 21px); line-height: 1.55; text-wrap: balance; }
   .ps-tg span { display: inline-block; }
