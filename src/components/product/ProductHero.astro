@@ -152,7 +152,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
           {packs.map((p, i) => (
             <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
               data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-was={was(p) ?? ''} data-off={off(p)}
-              aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
+              aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}${tagOf(p) ? ` ${tagOf(p)}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}${tagOf(p) ? `, ${tagOf(p)}` : ''}`)}>
               <img class="pk-img" src={packThumb(p.boxes)} alt="" width="240" height="240" loading="lazy" decoding="async" />
               <span class="pk-t"><b>{boxesT(p.boxes)}</b><small>{baht(p.price!)}</small>{save(p) > 0 && <i class="pk-sv">{t('ลด', 'Save')} {baht(save(p))}</i>}</span>
               {tagOf(p) && <em class="pk-tag">{tagOf(p)}</em>}

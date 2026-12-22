@@ -63,6 +63,8 @@ const fdaEn = {
   checkedAt: '16 December 2026',
   source: 'oryor.com (Thai Food and Drug Administration)',
 };
+// ป้ายบนปุ่มชุด (badge) ฉบับอังกฤษ: ป้ายที่ไม่มีคำแปลจะไม่แสดงในหน้าอังกฤษ
+const PACK_BADGE_EN: Record<string, string> = { ขายดีสุด: 'Best seller' };
 const productEn = {
   ...site.product,
   name: 'BetaOil Dietary Supplement',
@@ -77,7 +79,7 @@ const productEn = {
     detail: c.detail === 'โรงงานผู้ผลิต' ? 'Manufacturing plant' : c.detail.replace('กอท.ฮล.', 'CICOT Halal'),
     plant: c.detail === 'โรงงานผู้ผลิต',
   })),
-  packs: site.product.packs.map((p) => ({ ...p, label: packLabelEn(p.boxes) })),
+  packs: site.product.packs.map((p) => ({ ...p, label: packLabelEn(p.boxes), badge: p.badge && (PACK_BADGE_EN[p.badge] ?? null) })),
   // ข้อความบังคับตามประกาศ อย. (แปลให้ความหมายตรงกับฉลาก)
   warnings: [
     'Eat a varied diet from all 5 food groups in suitable proportions every day.',
