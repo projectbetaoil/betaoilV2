@@ -4,19 +4,37 @@ let finish = () => {};
 /** หน้าจัดวางครบทุกส่วนแล้ว: ฉากที่ต้องวัดตำแหน่งบนหน้าให้รออันนี้ */
 export const laid = new Promise<void>((r) => { finish = r; });
 
+const BIG = 60;            // ส่วนที่มีชิ้นข้างในมากกว่านี้ แบ่งจัดวางเป็นก้อนย่อย ไม่ให้ก้อนเดียวทำหน้าค้าง
+/** แบ่งส่วนใหญ่เป็นก้อนย่อย (ภาพ svg แบ่งไม่ได้ นับเป็นก้อนเดียว) */
+const chunks = (el: Element): HTMLElement[] =>
+  [...el.children].flatMap((c) => (!(c instanceof HTMLElement) ? [] : c.querySelectorAll('*').length > BIG && c.children.length > 1 ? chunks(c) : c.querySelectorAll('*').length > 8 ? [c] : []));
+
 export function layLater() {
   if (!document.documentElement.classList.contains('lay')) return finish();
-  const todo = [...document.querySelectorAll<HTMLElement>('main > *')].filter((el) => getComputedStyle(el).contentVisibility === 'auto');
+  const skipped = (sel: string, v: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => getComputedStyle(el).contentVisibility === v);
   const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 30));
   // ปล่อยค่า visible ค้างไว้ที่แต่ละส่วน ไม่ถอด html.lay ออก: ถอดแล้วเบราว์เซอร์ต้องคำนวณทั้งหน้าใหม่อีกรอบ
   const show = (el: HTMLElement) => { el.style.contentVisibility = 'visible'; };
+  const open = (el: HTMLElement) => { el.style.removeProperty('content-visibility'); };
+  const scene = skipped('.opening #stage > *', 'hidden');              // ข้อความช่วงหลังของฉากเปิดตัว
+  const todo = skipped('main > *, .opening-info, footer.site', 'auto');
+  let parts: HTMLElement[] = [];
+  const all = () => { scene.splice(0).forEach(show); todo.splice(0).forEach(show); parts.splice(0).forEach(open); finish(); };
   const step = () => {
-    const el = todo.shift();
-    if (!el) return finish();
-    show(el); void el.offsetHeight;
+    let el = parts.shift();
+    if (el) open(el);
+    else if ((el = scene.shift())) show(el);
+    else if ((el = todo.shift())) {
+      parts = el.querySelectorAll('*').length > BIG ? chunks(el) : [];
+      parts.forEach((p) => { p.style.contentVisibility = 'hidden'; });
+      show(el);
+    } else return finish();
+    void el.offsetHeight;
     idle(step);
   };
+  // เริ่มเลื่อนก่อนจัดครบ: ข้อความของฉากต้องพร้อมทันที
+  addEventListener('scroll', () => scene.splice(0).forEach(show), { once: true, passive: true });
   // กดลิงก์ไปหัวข้อในหน้า: ต้องรู้ความสูงจริงก่อนเลื่อน จึงจัดให้ครบทันที
-  addEventListener('click', (e) => { if (todo.length && (e.target as Element).closest?.('a[href*="#"]')) { todo.splice(0).forEach(show); finish(); } }, { capture: true });
+  addEventListener('click', (e) => { if ((todo.length || parts.length) && (e.target as Element).closest?.('a[href*="#"]')) all(); }, { capture: true });
   document.readyState === 'complete' ? idle(step) : addEventListener('load', () => idle(step), { once: true });
 }

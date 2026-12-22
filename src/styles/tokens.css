@@ -17,8 +17,8 @@
   --color-navy: #1d1d1d;
   --color-price: #1d1d1d;
   --color-cart: #1d1d1d;
-  --font-body: 'LINE Seed Sans TH', 'Noto Sans Thai', system-ui, sans-serif;
-  --font-heading: 'LINE Seed Sans TH', 'Noto Sans Thai', system-ui, sans-serif;
+  --font-body: 'LINE Seed Sans TH', 'Noto Sans Thai', 'Leelawadee UI', Thonburi, system-ui, sans-serif;
+  --font-heading: 'LINE Seed Sans TH', 'Noto Sans Thai', 'Leelawadee UI', Thonburi, system-ui, sans-serif;
   --size-body: 18px;
   --size-h1: clamp(32px, 6vw, 52px);
   --size-h2: clamp(28px, 3.2vw, 40px);
