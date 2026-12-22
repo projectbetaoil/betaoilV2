@@ -113,8 +113,9 @@ const steps = [
   .proof .pm-eyebrow { color: #f0c977; }
   .proof h2 { color: #fff; }
   .proof h2 b { color: #f7c768; }
-  .faces { display: flex; align-items: center; padding-left: 12px; }
-  .faces img, .faces .more { flex: none; width: 52px; height: 52px; margin-left: -12px; border-radius: 50%; border: 3px solid #5a3a1e; object-fit: cover; background: #7a5226; }
+  .faces { display: flex; align-items: center; }
+  .faces img, .faces .more { flex: none; width: 52px; height: 52px; margin-left: min(-12px, calc((100% - 52px) / 7 - 52px)); border-radius: 50%; border: 3px solid #5a3a1e; object-fit: cover; background: #7a5226; }
+  .faces img:first-child { margin-left: 0; } /* 8 วงซ้อนกันพอดีความกว้างการ์ด จอแคบซ้อนมากขึ้น ไม่ล้นขอบ */
   .faces .more { display: grid; place-items: center; background: #f0c977; color: #1d1d1d; font-weight: 700; font-size: 15px; }
   .prov { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; padding: 0; }
   .prov li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: rgb(255 255 255 / .1); font-size: 14px; }

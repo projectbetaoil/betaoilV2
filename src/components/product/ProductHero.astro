@@ -14,12 +14,12 @@ import { models } from '@/data/models';
 import { skuOf } from '@/data/catalog';
 import Product3D from '@/components/product/Product3D.astro';
 import { v } from '@/lib/assetVersion';
-import { findProduct, type ShopProduct } from '@/data/products';
+import { findProduct, shopHref, type ShopProduct } from '@/data/products';
 
 // ใช้ได้ทุกสินค้า: ไม่ส่ง item = BetaOil (มีภาพเรนเดอร์ทุกชุด ซอง แผง เม็ด และ 3D)
 // สินค้าอื่น: ภาพจาก item.image / packImages / gallery ใน src/data/products.ts ไม่มีปุ่ม 3D
 interface Props { item?: ShopProduct }
-const { lang, t, en, locale } = useLang(Astro);
+const { lang, t, en, locale, u } = useLang(Astro);
 const site = siteFor(lang);
 const { store, brand } = site;
 const isBeta = !Astro.props.item || Astro.props.item.slug === site.product.slug;
@@ -86,6 +86,8 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     <!-- ภาพสินค้า: ปัดดูได้ -->
     <div class="ph-media">
       <div class="ph-gal" data-gal>
+        <!-- มือถือ: ปุ่มกลับไปหน้าเลือกสินค้า (มาจากหน้ารวมสินค้า = ย้อนกลับ จึงได้หมวดและตำแหน่งเลื่อนเดิม) -->
+        <a class="ph-back" href={u(shopHref)} data-back><Icon name="chevron-left" size={18} /><span>{t('สินค้าทั้งหมด', 'All products')}</span></a>
         <div class="ph-track" data-track tabindex="0" aria-roledescription={t('แกลเลอรี', 'gallery')} aria-label={t('ภาพสินค้า ปัดซ้ายขวาเพื่อดูภาพถัดไป', 'Product photos. Swipe left or right for the next photo')}>
           <figure class="ph-slide" data-slide aria-label={t('ชุดที่เลือก', 'Selected set')}>
             {packs.map((p, i) => { const sh = packShot(p.boxes); return (
@@ -208,6 +210,14 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
 </section>
 
 <script>
+  // ปุ่มกลับ: ถ้าเพิ่งมาจากหน้ารวมสินค้าในเว็บเดียวกัน ใช้ history.back() หน้ารวมจะคืนหมวดและตำแหน่งเลื่อนเดิม
+  document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
+    try {
+      const ref = new URL(document.referrer);
+      const list = new URL((e.currentTarget as HTMLAnchorElement).href);
+      if (ref.origin === location.origin && ref.pathname === list.pathname && history.length > 1) { e.preventDefault(); history.back(); }
+    } catch { /* ไม่มี referrer: ไปตามลิงก์ */ }
+  });
   import { add } from '@/lib/cart';
   import { tx, isEn } from '@/i18n/client';
 
@@ -536,6 +546,10 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     .ph-3d { top: auto; bottom: 8px; left: 8px; min-height: 34px; padding: 0 10px; border-radius: 999px; background: rgb(255 255 255 / .9); font-size: 13px; }
     .ph-count { top: 12px; right: 12px; font-size: 14px; }
   }
+  .ph-back { position: absolute; left: 10px; top: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 12px 0 6px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 2px 8px rgb(0 0 0 / .12); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; }
+  .ph-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (min-width: 960px) { .ph-back { display: none; } }
+  @media (max-width: 959px) { .ph-3d { top: auto; bottom: 8px; left: 8px; } }
   .ph-num { display: none; padding: 2px 10px; border-radius: 999px; background: rgb(0 0 0 / .45); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
 
   /* ปุ่มใส่ตะกร้า 3 สถานะ */

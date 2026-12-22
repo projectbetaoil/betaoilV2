@@ -12,8 +12,9 @@ import { track, itemOf } from '@/lib/track';
 import { provinceNameEn } from '@/i18n/provinces-en';
 import { newId, save as saveOrder, update as updateOrder, find as findOrder } from '@/lib/orders';
 import { token as authToken, signedIn, email as authEmail } from '@/lib/auth';
-import { byZip, inDistrict, match as matchPlace, type Place } from '@/lib/thaiAddress';
+import { byZip, inDistrict, load as loadPlaces, match as matchPlace, type Place } from '@/lib/thaiAddress';
 import type { Picked } from '@/scenes/addressMap';
+import { thumb } from '@/lib/thumb';
 const EN = isEn();
 
 const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -29,7 +30,7 @@ const miniHtml = (ul: HTMLElement) => {
   ul.replaceChildren(...rows().map((r) => {
     const li = document.createElement('li');
     li.innerHTML = '<span class="m-img"><img alt="" width="48" height="48" loading="lazy" /><b></b></span><span class="m-t"><span class="n"></span><small></small></span><span class="m-p"></span>';
-    li.querySelector('img')!.src = `/images/d/${r.variant.image}.webp`;
+    li.querySelector('img')!.src = thumb(r.variant.image);
     li.querySelector('b')!.textContent = String(r.qty);
     li.querySelector('.n')!.textContent = `${r.product.name} ${vLabel(r.variant)}`;
     li.querySelector('small')!.textContent = r.variant.price == null ? tx('รอราคา', 'Price pending') : `${baht(r.variant.price)} × ${r.qty}`;
@@ -129,6 +130,9 @@ const renderProv = () => {
 const pickProv = (v: string) => {
   sel.value = v; syncProv(); sheet.close();
   touched.add('province'); check('province'); pBtn.focus();
+  sel.dispatchEvent(new Event('change'));
+  // เลือกจังหวัดเองแล้ว อำเภอยังว่าง: เปิดรายการอำเภอต่อเลย (แบบแอปส่งของทั่วไป)
+  if (!F('district').value.trim()) setTimeout(() => openPick?.('district'), 50);
 };
 if (pBtn && sheet && typeof sheet.showModal === 'function') {
   sel.classList.add('sr-sel'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
@@ -151,7 +155,7 @@ const setField = (n: string, v: string | null | undefined, overwrite = true) => 
   const el = F(n); if (!v || (!overwrite && el.value.trim()) || el.value === v) return;
   el.value = v;
   if (n === 'province') { sel.dispatchEvent(new Event('change')); }
-  touched.add(n); check(n);
+  touched.add(n); check(n); syncPick();
   const box = el.closest('.f')!; box.classList.remove('flash'); void (box as HTMLElement).offsetWidth; box.classList.add('flash');
   setTimeout(() => box.classList.remove('flash'), 700);
 };
@@ -193,7 +197,118 @@ function showChoices(hits: Place[], title: string) {
   }));
   zipBox.hidden = !hits.length;
 }
-F('postcode').addEventListener('input', () => onZip(F('postcode').value));
+// ฟังที่ฟอร์ม (หลังตัวเติมจังหวัดจากรหัส) ให้จังหวัดเปลี่ยนก่อน แล้วค่อยเติมอำเภอ ไม่งั้นการล้างอำเภอเก่าตอนเปลี่ยนจังหวัดจะลบอำเภอที่เพิ่งเติม
+form.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'postcode') onZip(F('postcode').value); });
+
+// ---------- เลือกอำเภอ/เขต แล้วตำบล/แขวง จากรายการในจังหวัดที่เลือก ----------
+// โหลดรายชื่อตำบลทั้งประเทศ (public/data/th-address.json) ตอนเครื่องว่าง แล้วเปลี่ยนช่องพิมพ์เป็นปุ่มเปิดรายการ
+// เลือกตำบลแล้วเติมรหัสไปรษณีย์ให้ · ช่องที่แผนที่/รหัสไปรษณีย์/บัญชีเติมให้ แสดงบนปุ่มด้วย
+// โหลดรายชื่อไม่ได้ = ใช้ช่องพิมพ์เองแบบเดิม · ไม่มีในรายการ = พิมพ์ในช่องค้นหาแล้วกด "ใช้ ..." ได้
+const dBtn = q<HTMLButtonElement>('#f-dist-btn');
+const sBtn = q<HTMLButtonElement>('#f-sub-btn');
+const pk = q<HTMLDialogElement>('[data-pick-sheet]');
+const pkList = q('[data-pk-list]');
+const pkQ = q<HTMLInputElement>('[data-pk-q]');
+const pkEmpty = q('[data-pk-empty]');
+let places: Place[] | null = null;
+let openPick: ((m: 'district' | 'subdistrict') => void) | null = null;
+const isBkk = () => sel.value === 'กรุงเทพมหานคร';
+function syncPick() {
+  if (!places) return;
+  const bkk = isBkk(), d = F('district').value.trim(), sd = F('subdistrict').value.trim();
+  const put = (b: HTMLButtonElement, v: string, ph: string, off: boolean, offText: string) => {
+    b.disabled = off && !v; b.classList.toggle('empty', !v);
+    b.querySelector('.pb-v')!.textContent = v || (b.disabled ? offText : ph);
+  };
+  put(dBtn, d, tx(bkk ? 'เลือกเขต' : 'เลือกอำเภอ', 'Choose a district'), !sel.value, tx('เลือกจังหวัดก่อน', 'Choose a province first'));
+  put(sBtn, sd, tx(bkk ? 'เลือกแขวง' : 'เลือกตำบล', 'Choose a subdistrict'), !d, tx(bkk ? 'เลือกเขตก่อน' : 'เลือกอำเภอก่อน', 'Choose a district first'));
+}
+if (typeof pk.showModal === 'function') {
+  const idle = (cb: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 600));
+  idle(() => loadPlaces().then((all) => {
+    places = all;
+    for (const [inp, btn] of [[F('district'), dBtn], [F('subdistrict'), sBtn]] as const) {
+      inp.classList.add('sr-sel'); inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true');
+      btn.hidden = false; q(`label[for=${inp.id}]`).setAttribute('for', btn.id);
+      inp.addEventListener('input', syncPick); inp.addEventListener('change', syncPick); // บัญชีลูกค้าเติมให้
+    }
+    syncPick();
+  }).catch(() => { /* โหลดไม่ได้: พิมพ์เองตามเดิม */ }));
+
+  let mode: 'district' | 'subdistrict' = 'district';
+  let items: { v: string; l: string; z?: string }[] = [];
+  const norm = (s: string) => s.toLowerCase().replace(/^(อำเภอ|อ\.|เขต|ตำบล|ต\.|แขวง)\s*/, '').replace(/\s+/g, '');
+  const render = () => {
+    const k = norm(pkQ.value); const cur = F(mode).value.trim();
+    const hits = items.filter((o) => !k || norm(o.l).includes(k) || (o.z ?? '').includes(k));
+    const lis = hits.map((o) => {
+      const li = document.createElement('li'); const b = document.createElement('button');
+      b.type = 'button'; b.dataset.v = o.v; b.append(o.l);
+      if (o.z) { const z = document.createElement('small'); z.textContent = o.z; b.append(z); }
+      if (o.v === cur) b.setAttribute('aria-current', 'true');
+      li.append(b); return li;
+    });
+    // ไม่มีในรายการ (ชื่อใหม่/สะกดต่าง): ใช้ตามที่พิมพ์ได้
+    const typed = pkQ.value.trim();
+    if (typed.length >= 2 && !hits.some((o) => norm(o.l) === k)) {
+      const li = document.createElement('li'); const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pk-own'; b.dataset.v = typed; b.textContent = tx(`ใช้ "${typed}"`, `Use "${typed}"`);
+      li.append(b); lis.push(li);
+    }
+    pkList.replaceChildren(...lis);
+    pkEmpty.hidden = hits.length > 0;
+  };
+  openPick = (m) => {
+    if (!places || !sel.value) return;
+    const bkk = isBkk(), prov = sel.value, dist = F('district').value.trim();
+    mode = m;
+    if (m === 'district') {
+      items = [...new Set(places.filter((p) => p.province === prov).map((p) => p.district))].sort((a, b) => a.localeCompare(b, 'th')).map((d) => ({ v: d, l: d }));
+    } else {
+      if (!dist) return;
+      items = places.filter((p) => p.province === prov && p.district === dist).sort((a, b) => a.subdistrict.localeCompare(b.subdistrict, 'th')).map((p) => ({ v: p.subdistrict, l: p.subdistrict, z: p.zips.join(', ') }));
+    }
+    q('[data-pk-h]').textContent = m === 'district' ? tx(bkk ? `เลือกเขต · ${prov}` : `เลือกอำเภอ · จ.${prov}`, `Choose a district · ${provinceNameEn[prov] ?? prov}`)
+      : tx(bkk ? `เลือกแขวง · เขต${dist}` : `เลือกตำบล · อ.${dist}`, `Choose a subdistrict · ${dist}`);
+    pkQ.placeholder = m === 'district' ? tx(bkk ? 'พิมพ์ชื่อเขต' : 'พิมพ์ชื่ออำเภอ', 'Type a district') : tx(bkk ? 'พิมพ์ชื่อแขวง หรือรหัสไปรษณีย์' : 'พิมพ์ชื่อตำบล หรือรหัสไปรษณีย์', 'Type a subdistrict or postcode');
+    pkQ.setAttribute('aria-label', pkQ.placeholder);
+    pkEmpty.textContent = tx('ไม่พบในรายการ ลองพิมพ์ใหม่ หรือกด "ใช้" เพื่อใช้ตามที่พิมพ์', 'Not in the list. Try another spelling, or tap "Use" to keep what you typed.');
+    pkQ.value = ''; render();
+    if (!pk.open) pk.showModal();
+    pkList.scrollTop = 0;
+    if (matchMedia('(pointer: fine)').matches) pkQ.focus(); else (pkList.querySelector('[aria-current]') as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+  };
+  const choose = (v: string) => {
+    if (mode === 'district') {
+      const changed = F('district').value.trim() !== v;
+      F('district').value = v; touched.add('district'); check('district');
+      if (changed) { F('subdistrict').value = ''; zipBox.hidden = true; }
+      syncPick();
+      if (!F('subdistrict').value.trim()) { openPick!('subdistrict'); return; } // ต่อไปเลือกตำบลเลย
+      pk.close(); dBtn.focus(); return;
+    }
+    F('subdistrict').value = v; touched.add('subdistrict'); check('subdistrict');
+    const hit = places!.find((p) => p.province === sel.value && p.district === F('district').value.trim() && p.subdistrict === v);
+    if (hit && !hit.zips.includes(F('postcode').value.trim())) setField('postcode', hit.zips[0]);
+    zipBox.hidden = true; syncPick(); pk.close();
+    if (pin) refreshDone();
+    if (!F('address').value.trim()) F('address').focus(); else sBtn.focus();
+  };
+  dBtn.addEventListener('click', () => openPick!('district'));
+  sBtn.addEventListener('click', () => openPick!('subdistrict'));
+  pkQ.addEventListener('input', render);
+  pkQ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = pkList.querySelector<HTMLButtonElement>('button'); if (b) choose(b.dataset.v!); } });
+  pkList.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-v]'); if (b) choose(b.dataset.v!); });
+  q('[data-pk-close]').addEventListener('click', () => pk.close());
+  pk.addEventListener('click', (e) => { if (e.target === pk) pk.close(); });
+  // เปลี่ยนจังหวัด (เลือกเอง/รหัสไปรษณีย์/แผนที่): อำเภอที่ไม่อยู่ในจังหวัดใหม่ ล้างออก
+  sel.addEventListener('change', () => {
+    if (!places) return;
+    const d = F('district').value.trim();
+    if (d && !places.some((p) => p.province === sel.value && p.district === d)) { F('district').value = ''; F('subdistrict').value = ''; }
+    syncPick();
+  });
+}
 
 // ---------- เลือกที่อยู่จากแผนที่ ----------
 let pin: { lat: number; lng: number } | null = null;
@@ -228,6 +343,7 @@ const onPick = async (p: Picked) => {
     // หมุดคือที่อยู่ล่าสุด: ช่องที่แผนที่ไม่รู้ ล้างค่าเก่าออก (กันเหลือตำบลของที่อยู่เดิม)
     setField('province', m.province);
     for (const [n, v] of [['district', m.district], ['subdistrict', m.subdistrict], ['postcode', m.postcode]] as const) { if (v) setField(n, v); else F(n).value = ''; }
+    syncPick();
     // แผนที่รู้แค่อำเภอ (พบบ่อยในต่างจังหวัด): ให้แตะเลือกตำบลจากรายชื่อตำบลในอำเภอนั้น
     if (m.district && !m.subdistrict) showChoices(await inDistrict(m.province, m.district), tx('แผนที่รู้ถึงอำเภอ แตะเลือกตำบลของคุณ', 'The map found your district. Tap your subdistrict:'));
     else zipBox.hidden = true;
@@ -275,6 +391,8 @@ form.addEventListener('submit', (e) => {
   if (first) {
     err.hidden = false; err.textContent = tx('กรุณาตรวจข้อมูลที่ไฮไลต์สีแดง', 'Please check the fields highlighted in red');
     if (first === (sel as unknown as HTMLElement) && !pBtn.hidden) first = pBtn;
+    else if (first === F('district') && !dBtn.hidden) first = dBtn;
+    else if (first === F('subdistrict') && !sBtn.hidden) first = sBtn;
     first.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     first.focus({ preventScroll: true });
     return;

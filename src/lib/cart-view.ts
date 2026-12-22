@@ -3,6 +3,7 @@
 import { rows, setQty, remove, restore, baht, MAX_QTY, type Row } from '@/lib/cart';
 
 import { icon } from '@/lib/icons';
+import { thumb } from '@/lib/thumb';
 import { tx, isEn, lp } from '@/i18n/client';
 const vLabel = (r: Row) => (isEn() ? r.variant.labelEn : r.variant.label);
 export const icons = { minus: icon('minus', 18), plus: icon('plus', 18), trash: icon('trash-2', 17) };
@@ -30,7 +31,7 @@ const make = (r: Row) => {
 const fill = (li: HTMLLIElement, r: Row) => {
   const name = `${r.product.name} ${vLabel(r)}`;
   const img = li.querySelector('img')!;
-  const src = r.variant.image.startsWith('/') ? r.variant.image : `/images/d/${r.variant.image}.webp`;
+  const src = thumb(r.variant.image);
   if (img.getAttribute('src') !== src) img.src = src;
   li.querySelector<HTMLAnchorElement>('.cl-img')!.href = lp(r.product.url);
   const a = li.querySelector<HTMLAnchorElement>('.cl-name a')!; a.href = lp(r.product.url); a.textContent = r.product.name;
