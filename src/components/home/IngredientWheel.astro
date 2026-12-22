@@ -198,7 +198,7 @@ const PROPS: Record<string, Prop[]> = {
   @media (prefers-reduced-motion: reduce) { .nine { --spin: 0s linear; } .nbg i { transition: opacity .3s; } }
   .nwrap { max-width: 1040px; margin: 0 auto; }
   .nh { text-align: center; }
-  .nh small { letter-spacing: .2em; opacity: .6; font-size: 13px; }
+  .nh small { letter-spacing: .2em; opacity: .6; font-size: 16px; }
   .nh h2 { margin: 2px 0 0; font-size: clamp(24px, 6vw, 40px); line-height: 1.25; color: #6b4f12; }
   .nh i { font-style: normal; color: #b0841f; }
 
@@ -253,11 +253,11 @@ const PROPS: Record<string, Prop[]> = {
   .badge { display: none; }
   .js .badge { display: inline; pointer-events: none; }
   .badge circle { fill: rgb(255 255 255 / .92); stroke: rgb(176 132 31 / .5); stroke-width: 1; }
-  .badge text { font: 700 13px var(--font-body); fill: #6b4f12; text-anchor: middle; }
+  .badge text { font: 700 16px var(--font-body); fill: #6b4f12; text-anchor: middle; }
   .seg.on .badge circle { fill: #b0841f; stroke: #fff; }
   .seg.on .badge text { fill: #fff; }
   .nhint { display: none; }
-  .js .nhint { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 5px 14px 5px 10px; border-radius: 999px; background: #fff; border: 1px solid rgb(176 132 31 / .35); font-size: 13.5px; font-weight: 600; color: #7a5a14; box-shadow: 0 4px 12px -6px rgb(90 62 10 / .35); }
+  .js .nhint { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 5px 14px 5px 10px; border-radius: 999px; background: #fff; border: 1px solid rgb(176 132 31 / .35); font-size: 16px; font-weight: 600; color: #7a5a14; box-shadow: 0 4px 12px -6px rgb(90 62 10 / .35); }
   .nhint svg, .ntap svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .ntap { display: none; }
   .js .ntap { display: block; position: absolute; translate: -30% -20%; color: #fff; pointer-events: none; opacity: 0; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
@@ -269,31 +269,31 @@ const PROPS: Record<string, Prop[]> = {
   .ncard { background: rgb(255 255 255 / .78); border: 1px solid rgb(176 132 31 / .22); border-radius: 18px; padding: 14px 16px 14px; box-shadow: 0 8px 24px -12px rgb(90 62 10 / .35); }
   .js .ncard { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .35s var(--ease), visibility 0s .35s; }
   .js .ncard.on { opacity: 1; visibility: visible; transition: opacity .45s var(--ease) .1s; }
-  .ntop { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .ntop { display: flex; align-items: center; gap: 8px; font-size: 16px; }
   .ntag { color: color-mix(in srgb, var(--c) 55%, #000); background: color-mix(in srgb, var(--c) 14%, #fff); border-radius: 999px; padding: 2px 10px; font-weight: 600; }
   .ncard h3 { margin: 6px 0 2px; font-size: 21px; color: #4a3a17; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-  .nmg { font-size: 14px; font-weight: 600; color: var(--c); }
+  .nmg { font-size: 16px; font-weight: 600; color: var(--c); }
   .js .nmg { display: none; }
-  .ncard p { margin: 0; font-size: 15px; line-height: 1.55; color: #5a4620; }
-  .ncard a { display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 600; color: #8a5f0e; text-underline-offset: 3px; padding: 4px 0; }
+  .ncard p { margin: 0; font-size: 17px; line-height: 1.55; color: #5a4620; }
+  .ncard a { display: inline-block; margin-top: 6px; font-size: 16px; font-weight: 600; color: #8a5f0e; text-underline-offset: 3px; padding: 4px 0; }
 
   /* ปุ่มเลือก 9 ปุ่ม */
   /* แถบก่อนหน้า/ถัดไป ใต้การ์ด */
   .nstep { display: none; }
   .js .nstep { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
-  .nstep p { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 14px; color: #8a6d2c; line-height: 1; }
-  .nstep p b { color: #4a3a17; font-size: 16px; }
+  .nstep p { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 16px; color: #8a6d2c; line-height: 1; }
+  .nstep p b { color: #4a3a17; font-size: 18px; }
   .ndots { display: flex; gap: 5px; }
   .ndots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(176 132 31 / .25); transition: background .2s; } /* ไม่ทำ transition ความกว้าง: ทำให้คำนวณหน้าใหม่ทุกเฟรม */
   .ndots i.on { width: 18px; border-radius: 4px; background: var(--c); }
-  .nstep button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; border: 1px solid rgb(176 132 31 / .45); background: #fff; color: #6b4f12; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 0 rgb(176 132 31 / .25); -webkit-tap-highlight-color: transparent; }
+  .nstep button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; border: 1px solid rgb(176 132 31 / .45); background: #fff; color: #6b4f12; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 0 rgb(176 132 31 / .25); -webkit-tap-highlight-color: transparent; }
   .nstep .prev { width: 46px; }
   .nstep .next { padding: 0 14px 0 20px; background: #b0841f; border-color: #b0841f; color: #fff; }
   .nstep button:active { translate: 0 2px; box-shadow: none; }
   .nstep svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .nstep button:focus-visible { outline: 2px solid #b0841f; outline-offset: 2px; }
-  .nfoot { margin: 12px 0 0; font-size: 12.5px; color: #8a6d2c; text-align: center; }
+  .nfoot { margin: 12px 0 0; font-size: 16px; color: #8a6d2c; text-align: center; }
   .nfoot a { color: #8a5f0e; font-weight: 600; }
-  @media (min-width: 900px) { .nfoot { text-align: left; } .ncard h3 { font-size: 24px; } .ncard p { font-size: 16px; } }
+  @media (min-width: 900px) { .nfoot { text-align: left; } .ncard h3 { font-size: 24px; } .ncard p { font-size: 18px; } }
   @media (prefers-reduced-motion: reduce) { .js .ncard, .js .ncore p { transition: none !important; } }
 </style>

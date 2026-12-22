@@ -371,7 +371,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .fh small { letter-spacing: .2em; opacity: .65; }
   .fh h2 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.35; padding: 0 5vw; }
   .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
-  .fh .hint { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 14px 6px 10px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffd04a66; font-size: 14px; font-weight: 600; color: #ffe28a; }
+  .fh .hint { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 14px 6px 10px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffd04a66; font-size: 16px; font-weight: 600; color: #ffe28a; }
   .fh .hint svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .h-mouse { display: none; }
   @media (hover: hover) and (pointer: fine) { .h-touch { display: none; } .h-mouse { display: inline; } }
@@ -383,7 +383,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .band.gl .c3 { opacity: 1; } .band.gl .c2 { opacity: 0; }
   /* ขอบบน-ล่างของภาพมืดลง ให้ฉาก 3D ลอยเด่นและกลืนกับพื้นดำ */
   .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
-  .scale { position: absolute; right: 14px; top: 10px; margin: 0; z-index: 2; font-size: 11px; color: #ffffffb0; letter-spacing: .02em; pointer-events: none; }
+  .scale { position: absolute; right: 14px; top: 10px; margin: 0; z-index: 2; font-size: 15px; color: #ffffffb0; letter-spacing: .02em; pointer-events: none; }
 
   /* วงแหวนป้ายชื่อที่ตามอนุภาคที่เลือก */
   .ring { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1.5px solid #fffc; box-shadow: 0 0 0 4px #ffffff14, 0 0 18px #ffd9a080; pointer-events: none; transition: width .25s, height .25s; }
@@ -396,12 +396,12 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .hov::before { background: #fff9; }
   .hov .rl { background: #0007; font-weight: 600; }
   .ring::before { content: ''; position: absolute; left: 88%; top: 12%; width: 26px; height: 1px; background: #fffc; transform: rotate(-35deg); transform-origin: left; }
-  .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #0009; border: 1px solid #fff6; backdrop-filter: blur(6px); }
+  .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #0009; border: 1px solid #fff6; backdrop-filter: blur(6px); }
 
   /* แถบเลือก + การ์ด: มือถืออยู่ใต้ภาพ, จอกว้างลอยกระจกบนภาพมุมล่างซ้าย */
   .ui { text-align: left; padding: 14px 12px 0; display: grid; gap: 10px; max-width: 620px; margin: 0 auto; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: #ffffff10; border: 1px solid #ffffff1f; backdrop-filter: blur(14px); }
-  .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 14px; color: #fff; background: none; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
+  .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 16px; color: #fff; background: none; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
   .tabs button[aria-selected='true'] { background: #fff; color: #000; }
   /* ปุ่มชื่อให้ดูเป็นปุ่มกดได้ชัดๆ (แบบปุ่มชื่อในส่วน 9 สารสกัด): แต่ละปุ่มมีขอบ พื้นนูน กดแล้วยุบ */
   .tabs { background: none; border: 0; padding: 0 0 3px; backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -424,7 +424,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .flow.tick .tabs button[aria-selected='true']::after { opacity: 1; animation: fill var(--dur, 3000ms) linear forwards; }
   .flow.hold .tabs button::after { animation-play-state: paused; }
   @keyframes fill { to { transform: scaleX(1); } }
-  .auto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; color: #fff; background: #ffffff14; border: 1px solid #ffffff2e; backdrop-filter: blur(14px); cursor: pointer; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+  .auto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 16px; color: #fff; background: #ffffff14; border: 1px solid #ffffff2e; backdrop-filter: blur(14px); cursor: pointer; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
   .auto:hover { background: #ffffff24; }
   .auto:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
   .auto .i-play, .flow.paused .auto .i-pause { display: none; }
@@ -445,16 +445,16 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .pane[hidden] { visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
   .pane.intro { display: block; }
   .fig { width: 100%; height: auto; }
-  .pt { display: block; font-size: 17px; color: #ffd9a0; }
-  .px { margin: 4px 0 4px; font-size: 14px; line-height: 1.55; }
-  .lg { display: block; font-size: 13px; color: #b9b9b9; }
-  .goal { margin: 2px 0 6px; padding: 6px 10px; border-radius: 10px; background: #ffffff12; font-size: 14px; font-weight: 600; color: #ffe2a8; }
-  .goal small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: #c9c9c9; }
-  .src { display: block; margin-top: 4px; font-size: 12.5px; color: #9a9a9a; }
+  .pt { display: block; font-size: 18px; color: #ffd9a0; }
+  .px { margin: 4px 0 4px; font-size: 16px; line-height: 1.55; }
+  .lg { display: block; font-size: 16px; color: #b9b9b9; }
+  .goal { margin: 2px 0 6px; padding: 6px 10px; border-radius: 10px; background: #ffffff12; font-size: 16px; font-weight: 600; color: #ffe2a8; }
+  .goal small { display: block; margin-top: 2px; font-size: 16px; font-weight: 400; color: #c9c9c9; }
+  .src { display: block; margin-top: 4px; font-size: 16px; color: #9a9a9a; }
   .src a { color: #c9c9c9; text-decoration: underline; text-underline-offset: 2px; }
-  .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 16px; }
   .links a { color: #ffe28a; text-underline-offset: 3px; }
-  .fnote { font-size: 12px; opacity: .55; margin: 0; padding: 8px 20px 0; }
+  .fnote { font-size: 15px; opacity: .55; margin: 0; padding: 8px 20px 0; }
   .flow .fnote:first-of-type { padding-top: 16px; }
 
   @media (min-width: 900px) {
@@ -468,7 +468,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   @media (max-width: 460px) {
     .pane { grid-template-columns: 84px 1fr; gap: 10px; padding: 12px; }
     .tabs { gap: 2px; padding: 2px; }
-    .tabs button { flex: 1 0 auto; font-size: 12.5px; padding: 7px 4px; gap: 3px; }
+    .tabs button { flex: 1 0 auto; font-size: 16px; padding: 7px 4px; gap: 3px; }
     .auto { min-width: 44px; height: 44px; padding: 0; } .al { display: none; }
     .sw { width: 11px; height: 11px; } .sw-hdl { width: 8px; height: 8px; }
   }

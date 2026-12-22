@@ -125,7 +125,7 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
   /* ขึ้นตรงๆ ไม่ใช้ var() ในคีย์เฟรม: มี var() เบราว์เซอร์ต้องคำนวณบนเธรดหลักทุกเฟรม (ไม่ส่งให้การ์ดจอทำ) มือถือกระตุก · มือถือแสดง 6 จาก 12 เม็ด */
   @keyframes float-up { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 15% { opacity: .9; } 85% { opacity: .5; } 100% { opacity: 0; transform: translate3d(0, -110vh, 0); } }
   @media (max-width: 719px) { .dust i:nth-child(2n) { display: none; } }
-  .kick { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #d9b46a; }
+  .kick { margin: 0; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; color: #d9b46a; }
   h2 { margin: 10px 0 12px; font-size: clamp(30px, 4.6vw, 58px); line-height: 1.12; color: #fff7e4; }
   h2 em { font-style: normal; background: linear-gradient(90deg, #b08a45, #ffe7a8 20%, #c99a3c 40%, #fff6d8 50%, #c99a3c 60%, #ffe7a8 80%, #b08a45); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
   /* แสงวิ่งบนตัวหนังสือ (เลื่อน background-position) ทำให้วาดทั้งหน้าเว็บใหม่ทุกเฟรมตลอด 6 วิ ตรงกับจังหวะเหรียญหล่นพอดี
@@ -133,7 +133,7 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
   @media (min-width: 720px) { .on h2 em { animation: shine 3s linear .4s 2; } }
   @keyframes shine { to { background-position: -200% 0; } }
   .big { display: inline-block; font-size: 1.7em; line-height: .8; vertical-align: -.08em; background: linear-gradient(180deg, #fff3c4, #d7a23a 60%, #8a5d12); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .sub { max-width: 640px; margin: 0 auto; opacity: .78; font-size: clamp(15px, 1.4vw, 18px); }
+  .sub { max-width: 640px; margin: 0 auto; opacity: .78; font-size: clamp(17px, 1.4vw, 18px); }
 
   .stage { list-style: none; margin: clamp(36px, 5vw, 64px) auto 0; padding: 0; display: grid; grid-template-columns: 1fr 1.35fr 1fr 1fr; gap: clamp(10px, 2vw, 28px); align-items: end; max-width: 1100px; }
   .m { position: relative; display: flex; flex-direction: column; align-items: center; transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
@@ -175,10 +175,10 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
   .on .plaque { opacity: 1; translate: 0 0; transition: opacity .7s ease calc(var(--d) * 2.5 + 1s), translate .8s cubic-bezier(.2, .7, .1, 1) calc(var(--d) * 2.5 + 1s); }
   .plaque { margin-top: 14px; padding: 12px 12px 14px; min-height: 120px; width: 100%; border-radius: 10px; text-align: center;
     background: linear-gradient(180deg, rgb(255 236 190 / .08), rgb(255 236 190 / .02)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
-  .plaque b { display: block; font-size: clamp(16px, 1.6vw, 21px); color: #ffe39a; }
+  .plaque b { display: block; font-size: clamp(18px, 1.6vw, 21px); color: #ffe39a; }
   .silver .plaque b { color: #e9eef6; } .special .plaque b { color: #f4c9a8; }
-  .plaque span { display: block; margin-top: 4px; font-size: clamp(12px, 1.05vw, 14px); line-height: 1.45; opacity: .88; }
-  .plaque small { display: block; margin-top: 6px; font-size: 12px; letter-spacing: .04em; color: #d9b46a; }
+  .plaque span { display: block; margin-top: 4px; font-size: clamp(15px, 1.05vw, 14px); line-height: 1.45; opacity: .88; }
+  .plaque small { display: block; margin-top: 6px; font-size: 15px; letter-spacing: .04em; color: #d9b46a; }
   .gold .plaque { box-shadow: inset 0 0 0 1px rgb(255 214 120 / .7), 0 0 40px rgb(255 200 90 / .15); }
 
   .res { display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; max-width: 880px; margin: clamp(44px, 6vw, 72px) auto 0; padding: 26px 30px; text-align: left;
@@ -187,17 +187,17 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
   .seal { position: relative; width: 150px; aspect-ratio: 1; } .seal svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .seal .spin { animation: spin 40s linear infinite paused; } .live .seal .spin { animation-play-state: running; }
   .seal circle { fill: none; stroke: #d9b46a; stroke-width: 1.5; } .seal .spin circle { stroke-dasharray: 3 4; }
-  .seal text { fill: #e6c47c; font-size: 13.5px; letter-spacing: .16em; font-weight: 700; }
-  .seal .c { font-size: 34px; letter-spacing: 0; text-anchor: middle; fill: #fff3d0; } .seal .c2 { font-size: 15px; text-anchor: middle; letter-spacing: .3em; }
+  .seal text { fill: #e6c47c; font-size: 16px; letter-spacing: .16em; font-weight: 700; }
+  .seal .c { font-size: 34px; letter-spacing: 0; text-anchor: middle; fill: #fff3d0; } .seal .c2 { font-size: 17px; text-anchor: middle; letter-spacing: .3em; }
   @keyframes spin { to { rotate: 360deg; } }
   .res h3 { margin: 4px 0 6px; font-size: clamp(20px, 2.2vw, 28px); color: #fff7e4; }
   .res p { margin: 0; opacity: .85; }
   .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0 0; }
-  .chips li { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: rgb(255 236 190 / .08); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
+  .chips li { font-size: 16px; padding: 6px 12px; border-radius: 999px; background: rgb(255 236 190 / .08); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
   .chips b { color: #ffe39a; margin-right: 6px; }
   .chips li { opacity: 0; translate: 0 10px; } .on .chips li { opacity: 1; translate: 0 0; transition: opacity .6s ease 2.2s, translate .7s ease 2.2s; } .on .chips li + li { transition-delay: 2.4s; }
   .res .seal { opacity: 0; scale: .6; rotate: -90deg; } .on .res .seal { opacity: 1; scale: 1; rotate: 0deg; transition: opacity .8s ease 1.6s, scale 1s cubic-bezier(.3, 1.4, .5, 1) 1.6s, rotate 1.2s cubic-bezier(.2, .7, .1, 1) 1.6s; }
-  .fine { margin: 22px auto 0; max-width: 720px; font-size: 13px; opacity: .6; }
+  .fine { margin: 22px auto 0; max-width: 720px; font-size: 16px; opacity: .6; }
   .fine a { color: #e6c47c; }
   .rv { opacity: 0; translate: 0 18px; transition: opacity .8s ease, translate .9s cubic-bezier(.2, .7, .1, 1); }
   .on .rv { opacity: 1; translate: 0 0; }

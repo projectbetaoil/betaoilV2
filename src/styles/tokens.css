@@ -6,7 +6,7 @@
   --color-oil: #7a5c22;
   --color-bg: #ffffff;
   --color-ink: #1d1d1d;
-  --color-muted: #6b665d;
+  --color-muted: #575249;
   --color-line: #eeeae1;
   --color-band: #1d1d1d;
   --color-card: #f8f5ed;
@@ -19,7 +19,7 @@
   --color-cart: #1d1d1d;
   --font-body: 'LINE Seed Sans TH', 'Noto Sans Thai', system-ui, sans-serif;
   --font-heading: 'LINE Seed Sans TH', 'Noto Sans Thai', system-ui, sans-serif;
-  --size-body: 17px;
+  --size-body: 18px;
   --size-h1: clamp(32px, 6vw, 52px);
   --size-h2: clamp(24px, 4vw, 34px);
   --radius-sm: 8px;
@@ -29,7 +29,7 @@
   --space-page: 20px;
   --space-section: 64px;
   --space-max: 1240px;
-  --tap-min: 44px;
+  --tap-min: 48px;
   --gradient-gold: linear-gradient(90deg, #b08a45, #e3c88e 50%, #b08a45);
   --gradient-cream: linear-gradient(180deg, #fbf9f4, #f8f5ed);
 }

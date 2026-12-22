@@ -88,16 +88,16 @@ const tabs = [['learn', 'เรื่องที่ควรรู้'], ['labe
 
 <style>
   .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
-  .tabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 12px 0 7px; border-radius: 99px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: #2b2114; cursor: pointer; }
-  @media (min-width: 720px) { .tabs button { font-size: 15px; padding-right: 16px; } }
-  .tabs button b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #f6e7c8; font-size: 13px; }
+  .tabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 12px 0 7px; border-radius: 99px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: #2b2114; cursor: pointer; }
+  @media (min-width: 720px) { .tabs button { font-size: 17px; padding-right: 16px; } }
+  .tabs button b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #f6e7c8; font-size: 16px; }
   .tabs button[aria-selected="true"] { background: #2b2114; border-color: #2b2114; color: #fff; }
   .tabs button[aria-selected="true"] b { background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; }
   .tabs button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
 
   .panel { background: #fff; border: 1px solid #eeddb8; border-radius: 22px; padding: 20px; margin-bottom: 14px; }
   .panel h2 { margin: 0 0 10px; font-size: 22px; }
-  .panel h3 { margin: 18px 0 8px; font-size: 17px; }
+  .panel h3 { margin: 18px 0 8px; font-size: 18px; }
   .panel p { margin: 0 0 10px; line-height: 1.65; }
   .facts { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
   .doc { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: #fbf6ec; }
@@ -106,7 +106,7 @@ const tabs = [['learn', 'เรื่องที่ควรรู้'], ['labe
   .doc.urgent { background: #fdecea; border: 1px solid #f3c1bc; }
   .doc.urgent h3 { color: #b3261e; }
   .rel { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-  .src { margin-top: 14px !important; font-size: 13px; color: #6f5f45; }
+  .src { margin-top: 14px !important; font-size: 16px; color: #6f5f45; }
   .lab { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; }
   .lab dt { color: #6f5f45; }
   .lab dd { margin: 0; font-weight: 600; }

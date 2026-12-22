@@ -111,7 +111,7 @@ vec3 paper(vec3 p,vec3 rd,vec3 n,float px){
   vec3 q=uRot*(p-uC),ln=uRot*n;vec4 f=face(q,ln,px/max(.25,dot(n,-rd)));
   vec3 key=normalize(vec3(-.45,.7,.75));
   float dif=.60+.50*max(dot(n,key),0.)+.10*n.y;
-  vec3 c=f.rgb*dif*mix(vec3(.78,.76,.62),vec3(.86,.845,.80),uLight);
+  vec3 c=f.rgb*dif*mix(vec3(.78,.76,.62),vec3(.98,.965,.93),uLight);
   float F=.04+.5*pow(1.-max(dot(n,-rd),0.),5.);
   return c+env(reflect(rd,n))*(F*.55+f.a*.10);
 }
@@ -197,11 +197,18 @@ const BUB = [$('b0'), $('b1'), $('b2')], LAB = [...$('list').children];
 const PH = 4651 / 3184;
 const HELD = [.5305, .3835, .1975];              // กล่องในภาพ: กึ่งกลาง x, y และความกว้าง (สัดส่วนของภาพ)
 const FACE = .542;                               // กึ่งกลางใบหน้าในภาพ
-let W = 0, H = 0, L = null, shown = '';
-// กดดำเนินเรื่อง: [วินาทีที่หยุดรอ, ข้อความบนปุ่มที่พาไปช่วงถัดไป] กดหนึ่งครั้งเล่นหนึ่งช่วงแล้วหยุดที่ภาพนิ่งสวยๆ
-const EN = document.documentElement.lang.startsWith('en'), tr = (th, en) => EN ? en : th;
-const STEPS = [[0, tr('เปิดกล่อง', 'Open the box')], [4.55, tr('ฉีกซอง', 'Tear the sachet')], [7.1, tr('แกะเม็ด', 'Take a softgel')], [9.95, tr('บีบเม็ด', 'Squeeze it')], [13.2, tr('ดู 3 ไขมันดี', 'See the 3 oils')], [16.6, tr('รวมเป็นกล่อง', 'Back to the box')], [END, '']], CH = STEPS.map(v => v[0]);
-const SEG = CH.slice(1).map((v, i) => { const el = document.createElement('i'); el.style.setProperty('--w', v - CH[i]); $('seg').append(el); return el; });
+let W = 0, H = 0, L = null;
+// จุดหยุดของแต่ละช่วง (วินาที) แตะที่ฉากหรือที่ป้าย "เลื่อนลง" หนึ่งครั้ง = เดินไปจุดถัดไป
+const CH = [0, 4.55, 7.1, 9.95, 13.2, 16.6, END];
+/* หัวเรื่องตัวใหญ่หลังสินค้า: [เริ่มขึ้น, เริ่มหาย] ข้อความอยู่ใน HTML (.hd) */
+const ACTS = [[-1, 1.5], [3.7, 5.5], [6.4, 7.7], [9.3, 11.3], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
+/* ซอฟต์เจลลอยอยู่หลังฉาก: ใกล้ = ใหญ่ ชัด เลื่อนเร็ว */
+const rnd = i => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); };
+const BEANS = Array.from({ length: 10 }, (_, i) => {
+  const d = rnd(i + 3), [f, k] = d < .3 ? ['gel-b2', 598 / 380] : d < .55 ? ['gel-b1', 452 / 380] : ['gel', 1], el = new Image();
+  el.src = still(f); el.alt = ''; el.className = 'bean'; el.decoding = 'async'; $('beans').append(el);
+  return { el, d, k, x: (i % 2 ? .03 : .76) + rnd(i + 20) * .16, y: (i + rnd(i)) / 10, r: rnd(i + 9) * 360 };
+});
 function layout() {
   W = stage.clientWidth; H = stage.clientHeight;
   const asp = W / H, wide = asp > 1.28, half = wide ? 2.2 : Math.max(2.2, 1.55 / asp), hw = half * asp;
@@ -209,18 +216,20 @@ function layout() {
   const k = Math.min(1, hw / 1.55);
   // man = [กึ่งกลาง x, ขอบบน y, กว้าง]
   const held = m => [m[0] + (HELD[0] - .5) * m[2], m[1] - HELD[1] * m[2] * PH, HELD[2] * m[2] / 2];
-  const w1 = wide ? 3.35 : 3.05 * k, man1 = [-(HELD[0] - .5) * w1, wide ? 1.98 : half * .22 + 1.5 * k, w1];
+  const w1 = wide ? 3.35 : 3.05 * k, man1 = [-(HELD[0] - .5) * w1, wide ? 1.98 : Math.min(half * .22 + 1.5 * k, half - (H * .03 + 38 + W * .185) * 2 * half / H), w1];
   const w2 = wide ? 9 * half / 2.2 : 7.2 * k, man2 = [-(FACE - .5) * w2, wide ? half * .9 : half * .66, w2];
   // มือ: เม็ดอยู่ที่ (px,py) ของจอ ขอบขวาของภาพต้องพ้นขอบจอเสมอ
   const px = wide ? .6 : .5, py = wide ? .44 : .42, sc = Math.max(W * (1 - px) / 224 * 1.06, H * .6 / 480);      // sc = จุดจอต่อพิกเซลของภาพมือ (224 = ระยะจากกลางเม็ดถึงขอบขวาของภาพ)
   // เกลียว: พอดีจอ, D = ระยะที่กล้องไหลลงแต่ละช่วง
   const pu = H / 2 / half, u = Math.min(.00318 * half / 2.2, 2 * hw * .95 / 850, wide ? 1 : (H - 388) / 1270 / pu), sy0 = wide ? -.02 : 13 / pu, D = 2 * half + 1.2;
   // ฉากจบ: กล่องกลาง ลูกแก้วสามลูก แผงยา ตามภาพหน้าเว็บ
-  const e0 = Math.min(1.12, hw / 2.35), e1 = wide ? Math.min(e0, .9 * half / 2.2) : Math.min(hw / 1.22, half * .55 - .5);
-  L = { half, hw, wide, man1, man2, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.12 : half * .0],
+  const e0 = Math.min(1.12, hw / 2.35), e1 = wide ? Math.min(e0, .84 * half / 2.2) : Math.min(hw / 1.22, half * .55 - .5);
+  L = { half, hw, wide, man1, man2, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0],
     face: [0, wide ? -1.55 * half / 2.2 : man2[1] - 3.35 * k, .26], pouchH: Math.min(3.05, hw * 1.95) };
-  L.px = H / 2 / half; unKey = '';
+  L.px = H / 2 / half; unKey = ''; gaps();
 }
+// ช่องว่างกลางหัวเรื่องเท่าขนาดสินค้าที่เห็นจริง (โหมดเบาใช้ภาพนิ่ง 1440x900 ขยายเต็มฉาก จึงใหญ่กว่า)
+function gaps() { stage.style.setProperty('--u', `${L.px}px`); stage.style.setProperty('--v', `${lite ? Math.max(W / 1440, H / 900) * 450 / 2.2 : L.px}px`); }
 const sx = x => W / 2 + x * L.px, sy = y => H / 2 - y * L.px;
 function photo(el, [x, y, w], op, s = 1, dy = 0) {
   el.style.visibility = op > 0 ? '' : 'hidden'; if (op <= 0) return;
@@ -253,6 +262,8 @@ function unbox(t) {
     rz: mix(Math.PI / 2, 0, tn), ry: mix(.0, .1, tn) + Math.sin(tn * Math.PI) * .45, rx: mix(.3, 0, tn) };
   if (pouch && tn < 1) { const a = .22 * (1 - tn); pouch.ry += a; }
   const bl = t > T.tear[0] && t < T.blOff[1] && blisterPose(t);
+  const fl = f * (1 - ramp(t, 7.12, 7.3)), up = Math.sin(live * 1.1) * .022 * fl;                 // ลอยเบาๆ ตลอด หยุดก่อนเม็ดหลุด ให้เม็ดออกตรงช่อง
+  for (const o of [box, pouch, bl]) if (o) { o.y += up; o.ry += Math.sin(live * .8) * .05 * fl; }
   const [a, b, c] = T.tear;
   return { box, pouch, blister: bl, lid: inOut(ramp(t, ...T.lid)), tear: io(ramp(t, a, b)) + ramp(t, b, c), popped: t >= T.pop[0],
     shade: ramp(t, T.boxOut[0], T.boxOut[1]) * (1 - ramp(t, 8, 8.4)) };
@@ -298,7 +309,7 @@ function render(t) {
   put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3));
 
   /* ภาพพี่บิน */
-  const m1 = lite ? 0 : ramp(t, ...T.man1), m2i = ramp(t, T.man2[0], T.man2[1]), m2o = ramp(t, T.man2[2], T.man2[3]);
+  const m1 = lite ? (cur ? .98 : 0) : ramp(t, ...T.man1), m2i = ramp(t, T.man2[0], T.man2[1]), m2o = ramp(t, T.man2[2], T.man2[3]);
   photo($('m1'), L.man1, 1 - io(m1), 1 + .05 * io(m1));
   photo($('m2'), L.man2, io(m2i) * (1 - io(m2o)), 1 + .03 * ramp(t, T.man2[0], T.man2[3]) + .12 * m2o ** 2);
 
@@ -321,14 +332,16 @@ function render(t) {
 
   $('copy').classList.toggle('off', t < T.copy);
   [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + .7 + i * .14)).toFixed(3), '--o'));
-  put($('hint'), (1 - ramp(t, .15, .7)).toFixed(2));
-  SEG.forEach((el, i) => put(el, `${(ramp(t, CH[i], CH[i + 1]) * 100).toFixed(1)}%`, '--f'));
-  put($('next'), t < T.morph[0] ? 'visible' : 'hidden', 'visibility'); put($('next'), (1 - ramp(t, T.crash, T.morph[0])).toFixed(2));
-  put($('quick'), t < T.morph[0] ? 'visible' : 'hidden', 'visibility');
+  HD.forEach((el, i) => { const [a, b] = ACTS[i], o = io(ramp(t, a, a + .55)) * (1 - io(ramp(t, b, b + .5))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 60).toFixed(1)}px`, 'translate'); });
+  const float = Math.max(1 - ramp(t, 8.6, 9.4), ramp(t, T.move[0], T.move[1]));
+  put($('beans'), float.toFixed(3)); put($('beans'), float > 0 ? 'visible' : 'hidden', 'visibility');
+  if (float > 0) BEANS.forEach(({ el, d, k, x, y, r }, i) => {
+    const w = (L.wide ? .03 + d * d * .055 : .06 + d * d * .1) * W * k, p = t / END * 1.2;
+    const yy = (((y - p * (.5 + d * 1.6) - live * .012 * (1 + d)) % 1.3) + 1.3) % 1.3 - .15;
+    put(el, `${w.toFixed(1)}px`, 'width'); el.style.transform = `translate(${x * W}px,${yy * H}px) rotate(${r + p * 260 * (i % 2 ? 1 : -1) + Math.sin(live * .5 + i) * 6}deg)`;
+  });
+  $('cue').classList.toggle('on', !playing && Math.abs(vel) < .05 && t < T.morph[0]);
   cv.classList.toggle('grab', t >= T.morph[1]);
-  $('seek').value = t; $('seek').style.setProperty('--p', `${t / END * 100}%`);
-  const clock = `${t.toFixed(1)} / ${END.toFixed(1)} ${tr('วิ', 's')}`; if (clock !== shown) $('time').textContent = shown = clock;
-
   if (lite) flip(t);
   }
   if (lite && !warming) return;
@@ -358,7 +371,7 @@ function render(t) {
   if (!on) return;
   const flowing = t < T.morph[1] + .5, solo = pill;
   // ใช้ขนาดเดียวทุกช่วง เพราะการเปลี่ยนขนาดผ้าใบกลางฉากทำให้สะดุด · ฉากจบหยุดนิ่งแล้วค่อยวาดเต็มความละเอียด
-  const dpr = DPR(), q = crisp && t >= END - .01 ? dpr * Math.max(scale, .75) : Math.min(dpr, 1.5) * scale;
+  const dpr = DPR(), q = crisp && t >= END - .01 ? dpr * Math.max(scale, .95) : Math.min(dpr, 1.5) * scale;
   const w = Math.max(1, Math.round(W * q)), h = Math.max(1, Math.round(H * q));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
 
@@ -402,18 +415,12 @@ function render(t) {
 
 /* ---------- เลื่อนเมาส์ = เดินเรื่อง ---------- */
 const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
-let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, free = false, rush = null, bad = 0;
+let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, free = false, idle = 0, rested = false, rush = null, bad = 0;
 const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END * PER_SEC + HOLD);   // วัดจากรางจริง จอเตี้ยแค่ไหนก็เลื่อนถึงฉากจบ
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
 let start = 0;
 const toScroll = v => start + v * perSec();
 const fromScroll = () => clamp((root.scrollTop - start) / perSec(), 0, END);
-// ข้อความบนปุ่มบอกสิ่งที่จะเกิดขึ้นเมื่อกด
-function label() { const at = playing ? pos : fromScroll(), i = CH.findLastIndex(v => v <= at + .15), s = playing && step ? tr('ข้ามช่วงนี้', 'Skip this part') : STEPS[Math.max(0, i)][1]; if (s && $('next').textContent !== s) $('next').textContent = s; $('next').classList.toggle('busy', playing); }
-function icon() {
-  $('pp').setAttribute('d', playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z');
-  $('play').setAttribute('aria-label', playing ? tr('หยุด', 'Pause') : tr('เล่นทั้งเรื่อง', 'Play the whole story')); label();
-}
 function frame(now) {
   raf = requestAnimationFrame(frame);
   // ให้การ์ดจอมีงานค้างได้ไม่เกิน 2 เฟรม (ถ้ารอทีละเฟรม เครื่องที่วาดทันก็ยังโดนข้ามเฟรมจนไม่สม่ำเสมอ)
@@ -435,8 +442,8 @@ function frame(now) {
     if (rush === null) pos += dt * (lite ? 2 : until < END || step ? STEP_SPEED : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
     pos = clamp(pos, 0, until);
     // ตอนเล่นเองไม่ขยับหน้าเว็บทุกเฟรม (เปลืองแรงมือถือและจอสั่นได้) ตั้งตำแหน่งเลื่อนให้ตรงตอนผู้ใช้กลับมาคุมเอง
-    const moved = root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; icon(); }
-    else if (pos >= until && rush === null) { sync(); playing = false; icon(); }
+    const moved = root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; }
+    else if (pos >= until && rush === null) { sync(); playing = false; }
   }
   // ตามตำแหน่งเลื่อนแบบนุ่ม ล้อเมาส์ที่ขยับทีละขั้นจึงไม่กระตุก
   const goal = playing ? pos : fromScroll();
@@ -445,7 +452,10 @@ function frame(now) {
   const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || root.scrollTop > toScroll(END) + 40 ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
   vel += (clamp(gap * 3.75, -cap, cap) - vel) * (1 - Math.exp(-15 * dt));                       // ออกตัวและหยุดแบบนุ่ม
   const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
-  live += dt; label();
+  // ของที่ลอยเองค่อยๆ หยุดหลังผู้ใช้หยุดนิ่งราว 4 วินาที: ไม่กวนสายตาตอนอ่าน (WCAG 2.2.2) และไม่เปลืองแบต
+  idle = playing || vel || drag || Math.abs(vy) > .05 ? 0 : idle + dt; live += dt * (1 - io(ramp(idle, 3.2, 4.6)));
+  if (idle > 5 && !drag && !queued) { if (rested) return; rested = ready; } else rested = false;
+
   if (t < T.morph[1]) yaw = pitch = vy = 0;
   if (!drag) { yaw += vy * dt; vy *= Math.exp(-3 * dt); if (Math.abs(vy) < .05) { yaw += (Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - yaw) * (1 - Math.exp(-1.1 * dt)); pitch *= Math.exp(-1.6 * dt); } }
   crisp = !playing && !vel;
@@ -456,12 +466,12 @@ function frame(now) {
 function jump(v) { root.scrollTop = toScroll(v); }
 let parked = 0;                                   // ตำแหน่งเลื่อนที่พักไว้ระหว่างฉากเล่นเอง
 function sync() { root.scrollTop = toScroll(pos); parked = root.scrollTop; }
-function stop() { rush = null; if (playing) { sync(); playing = false; icon(); } }
+function stop() { rush = null; if (playing) { sync(); playing = false; } }
 /* ---------- กดดำเนินเรื่อง (ไม่ต้องเลื่อน) ----------
-   ปุ่มใหญ่ หรือแตะที่ฉาก = เล่นไปหนึ่งช่วง · กดซ้ำระหว่างเล่น = กรอไปจบช่วงนั้นเลย · แตะริมซ้าย (มือถือ) = ย้อนหนึ่งช่วง · เลื่อนเองได้ตลอด */
+   ป้าย "เลื่อนลง" หรือแตะที่ฉาก = เดินไปหนึ่งช่วง · กดซ้ำระหว่างเล่น = กรอไปจบช่วงนั้นเลย · แตะริมซ้าย (มือถือ) = ย้อนหนึ่งช่วง · เลื่อนเองได้ตลอด */
 const STEP_SPEED = 1.25;
 let step = false;                                 // กำลังเล่นทีละช่วง (ไม่ใช่เล่นทั้งเรื่อง)
-function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parked = root.scrollTop; } until = to; step = one; playing = true; icon(); }
+function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parked = root.scrollTop; } until = to; step = one; playing = true; }
 // กดก่อน 3D โหลดเสร็จ: รอให้พร้อมก่อนสั้นๆ จะได้เห็นภาพเคลื่อนไหวจริงตั้งแต่ต้น นานเกินนั้นเล่นด้วยโหมดเบาไปก่อน
 let queued = 0;
 function whenReady(go) {
@@ -486,11 +496,6 @@ stage.addEventListener('pointerup', e => {
   if (Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 10 || performance.now() - p[2] > 400) return;
   if (!L.wide && e.clientX < W * .25 && t > .5) prev(); else next();
 });
-$('play').onclick = () => { if (playing) return stop(); whenReady(() => { if (fromScroll() >= END - .05) { jump(0); t = 0; } play(); }); };
-$('seek').max = END;
-$('seek').oninput = e => { stop(); free = true; jump(+e.target.value); };
-$('skip').onclick = () => { stop(); jump(END); t = T.morph[1]; vel = 0; };
-$('again').onclick = () => { stop(); jump(0); t = vel = 0; };
 for (const n of ['wheel', 'touchmove']) addEventListener(n, stop, { passive: true });
 cv.onpointerdown = e => { if (t < T.morph[1]) return; drag = [e.clientX, e.clientY]; vy = 0; cv.setPointerCapture(e.pointerId); };
 cv.onpointermove = e => {
@@ -533,21 +538,22 @@ function flip(t) {
   const el = pic(i), old = cur; if (el === old) return;
   cur = el;
   if (!el) { old.className = ''; return; }                                                 // กลับไปฉากแรก: จางภาพออก เห็นภาพพี่บินที่อยู่ข้างหลัง
+  if (old) old.className = '';                                                             // ภาพเดิมจางออกพร้อมกัน ไม่เห็นซ้อนสองภาพ
   el.style.zIndex = ++top; void el.offsetWidth; el.className = 'on';
   setTimeout(() => { for (const o of Object.values(pics)) if (o !== cur) o.className = 'off'; }, 420);
 }
-function to3D() { lite = false; bad = slow = 0; stage.classList.remove('lite'); }
+function to3D() { lite = false; bad = slow = 0; stage.classList.remove('lite'); gaps(); }
 function toLite(reason) {
   if (locked) return; locked = true; why = reason; ready = false; fences = []; flag(false); console.info('ฉากเปิดตัว: โหมดเบา', reason);
   lite = true; render(t);
-  const swap = () => { stage.classList.add('lite'); for (const g of [gl, un?.renderer.getContext()]) g?.getExtension('WEBGL_lose_context')?.loseContext(); un = flow = press = null; };
+  const swap = () => { stage.classList.add('lite'); gaps(); for (const g of [gl, un?.renderer.getContext()]) g?.getExtension('WEBGL_lose_context')?.loseContext(); un = flow = press = null; };
   const first = pic(FLIP.findLastIndex((v, k) => t >= (k ? (FLIP[k - 1] + v) / 2 : -1))); if (first && !first.ok) first.decode().then(swap, swap); else swap();       // รอภาพพร้อมก่อนค่อยสลับ จอไม่วูบ
 }
 for (const c of [cv, cu]) c.addEventListener('webglcontextlost', e => { e.preventDefault(); toLite('การ์ดจอหลุด'); });
 addEventListener('pagehide', () => flag(false));
 
 track.style.setProperty('--len', `${END * PER_SEC + HOLD}`);
-const ro = new ResizeObserver(() => { start = top0(); layout(); render(t); }); ro.observe(stage);
+const ro = new ResizeObserver(() => { start = top0(); idle = 0; layout(); render(t); }); ro.observe(stage);
 addEventListener('load', () => { start = top0(); });
 async function build() {
   const all = Promise.all([import('./unbox.js'), import('./flow.js'), import('./press.js'), setup()]);
@@ -573,9 +579,9 @@ async function build() {
 let ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
 start = top0(); layout(); stage.classList.add('lite');
 why = weak() || ''; locked = !!why;
-if (calm.matches) { track.classList.add('still'); $('bar').hidden = $('again').hidden = $('hint').hidden = $('next').hidden = true; t = END; layout(); render(END); }
+if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = END; layout(); render(END); }
 else {
-  t = fromScroll(); render(t); icon(); raf = requestAnimationFrame(n => { last = n; frame(n); });
+  t = fromScroll(); render(t); raf = requestAnimationFrame(n => { last = n; frame(n); });
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
 }

@@ -193,19 +193,19 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .obj :global(picture), .obj :global(img), .obj > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 40px rgb(0 0 0 / .35)); }
   .spinc { height: 80% !important; top: 0 !important; }
   .txt { max-width: 560px; }
-  .txt small { display: block; font-size: 13px; letter-spacing: .14em; opacity: .65; margin-bottom: 14px; }
+  .txt small { display: block; font-size: 16px; letter-spacing: .14em; opacity: .65; margin-bottom: 14px; }
   .txt h2 { margin: 0; font-size: clamp(34px, 5vw, 74px); line-height: 1.18; font-weight: 700; }
   .txt h2 i { display: block; font-style: normal; font-weight: 300; color: #ffd45e; }
-  .txt p { font-weight: 300; font-size: clamp(15px, 1.5vw, 20px); line-height: 1.75; margin: 18px 0 0; }
+  .txt p { font-weight: 300; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.75; margin: 18px 0 0; }
   .nw { white-space: nowrap; }
   .txt ul { list-style: none; margin: 18px 0 0; padding: 0; }
-  .txt li { padding: 11px 0; border-bottom: 1px solid currentColor; font-size: clamp(15px, 1.5vw, 19px); }
+  .txt li { padding: 11px 0; border-bottom: 1px solid currentColor; font-size: clamp(17px, 1.5vw, 19px); }
   /* ข้าวหอมมะลิ + หอมนิล → รำข้าว → เปปไทด์ */
   .flow { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 20px 0 0; padding: 0; }
   .tour .txt .flow li { position: relative; padding: 6px 14px; border: 1px solid rgb(255 212 94 / .5); border-radius: 999px; background: rgb(28 15 34 / .5);
-    font-size: clamp(13px, 1.2vw, 15px); line-height: 1.3; text-shadow: none; }
+    font-size: clamp(16px, 1.2vw, 15px); line-height: 1.3; text-shadow: none; }
   .tour .txt .flow li + li::before { content: ""; position: absolute; left: -17px; top: 50%; width: 12px; height: 1px; background: #ffd45e; }
-  @media (max-width: 460px) { .flow { gap: 8px 18px; } .tour .txt .flow li { padding: 5px 9px; font-size: 12px; } .tour .txt .flow li + li::before { left: -14px; width: 9px; } }
+  @media (max-width: 460px) { .flow { gap: 8px 18px; } .tour .txt .flow li { padding: 5px 9px; font-size: 15px; } .tour .txt .flow li + li::before { left: -14px; width: 9px; } }
   .tour .txt .flow li:last-child { background: #ffd45e; border-color: #ffd45e; color: #2a1406; font-weight: 600; }
   /* ===== บทน้ำมัน 3 ชนิด: เม็ดซอฟเจล + วงแหวนสัดส่วน · ตารางน้ำมันแบบมีจุดสี ===== */
   .ring { position: absolute; inset: 4%; width: 92%; height: 92%; transform: rotate(-90deg); overflow: visible; }
@@ -225,7 +225,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .oil .bob, .who .bob { animation: none; }
   /* ป้ายตัวเลขรอบวงแหวน */
   .tag { position: absolute; translate: -50% -50%; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
-    font-size: clamp(11px, 1vw, 13px); font-weight: 600; color: #fff; background: var(--c); box-shadow: 0 4px 10px rgb(90 50 0 / .2); }
+    font-size: clamp(15px, 1vw, 13px); font-weight: 600; color: #fff; background: var(--c); box-shadow: 0 4px 10px rgb(90 50 0 / .2); }
   .tag small { font-weight: 400; opacity: .85; }
   /* ===== บทเหมาะกับใคร: กล่องลอยบนแสงนุ่ม · การ์ด 2×2 มีไอคอน · หมายเหตุวิธีกิน ===== */
   .who .halo { display: block; position: absolute; inset: -25%; border-radius: 50%;
@@ -237,10 +237,10 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour .txt .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 0; }
   .tour .txt .cards li { display: flex; align-items: center; gap: 10px; padding: 12px; border: 0; border-radius: 14px;
     background: rgb(255 255 255 / .55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7), 0 6px 18px rgb(120 80 10 / .08);
-    font-size: clamp(13px, 1.15vw, 15px); line-height: 1.4; text-wrap: balance; }
+    font-size: clamp(16px, 1.15vw, 15px); line-height: 1.4; text-wrap: balance; }
   .ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #f3dfa6; color: #8a5f00; }
   .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .tour .txt .note { text-wrap: pretty; display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: clamp(13px, 1.15vw, 15px); line-height: 1.5; opacity: .9; }
+  .tour .txt .note { text-wrap: pretty; display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: clamp(16px, 1.15vw, 15px); line-height: 1.5; opacity: .9; }
   .note .ic { width: 28px; height: 28px; background: none; box-shadow: inset 0 0 0 1px rgb(138 95 0 / .35); }
   .note .ic svg { width: 16px; height: 16px; }
   /* แถบสัดส่วนใต้ชื่อน้ำมันแต่ละชนิด */
@@ -254,16 +254,16 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour .txt .legend small, .tour .txt .total small { display: inline; margin: 0; letter-spacing: 0; font-size: .72em; font-weight: 400; opacity: .75; }
   .total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 12px; padding: 12px 16px; border-radius: 14px;
     background: rgb(255 250 230 / .55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6), 0 8px 24px rgb(120 70 0 / .12); }
-  .total > span { font-size: clamp(13px, 1.2vw, 15px); opacity: .8; }
+  .total > span { font-size: clamp(16px, 1.2vw, 15px); opacity: .8; }
   .total b { font-size: clamp(26px, 2.6vw, 38px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #3d2806; }
-  .oil .txt p { font-size: clamp(14px, 1.3vw, 17px); opacity: .85; }
+  .oil .txt p { font-size: clamp(16px, 1.3vw, 17px); opacity: .85; }
   /* เหรียญรางวัล */
   .aw { position: absolute; margin: 0; width: 47%; aspect-ratio: 1; color: #e8edf5; text-align: center; animation: float 7s ease-in-out infinite paused; }
   .aw :global(svg) { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 8px 14px rgb(0 0 0 / .45)); }
   .aw figcaption { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; }
-  .aw b { font-size: clamp(14px, min(1.7vw, 3svh), 25px); }
-  .aw span { font-weight: 300; font-size: clamp(10px, min(1.05vw, 1.9svh), 15px); margin-top: 4px; }
-  .aw i { font-style: normal; font-weight: 500; font-size: clamp(10px, min(1vw, 1.8svh), 14px); letter-spacing: .2em; margin-top: 6px; opacity: .7; }
+  .aw b { font-size: clamp(16px, min(1.7vw, 3svh), 25px); }
+  .aw span { font-weight: 300; font-size: clamp(14px, min(1.05vw, 1.9svh), 15px); margin-top: 4px; }
+  .aw i { font-style: normal; font-weight: 500; font-size: clamp(14px, min(1vw, 1.8svh), 14px); letter-spacing: .2em; margin-top: 6px; opacity: .7; }
   .aw.gold { width: 62%; left: 19%; top: 0; color: #ffe08a; }
   .a1 { left: 1%; top: 55%; animation-delay: -2.3s; } .a2 { left: 52%; top: 55%; animation-delay: -4.6s; }
   @keyframes float { 50% { transform: translateY(-9px); } }
@@ -348,7 +348,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   @media (max-width: 800px) {
     .anim .obj, .anim .ch.flip .obj { left: 50%; top: 30%; width: min(78vw, 40svh); }
     .anim .txt, .anim .ch.flip .txt { left: 7vw; right: 7vw; width: auto; top: auto; bottom: 10svh; translate: none; }
-    .anim .txt h2 { font-size: 34px; } .anim .txt p { font-size: 15px; margin-top: 10px; } .anim .txt li { padding: 6px 0; font-size: 14px; } .anim .txt ul { margin-top: 8px; }
+    .anim .txt h2 { font-size: 34px; } .anim .txt p { font-size: 17px; margin-top: 10px; } .anim .txt li { padding: 6px 0; font-size: 16px; } .anim .txt ul { margin-top: 8px; }
     .anim .paddy::after { background: linear-gradient(0deg, rgb(16 6 20 / .95) 24%, rgb(16 6 20 / .5) 46%, transparent 66%); }
     /* บทเปปไทด์บนมือถือ: ภาพใหญ่ขึ้นเต็มช่วงบน มีวงแสงรองรับ · ข้อความยกขึ้นพ้นปุ่มปรึกษา · แถบบทย้ายไปขอบบน */
     .anim .field .obj { top: 31%; width: min(90vw, 46svh); }
@@ -357,26 +357,26 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .dots { top: 14px; bottom: auto; }
     .rise i:nth-child(n + 11) { display: none; }
     .anim .glow { background: radial-gradient(70% 40% at 50% 30%, rgb(255 190 70 / .36), rgb(255 150 40 / .1) 50%, transparent 75%); }
-    .aw b { font-size: 16px; } .aw.gold b { font-size: 22px; } .aw span, .aw i { font-size: 11px; } .aw.gold span { font-size: 13px; }
+    .aw b { font-size: 18px; } .aw.gold b { font-size: 22px; } .aw span, .aw i { font-size: 15px; } .aw.gold span { font-size: 16px; }
     /* บทงานวิจัยบนมือถือ: เหรียญใหญ่ขึ้นเต็มช่วงบน · ข้อความยกพ้นปุ่มปรึกษา */
     .anim .ch.res .obj { top: 31%; width: min(92vw, 46svh); }
     .anim .ch.res .txt { bottom: max(84px, 12svh); }
-    .anim .ch.res .txt p { font-size: 14px; line-height: 1.65; }
+    .anim .ch.res .txt p { font-size: 16px; line-height: 1.65; }
     /* บทน้ำมันบนมือถือ: หัวข้อบรรทัดเดียว · เม็ด+วงแหวนเต็มช่วงบน · ข้อความยกพ้นปุ่มปรึกษา */
     .anim .ch.oil .obj { top: 22%; width: min(64vw, 34svh); }
     .anim .ch.oil .txt { bottom: max(84px, 12svh); }
     .anim .ch.oil h2 .ln { display: inline-block; vertical-align: top; }
     .anim .ch.oil .txt h2 { font-size: 34px; }
-    .tour .txt .legend li { padding: 8px 0; font-size: 14px; }
+    .tour .txt .legend li { padding: 8px 0; font-size: 16px; }
     .total { padding: 10px 14px; } .total b { font-size: 26px; }
     .anim .ch.oil .tag { display: none; }
     /* บทเหมาะกับใครบนมือถือ */
     .tour.anim .ch.who .obj { top: 25%; width: min(66vw, 38svh); left: 50%; }
     .tour.anim .ch.who .txt { bottom: max(84px, 12svh); top: auto; }
     .anim .ch.who .txt h2 { font-size: 32px; }
-    .tour .txt .cards { gap: 8px; margin-top: 12px; } .tour .txt .cards li { padding: 9px 10px; gap: 8px; font-size: 13px; }
+    .tour .txt .cards { gap: 8px; margin-top: 12px; } .tour .txt .cards li { padding: 9px 10px; gap: 8px; font-size: 16px; }
     .ic { width: 30px; height: 30px; } .ic svg { width: 17px; height: 17px; }
-    .tour .txt .note { font-size: 13px; margin-top: 10px; }
+    .tour .txt .note { font-size: 16px; margin-top: 10px; }
   }
   /* มือถือจอเตี้ย (เช่น 320×568) และมือถือแนวนอน: ย่อรูปและตัวหนังสือไม่ให้ทับกัน */
   @media (max-width: 800px) and (max-height: 700px) {
@@ -384,27 +384,27 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .field .obj { top: 29%; width: min(84vw, 43svh); }
     .anim .ch.res .obj { top: 26%; width: min(82vw, 40svh); }
     .anim .ch.res .txt h2 { font-size: 28px; }
-    .anim .ch.res .txt p { font-size: 13px; line-height: 1.6; }
+    .anim .ch.res .txt p { font-size: 16px; line-height: 1.6; }
     .anim .ch.oil .obj { top: 23%; width: min(60vw, 32svh); }
     .anim .ch.oil .txt h2 { font-size: 28px; }
-    .tour .txt .legend li { padding: 5px 0; font-size: 13px; }
+    .tour .txt .legend li { padding: 5px 0; font-size: 16px; }
     .tour.anim .ch.who .obj { top: 18%; width: min(56vw, 30svh); }
     .tour.anim .ch.who .txt { bottom: max(80px, 12svh); }
     .anim .ch.who .txt h2 { font-size: 26px; }
     .anim .ch.who .txt p.note { display: flex; }
-    .tour .txt .cards li { padding: 7px 9px; font-size: 12.5px; line-height: 1.35; }
+    .tour .txt .cards li { padding: 7px 9px; font-size: 16px; line-height: 1.35; }
     .legend { margin-top: 10px; } .total { margin-top: 8px; padding: 8px 12px; } .total b { font-size: 22px; }
-    .aw b { font-size: 14px; } .aw.gold b { font-size: 19px; } .aw span, .aw i { font-size: 10px; } .aw.gold span { font-size: 11px; }
+    .aw b { font-size: 16px; } .aw.gold b { font-size: 19px; } .aw span, .aw i { font-size: 14px; } .aw.gold span { font-size: 15px; }
     .anim .field .txt h2 { font-size: 30px; }
-    .anim .field .txt p { font-size: 14px; }
+    .anim .field .txt p { font-size: 16px; }
     .anim .ch.ink .txt p { display: none; }
     .anim .txt, .anim .ch.flip .txt { bottom: 8svh; }
     .anim .ch.res .txt, .anim .ch.oil .txt { bottom: max(80px, 12svh); }
     .anim .txt small { margin-bottom: 6px; }
-    .anim .txt h2 { font-size: 28px; } .anim .txt p { font-size: 13px; line-height: 1.6; } .anim .txt li { padding: 4px 0; font-size: 13px; }
+    .anim .txt h2 { font-size: 28px; } .anim .txt p { font-size: 16px; line-height: 1.6; } .anim .txt li { padding: 4px 0; font-size: 16px; }
   }
   @media (max-width: 800px) and (max-height: 680px) { .anim .field .flow { display: none; } }
-  @media (max-width: 800px) and (max-height: 600px) { .anim .field .obj { top: 27%; width: min(74vw, 38svh); } .anim .field .txt h2 { font-size: 27px; } .anim .ch.res .obj { top: 23%; width: min(64vw, 31svh); } .anim .ch.oil .obj { top: 19%; width: min(48vw, 24svh); } .anim .ch.oil .txt h2 { font-size: 25px; } .anim .ch.res .txt h2 { font-size: 25px; } .tour.anim .ch.who .obj { top: 15%; width: min(46vw, 24svh); } .anim .ch.who .txt h2 { font-size: 24px; } .tour .txt .cards li { font-size: 12px; padding: 6px 8px; } .ic { width: 26px; height: 26px; } }
+  @media (max-width: 800px) and (max-height: 600px) { .anim .field .obj { top: 27%; width: min(74vw, 38svh); } .anim .field .txt h2 { font-size: 27px; } .anim .ch.res .obj { top: 23%; width: min(64vw, 31svh); } .anim .ch.oil .obj { top: 19%; width: min(48vw, 24svh); } .anim .ch.oil .txt h2 { font-size: 25px; } .anim .ch.res .txt h2 { font-size: 25px; } .tour.anim .ch.who .obj { top: 15%; width: min(46vw, 24svh); } .anim .ch.who .txt h2 { font-size: 24px; } .tour .txt .cards li { font-size: 15px; padding: 6px 8px; } .ic { width: 26px; height: 26px; } }
   @media (orientation: landscape) and (max-height: 520px) {
     .anim .field .obj { left: 74%; top: 50%; width: min(40vw, 70svh); }
     .anim .field .txt, .anim .ch.res .txt, .anim .ch.oil .txt { bottom: auto; }
@@ -412,7 +412,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .tour.anim .ch.who .obj { left: 26%; top: 50%; width: min(40vw, 70svh); }
     .tour.anim .ch.who .txt { top: 50%; bottom: auto; }
     .anim .ch.who .txt p.note { display: none; }
-    .anim .ch.who .txt h2 { font-size: 26px; } .tour .txt .cards { margin-top: 8px; gap: 6px; } .tour .txt .cards li { padding: 6px 8px; font-size: 12px; } .cards .ic { display: none; }
+    .anim .ch.who .txt h2 { font-size: 26px; } .tour .txt .cards { margin-top: 8px; gap: 6px; } .tour .txt .cards li { padding: 6px 8px; font-size: 15px; } .cards .ic { display: none; }
     .anim .field .txt h2, .anim .ch.res .txt h2 { font-size: 26px; }
     .anim .field .flow { display: none; }
     .anim .dots { top: auto; bottom: 5svh; }
@@ -420,7 +420,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .ch.flip .obj { left: 26%; }
     .anim .txt, .anim .ch.flip .txt { top: 50%; bottom: auto; translate: 0 -50%; width: 48vw; left: 4vw; right: auto; }
     .anim .ch.flip .txt { left: auto; right: 4vw; }
-    .anim .txt h2 { font-size: 26px; } .anim .txt p { font-size: 13px; margin-top: 6px; } .anim .txt li { padding: 3px 0; font-size: 13px; }
+    .anim .txt h2 { font-size: 26px; } .anim .txt p { font-size: 16px; margin-top: 6px; } .anim .txt li { padding: 3px 0; font-size: 16px; }
   }
   /* มือถือแนวตั้ง: วางภาพกึ่งกลางพื้นที่ว่างเหนือข้อความเสมอ (--ot = ขอบบนข้อความ วัดตอนเปลี่ยนขนาดจอเท่านั้น)
      ไม่ว่าจอสูงเตี้ยแค่ไหน หรือแถบเบราว์เซอร์ iPhone กินที่ไปเท่าไร ก็ไม่เหลือช่องโหว่ระหว่างภาพกับหัวข้อ */
@@ -431,10 +431,10 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   }
   /* ตัวหนังสือบนเหรียญย่อ/ขยายตามขนาดเหรียญจริง (container query) ไม่ล้นวงช่อมะกอกบนจอเตี้ย */
   .tour.anim .res .obj { container-type: inline-size; }
-  .tour.anim .aw b { font-size: clamp(8px, 4.6cqw, 22px); }
-  .tour.anim .aw.gold b { font-size: clamp(9px, 6cqw, 26px); }
-  .tour.anim .aw span { font-size: clamp(7px, 3cqw, 15px); }
-  .tour.anim .aw.gold span { font-size: clamp(7px, 3.4cqw, 16px); }
-  .tour.anim .aw i { font-size: clamp(7px, 2.8cqw, 14px); }
+  .tour.anim .aw b { font-size: clamp(14px, 4.6cqw, 22px); }
+  .tour.anim .aw.gold b { font-size: clamp(14px, 6cqw, 26px); }
+  .tour.anim .aw span { font-size: clamp(14px, 3cqw, 15px); }
+  .tour.anim .aw.gold span { font-size: clamp(14px, 3.4cqw, 16px); }
+  .tour.anim .aw i { font-size: clamp(14px, 2.8cqw, 14px); }
   @media (prefers-reduced-motion: reduce) { .rise { display: none; } .aw, .bob { animation: none; } }
 </style>
