@@ -156,7 +156,8 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     };
     // โหลดรูปทุ่งนาล่วงหน้า 1 จอก่อนถึง (เดิมรอเข้าจอก่อน เลยเห็นพื้นว่างแวบหนึ่ง) · หยุดแอนิเมชัน CSS เมื่อออกนอกจอ
     // มือถือแนวตั้ง: วัดขอบบนของข้อความแต่ละบท ให้ CSS วางภาพกึ่งกลางพื้นที่ว่างด้านบน (วัดเฉพาะตอนเปลี่ยนขนาดจอ/ฟอนต์โหลด ไม่วัดระหว่างเลื่อน)
-    const place = () => ch.map((c) => c.txt.offsetTop).forEach((y, n) => ch[n]!.el.style.setProperty('--ot', `${y}px`));      // อ่านให้ครบก่อนค่อยเขียน หน้าจึงจัดวางครั้งเดียว
+    const narrow = matchMedia('(max-width: 800px) and (orientation: portrait)');
+    const place = () => narrow.matches && ch.map((c) => c.txt.offsetTop).forEach((y, n) => ch[n]!.el.style.setProperty('--ot', `${y}px`));      // อ่านให้ครบก่อนค่อยเขียน หน้าจึงจัดวางครั้งเดียว
     void laid.then(() => { place(); document.fonts?.ready.then(place); });
     new IntersectionObserver(([en]) => en.isIntersecting && sec.classList.add('near'), { rootMargin: '100% 0px' }).observe(sec);
     new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(sec);

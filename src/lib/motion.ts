@@ -6,6 +6,7 @@ import { laid } from './lay-later';
 type Gsap = typeof import('gsap').gsap;
 type ST = typeof import('gsap/ScrollTrigger').ScrollTrigger;
 let loading: Promise<{ gsap: Gsap; ScrollTrigger: ST }> | null = null;
+let turn: Promise<unknown> = Promise.resolve();
 
 export function loadGsap() {
   loading ??= Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([g, s]) => {
@@ -13,7 +14,10 @@ export function loadGsap() {
     void laid.then(() => s.ScrollTrigger.refresh());      // จุดเริ่ม/จบของฉากวัดใหม่หลังหน้าจัดวางครบ
     return { gsap: g.gsap, ScrollTrigger: s.ScrollTrigger };
   });
-  return loading;
+  // หลายฉากเรียกพร้อมกันตอนเครื่องว่าง: ให้เริ่มทีละฉาก หน้าเว็บจึงไม่ค้างยาวครั้งเดียว
+  const mine = Promise.all([loading, turn]).then(([g]) => new Promise<typeof g>((r) => setTimeout(() => r(g))));
+  turn = mine.catch(() => {});
+  return mine;
 }
 
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

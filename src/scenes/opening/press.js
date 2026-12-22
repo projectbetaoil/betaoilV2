@@ -34,10 +34,11 @@ export async function createPress(getRope, small) {
 
   /* ---------- มือ ---------- */
   const shared = { uGap: { value: 62 }, uHalf: { value: 53 }, uPX: { value: 0 }, uGlow: { value: 0 }, uIn: { value: 0 }, uSoft: { value: 9 } };
+  const tick = () => new Promise(r => setTimeout(r));          // แบ่งงานเป็นก้อนสั้นๆ หน้าเว็บไม่ค้าง
   const pieces = await Promise.all(PIECES.map(async ({ n, box: [x0, y0, x1, y1], pivot }, k) => {
     const [map, nor, hei] = await Promise.all([load((small ? 'm-' : '') + n, true), load((small ? 'm-' : '') + n + '-n'), load(n + '-h')]); textures.push(map, nor, hei);
-    const w = x1 - x0, h = y1 - y0, ex = 70, g = new THREE.PlaneGeometry(w + ex, h, 110, 150); g.translate((x0 + x1 + ex) / 2 - PILL.cx, PILL.cy - (y0 + y1) / 2, 0);
-    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, Math.min(.9985, uv.getX(i) * (w + ex) / w));      // ขอบขวายืดต่อออกไปนอกจอ
+    const w = x1 - x0, h = y1 - y0, ex = 70; await tick(); const g = new THREE.PlaneGeometry(w + ex, h, 110, 150); await tick(); g.translate((x0 + x1 + ex) / 2 - PILL.cx, PILL.cy - (y0 + y1) / 2, 0);
+    await tick(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, Math.min(.9985, uv.getX(i) * (w + ex) / w));      // ขอบขวายืดต่อออกไปนอกจอ
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...shared, uMove: { value: 0 }, map: { value: map }, nor: { value: nor }, hei: { value: hei }, uSide: { value: k ? -1 : 1 } },
       vertexShader: `uniform sampler2D hei;uniform float uSide,uGap,uMove,uSoft;varying vec2 vUv;varying vec3 vP,vX,vY,vZ;varying vec2 vL;

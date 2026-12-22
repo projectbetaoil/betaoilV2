@@ -16,6 +16,7 @@ async function studio() {
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); b.close(); await tick();
   const d = g.getImageData(0, 0, w, h * 2).data, len = w * h * 4, o = new Uint16Array(len), half = new Map(); await tick();
   for (let k = 0; k < len; k += 4) {
+    if (k % 131072 === 0) await tick();
     const e = d[len + k]; let T = half.get(e); if (!T) { T = new Uint16Array(256); for (let v = 0; v < 256; v++) T[v] = e ? THREE.DataUtils.toHalfFloat(v / 255 * 2 ** (e - 128)) : 0; half.set(e, T); }
     o[k] = T[d[k]]; o[k + 1] = T[d[k + 1]]; o[k + 2] = T[d[k + 2]]; o[k + 3] = 15360;
   }
@@ -42,7 +43,7 @@ export async function createUnbox(canvas, loaded) {
   const light = studio(); light.catch(() => {});
   const [models, front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN] = await Promise.all([
     fetch(modelsUrl).then(r => r.json()), ...['front-1654', 'back-1024', 'left', 'right', 'top', 'bottom', 'pouch', 'blister', 'blister-open', 'front-r', 'front-n'].map(load)]);
-  const env = await light; loaded();
+  const env = await light; loaded(); await tick();
   frontR.colorSpace = frontN.colorSpace = THREE.NoColorSpace;
   // ภาพของโมเดล (glTF) นับ v จากบนลงล่าง จึงพลิกกลับ
   for (const t of [pouchTex, blTex, blOpen]) { t.repeat.y = -1; t.offset.y = 1; }

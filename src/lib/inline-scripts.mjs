@@ -38,5 +38,9 @@ export const acctBtnScript = "try{if(localStorage.getItem('betaoil-session')||lo
 // ไม่ใช้ตอนย้อนกลับ รีเฟรช หรือมี #หัวข้อ เพราะต้องรู้ความสูงจริงเพื่อไปตำแหน่งเดิมทันที
 export const layLaterScript = "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='navigate'&&!location.hash&&!sessionStorage.getItem('scroll-mem-back'))document.documentElement.classList.add('lay')}catch(e){}";
 
+// ฉากเปิดตัว: จัดภาพพี่บินให้ถูกที่ตั้งแต่ภาพแรก ไม่ต้องรอไฟล์ของฉากโหลดเสร็จ
+// ⚠ สูตรต้องตรงกับ layout() กับ photo() ใน src/scenes/opening/scene.js (ค่า w1, man1, HELD, L.px)
+export const openingPoseScript = "(function(){var d=document.documentElement,s=document.getElementById('stage'),m=document.getElementById('m1'),h=document.querySelector('header.site');if(!s||!m)return;if(h)d.style.setProperty('--hdr',h.offsetHeight+'px');var W=s.clientWidth,H=s.clientHeight,a=W/H,w=a>1.28,f=w?2.2:Math.max(2.2,1.55/a),k=Math.min(1,f*a/1.55),p=H/2/f,z=w?3.35:3.05*k,y=w?1.98:Math.min(f*.22+1.5*k,f-(H*.03+38+W*.185)*2*f/H);d.classList.toggle('tall',!w);s.style.setProperty('--u',p+'px');m.style.width=z*p+'px';m.style.transform='translate('+(W/2+(-.0305*z-z/2)*p)+'px,'+(H/2-y*p)+'px)'})()";
+
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript].map(sha);
+export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, openingPoseScript].map(sha);

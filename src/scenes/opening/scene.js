@@ -303,6 +303,7 @@ function pour(t) {
 const BG = [document.querySelector('.cream'), document.querySelector('.tan')], seen = new Map();
 function put(el, v, p = 'opacity') { const k = seen.get(el) || seen.set(el, {}).get(el); if (k[p] !== v) { k[p] = v; el.style.setProperty(p, v); } }
 let lite = true;                                  // true = แสดงภาพนิ่งแทน 3D
+let keep = false;                                 // วาดล่วงหน้าเพื่อเตรียม shader อย่างเดียว: ใช้ผ้าใบขนาดเดิม (เปลี่ยนขนาดผ้าใบแต่ละครั้งหน้าเว็บค้างหลายสิบ ms)
 let warming = false;                              // กำลังวาดล่วงหน้าอยู่หลังภาพนิ่ง ห้ามแตะข้อความและภาพบนหน้า
 function render(t) {
   const mv = inOut(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
@@ -355,7 +356,7 @@ function render(t) {
   cu.style.visibility = ub || sp || fin ? '' : 'hidden';
   if (un) {                                       // เปลี่ยนความละเอียดเฉพาะตอนผ้าใบซ่อนอยู่ระหว่างช่วง จึงไม่สะดุดให้เห็น
     const oil = t > T.blOff[1] && t < T.tail[1], d = DPR() * (oil ? Math.max(scale, .5) : sharp), key = [W, H, d].join();
-    if (key !== unKey) { un.size(W, H, L.half, d); un.renderer.clear(); unKey = key; }
+    if (key !== unKey && !(keep && unKey)) { un.size(W, H, L.half, d); un.renderer.clear(); unKey = key; }
   }
   if (ub || sp || fin) {
     if (ub) un.render(unbox(t));
@@ -377,7 +378,7 @@ function render(t) {
   // ใช้ขนาดเดียวทุกช่วง เพราะการเปลี่ยนขนาดผ้าใบกลางฉากทำให้สะดุด · ฉากจบหยุดนิ่งแล้วค่อยวาดเต็มความละเอียด
   const dpr = DPR(), q = crisp && t >= END - .01 ? dpr * Math.max(scale, .95) : Math.min(dpr, 1.5) * scale;
   const w = Math.max(1, Math.round(W * q)), h = Math.max(1, Math.round(H * q));
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+  if ((cv.width !== w || cv.height !== h) && !(keep && cv.width > 300)) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
 
   const cap = capsulePose(t), gel = pill ? 1 : 0;
   const g = ramp(t, ...T.pool), m0 = ramp(t, ...T.morph), m = spring(m0);
@@ -577,7 +578,7 @@ async function build() {
   all.catch(() => {});                              // ข้อผิดพลาดไปจัดการตอน await ด้านล่าง
   const rest = async () => { const end = performance.now() + (lite ? 0 : 1200); do await new Promise(r => setTimeout(r, 4)); while (!locked && performance.now() < end && (playing || Math.abs(vel) > .01)); return !locked; };       // รอจังหวะผู้ใช้หยุดเลื่อน แต่รอไม่นาน ไม่อย่างนั้นคนที่เลื่อนต่อเนื่องจะไม่ได้เห็น 3D
   const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
-  const back = () => { if (!lite) { unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
+  const back = () => { if (!lite) { if (!keep) unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
   // วัดความแรงของเครื่อง: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
   // จับเวลาด้วย fence: ถามการ์ดจอเป็นระยะว่าวาดเสร็จหรือยัง หน้าเว็บจึงไม่ค้างระหว่างรอ (readPixels ทำให้ค้างจนกว่าการ์ดจอจะว่าง)
   let js = 0;                                       // เวลาที่ซีพียูใช้สั่งวาดหนึ่งเฟรม
@@ -604,7 +605,7 @@ async function build() {
     ready3 = Math.max(ready3, ms); if (ms > 100 && Q !== 'high') { toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(ms)} ms`); return false; }
     return true;
   };
-  const warm = async list => { for (const v of list) { if (!await rest()) return false; await paint(v); } return rest(); };
+  const warm = async list => { for (const v of list) { if (!await rest()) return false; keep = true; try { await paint(v); } finally { keep = false; } } return rest(); };
 
   un = await u; if (locked) return;
   if (!await rest()) return;

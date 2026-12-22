@@ -27,7 +27,8 @@ export async function createFlow() {
   const names = [...new Set(ITEMS.map(i => 's-' + i[0]))], tex = Object.fromEntries(await Promise.all(names.map(async n => [n, await load(n)])));
   const scene = new THREE.Scene();
 
-  const rope = createTubes(1, N, 48); scene.add(rope.mesh);
+  await new Promise(r => setTimeout(r));
+  const rope = createTubes(1, N, 48); scene.add(rope.mesh); await new Promise(r => setTimeout(r));
 
   /* ---------- ส่วนผสม ---------- */
   const quad = new THREE.PlaneGeometry(1, 1);

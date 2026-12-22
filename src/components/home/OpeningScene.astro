@@ -5,6 +5,7 @@
 import { img } from '@/scenes/opening/assets.js';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
+import { openingPoseScript } from '@/lib/inline-scripts.mjs';
 import regular from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
 import bold from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
 const { t, lang, locale } = useLang(Astro);
@@ -21,7 +22,7 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 <div id="track"><div id="stage" class="lite">
   <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
   <div id="beans" aria-hidden="true"></div>
-  <div class="hd split first"><span>{t('เลื่อนเพื่อแกะดูข้างใน', 'Scroll to look inside')}</span><b><i>BETA</i> <i>OIL</i></b></div>
+  <div class="hd split first" style="opacity:1"><span>{t('เลื่อนเพื่อแกะดูข้างใน', 'Scroll to look inside')}</span><b><i>BETA</i> <i>OIL</i></b></div>
   <div class="hd split mid"><span>{t('ฉีกเปิดแล้วเจอแผงแคปซูล', 'Tear it open to find the blister')}</span><b><i>{t('ซอง', 'Foil')}</i>{t('', ' ')}<i>{t('ฟอยล์', 'sachet')}</i></b></div>
   <div class="hd split mid"><span>{t('1 กล่อง · แผงฟอยล์ปั๊มวันหมดอายุ', '1 box · foil blister with stamped expiry date')}</span><b><i>10</i> <i>{t('แคปซูล', 'capsules')}</i></b></div>
   <div class="hd side"><span>{t('แกะออกมาจากแผง', 'Popped out of the blister')}</span><b>{t(<>ซอฟเจล<br />สีทอง</>, <>Golden<br />softgels</>)}</b></div>
@@ -35,9 +36,9 @@ const fonts = face(regular, '400') + face(bold, '500 700');
   <img class="bub" id="b1" data-src={img('bub-canola.webp')} alt={t('ดอกคาโนลา', 'Canola flowers')}>
   <img class="bub" id="b2" data-src={img('bub-olive.webp')} alt={t('ผลมะกอก', 'Olives')}>
 
-  <p id="fat"><b>3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
+  <p id="fat" style="visibility:hidden"><b>3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
   {/* ปริมาณตามฉลากหลังกล่อง ต่อ 1 แคปซูล 800 มก. */}
-  <ul id="list">
+  <ul id="list" style="visibility:hidden">
     <li><img data-src={img('s-flower-a.webp')} alt=""><div><b>{t('น้ำมันคาโนลา', 'Canola oil')}</b><span>200<small>{t('มก.', 'mg')}</small></span></div></li>
     <li><img data-src={img('s-rice-a.webp')} alt=""><div><b>{t('น้ำมันรำข้าว', 'Rice bran oil')}</b><span>109<small>{t('มก.', 'mg')}</small></span></div></li>
     <li><img data-src={img('s-olive-a.webp')} alt=""><div><b>{t('น้ำมันมะกอก', 'Olive oil')}</b><span>200<small>{t('มก.', 'mg')}</small></span></div></li>
@@ -48,12 +49,13 @@ const fonts = face(regular, '400') + face(bold, '500 700');
     <small>{t('ผลิตภัณฑ์เสริมอาหาร ไม่มีผลในการป้องกันหรือรักษาโรค', 'Dietary supplement. Not intended to prevent or treat any disease.')}</small>
   </section>
 
-  <div id="cue">
+  <div id="cue" class="on">
     <button id="next" type="button">{t('แตะที่นี่ หรือเลื่อนลง', 'Tap here or scroll')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
     <a id="buy" href="#order">{t('ดูราคา', 'Prices')}</a>
   </div>
 </div></div>
 </div>
+<script is:inline set:html={openingPoseScript}></script>
 <div class="opening-info">
   <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
   {from != null && <p class="from">{t('ราคาเริ่มต้น', 'From')} <b>฿{from.toLocaleString(locale)}</b></p>}
