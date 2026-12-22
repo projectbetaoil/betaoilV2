@@ -45,10 +45,10 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
           </button>
         ))}
       </div>
-      <button type="button" class="auto" aria-pressed="true" aria-label={t('สลับให้ดูอัตโนมัติ', 'Cycle automatically')} title={t('เปิด/ปิด สลับให้ดูอัตโนมัติ', 'Turn automatic cycling on or off')}>
+      <button type="button" class="auto" aria-pressed="true" aria-label={t('หยุด/เล่น สลับให้ดูอัตโนมัติ', 'Pause or play automatic cycling')} title={t('เปิด/ปิด สลับให้ดูอัตโนมัติ', 'Turn automatic cycling on or off')}>
         <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
         <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>
-        <span class="al">{t('อัตโนมัติ', 'Auto')}</span>
+        <span class="al al-on">{t('หยุด', 'Pause')}</span><span class="al al-off">{t('เล่น', 'Play')}</span>
       </button>
       </div>
       <div class="info">
@@ -213,7 +213,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const TOUR: Mode[] = ['ldl', 'rbc', 'tg', 'hdl', 'ldl'];
     let tourAt = -1, tourT = 0, inView = false, tries = 0;
     // จังหวะสลับ: ~3 วิต่อชนิด (LDL ~4 วิ ให้เห็นคราบพอก) · เดิม 2.4–3.6 วิ และช้าลง 2.6 เท่าตอนมือถือเลื่อนอ่าน (6–9 วิ) ลูกค้าเลื่อนผ่านไปก่อนเห็นครบ
-    const STEP = 3000, STEP_LDL = 4000, READ_EXTRA = 500;
+    // ปรับให้ผู้สูงอายุอ่านการ์ดทัน: ~6 วิต่อชนิด (LDL ~7 วิ) · มือถือที่เลื่อนลงมาอ่านการ์ดอยู่ = รออีก 4 วิ (รวม ~10–11 วิ)
+    // แตะปุ่มชนิด/อนุภาคเมื่อไร = หยุดเล่นอัตโนมัติทันที · ปุ่ม "หยุด" มีตัวหนังสือให้เห็นชัดทุกขนาดจอ
+    const STEP = 6000, STEP_LDL = 7000, READ_EXTRA = 4000;
     // พักชั่วคราว (เมาส์ชี้ปุ่มชนิด/การ์ด/อนุภาค): เวลาที่เหลือค้างไว้ แถบเวลาหยุดตรงนั้น เอาเมาส์ออกแล้วเดินต่อจากเดิม
     let held = false, dueAt = 0, left = 0;
     const after = (ms: number) => {
@@ -267,7 +269,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       tourAt++; set(m, q.idx);
       if (!rippled) ripple();
       if (tourAt === TOUR.length - 1) { setAuto(false); return; } // จบรอบ: ค้างที่ LDL
-      const ms = (m === 'ldl' ? STEP_LDL : STEP) + (reading ? READ_EXTRA : 0); // กำลังอ่าน (มือถือ ภาพค้างบนจอ): ช้าลงนิดเดียว
+      const ms = (m === 'ldl' ? STEP_LDL : STEP) + (reading ? READ_EXTRA : 0); // กำลังอ่านการ์ด (มือถือ ภาพค้างบนจอ): รอนานขึ้นให้อ่านจบ
       tick(ms);
       after(ms);
     };
@@ -294,7 +296,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     // คอม (เมาส์): ดูด้านล่าง ชี้แค่ขึ้นวงประ คลิกถึงเลือก
     // คลิกยังเลือกค้างไว้เหมือนเดิม · ตรวจตำแหน่งเมาส์อย่างมากเฟรมละครั้ง (เบา) · มือถือไม่มีผล
     let reading = false;
-    // มือถือ: ภาพเส้นเลือดค้างอยู่บนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → ยังสลับเองต่อ (เป็นคำใบ้) แต่ช้าลง ให้อ่านทัน
+    // มือถือ: ภาพเส้นเลือดค้างอยู่บนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → ยังสลับเองต่อ (เป็นคำใบ้) แต่รอนานขึ้น ให้อ่านทัน
     // (นับว่า "อ่าน" เมื่อเลื่อนเลยหัวฉากไป ~60px)
     // ปุ่ม "ปรึกษาผู้เชี่ยวชาญ" ที่ลอยมุมขวาล่างหลบไปตอนการ์ดอยู่บนจอ ไม่ให้บังข้อความ
     const stickMq = matchMedia('(max-width: 899px) and (min-height: 560px)');
@@ -428,6 +430,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .auto:hover { background: #ffffff24; }
   .auto:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
   .auto .i-play, .flow.paused .auto .i-pause { display: none; }
+  .auto .al-off, .flow.paused .auto .al-on { display: none; }
+  .flow.paused .auto .al-off { display: inline; }
   .flow.paused .auto .i-play { display: block; }
   .flow.paused .auto { border-color: #ffd04a99; color: #ffe28a; }
   .al { white-space: nowrap; }
@@ -469,9 +473,13 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     .pane { grid-template-columns: 84px 1fr; gap: 10px; padding: 12px; }
     .tabs { gap: 2px; padding: 2px; }
     .tabs button { flex: 1 0 auto; font-size: 16px; padding: 7px 4px; gap: 3px; }
-    .auto { min-width: 44px; height: 44px; padding: 0; } .al { display: none; }
+    /* ปุ่ม หยุด/เล่น (มีตัวหนังสือให้เห็นชัด) ย้ายไปลอยมุมขวาล่างของภาพเส้นเลือด: ปุ่มชนิดตัวใหญ่ 16px ได้ทั้งแถว ครบ 4 อันไม่ล้นจอ */
+    .bar { position: relative; }
+    .auto { position: absolute; right: 12px; bottom: calc(100% + 10px); z-index: 5; min-width: 44px; height: 40px; padding: 0 14px; gap: 6px; font-size: 15px; font-weight: 700; background: #000c; border-color: #ffffff55; }
     .sw { width: 11px; height: 11px; } .sw-hdl { width: 8px; height: 8px; }
   }
+  /* จอแคบมาก (≤380px เช่น iPhone SE / Android 360): ซ่อนจุดสีในปุ่มชนิด ให้ปุ่มครบ 4 อัน + ปุ่ม หยุด/เล่น พอดีแถวเดียว (ไม่ย่อตัวหนังสือ) */
+  @media (max-width: 380px) { .tabs .sw { display: none; } }
   /* มือถือ (จอสูงพอ): ภาพเส้นเลือด + แถบเลือก ค้างอยู่ใต้หัวเว็บ การ์ดคำอธิบายเลื่อนขึ้นมาอ่านใต้ภาพได้ ภาพยังไหลอยู่ตลอด
      ภาพเตี้ยลงเหลือ ~1/3 จอ ให้เหลือที่อ่าน · ตัด backdrop-filter ออก (แถบมีพื้นดำทึบแล้ว และเบลอทุกเฟรมตอนเลื่อนหนักบน iPhone) */
   .stk { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
