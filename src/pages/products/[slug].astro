@@ -6,6 +6,7 @@ import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
+import Icon from '@/components/ui/Icon.astro';
 import { activeProducts, type ShopProduct } from '@/data/products';
 import { product as beta, SITE_URL } from '@/data/site';
 
@@ -15,6 +16,7 @@ export function getStaticPaths() {
 interface Props { item: ShopProduct }
 const { item } = Astro.props;
 const url = `${SITE_URL}${item.url}`;
+const howToTitle = item.unit === 'หลอด' ? 'วิธีใช้' : 'วิธีชงดื่ม';
 const priced = item.packs.filter((k) => k.price != null);
 const ld = {
   '@context': 'https://schema.org',
@@ -32,9 +34,28 @@ const ld = {
   <JsonLd slot="head" data={ld} />
   <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: item.shortName, href: item.url }]} /></div>
   <ProductHero item={item} />
+  {item.highlights?.length ? (
+    <section class="wrap hl" aria-labelledby="hl-h">
+      <h2 id="hl-h">จุดเด่นของ{item.shortName}</h2>
+      <ul>{item.highlights.map((h) => <li><b>{h.title}</b><span>{h.text}</span></li>)}</ul>
+    </section>
+  ) : null}
+  {item.credentials?.length ? (
+    <section class="wrap" aria-labelledby="cr-h">
+      <div class="cr">
+        <Icon name="award" size={30} stroke={1.75} />
+        <div>
+          <h2 id="cr-h">งานวิจัยและรางวัล</h2>
+          <ul>{item.credentials.map((c) => <li>{c}</li>)}</ul>
+        </div>
+      </div>
+    </section>
+  ) : null}
   {(item.description || item.ingredients?.length || item.warnings?.length) && (
     <div class="wrap pd">
       {item.description && <section><h2>รายละเอียดสินค้า</h2><p>{item.description}</p></section>}
+      {item.forWhom?.length ? <section><h2>เหมาะกับใคร</h2><ul class="fw">{item.forWhom.map((x) => <li><Icon name="check" size={18} stroke={2.5} />{x}</li>)}</ul></section> : null}
+      {item.howTo?.length ? <section><h2>{howToTitle}</h2><ol class="ht">{item.howTo.map((x) => <li>{x}</li>)}</ol></section> : null}
       <section>
         <h2>ข้อมูลตามฉลาก</h2>
         <dl>
@@ -50,6 +71,26 @@ const ld = {
 </Base>
 
 <style>
+  /* จุดเด่น: 3 ข้อ เส้นทองด้านบน */
+  .hl { padding-block: 36px 8px; }
+  .hl h2 { margin: 0 0 16px; font-size: 22px; }
+  .hl ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  .hl li { display: grid; gap: 6px; padding: 16px 18px; border-top: 3px solid #c5a059; border-radius: 4px 4px 14px 14px; background: #f8f5ed; }
+  .hl b { font-size: 17px; line-height: 1.4; color: var(--ink); }
+  .hl span { font-size: 15px; line-height: 1.65; color: #4a463f; }
+  @media (min-width: 760px) { .hl ul { grid-template-columns: repeat(3, 1fr); gap: 16px; } .hl li { padding: 20px 22px; } }
+  /* งานวิจัยและรางวัล: แถบดำตัวทอง */
+  .cr { display: grid; grid-template-columns: auto 1fr; gap: 14px; margin-top: 20px; padding: 20px 20px 18px; border-radius: 16px; background: #1d1d1d; color: #f3ead6; }
+  .cr > :global(svg) { color: #c5a059; margin-top: 2px; }
+  .cr h2 { margin: 0 0 8px; font-size: 18px; color: #e3c88c; }
+  .cr ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+  .cr li { font-size: 15px; line-height: 1.65; }
+  .fw { list-style: none; padding: 0 !important; display: grid; gap: 8px; }
+  .fw li { display: flex; gap: 10px; align-items: flex-start; }
+  .fw :global(svg) { flex: none; margin-top: 4px; color: #8a6a2c; }
+  .ht { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
+  .ht li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+  .ht li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1d1d1d; color: #e3c88c; font-size: 14px; font-weight: 700; }
   @media (max-width: 599px) { .pdp-crumbs { display: none; } }
   .pd { display: grid; gap: 28px; max-width: 760px; padding-block: 32px 48px; }
   .pd h2 { margin: 0 0 10px; font-size: 20px; }
