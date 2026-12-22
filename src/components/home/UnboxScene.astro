@@ -434,4 +434,5 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
   .cta { position: absolute; left: 50%; bottom: 4svh; translate: -50% 0; z-index: 10; font-size: clamp(17px, 2vw, 22px); opacity: 0; pointer-events: none; }
   .hint { position: absolute; bottom: 3svh; width: 100%; text-align: center; font-weight: 300; font-size: 14px; }
   @media (max-width: 719px) { .anim { height: calc(var(--vh, 1vh) * 500); } }
+  @media (pointer: coarse) { .anim { height: calc(var(--vh, 1vh) * 625); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
 </style>

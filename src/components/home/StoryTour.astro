@@ -275,6 +275,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
 
   /* ===== ฉากค้างจอ ===== */
   .anim { height: calc(var(--vh, 1vh) * 270); position: relative; }
+  @media (pointer: coarse) { .anim { height: calc(var(--vh, 1vh) * 340); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
   .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); }
   .anim .ch { position: absolute; inset: 0; padding: 0; display: block; background: none; pointer-events: none; }
   .anim .ch a { pointer-events: auto; }
