@@ -427,7 +427,7 @@ const track = $('track'), root = document.scrollingElement, calm = matchMedia('(
 let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, free = false, idle = 0, rested = false, rush = null, bad = 0;
 const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END * PER_SEC + HOLD);   // วัดจากรางจริง จอเตี้ยแค่ไหนก็เลื่อนถึงฉากจบ
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
-let start = 0;
+let start = 0, held = false;
 const toScroll = v => start + v * perSec();
 const fromScroll = () => clamp((root.scrollTop - start) / perSec(), 0, END);
 function frame(now) {
@@ -647,10 +647,12 @@ start = top0(); layout(); stage.classList.add('lite');
 why = weak() || ''; locked = !!why; info();
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = END; layout(); render(END); }
 else {
-  t = fromScroll(); render(t); raf = requestAnimationFrame(n => { last = n; frame(n); });
+  t = fromScroll(); render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
+  // เลื่อนพ้นฉากแล้วหยุดลูปทั้งหมด ส่วนอื่นของหน้าได้ใช้เครื่องเต็มที่ · เผื่อระยะไว้เล็กน้อย กลับมาถึงฉากก็วาดต่อทันที
+  let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
   if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
 }
 // ใช้ตรวจภาพทีละจังหวะ
-window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
