@@ -16,7 +16,7 @@ export function layLater() {
   const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 30));
   // ปล่อยค่า visible ค้างไว้ที่แต่ละส่วน ไม่ถอด html.lay ออก: ถอดแล้วเบราว์เซอร์ต้องคำนวณทั้งหน้าใหม่อีกรอบ
   const show = (el: HTMLElement) => { el.style.contentVisibility = 'visible'; };
-  const open = (el: HTMLElement) => { el.style.removeProperty('content-visibility'); };
+  const open = (el: HTMLElement) => { el.style.removeProperty('content-visibility'); el.style.removeProperty('visibility'); };
   const scene = skipped('.opening #stage > *', 'hidden');              // ข้อความช่วงหลังของฉากเปิดตัว
   const todo = skipped('main > *, .opening-info, footer.site', 'auto');
   let parts: HTMLElement[] = [];
@@ -27,7 +27,7 @@ export function layLater() {
     else if ((el = scene.shift())) show(el);
     else if ((el = todo.shift())) {
       parts = size(el) > BIG ? chunks(el) : [];
-      parts.forEach((p) => { p.style.contentVisibility = 'hidden'; });
+      parts.forEach((p) => { p.style.contentVisibility = 'hidden'; p.style.visibility = 'hidden'; });
       show(el);
     } else return finish();
     void el.offsetHeight;
