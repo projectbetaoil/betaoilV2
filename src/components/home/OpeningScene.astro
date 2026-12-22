@@ -1,0 +1,203 @@
+---
+// ฉากเปิดตัวแบบเล่าเรื่อง (แทน Hero + UnboxScene ของเว็บเดิม): พี่บินถือกล่อง > แกะเม็ด > บีบน้ำมัน > 3 ไขมันดี > รวมเป็นกล่อง
+// กดปุ่มหรือเลื่อนเพื่อเดินเรื่อง · จังหวะแก้ที่ src/scenes/opening/scene.js (ตาราง T และ STEPS) · เครื่องสเปกต่ำเห็นเป็นภาพนิ่งเปลี่ยนตามเรื่อง
+// ใต้ฉาก: ชื่อสินค้า (h1) ราคาเริ่มต้น ปุ่ม และเลข อย. ข้อความเดียวกับ Hero
+import { img } from '@/scenes/opening/assets.js';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+import regular from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
+import bold from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
+const { t, lang, locale } = useLang(Astro);
+const { product, store } = siteFor(lang);
+const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
+const from = prices.length ? Math.min(...prices) : null;
+// ย่อฟอนต์ของเว็บให้ขนาดเท่าที่ออกแบบฉากไว้
+const face = (url: string, weight: string) => `@font-face{font-family:Opening;src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;size-adjust:76%;ascent-override:118%;descent-override:42%}`;
+const fonts = face(regular, '400') + face(bold, '500 700');
+---
+<style is:inline set:html={fonts}></style>
+<section class="hero">
+<div class="opening" data-opening>
+<div id="track"><div id="stage">
+  <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
+  <img class="bub" id="b0" src={img('bub-rice.webp')} alt={t('รวงข้าว', 'Rice')}>
+  <img class="man" id="m1" src={img('bin.webp')} alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} fetchpriority="high">
+  <img class="man" id="m2" src={img('bin-face.webp')} alt="">
+  <canvas id="un" aria-hidden="true"></canvas>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="still" aria-hidden="true"></div>
+  <img class="bub" id="b1" src={img('bub-canola.webp')} alt={t('ดอกคาโนลา', 'Canola flowers')}>
+  <img class="bub" id="b2" src={img('bub-olive.webp')} alt={t('ผลมะกอก', 'Olives')}>
+
+  <p id="fat"><b>3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
+  {/* ปริมาณตามฉลากหลังกล่อง ต่อ 1 แคปซูล 800 มก. */}
+  <ul id="list">
+    <li><img src={img('s-flower-a.webp')} alt=""><div><b>{t('น้ำมันคาโนลา', 'Canola oil')}</b><span>200<small>{t('มก.', 'mg')}</small></span></div></li>
+    <li><img src={img('s-rice-a.webp')} alt=""><div><b>{t('น้ำมันรำข้าว', 'Rice bran oil')}</b><span>109<small>{t('มก.', 'mg')}</small></span></div></li>
+    <li><img src={img('s-olive-a.webp')} alt=""><div><b>{t('น้ำมันมะกอก', 'Olive oil')}</b><span>200<small>{t('มก.', 'mg')}</small></span></div></li>
+  </ul>
+
+  <div id="quick"><button class="quiet" id="skip" type="button">{t('ข้ามฉาก', 'Skip')}</button><a class="go" id="shop" href="#order">{t('เลือกสินค้า', 'Shop')}</a></div>
+
+  <section id="copy">
+    <p class="ttl">BETA OIL</p>
+    <p>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</p>
+    <div class="cta"><a class="go" href="#order">{t('เลือกสินค้า', 'Shop')}</a><button class="again" id="again" type="button">{t('ดูฉากอีกครั้ง', 'Watch again')}</button></div>
+    <small>{t('ผลิตภัณฑ์เสริมอาหาร ไม่มีผลในการป้องกันหรือรักษาโรค', 'Dietary supplement. Not intended to prevent or treat any disease.')}</small>
+  </section>
+
+  <p id="hint">{t('หรือเลื่อนลง', 'or scroll down')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></p>
+
+  <button id="next" type="button">{t('เปิดกล่อง', 'Open the box')}</button>
+
+  <div id="bar">
+    <button id="play" type="button" aria-label={t('เล่นทั้งเรื่อง', 'Play the whole story')}><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pp" d="M7 4l13 8-13 8z"/></svg></button>
+    <div id="seg" aria-hidden="true"></div>
+    <input id="seek" type="range" min="0" max="22.2" step="0.01" value="0" aria-label={t('เลื่อนดูฉากตามเวลา', 'Scrub through the scene')}>
+    <span id="time">0.0 / 22.2 {t('วิ', 's')}</span>
+  </div>
+</div></div>
+</div>
+<div class="opening-info">
+  <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
+  {from != null && <p class="from">{t('ราคาเริ่มต้น', 'From')} <b>฿{from.toLocaleString(locale)}</b></p>}
+  <div class="ctas">
+    <a class="btn buy" href="#order" data-hero-cta="order">{t('ดูราคาและเลือกชุด', 'See prices and sets')}</a>
+    <a class="btn ghost" href="#real" data-hero-cta="genuine">{t('ตรวจสอบสินค้าแท้', 'Check it is genuine')}</a>
+  </div>
+  <p class="meta">{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · {t(`จำหน่ายโดย ${store.legalName} · ตัวแทน ${store.dealerId}`, `Sold by ${store.legalName} · dealer ${store.dealerId}`)}</p>
+</div>
+</section>
+<script>
+  import { syncHeaderVar } from '@/lib/motion';
+  import { track } from '@/lib/track';
+  syncHeaderVar();                                        // ความสูงหัวเว็บ ต้องตั้งก่อนฉากวัดขนาดจอ
+  const sec = document.querySelector('[data-opening]');
+  if (sec) {
+    new IntersectionObserver(([e]) => document.documentElement.classList.toggle('opening-off', !e.isIntersecting)).observe(sec);
+    void import('@/scenes/opening/scene.js');
+  }
+  document.querySelectorAll<HTMLAnchorElement>('[data-hero-cta]').forEach((a) => a.addEventListener('click', () => track('click_hero_cta', { location: a.dataset.heroCta })));
+</script>
+<style is:global>
+.opening{--ink:#2B2114}
+.opening,.opening *{box-sizing:border-box;min-width:0}
+.opening{margin:0;background:#F6CF6B;color:var(--ink);font:400 21px/1.4 Opening,'LINE Seed Sans TH',Thonburi,system-ui,sans-serif;}
+.opening button,.opening input{font:inherit;color:inherit}
+.opening :focus-visible{outline:3px solid #2B4FB0;outline-offset:3px;border-radius:8px}
+
+/* รางเลื่อน: ฉากค้างอยู่กับจอ ส่วนความยาวรางคือระยะเลื่อนทั้งเรื่อง */
+.opening #track{position:relative;height:calc(100vh + var(--len,840)*1vh)}
+/* มือถือ: ความสูงฉากคงที่แม้แถบที่อยู่เว็บหดหรือโผล่ ภาพจึงไม่ขยับ · --b = ส่วนล่างที่แถบเว็บบังได้ */
+@supports (height:100lvh){.opening{--b:calc(100lvh - 100svh)}}
+.opening #track.still{height:auto}
+.opening #stage{position:sticky;top:var(--hdr,57px);height:calc(100vh - var(--hdr,57px));height:calc(100lvh - var(--hdr,57px));min-height:440px;overflow:hidden;isolation:isolate;contain:layout paint style}
+/* พื้นหลังไล่ต่อกันสามช่วง: ทองตอนแกะกล่อง ครีมตอนเกลียวน้ำมัน น้ำตาลทองตอนจบ */
+.opening .bg{position:absolute;inset:0;z-index:-3}
+.opening .bg.gold{background:radial-gradient(ellipse 70% 75% at 50% 45%,#FFF6D6 0%,#FBDD83 48%,#EDB93C 100%)}
+.opening .bg.cream{background:radial-gradient(ellipse 60% 70% at 50% 48%,#fff 0%,#FDF6E9 50%,#F1DDBB 100%);opacity:0;will-change:opacity}
+.opening .bg.tan{background:linear-gradient(#FFFDF9 0%,#F9E6CC 30%,#EBC188 66%,#F3D9B4 88%,#F9EAD6 100%);opacity:0;will-change:opacity}
+.opening .bub{will-change:transform;position:absolute;left:0;top:0;z-index:0;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 18px 14px rgba(120,72,14,.20))}
+.opening #b0{z-index:-2}
+.opening #next.wait{animation:wait .9s ease-in-out infinite alternate}@keyframes wait{to{filter:brightness(1.7)}}
+/* โหมดเบา: ภาพนิ่งทับฉาก 3D */
+.opening #still{position:absolute;inset:0;z-index:-1;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.opening .lite #still{opacity:1;visibility:visible;transition:opacity .35s}
+.opening #still img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.opening #still .on{opacity:1}.opening #still .off{transition:none}
+.opening .lite #un,.opening .lite #gl{opacity:0}.opening .lite .bub,.opening .lite #m2{display:none}
+.opening .man{will-change:transform,opacity;position:absolute;left:0;top:0;z-index:-2;height:auto;max-width:none;transform-origin:54% 40%;pointer-events:none;user-select:none}
+.tall .opening #m1{-webkit-mask-image:linear-gradient(#000 80%,transparent 98%);mask-image:linear-gradient(#000 80%,transparent 98%)}
+.tall .opening #m2{-webkit-mask-image:linear-gradient(#000 62%,transparent 94%);mask-image:linear-gradient(#000 62%,transparent 94%)}
+.opening #un{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.opening #gl{position:absolute;inset:0;width:100%;height:100%;z-index:-1;touch-action:pan-y}
+.opening #gl.grab{cursor:grab}.opening #gl.grab:active{cursor:grabbing}
+
+/* ช่วงเกลียว: หัวเรื่องซ้าย รายการน้ำมันขวา เกลียวอยู่ตรงกลาง */
+.opening #fat,.opening #list{position:absolute;top:50%;margin:0;pointer-events:none;translate:0 calc(-50% + var(--y,0px))}
+.opening #fat{left:max(18px,4vw);font-weight:700;font-size:clamp(40px,5.2vw,96px);line-height:1.1}
+.opening #fat b{display:block;font-size:3em;line-height:.62;padding-top:.08em;color:#B9802A}
+.opening #fat span{display:block;margin-top:.1em;font-weight:500;font-size:.44em;line-height:1.3}
+.opening #list{right:max(18px,4vw);width:clamp(210px,21vw,350px);padding:0;list-style:none}
+.opening #list li{display:grid;grid-template-columns:clamp(52px,5vw,84px) 1fr;column-gap:clamp(12px,1.2vw,20px);align-items:center;padding:clamp(12px,2.4vh,26px) 0;border-top:1.5px solid rgba(185,128,42,.38);opacity:var(--k,0);transform:translateY(calc((1 - var(--k,0))*18px))}
+.opening #list li:last-of-type{border-bottom:1.5px solid rgba(185,128,42,.38)}
+.opening #list img{width:100%;height:clamp(48px,4.8vw,80px);object-fit:contain}
+.opening #list b{display:block;font-weight:500;font-size:clamp(23px,1.95vw,33px);line-height:1.2;white-space:nowrap}
+.opening #list span{display:block;font-weight:700;font-size:clamp(34px,3vw,52px);line-height:1;white-space:nowrap;color:#8F5F17}
+.opening #list small{font-weight:500;font-size:.56em;margin-left:.25em;color:var(--ink)}
+.tall .opening #fat{left:0;right:0;top:62px;text-align:center;font-size:clamp(38px,10vw,66px);translate:0 var(--y,0px)}
+.tall .opening #fat b{display:inline;padding:0;font-size:1.4em;line-height:1}.tall .opening #fat span{margin-top:-.2em;font-size:.45em}
+.tall .opening #list{left:0;right:0;top:auto;bottom:0;width:auto;padding:44px 12px calc(126px + var(--b,0px));display:grid;grid-template-columns:repeat(3,1fr);translate:none;background:linear-gradient(rgba(250,238,217,0),rgba(250,238,217,.96) 34%);opacity:var(--a,1)}
+.tall .opening #list li,.tall .opening #list li:last-of-type{display:block;text-align:center;padding:0 4px;border:0}
+.tall .opening #list li+li{border-left:1.5px solid rgba(185,128,42,.38)}
+.tall .opening #list img{height:44px}.tall .opening #list b{font-size:19px}.tall .opening #list span{font-size:27px}
+
+.opening .quiet{min-height:44px;padding:5px 18px 0;border:1.5px solid currentColor;border-radius:99px;background:none;color:var(--ink);cursor:pointer;font-weight:500}
+
+/* ฉากจบ: ชื่ออยู่บน กล่องอยู่กลาง ปุ่มอยู่ล่าง */
+.opening #copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(58px,8.5vh,92px) 20px 20px;pointer-events:none}
+.opening #copy>*{margin:0;opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*22px))}
+.opening #copy .ttl{font-weight:700;font-size:clamp(64px,min(9.5vw,16vh),172px);line-height:.9;color:#3A2608}
+.opening #copy p{font-size:clamp(23px,min(2.1vw,3.6vh),36px);line-height:1.2;font-weight:500}
+.opening #copy .cta{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;pointer-events:auto}
+@media (max-width:1240px){.opening #copy{padding-bottom:calc(60px + var(--b,0px))}}
+.opening .go,.opening .again{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:6px 28px 0;border-radius:12px;font-weight:700;font-size:22px;text-decoration:none;cursor:pointer}
+.opening .go{background:var(--ink);color:#FFE9A6;border:0}.opening .go:hover{background:#463515}
+.opening .again{background:none;border:1.5px solid var(--ink);color:var(--ink)}.opening .again:hover{background:rgba(255,255,255,.35)}
+.opening #copy small{display:block;margin-top:10px;font-size:17px;color:#4F3D1B}
+.opening #copy span{display:inline-block}
+.opening #hint{position:absolute;right:max(18px,4vw);bottom:18px;margin:0;display:flex;align-items:center;gap:10px;font-weight:700;font-size:24px;pointer-events:none}
+.opening #hint svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:nod 1.6s ease-in-out infinite}
+@keyframes nod{50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.opening #hint svg{animation:none}}
+.opening #copy.off{visibility:hidden}
+
+.opening #bar{position:absolute;inset:auto 0 var(--b,0px);display:flex;align-items:center;gap:12px;padding:0 max(18px,4vw) 12px;color:var(--ink)}
+.opening #play{width:44px;height:44px;border:0;background:none;padding:10px;cursor:pointer;flex:none}
+.opening #play svg{display:block;width:100%;height:100%;fill:currentColor}
+.opening #seek{flex:1;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.opening #seek::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,currentColor var(--p,0%),color-mix(in srgb,currentColor 30%,transparent) var(--p,0%))}
+.opening #seek::-moz-range-track{height:3px;border-radius:3px;background:color-mix(in srgb,currentColor 30%,transparent)}
+.opening #seek::-moz-range-progress{height:3px;background:currentColor}
+.opening #seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:currentColor}
+.opening #seek::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:currentColor}
+.opening #time{flex:none;font-size:18px;min-width:5.4em;text-align:right;font-variant-numeric:tabular-nums}
+
+html:not(.tall) .opening #bar{right:auto;width:min(29vw,400px)}
+
+/* มือถือ: ใช้ได้โดยไม่ต้องเลื่อน แถบแบ่งช่วงแบบสตอรี่ และปุ่มเลือกสินค้าอยู่บนจอตลอด */
+.opening #quick{display:flex;gap:8px;align-items:center}.opening #shop,.opening #seg{display:none}
+.tall .opening #shop{display:inline-flex;min-height:44px;padding:4px 14px 0;border-radius:99px;font-size:18px}
+.tall .opening #bar{gap:10px;padding-inline:8px 16px}.tall .opening #time{min-width:0}
+.tall .opening #seg{position:absolute;left:62px;right:calc(16px + 5.9em);top:20px;height:4px;display:flex;gap:4px;pointer-events:none;font-size:18px}
+.opening #seg i{flex:var(--w) 0 0;border-radius:4px;background:linear-gradient(90deg,currentColor var(--f,0%),rgba(43,33,20,.24) var(--f,0%))}
+.tall .opening #seek{opacity:0}.tall .opening #seek:focus-visible{opacity:1}
+.tall .opening #hint{display:none}
+.tall .opening #copy{padding:56px 16px calc(62px + var(--b,0px))}
+.tall .opening #copy .ttl{font-size:min(20vw,13vh,150px)}.tall .opening #copy p{font-size:clamp(22px,4vw,30px)}
+.tall .opening #copy small{font-size:16px}
+/* ปุ่มกดดำเนินเรื่อง */
+.opening #next{position:absolute;left:50%;bottom:calc(22px + var(--b,0px));translate:-50% 0;min-width:188px;min-height:54px;padding:6px 30px 0;border:0;border-radius:99px;background:var(--ink);color:#FFE9A6;font-weight:700;font-size:24px;white-space:nowrap;cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 2px rgba(255,250,236,.7),0 8px 22px rgba(70,42,4,.28);transition:transform .15s,background-color .2s,color .2s}
+.opening #next:active{transform:scale(.96)}
+.opening #next.busy{background:rgba(255,250,236,.9);color:var(--ink);box-shadow:none}
+.tall .opening #next{bottom:calc(62px + var(--b,0px));min-width:210px}
+.opening [hidden]{display:none!important}
+
+/* ปุ่มลัดมุมขวาบน (โลโก้และเมนูอยู่ที่หัวเว็บแล้ว) */
+.opening #quick{position:absolute;top:14px;right:max(16px,4vw)}
+.opening .quiet{font-size:18px;padding:4px 14px 0;background:rgba(255,248,226,.72)}
+.opening img{max-width:none}
+/* ปุ่มแชตลอยหลบให้ปุ่มของฉาก กลับมาเมื่อเลื่อนพ้นฉาก */
+html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;pointer-events:none}
+/* ชื่อสินค้า ราคา เลข อย. ใต้ฉาก */
+.opening-info{padding:22px 16px 26px;background:linear-gradient(#F9EAD6,var(--cv));text-align:center}
+.opening-info h1{font-size:20px;margin:0;color:var(--color-brand)}
+.opening-info h1 span{display:block;font-size:15px;font-weight:400;color:var(--color-muted)}
+.opening-info p{margin:2px 0 0;font-size:14px;color:#5f5a52;line-height:1.5}
+.opening-info .from{margin-top:8px;color:#3a372f}.opening-info .from b{font-size:24px;color:#1d1d1d;font-variant-numeric:tabular-nums}
+.opening-info .ctas{display:flex;gap:10px;justify-content:center;margin:12px auto 10px;max-width:520px}
+.opening-info .ctas .btn{flex:1;min-height:48px;padding:0 14px;font-size:15px}
+.opening-info .ctas .ghost{color:#1d1d1d;border-color:#c5a059;background:#fff}
+@media (max-width:359px){.opening-info .ctas{flex-direction:column}}
+@media (min-width:720px){.opening-info{padding:34px 24px 40px}.opening-info h1{font-size:28px}.opening-info h1 span{font-size:18px}.opening-info .from b{font-size:28px}.opening-info .ctas .btn{flex:0 1 240px;font-size:16px}}
+</style>

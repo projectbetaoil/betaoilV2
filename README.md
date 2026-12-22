@@ -1,4 +1,7 @@
-# เว็บ BetaOil
+# เว็บ BetaOil V2
+
+> V2 เหมือนเว็บเดิม (repo `projectbetaoil-com`) ทุกหน้า ต่างกันแค่ฉากเปิดตัวหน้าแรก: `src/components/home/OpeningScene.astro` กับ `src/scenes/opening/`
+> ใช้ฐานข้อมูลสินค้าและคำสั่งซื้อชุดเดียวกับเว็บเดิม สั่งซื้อทดสอบในนี้จะเข้าระบบจริง
 
 เว็บตัวแทนจำหน่าย BetaOil เขียนด้วย **Astro + TypeScript**
 ทุกหน้าถูกแปลงเป็น HTML ล้วนตอน build จึงโหลดเร็วมากบนมือถือ (Lighthouse มือถือ 100) และ Google/AI อ่านเนื้อหาได้ครบ
@@ -38,12 +41,12 @@ npm run test:db  # รัน migration + ชุดทดสอบ SQL บน Pos
 src/
 ├─ pages/                 หน้าเว็บ 1 ไฟล์ = 1 URL (เช่น pages/faq.astro = /faq/)
 │  ├─ index.astro         หน้าแรก: รายการส่วนต่างๆ เรียงจากบนลงล่าง
-│  └─ lab/                หน้าทดสอบสำหรับทีม (ไม่ขึ้น Google): /lab/design/ /lab/hero/ /lab/3d/ /lab/opening/ (ฉากเปิดตัวแบบเล่าเรื่อง)
+│  └─ lab/                หน้าทดสอบสำหรับทีม (ไม่ขึ้น Google): /lab/design/ /lab/hero/ /lab/3d/
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
-│  │   Hero · UnboxScene · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
+│  │   OpeningScene (ฉากเปิดตัว V2) · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
 │  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · Articles · Faq
-│  │   BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
+│  │   Hero · UnboxScene (ฉากเปิดตัวของเว็บเดิม ใช้ในหน้าทดสอบ) · BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
 │  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)
 │  ├─ layout/             โครงหน้า: Page (หน้าเนื้อหาทั่วไป) · Breadcrumbs · ChatSlot (ปุ่มแชต)
 │  ├─ ui/                 ชิ้นเล็กใช้ซ้ำ: Pic (รูป avif/webp) · Disclaimer (คำเตือนผลิตภัณฑ์)

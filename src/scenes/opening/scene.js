@@ -199,7 +199,8 @@ const HELD = [.5305, .3835, .1975];              // กล่องในภา�
 const FACE = .542;                               // กึ่งกลางใบหน้าในภาพ
 let W = 0, H = 0, L = null, shown = '';
 // กดดำเนินเรื่อง: [วินาทีที่หยุดรอ, ข้อความบนปุ่มที่พาไปช่วงถัดไป] กดหนึ่งครั้งเล่นหนึ่งช่วงแล้วหยุดที่ภาพนิ่งสวยๆ
-const STEPS = [[0, 'เปิดกล่อง'], [4.55, 'ฉีกซอง'], [7.1, 'แกะเม็ด'], [9.95, 'บีบเม็ด'], [13.2, 'ดู 3 ไขมันดี'], [16.6, 'รวมเป็นกล่อง'], [END, '']], CH = STEPS.map(v => v[0]);
+const EN = document.documentElement.lang.startsWith('en'), tr = (th, en) => EN ? en : th;
+const STEPS = [[0, tr('เปิดกล่อง', 'Open the box')], [4.55, tr('ฉีกซอง', 'Tear the sachet')], [7.1, tr('แกะเม็ด', 'Take a softgel')], [9.95, tr('บีบเม็ด', 'Squeeze it')], [13.2, tr('ดู 3 ไขมันดี', 'See the 3 oils')], [16.6, tr('รวมเป็นกล่อง', 'Back to the box')], [END, '']], CH = STEPS.map(v => v[0]);
 const SEG = CH.slice(1).map((v, i) => { const el = document.createElement('i'); el.style.setProperty('--w', v - CH[i]); $('seg').append(el); return el; });
 function layout() {
   W = stage.clientWidth; H = stage.clientHeight;
@@ -326,7 +327,7 @@ function render(t) {
   put($('quick'), t < T.morph[0] ? 'visible' : 'hidden', 'visibility');
   cv.classList.toggle('grab', t >= T.morph[1]);
   $('seek').value = t; $('seek').style.setProperty('--p', `${t / END * 100}%`);
-  const clock = `${t.toFixed(1)} / ${END.toFixed(1)} วิ`; if (clock !== shown) $('time').textContent = shown = clock;
+  const clock = `${t.toFixed(1)} / ${END.toFixed(1)} ${tr('วิ', 's')}`; if (clock !== shown) $('time').textContent = shown = clock;
 
   if (lite) flip(t);
   }
@@ -403,13 +404,15 @@ function render(t) {
 const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
 let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, free = false, rush = null, bad = 0;
 const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END * PER_SEC + HOLD);   // วัดจากรางจริง จอเตี้ยแค่ไหนก็เลื่อนถึงฉากจบ
-const toScroll = v => track.offsetTop + v * perSec();
-const fromScroll = () => clamp((root.scrollTop - track.offsetTop) / perSec(), 0, END);
+const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
+let start = 0;
+const toScroll = v => start + v * perSec();
+const fromScroll = () => clamp((root.scrollTop - start) / perSec(), 0, END);
 // ข้อความบนปุ่มบอกสิ่งที่จะเกิดขึ้นเมื่อกด
-function label() { const at = playing ? pos : fromScroll(), i = CH.findLastIndex(v => v <= at + .15), s = playing && step ? 'ข้ามช่วงนี้' : STEPS[Math.max(0, i)][1]; if (s && $('next').textContent !== s) $('next').textContent = s; $('next').classList.toggle('busy', playing); }
+function label() { const at = playing ? pos : fromScroll(), i = CH.findLastIndex(v => v <= at + .15), s = playing && step ? tr('ข้ามช่วงนี้', 'Skip this part') : STEPS[Math.max(0, i)][1]; if (s && $('next').textContent !== s) $('next').textContent = s; $('next').classList.toggle('busy', playing); }
 function icon() {
   $('pp').setAttribute('d', playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z');
-  $('play').setAttribute('aria-label', playing ? 'หยุด' : 'เล่นทั้งเรื่อง'); label();
+  $('play').setAttribute('aria-label', playing ? tr('หยุด', 'Pause') : tr('เล่นทั้งเรื่อง', 'Play the whole story')); label();
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
@@ -425,7 +428,7 @@ function frame(now) {
     if (slow > (playing || vel ? 40 : 6)) { if (t < T.blOff[1] || t > T.blIn[0]) sharp = Math.max(.9, sharp * .95); if (scale > .5) scale = Math.max(.5, scale * .8); slow = 0; }
   }
   late = false;
-  if (root.scrollTop > track.offsetTop + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
+  if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (playing) {
     // rush = แตะข้ามช่วง: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
@@ -438,7 +441,8 @@ function frame(now) {
   // ตามตำแหน่งเลื่อนแบบนุ่ม ล้อเมาส์ที่ขยับทีละขั้นจึงไม่กระตุก
   const goal = playing ? pos : fromScroll();
   if (lite && ready && !locked && !playing && Math.abs(goal - t) < .01) to3D();
-  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
+  // เลื่อนเร็วจนฉากกำลังพ้นจอ: ไล่ให้ทันฉากจบ ไม่ให้เห็นภาพค้างกลางเรื่อง
+  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || root.scrollTop > toScroll(END) + 40 ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
   vel += (clamp(gap * 3.75, -cap, cap) - vel) * (1 - Math.exp(-15 * dt));                       // ออกตัวและหยุดแบบนุ่ม
   const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
   live += dt; label();
@@ -543,7 +547,8 @@ for (const c of [cv, cu]) c.addEventListener('webglcontextlost', e => { e.preven
 addEventListener('pagehide', () => flag(false));
 
 track.style.setProperty('--len', `${END * PER_SEC + HOLD}`);
-const ro = new ResizeObserver(() => { layout(); render(t); }); ro.observe(stage);
+const ro = new ResizeObserver(() => { start = top0(); layout(); render(t); }); ro.observe(stage);
+addEventListener('load', () => { start = top0(); });
 async function build() {
   const all = Promise.all([import('./unbox.js'), import('./flow.js'), import('./press.js'), setup()]);
   const [U3, F, P] = await all; if (locked) return;
@@ -566,7 +571,7 @@ async function build() {
   flag(false); ready = true;
 }
 let ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
-layout(); stage.classList.add('lite');
+start = top0(); layout(); stage.classList.add('lite');
 why = weak() || ''; locked = !!why;
 if (calm.matches) { track.classList.add('still'); $('bar').hidden = $('again').hidden = $('hint').hidden = $('next').hidden = true; t = END; layout(); render(END); }
 else {

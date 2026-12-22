@@ -2,12 +2,11 @@
 // หน้าแรก (/) : แค่ "รายการส่วนต่างๆ" เรียงจากบนลงล่าง ตัวโค้ดของแต่ละส่วนอยู่ใน src/components/home/ (1 ไฟล์ = 1 ส่วน)
 // อยากสลับลำดับ ซ่อน หรือเพิ่มส่วน: แก้รายการใน <Base> ด้านล่าง (ตัวเลขหลัง import = ลำดับบนหน้าจริง)
 // ⚠ ลำดับบรรทัด import มีผลต่อลำดับ CSS ในหน้า จึงคงลำดับเดิมไว้ ไม่ต้องเรียงตามหน้า
-// ส่วนบน (Hero) ตามไฟล์ดีไซน์ "Website Beta Oil.pdf" · ส่วนถัดมาเป็นฉากเลื่อนจอจากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/)
+// ส่วนบนเป็นฉากเปิดตัว V2 (OpeningScene) แทน Hero + UnboxScene ของเว็บเดิม ซึ่งยังเก็บไว้ใช้ในหน้าทดสอบ /lab/ · ส่วนถัดมาเป็นฉากเลื่อนจอจากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/)
 // BodyMap (ร่างกาย 6 จุด) แสดงแล้ว 21 ธ.ค. 2569 เป็นความรู้ทั่วไปตามกฎ อย. ดู src/data/body.ts · ProductSlider (สไลด์สินค้าทั้งหมด) อ่านจาก src/data/products.ts
 // ส่วนหน้าแรกชุดเดิมที่ไม่ได้ใช้แล้ว (Genuine, Company, Dealer, Proof, Dosage และ _archive) ลบออกแล้ว 17 ธ.ค. 2569 ดูย้อนหลังได้ในประวัติ git
 import Base from '@/layouts/Base.astro';
-import Hero from '@/components/home/Hero.astro';                       // 1 ภาพหลัก
-import UnboxScene from '@/components/home/UnboxScene.astro';           // 2 แกะดูข้างใน → น้ำมัน 3 ชนิด
+import OpeningScene from '@/components/home/OpeningScene.astro';       // 1 ฉากเปิดตัว: พี่บินถือกล่อง → แกะเม็ด → บีบน้ำมัน → รวมเป็นกล่อง
 import StoryTour from '@/components/home/StoryTour.astro';             // 4 เรื่องเล่า 3 บท: ข้าวหอมมะลิและข้าวหอมนิล · 509 มก. · เหมาะกับใคร
 import AwardsHall from '@/components/awards/AwardsHall.astro';         // 4.5 ห้องโชว์เหรียญ: 4 เหรียญ 3 เวที + งานวิจัย วว. (ลูกค้าเลือกแบบ A 18 ธ.ค. 2569)
 import IngredientWheel from '@/components/home/IngredientWheel.astro'; // 5 วงล้อ 9 สารสกัด
@@ -29,10 +28,7 @@ const { t, en } = useLang(Astro);
 ---
 <Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} autoBuyBar bodyClass="page-home">
   {/* ลำดับหน้า (ลูกค้าเลือก 18 ธ.ค. 2569 จากพรีวิว 3 แบบ): ตัวแทน + อย. (ย้ายขึ้นบน 19 ธ.ค.) → เช็กของแท้ → ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูลสินค้า → วิธีทาน → คำถาม → บทความ */}
-  <Hero />
-  <UnboxScene />
-  {/* รอยต่อฉากแกะกล่อง (จบที่สีทอง) → ส่วนตัวแทน (ครีม): ไล่สีทองเป็นครีม มีซอฟต์เจลลอยตามการเลื่อนข้ามรอยต่อ (ขอ 21 ธ.ค. 2569) */}
-  <div class="seam gold-out" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <OpeningScene />
   {/* ตัวแทน + เช็กรหัสตัวแทน อยู่ด้านบน (ขอ 19 ธ.ค. 2569) */}
   <DealerTrust />
   {/* เช็กของแท้ 7 จุดอยู่ต้นหน้า (ขอ 18 ธ.ค. 2569) ปุ่มท้ายส่วนพาลงไปเลือกชุดที่อยู่ถัดไปพอดี */}
