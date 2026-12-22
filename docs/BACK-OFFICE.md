@@ -61,7 +61,7 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
 
 ## ใครเป็นคนยืนยันว่า "ได้รับแล้ว"
 
-`supabase/migrations/20261222033000_auto_deliver.sql` + `supabase/functions/order-worker/` (หลักเดียวกับ Shopee/Lazada: ขนส่งบอกว่าส่งถึง ไม่ใช่รอลูกค้ากด)
+`supabase/migrations/20261222035602_auto_deliver.sql` + `supabase/functions/order-worker/` (หลักเดียวกับ Shopee/Lazada: ขนส่งบอกว่าส่งถึง ไม่ใช่รอลูกค้ากด)
 
 1. **ขนส่ง (ทางหลัก):** worker ถาม 17TRACK ทุก 1 ชม. ต่อเลขพัสดุ (รวม Flash, KEX, J&T, ไปรษณีย์ไทย ฯลฯ ในที่เดียว) ส่งถึงแล้ว → `delivered` ใช้เวลาจริงจากขนส่ง
 2. **ส่งไม่สำเร็จ / พัสดุมีปัญหา:** ไม่ปิดออเดอร์ แจ้งแอดมินให้โทรหาลูกค้า หน้าลูกค้าขึ้น "ขนส่งส่งไม่สำเร็จ"
