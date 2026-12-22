@@ -3,6 +3,7 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
+import ProductValueBar from '@/components/product/ProductValueBar.astro';
 import ProductHowTo from '@/components/product/ProductHowTo.astro';
 import ProductDetails from '@/components/product/ProductDetails.astro';
 import ProductMore from '@/components/product/ProductMore.astro';
@@ -40,6 +41,7 @@ const productLd = {
   <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} /></div>
   <ProductHero />
   <div class="wrap">
+    <ProductValueBar />
     <ProductHowTo />
     <ProductDetails />
     <ProductMore />

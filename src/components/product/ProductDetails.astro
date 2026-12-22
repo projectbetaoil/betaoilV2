@@ -1,5 +1,5 @@
 ---
-// ส่วนล่างหน้าสินค้า: ส่วนผสมหลัก 4 อย่าง (ภาพใหญ่) + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วน + ซูมส่วนเล็กๆ + ชื่อเต็มตามฉลากแบบกดเปิด + แถบปิดการขาย)
+// ส่วนล่างหน้าสินค้า: ส่วนผสมหลัก 4 อย่าง (ภาพใหญ่) + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วน + ซูมส่วนเล็กๆ + ชื่อเต็มตามฉลากแบบกดเปิด; แถบปิดการขายย้ายไป ProductValueBar.astro ใต้ส่วนซื้อ)
 //   + ข้อมูลตามฉลาก (วิธีทาน/เก็บรักษาย้ายไป ProductHowTo.astro ใต้ส่วนซื้อ) (อย. ขนาดบรรจุ ผู้ผลิต มาตรฐาน)
 // ข้อมูลทั้งหมดมาจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ห้ามเขียนผลต่อร่างกายในส่วนนี้
 import Icon from '@/components/ui/Icon.astro';
@@ -38,14 +38,7 @@ const table = [
   { title: t('เปลือกแคปซูล', 'Capsule shell'), items: inactive.map((i) => ({ name: i.name, plain: i.plain, mg: i.mg })) },
 ];
 const itemCount = table.reduce((s, g) => s + g.items.length, 0);
-// ปิดการขาย: ราคาเฉลี่ยต่อวัน (ราคา ÷ จำนวนแคปซูล) จากชุดที่คุ้มที่สุด
 const perDay = Number(/(\d+)/.exec(product.dosage)?.[1] ?? 0) || null;
-const capsPerBox = Number(/^(\d+)/.exec(product.packSize)?.[1] ?? 0);
-const priced = product.packs.filter((p) => p.price !== null) as Array<(typeof product.packs)[number] & { price: number }>;
-const bestPack = capsPerBox && priced.length ? priced.reduce((a, b) => (b.price / b.boxes < a.price / a.boxes ? b : a)) : null;
-const bestPerCap = bestPack ? (bestPack.price / (bestPack.boxes * capsPerBox)) * (perDay ?? 1) : null;
-const minBox = bestPack ? Math.round(bestPack.price / bestPack.boxes) : null;
-const fmtBaht = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1)).replace(/\.0$/, '');
 const adPending = /^(รอข้อมูล|Pending)/.test(product.adLicense);
 // ส่วนผสมหลัก (ภาพจากทีมดีไซน์ public/images/design/ingredients/<slug>.webp พื้นโปร่งใส)
 const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((slug) => ingredients.find((x) => x.slug === slug)!);
@@ -131,19 +124,6 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
     </div>
   </details>
 
-  {bestPerCap && (
-    <div class="close">
-      <ul class="close-pts">
-        <li><Icon name="check" size={18} />{t(`${activeCount} ส่วนผสมในเม็ดเดียว`, `${activeCount} ingredients in one softgel`)}</li>
-        <li><Icon name="check" size={18} />{t(`ทานวันละ ${perDay ?? 1} เม็ด`, `Just ${perDay ?? 1} a day`)}</li>
-        <li><Icon name="badge-check" size={18} />{t(`มีเลข อย. ${product.fdaNumber}`, `Thai FDA no. ${product.fdaNumber}`)}</li>
-      </ul>
-      <div class="close-buy">
-        <p>{t('เฉลี่ยเพียงวันละ', 'From only')} <b class="num">฿{fmtBaht(bestPerCap)}</b>{t('', ' a day')}<small>{t(`เมื่อซื้อชุด ${bestPack!.boxes} กล่อง · เริ่มต้นกล่องละ ฿${minBox}`, `with the ${bestPack!.boxes}-box set · boxes from ฿${minBox}`)}</small></p>
-        <a class="pd-btn" href="#buy" data-goto-buy><Icon name="shopping-bag" size={20} />{t('เลือกชุดและสั่งซื้อ', 'Choose a set and order')}</a>
-      </div>
-    </div>
-  )}
   <p class="cap"><Icon name="info" size={16} /> {t(`ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · 1 แคปซูลหนัก ${TOTAL} มก.`, `Figures from the back of the box · mg = milligrams · one capsule weighs ${TOTAL} mg`)}</p>
 </section>
 
@@ -252,19 +232,6 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
   .lbl-tbl th small { display: block; font-size: 13px; color: var(--muted); }
   .lbl-tbl td { text-align: right; white-space: nowrap; font-weight: 600; }
 
-  /* ปิดการขาย */
-  .close { display: grid; gap: 16px; align-items: center; margin-top: 16px; padding: clamp(18px, 3vw, 24px); border-radius: 22px; background: linear-gradient(135deg, #1d1d1d, #5a3420); color: #fff; }
-  @media (min-width: 900px) { .close { grid-template-columns: 1fr auto; } }
-  .close-pts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; }
-  .close-pts li { display: inline-flex; align-items: center; gap: 6px; }
-  .close-pts :global(svg) { color: #f2c26b; flex: none; }
-  .close-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-  .close-buy p { margin: 0; font-size: 15px; line-height: 1.2; color: #f4e6cf; }
-  .close-buy p b { display: inline-block; margin-left: 6px; font-size: 32px; color: #fff; }
-  .close-buy small { display: block; margin-top: 4px; font-size: 13px; color: #d8c3a2; }
-  .pd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 999px; background: #f2c26b; color: #2b190e; font-weight: 700; font-size: 16px; text-decoration: none; transition: transform .2s, background .2s; }
-  .pd-btn:hover { background: #f7d48d; transform: translateY(-1px); }
-  @media (max-width: 559px) { .close-buy, .pd-btn { width: 100%; } }
   .cap { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
   .cap :global(svg) { flex: none; margin-top: 3px; }
 
