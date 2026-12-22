@@ -280,7 +280,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
         fatPos.set([x, side * (wallY + 0.04), 0, x, plaqueY(xn, side, 0.88, pqE, ss, half, wallY), 0], a);
       }
     });
-    fatGeo.attributes.position.needsUpdate = true; fatGeo.computeVertexNormals();
+    fatGeo.attributes.position.needsUpdate = true; // วัสดุแบบ Basic ไม่ใช้แสง จึงไม่ต้องคิด normal ใหม่ทุกเฟรมตอนคราบโต
     placeExtras(ss, sp, vis);
     const grow = Math.min(1, 0.3 + pqE * 0.9);
     beads.forEach((b, i) => {
@@ -410,7 +410,25 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   warmed.forEach((m) => (m.visible = true));
   const compiling = renderer.compileAsync(scene, camera).catch(() => {});
   warmed.forEach((m, i) => (m.visible = wasVis[i]));
-  const ready = compiling.then(() => { draw(0); });
+  // เครื่องที่ไม่มี KHR_parallel_shader_compile (เช่น iPhone) shader ยังถูก link ตอนวาดครั้งแรกจริงๆ แบบบล็อกจอ
+  // ถ้าวาดทุกอย่างในภาพแรกพร้อมกัน = ค้างก้อนใหญ่ก้อนเดียว (~0.3–0.5 วิ) · จึงวาดทีละวัสดุ คนละเฟรม (ยังมองไม่เห็น ฉากสำรองไหลอยู่)
+  // ให้ค้างเป็นช่วงสั้นๆ หลายครั้งแทน แล้วค่อยวาดภาพแรกจริง
+  const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  const warmEach = async () => {
+    const meshes: Object3D[] = [], mats = new Set<unknown>();
+    scene.traverse((m) => { const mt = (m as Mesh).material; if ((m as Mesh).isMesh && mt && !mats.has(mt)) { mats.add(mt); meshes.push(m); } });
+    const vis = new Map<Object3D, boolean>(); scene.traverse((m) => vis.set(m, m.visible));
+    for (const one of meshes) {
+      scene.traverse((m) => { if ((m as Mesh).isMesh) m.visible = m === one; });
+      const im = one as InstancedMesh, n = im.isInstancedMesh ? im.count : -1;
+      if (n === 0) im.count = 1;
+      renderer.render(scene, camera);
+      if (n === 0) im.count = 0;
+      await nextFrame();
+    }
+    vis.forEach((v, m) => (m.visible = v));
+  };
+  const ready = compiling.then(() => (still ? undefined : warmEach())).catch(() => {}).then(() => { draw(0); });
   return {
     ready,
     setMode,
