@@ -237,7 +237,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .cd-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; transition: background .15s ease, transform .15s ease; }
   .cd-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 14px 16px; }
   .cd-foot { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px rgb(60 36 12 / .07); display: grid; gap: 10px; }
-  .cd-foot .promo { margin: 0; }
+  .cd .cd-foot .promo { margin: 0; }
   .cd-sum { padding: 2px 0 0; }
   .cd-sum.sum .tot { margin-top: 6px; padding-top: 10px; }
   .cd-sum.sum .tot dd { font-size: 24px; letter-spacing: -.01em; }
@@ -361,7 +361,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     .cd-more, .cd-trust { display: none; }
   }
   @media (max-width: 719px) and (max-height: 560px) {
-    .cd-foot .promo, .cd-sum.sum div:not(.tot):not(.disc) { display: none; }
+    .cd .cd-foot .promo, .cd-sum.sum div:not(.tot):not(.disc) { display: none; }
   }
 
   @media (min-width: 720px) {

@@ -35,15 +35,22 @@ function geometry(e) {                                    // models.json: ตำ
 
 const tick = () => new Promise(r => setTimeout(r));          // คืนจังหวะให้หน้าเว็บตอบสนองระหว่างงานแต่ละก้อน
 export async function createUnbox(canvas, loaded) {
-  const load = async n => {
-    const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
-    const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY' }));
-    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
+  // ภาพมาถึงเมื่อไรค่อยเติม: กล่องขึ้นจอได้เลยโดยไม่ต้องรอภาพของซองกับแผงยา
+  const got = new Map(), load = (n, priority = 'auto') => {
+    const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const job = (async () => {
+      const r = await fetch(img(`${n}.webp`), { priority }); if (!r.ok) throw new Error(n);
+      t.image = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY' }); t.needsUpdate = true;
+    })();
+    job.catch(() => {}); got.set(t, job); return t;
   };
   const light = studio(); light.catch(() => {});
-  const [models, front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN] = await Promise.all([
-    fetch(modelsUrl).then(r => r.json()), ...['front-1654', 'back-1024', 'left', 'right', 'top', 'bottom', 'pouch', 'blister', 'blister-open', 'front-r', 'front-n'].map(load)]);
-  const env = await light; loaded(); await tick();
+  const mj = fetch(modelsUrl).then(r => r.json()); mj.catch(() => {});
+  const [front, frontR, frontN, back, left, right, top, bottom] = ['front-1654', 'front-r', 'front-n', 'back-1024', 'left', 'right', 'top', 'bottom'].map(n => load(n));
+  const [pouchTex, blTex, blOpen] = ['pouch', 'blister', 'blister-open'].map(n => load(n, 'low'));
+  Promise.all(got.values()).then(loaded, () => {});
+  const arrived = list => Promise.all(list.map(t => got.get(t))), printed = [front, frontR, frontN, back, left, right, top, bottom];
+  const [models, env] = await Promise.all([mj, light, arrived(printed)]); await tick();
   frontR.colorSpace = frontN.colorSpace = THREE.NoColorSpace;
   // ภาพของโมเดล (glTF) นับ v จากบนลงล่าง จึงพลิกกลับ
   for (const t of [pouchTex, blTex, blOpen]) { t.repeat.y = -1; t.offset.y = 1; }
@@ -58,8 +65,8 @@ export async function createUnbox(canvas, loaded) {
   const gl = renderer.getContext();
   // รอการ์ดจอทำงานที่ค้างให้หมดแบบไม่ค้างหน้าเว็บ ถามค่าใดๆ ระหว่างที่มีงานค้าง เบราว์เซอร์จะหยุดรอทั้งหน้า
   const settle = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await new Promise(r => setTimeout(r)); while (!gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); gl.deleteSync(f); };
-  const known = new Set(), prime = async s => {              // คอมไพล์ shader เบื้องหลังทีละชิ้น แล้วอ่านรายชื่อตัวแปรทีละตัวก่อนวาดจริง
-    const jobs = [], mats = new Set(), all = []; s.traverse(o => { const m = o.material && [o.material].flat(); if (m && m.some(x => !mats.has(x))) { m.forEach(x => mats.add(x)); all.push(o); } });
+  const known = new Set(), prime = async (s, roots = [s]) => {              // คอมไพล์ shader เบื้องหลังทีละชิ้น แล้วอ่านรายชื่อตัวแปรทีละตัวก่อนวาดจริง
+    const jobs = [], mats = new Set(), all = []; roots.forEach(q => q.traverse(o => { const m = o.material && [o.material].flat(); if (m && m.some(x => !mats.has(x))) { m.forEach(x => mats.add(x)); all.push(o); } }));
     for (const o of all) { const kids = o.children; o.children = []; try { jobs.push(renderer.compileAsync(o, camera, s).catch(() => {})); } finally { o.children = kids; } await tick(); }
     await Promise.all(jobs);
     for (const p of [...renderer.info.programs]) if (!known.has(p)) { known.add(p); p.getUniforms(); p.getAttributes(); await settle(); }
@@ -210,12 +217,17 @@ export async function createUnbox(canvas, loaded) {
   const put = (o, p) => { o.visible = !!p; if (p) { o.position.set(p.x, p.y, p.z || 0); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.setScalar(p.s); } };
   const shadow = (m, p, w, h, k) => { m.visible = !!p && k > .01; if (m.visible) { m.position.set(p.x + .12 * p.s, p.y - .2 * p.s, -1.1); m.scale.set(w * p.s, h * p.s, 1); m.rotation.z = p.rz || 0; m.material.opacity = k; } };
   camera.updateMatrixWorld();
-  await prime(scene);
-  for (const t of [front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN]) { renderer.initTexture(t); await settle(); }
+  // เตรียมการ์ดจอทีละชิ้นตามลำดับเรื่อง: 0 กล่อง, 1 ซอง, 2 แผงยา
+  const parts = [[box, sh.box, printed], [pouch, sh.pouch, [pouchTex]], [blister, sh.blister, [blTex, blOpen]]];
+  const prepare = async k => {
+    const [o, shadow, maps] = parts[k]; await arrived(maps); await prime(scene, [o, shadow]);
+    for (const t of maps) { renderer.initTexture(t); await settle(); }
+  };
+  await prepare(0);
 
   const v = new THREE.Vector3();
   return {
-    renderer, camera, capR, prime, settle,
+    renderer, camera, capR, prime, settle, prepare,
     size(w, h, half, dpr) {
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
       camera.fov = 2 * Math.atan(half / 9) * 180 / Math.PI; camera.aspect = w / h; camera.updateProjectionMatrix();

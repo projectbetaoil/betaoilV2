@@ -159,6 +159,7 @@ void main(){
 /* ---------- WebGL ---------- */
 const cv = $('gl'), cu = $('un'), stage = $('stage');
 let un = null, flow = null, press = null, unKey = '';
+let when = 0, whole = 0, stall = 0;                // 3D เริ่มและครบเมื่อไร (ms หลังเปิดหน้า) · stall = รอชิ้นถัดไปมานานเท่าไร (วินาที)
 let upto = 0;                                     // 3D พร้อมใช้ถึงวินาทีไหน: ช่วงแกะกล่องพร้อมก่อน ช่วงที่เหลือเตรียมต่อเบื้องหลัง
 let crisp = false, gl, U = {}, ready = false, glOK = false, scale = 1, sharp = 1;      // sharp = ความละเอียดของช่วงกล่อง ซอง แผงยา ต้องคมพอให้อ่านตัวหนังสือออก
 const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bottom'];
@@ -445,7 +446,7 @@ function frame(now) {
   if (playing) {
     // rush = แตะข้ามช่วง: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     if (rush === null) pos += dt * (lite ? 2 : until < END || step ? STEP_SPEED : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
-    pos = clamp(pos, 0, until);
+    pos = clamp(pos, 0, until); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     // ตอนเล่นเองไม่ขยับหน้าเว็บทุกเฟรม (เปลืองแรงมือถือและจอสั่นได้) ตั้งตำแหน่งเลื่อนให้ตรงตอนผู้ใช้กลับมาคุมเอง
     const moved = root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; }
     else if (pos >= until && rush === null) { sync(); playing = false; }
@@ -455,7 +456,7 @@ function frame(now) {
   if (lite && ready && !locked && goal <= upto && t <= upto) to3D();                             // 3D พร้อมเมื่อไรสลับทันที แม้กำลังเลื่อนอยู่
   if (!lite && upto < END) {                                                                    // เลยช่วงที่ 3D พร้อม: ต่อด้วยภาพนิ่งไปก่อน รอที่ขอบจนภาพนิ่งโหลดเสร็จ
     const next = t > 1 && [4, 5, 6].map(pic);
-    if (goal > upto) { if (t > upto - .1 && next && next[0].ok) toStill(); else goal = upto; }
+    if (goal > upto) { stall += t > upto - .1 ? dt : 0; if (stall > .8 && next && next[0].ok) toStill(); else goal = upto; } else stall = 0;
   }
   // เลื่อนเร็วจนฉากกำลังพ้นจอ: ไล่ให้ทันฉากจบ ไม่ให้เห็นภาพค้างกลางเรื่อง
   const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || root.scrollTop > toScroll(END) + 40 ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
@@ -484,7 +485,7 @@ function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parke
 // กดก่อน 3D โหลดเสร็จ: รอให้พร้อมก่อนสั้นๆ จะได้เห็นภาพเคลื่อนไหวจริงตั้งแต่ต้น นานเกินนั้นเล่นด้วยโหมดเบาไปก่อน
 let queued = 0;
 function whenReady(go) {
-  const at = fromScroll(), able = () => ready && (upto >= END || (CH.find(v => v > at + .15) ?? END) <= upto);
+  const at = fromScroll(), able = () => ready && (upto >= END || upto > at + .9);
   if (able() || locked || playing) { if (able() && lite && !playing) to3D(); return go(); }
   if (queued) return;
   const end = performance.now() + (TOUCH ? 1500 : 3000); $('next').classList.add('wait');
@@ -536,7 +537,7 @@ function weak() {
 const flag = on => { try { on ? localStorage.setItem(FLAG, `${Date.now()},${tries}`) : localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ } };
 let locked = false, why = '';
 // เปิดหน้าเว็บด้วย ?info เพื่อดูว่าเครื่องนี้ใช้โหมดไหน เพราะอะไร
-function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? 'ภาพนิ่ง: ' + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · ${(performance.now() / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
+function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? 'ภาพนิ่ง: ' + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · เริ่ม 3D ${(when / 1000).toFixed(1)}s ครบ ${(whole / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
 function pic(i) {
   const k = (L.wide ? 'w' : 'p') + i; if (i < 1 || i >= FLIP.length) return null;
   if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
@@ -609,12 +610,17 @@ async function build() {
 
   un = await u; if (locked) return;
   if (!await rest()) return;
-  await paint(1);                                   // กล่องอย่างเดียวก่อน ซองกับแผงค่อยตามมา งานแต่ละก้อนจึงสั้น
+  // กล่องพร้อมก่อนก็ขึ้น 3D เลย ซองกับแผงยาตามมาทีละชิ้น · เครื่องที่วาดกล่องช้าอยู่ภาพนิ่งต่อจนวัดความแรงเสร็จ
+  await paint(1); const quick = await paint(1) < 40;
+  const live3 = v => { if (locked || !quick) return; upto = v; if (!ready) { ready = true; when = performance.now(); } info(); };
+  live3(T.lid[0] - .05);
+  await un.prepare(1); if (locked) return; keep = true; try { await paint(3); } finally { keep = false; } live3(T.tear[0] - .04);
+  await un.prepare(2); if (locked) return; keep = true; try { await paint(5.2); } finally { keep = false; } live3(CH[2] + .02);
   if (!await rest()) return;
   let c = await cost(3.4); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(3.4, await cost(3.4)); if (locked) return; }
   if (c > 100 && Q !== 'high') return toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(c)} ms`);
   if (!await warm([3, 5.2])) return;
-  if (c < 60 || Q === 'high') { upto = CH[2] + .02; ready = true; info(); }                                // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
+  if (c < 60 || Q === 'high') { upto = CH[2] + .02; if (!ready) when = performance.now(); ready = true; info(); }                                // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
   open();
 
   [flow, press] = await all; if (locked) return;
@@ -628,7 +634,7 @@ async function build() {
   for (const v of [TB + 1.4, T.crash + .5]) if (!await fit(v)) return;
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
   if (!await warm([8.6, T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END])) return;
-  flag(false); upto = END; ready = true; info();
+  flag(false); upto = END; ready = true; whole = performance.now(); info();
 }
 var ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
 // ภาพที่ใช้ช่วงหลัง โหลดหลังภาพแรกขึ้นแล้ว ไม่แย่งเน็ตกัน
