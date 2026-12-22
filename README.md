@@ -38,7 +38,7 @@ npm run test:db  # รัน migration + ชุดทดสอบ SQL บน Pos
 src/
 ├─ pages/                 หน้าเว็บ 1 ไฟล์ = 1 URL (เช่น pages/faq.astro = /faq/)
 │  ├─ index.astro         หน้าแรก: รายการส่วนต่างๆ เรียงจากบนลงล่าง
-│  └─ lab/                หน้าทดสอบสำหรับทีม (ไม่ขึ้น Google): /lab/design/ /lab/hero/ /lab/3d/
+│  └─ lab/                หน้าทดสอบสำหรับทีม (ไม่ขึ้น Google): /lab/design/ /lab/hero/ /lab/3d/ /lab/opening/ (ฉากเปิดตัวแบบเล่าเรื่อง)
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
 │  │   Hero · UnboxScene · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee

@@ -1,0 +1,501 @@
+// @ts-nocheck
+// ฉากเปิดตัว Beta Oil เรื่องเดียวต่อกัน: พี่บินถือกล่อง > เปิดกล่อง > ฉีกซอง > ดึงแผง > แกะเม็ด > มือบีบเม็ด > น้ำมันไหลเป็นเกลียว 3 ไขมันดี > แตกกระจาย > รวมเป็นกล่อง
+// unbox.js = กล่อง ซอง แผง · press.js = มือบีบเม็ด · flow.js = เกลียวน้ำมันกับส่วนผสม · oil.js = เนื้อน้ำมัน · ไฟล์นี้ = จังหวะ และก้อนน้ำมันที่กลายเป็นกล่อง (shader)
+// พิกัด: หน่วยโลก ระนาบ z=0 ตรงกับจอ ทุกส่วนใช้พิกัดเดียวกัน จึงส่งต่อกันได้พอดี
+import { img } from './assets.js';
+import { createUnbox } from './unbox.js';
+import { createFlow } from './flow.js';
+import { createPress, PILL, BURST, NOZZLE, GRAVITY } from './press.js';
+import { LIGHT } from './oil.js';
+const $ = id => document.getElementById(id);
+const END = 22.2;                  // ความยาวฉาก (วินาที) เดินตามการเลื่อน: เลื่อนสุดราง = จบฉาก
+const PER_SEC = 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
+const MAX_SPEED = 2.1;            // ฉากวิ่งเร็วสุดกี่เท่าของเวลาจริง แม้เลื่อนเมาส์แรง (ถ้าเลื่อนนำไปไกล จะเร่งตามเองไม่ให้รอนาน)
+const HOLD = 60;                   // ระยะเลื่อนท้ายราง ให้ภาพจบค้างไว้ก่อนไปส่วนถัดไป
+/* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
+const T = {
+  boxOut: [1.0, 2.1],              // กล่องลอยออกจากมือพี่บิน
+  man1:   [1.35, 2.0],             // ภาพพี่บินจางลง
+  lid:    [2.2, 2.95],             // เปิดฝา
+  rise:   [2.8, 3.75],             // ซองลอยขึ้นจากกล่อง
+  boxOff: [3.45, 4.25],            // กล่องเลื่อนลงพ้นจอ
+  turn:   [3.6, 4.5],              // ซองหมุนตั้งตรง
+  tear:   [4.7, 5.35, 5.95],       // เริ่มฉีก, ขาด, แถบปลิวพ้นไป
+  up:     [5.5, 6.45],             // แผงเลื่อนขึ้นจากซอง
+  pouchOff: [6.15, 6.9],           // ซองเลื่อนลง
+  center: [6.25, 7.0],             // แผงเข้ากลางจอ
+  pop:    [7.2, 8.3],              // เม็ดหลุดจากแผง ลอยไปที่ปลายนิ้วพี่บิน
+  blOff:  [7.6, 8.3],              // แผงเลื่อนออก
+  man2:   [7.5, 8.2, 8.95, 9.55],  // พี่บินใกล้ๆ กลางจอ: เข้า, เต็ม, เริ่มออก, หาย
+  near:   [8.95, 9.8],             // เม็ดลอยเข้าหากล้อง
+  hand:   [9.15, 9.95],            // มือพี่บินเข้ามาจับเม็ด
+  press:  [9.98, 13.5],            // บีบเม็ดจนน้ำมันพุ่ง
+  pan:    [13.25, 14.5],           // กล้องไหลลงตามน้ำมัน
+  head:   [13.95, 16.2, 17],     // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
+  tail:   [16.7, 17.72],            // ปลายสายไหลตามลงมา
+  title:  [14.4, 15.1, 16.7, 17.05],// ข้อความ 3 ไขมันดี
+  label:  [15.1, 15.7, 16.15],      // ป้าย: คาโนลา รำข้าว มะกอก
+  pan2:   [16.8, 17.8],           // กล้องไหลลงต่อ
+  pool:   [17.05, 17.8],           // น้ำมันรวมเป็นก้อน
+  crash:  17.8,                    // น้ำมันแตกกระจาย
+  morph:  [18.68, 19.8],           // ก้อนกลายเป็นทรงกล่อง
+  print:  [19, 20.1],            // ลายกล่องขึ้นจากล่างขึ้นบน
+  cream:  [13.4, 14.5],            // พื้นหลังเปลี่ยนเป็นครีม
+  tan:    [18.7, 20],            // พื้นหลังฉากจบ
+  bubble: [18.7, 18.85, 19],     // ลูกแก้ว: รวงข้าว คาโนลา มะกอก
+  blIn:   [19.3, 20.3],            // แผงยาเลื่อนออกมาข้างกล่อง
+  move:   [20.4, 21.4],            // ย่อเข้ากลางจอ เว้นที่ให้ชื่อด้านบนกับปุ่มด้านล่าง
+  copy:   20.9,                    // ข้อความขึ้น
+};
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+const io = x => x * x * (3 - 2 * x);
+const out = x => 1 - (1 - x) ** 3;
+const inOut = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
+const mix = (a, b, k) => a + (b - a) * k;
+const spring = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-5.5 * x) * Math.cos(9.5 * x) * (1 - x);
+
+/* ---------- shader ---------- */
+const VS = `#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,0,1);}`;
+const FS = `#version 300 es
+precision highp float;
+uniform vec4 uBall;uniform vec2 uRes;uniform float uHalf,uT,uRad,uWob,uPrint,uLight,uS,uFlow,uFloor;
+uniform vec3 uB,uC,uCap,uCapR;uniform float uCapA,uGel;uniform int uNd;uniform vec4 uD[18];uniform mat3 uRot;
+uniform sampler2D tF,tK,tG,tL,tR,tU,tB;
+out vec4 o;
+const float EYE=9.;
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float rbox(vec3 p,vec3 b,float r){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+// เม็ดซอฟต์เจล: ทรงรี บีบแล้วแบน
+float capsule(vec3 p){
+  vec3 q=p-uCap;float c=cos(uCapA),s=sin(uCapA);q.xy=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);
+  float a=length(q/uCapR),b=length(q/(uCapR*uCapR));return a*(a-1.)/max(b,1e-4)*.8;
+}
+float map(vec3 p){
+  vec3 q=uRot*(p-uC);
+  float d=uRad<0.?50.:rbox(q,uB,uRad);
+  if(uFlow>.5){
+    d+=uWob*sin(3.6*q.x+uT*2.6)*sin(3.9*q.y-uT*2.1)*sin(3.3*q.z+uT*1.7);
+    for(int i=0;i<uNd;i++)if(uD[i].w>.004)d=smin(d,length(p-uD[i].xyz)-uD[i].w,.14);
+    if(uGel>0.)d=smin(d,capsule(p),.10);
+  }
+  return d;
+}
+vec3 nrm(vec3 p,float e){vec2 k=vec2(1,-1);
+  return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e));}
+${LIGHT}
+vec3 oil(vec3 p,vec3 rd,vec3 n){
+  float F=.04+.96*pow(1.-max(dot(n,-rd),0.),5.);
+  vec3 r=refract(rd,n,1./1.45);float t=.03;
+  for(int i=0;i<12;i++){float d=-map(p+r*t);if(d<.004)break;t+=max(d*1.25,.012);}
+  vec3 x=p+r*t,m=-nrm(x,.012);
+  if(uFlow>.5)m=normalize(m+.16*vec3(sin(x.y*5.+x.x*3.+uT*1.9),sin(x.x*4.-x.y*3.-uT*1.5),0.));   // กระแสน้ำมันวนข้างใน
+  vec3 e=refract(r,m,1.45);
+  if(dot(e,e)<.01)e=reflect(r,m);
+  vec3 tint=vec3(.99,.70,.10);
+  vec3 ab=exp(-(1.-tint)*mix(vec3(1.9+t*3.4),vec3(1.2+t*2.2),uLight));
+  vec3 c=env(e)*ab*1.35+tint*tint*.20*(1.-exp(-t*3.));
+  return mix(c,env(reflect(rd,n)),clamp(F,0.,1.));
+}
+vec4 face(vec3 q,vec3 n,float px){              // ลายพิมพ์จริงของกล่อง
+  vec3 h=vec3(1.,.714,.1149)*uS,k=q/h*.5,a=abs(n);float g=0.;vec3 c;
+  float L=log2(max(1.,px*1654./(2.*uS)));
+  if(a.z>a.x&&a.z>a.y){
+    vec2 u=vec2(n.z>0.?k.x+.5:.5-k.x,.5-k.y);
+    if(n.z>0.){c=textureLod(tF,u,L).rgb;g=1.-textureLod(tG,u,0.).g;}
+    else c=textureLod(tK,u,max(0.,L-.7)).rgb;
+  }else if(a.x>a.y)c=n.x>0.?textureLod(tR,vec2(.5-k.z,.5-k.y),L).rgb:textureLod(tL,vec2(k.z+.5,.5-k.y),L).rgb;
+  else c=n.y>0.?textureLod(tU,vec2(k.x+.5,k.z+.5),L).rgb:textureLod(tB,vec2(k.x+.5,.5-k.z),L).rgb;
+  return vec4(pow(c,vec3(2.2)),smoothstep(.5,.85,g));
+}
+vec3 paper(vec3 p,vec3 rd,vec3 n,float px){
+  vec3 q=uRot*(p-uC),ln=uRot*n;vec4 f=face(q,ln,px/max(.25,dot(n,-rd)));
+  vec3 key=normalize(vec3(-.45,.7,.75));
+  float dif=.60+.50*max(dot(n,key),0.)+.10*n.y;
+  vec3 c=f.rgb*dif*mix(vec3(.78,.76,.62),vec3(.86,.845,.80),uLight);
+  float F=.04+.5*pow(1.-max(dot(n,-rd),0.),5.);
+  return c+env(reflect(rd,n))*(F*.55+f.a*.10);
+}
+void main(){
+  vec2 w=(gl_FragCoord.xy*2.-uRes)/uRes.y*uHalf;
+  vec3 ro=vec3(0,0,EYE),rd=normalize(vec3(w,0)-ro);
+  float pix=2.*uHalf/uRes.y/EYE;                 // ขนาดพิกเซลต่อระยะ
+  float t=(EYE-1.45)/-rd.z,tm=(EYE+1.45)/-rd.z,best=1e3,bt=t;bool hit=false;
+  // ลำแสงที่ไม่ผ่านทรงกลมครอบวัตถุ ไม่ต้องคำนวณต่อ (พื้นที่ว่างเป็นส่วนใหญ่ของจอมือถือ)
+  vec3 oc=ro-uBall.xyz;float bb=dot(oc,rd),dc=bb*bb-dot(oc,oc)+uBall.w*uBall.w;bool near=dc>0.;
+  if(near){dc=sqrt(dc);t=max(t,-bb-dc);tm=min(tm,-bb+dc);bt=t;}
+  if(near)for(int i=0;i<72;i++){
+    float d=map(ro+rd*t),r=d/(pix*t);
+    if(r<best){best=r;bt=t;}
+    if(r<.35){hit=true;break;}
+    t+=d*.92;if(t>tm)break;
+  }
+  vec4 col=vec4(0);
+  // เงาบนพื้น: เงานุ่มของกล่อง + แสงสีทองที่ลอดผ่านน้ำมัน
+  if(rd.y<0.&&uFloor>0.){
+    float fy=uC.y-1.02*uS;vec3 f=ro+rd*((fy-ro.y)/rd.y);
+    if(f.z>-4.&&f.z<4.){vec2 g=(f.xz-uC.xz)/vec2(1.15*uS,.62*uS);
+      float s=exp(-dot(g,g)*1.5)*uFloor*.42;col=vec4(vec3(.17,.10,.01)*s,s);}
+  }
+  float al=hit?1.:clamp(1.35-best,0.,1.);
+  if(al>0.){
+    vec3 p=ro+rd*bt,n=nrm(p,mix(.0035,.006,uFlow));
+    float pr=0.,edge=0.;
+    if(uPrint>0.){vec3 q=uRot*(p-uC);
+      float y=q.y/(1.43*uS)+.5+.05*sin(q.x*5.+uT*3.)+.03*sin(q.x*11.-uT*4.);
+      float k=uPrint*1.3-.15-y;pr=smoothstep(-.015,.015,k);edge=exp(-abs(k)*26.)*step(uPrint,.999);}
+    vec3 c=vec3(0);
+    if(pr<1.){
+      float gm=uGel>0.?uGel*smoothstep(.09,.01,capsule(p)):0.;
+      if(gm<1.)c+=oil(p,rd,n)*(1.-pr)*(1.-gm);
+      if(gm>0.)c+=gelcap(rd,n)*gm;
+    }
+    if(pr>0.)c+=paper(p,rd,n,pix*bt)*pr;
+    c+=vec3(1.,.80,.30)*edge*.9;
+    c=tone(c);col=vec4(c*al+col.rgb*(1.-al),al+col.a*(1.-al));
+  }
+  o=col;
+}`;
+
+/* ---------- WebGL ---------- */
+const cv = $('gl'), cu = $('un'), stage = $('stage');
+let un = null, flow = null, press = null, unKey = '';
+let gl, U = {}, ready = false, dead = false, scale = 1;
+const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bottom'];
+// มือถือ: จอละเอียดเกินที่ตาเห็น วาดเต็มความละเอียดจะหนักโดยเปล่าประโยชน์
+const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2);
+const NAMES = ['tF', 'tK', 'tG', 'tL', 'tR', 'tU', 'tB'];
+async function setup() {
+  gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  if (!gl) throw new Error('no webgl2');
+  const bmps = await Promise.all(TEX.map(async n => {
+    const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
+    return createImageBitmap(await r.blob());
+  }));
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const pr = gl.createProgram(), v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS);
+  gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+  const px = gl.getExtension('KHR_parallel_shader_compile');       // รอคอมไพล์โดยไม่ค้างหน้าเว็บ
+  if (px) while (!gl.getProgramParameter(pr, px.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 16));
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) || gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ['uBall', 'uRes', 'uHalf', 'uT', 'uRad', 'uWob', 'uPrint', 'uLight', 'uS', 'uFlow', 'uFloor', 'uB', 'uC', 'uD', 'uRot', 'uCap', 'uCapR', 'uCapA', 'uGel', 'uNd']) U[n] = gl.getUniformLocation(pr, n);
+  bmps.forEach((b, i) => {
+    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(pr, NAMES[i]), i); b.close();
+  });
+}
+
+/* ---------- การจัดวาง ---------- */
+const BUB = [$('b0'), $('b1'), $('b2')], LAB = [...$('list').children];
+// ภาพพี่บินเป็นภาพถ่ายต้นฉบับ ทำแค่ย่อขยายและขยับทั้งภาพ ไม่แตะใบหน้า
+const PH = 4651 / 3184;
+const HELD = [.5305, .3835, .1975];              // กล่องในภาพ: กึ่งกลาง x, y และความกว้าง (สัดส่วนของภาพ)
+const FACE = .542;                               // กึ่งกลางใบหน้าในภาพ
+let W = 0, H = 0, L = null, shown = '';
+// กดดำเนินเรื่อง: [วินาทีที่หยุดรอ, ข้อความบนปุ่มที่พาไปช่วงถัดไป] กดหนึ่งครั้งเล่นหนึ่งช่วงแล้วหยุดที่ภาพนิ่งสวยๆ
+const STEPS = [[0, 'เปิดกล่อง'], [4.55, 'ฉีกซอง'], [7.1, 'แกะเม็ด'], [9.95, 'บีบเม็ด'], [13.2, 'ดู 3 ไขมันดี'], [16.6, 'รวมเป็นกล่อง'], [END, '']], CH = STEPS.map(v => v[0]);
+const SEG = CH.slice(1).map((v, i) => { const el = document.createElement('i'); el.style.setProperty('--w', v - CH[i]); $('seg').append(el); return el; });
+function layout() {
+  W = stage.clientWidth; H = stage.clientHeight;
+  const asp = W / H, wide = asp > 1.28, half = wide ? 2.2 : Math.max(2.2, 1.55 / asp), hw = half * asp;
+  document.documentElement.classList.toggle('tall', !wide);
+  const k = Math.min(1, hw / 1.55);
+  // man = [กึ่งกลาง x, ขอบบน y, กว้าง]
+  const held = m => [m[0] + (HELD[0] - .5) * m[2], m[1] - HELD[1] * m[2] * PH, HELD[2] * m[2] / 2];
+  const w1 = wide ? 3.35 : 3.05 * k, man1 = [-(HELD[0] - .5) * w1, wide ? 1.98 : half * .22 + 1.5 * k, w1];
+  const w2 = wide ? 9 * half / 2.2 : 7.2 * k, man2 = [-(FACE - .5) * w2, wide ? half * .9 : half * .66, w2];
+  // มือ: เม็ดอยู่ที่ (px,py) ของจอ ขอบขวาของภาพต้องพ้นขอบจอเสมอ
+  const px = wide ? .6 : .5, py = wide ? .44 : .42, sc = Math.max(W * (1 - px) / 224 * 1.06, H * .6 / 480);      // sc = จุดจอต่อพิกเซลของภาพมือ (224 = ระยะจากกลางเม็ดถึงขอบขวาของภาพ)
+  // เกลียว: พอดีจอ, D = ระยะที่กล้องไหลลงแต่ละช่วง
+  const pu = H / 2 / half, u = Math.min(.00318 * half / 2.2, 2 * hw * .95 / 850, wide ? 1 : (H - 388) / 1270 / pu), sy0 = wide ? -.02 : 13 / pu, D = 2 * half + 1.2;
+  // ฉากจบ: กล่องกลาง ลูกแก้วสามลูก แผงยา ตามภาพหน้าเว็บ
+  const e0 = Math.min(1.12, hw / 2.35), e1 = wide ? Math.min(e0, .9 * half / 2.2) : Math.min(hw / 1.22, half * .55 - .5);
+  L = { half, hw, wide, man1, man2, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.12 : half * .0],
+    face: [0, wide ? -1.55 * half / 2.2 : man2[1] - 3.35 * k, .26], pouchH: Math.min(3.05, hw * 1.95) };
+  L.px = H / 2 / half; unKey = '';
+}
+const sx = x => W / 2 + x * L.px, sy = y => H / 2 - y * L.px;
+function photo(el, [x, y, w], op, s = 1, dy = 0) {
+  el.style.visibility = op > 0 ? '' : 'hidden'; if (op <= 0) return;
+  el.style.width = `${w * L.px}px`; el.style.opacity = op;
+  el.style.transform = `translate(${sx(x - w / 2)}px,${sy(y + dy)}px) scale(${s})`;
+}
+
+/* ---------- ท่าทาง ณ เวลา t ---------- */
+let yaw = 0, pitch = 0, vy = 0, drag = null, live = 0;      // live = เวลาจริง ใช้กับการลอยเบาๆ ตอนจบ
+const rot = (y, p) => {                                       // โลก -> กล่อง (เรียงตามคอลัมน์)
+  const a = Math.cos(y), b = Math.sin(y), c = Math.cos(p), d = Math.sin(p);
+  return [a, b * d, b * c, 0, c, -d, -b, a * d, a * c];
+};
+/* ช่วงแกะกล่อง */
+const blisterPose = t => {
+  const S = L.pouchH * .86, u = inOut(ramp(t, ...T.up)), c = inOut(ramp(t, ...T.center)), o = ramp(t, ...T.blOff) ** 2;
+  const pop = Math.sin(Math.PI * ramp(t, T.pop[0] - .12, T.pop[0] + .2));
+  return { x: mix(0, L.wide ? 1.2 : 0, 0) + o * (L.hw + 1.6), y: pouchY(t) - .06 * L.pouchH + u * L.pouchH * .62 * (1 - c) + mix(0, -pouchY(t) + .06 * L.pouchH, c),
+    z: mix(-.16, 0, c) - pop * .12, s: mix(S, S * 1.08, c), ry: -.12 + .34 * Math.sin(ramp(t, 6.3, 7.3) * Math.PI) - o * .7, rx: -.05 - pop * .08, rz: .02 - o * .25 };
+};
+const pouchY = t => mix(0, -.24 * L.pouchH, inOut(ramp(t, T.up[0] - .3, T.up[1]))) - ramp(t, ...T.pouchOff) ** 2 * (L.half + L.pouchH * .8);
+function unbox(t) {
+  const f = inOut(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), off = ramp(t, ...T.boxOff) ** 2;
+  const by = mix(L.b0[1], -.62 * S, f) - off * (L.half + 1.2);
+  const r = inOut(ramp(t, ...T.rise)), tn = inOut(ramp(t, ...T.turn)), ps = mix(1.84 * S, L.pouchH, tn);
+  const box = t < T.boxOff[1] && { x: L.b0[0] * (1 - f), y: by, z: 0, s: mix(L.b0[2], S, f), ry: Math.sin(f * Math.PI) * -.55 + .22 * f, rx: .3 * f };
+  const pouch = t > T.lid[0] && t < T.pouchOff[1] && {
+    x: 0, y: mix(by + .02 + r * 1.36 * S, pouchY(t), tn), z: tn * .1, s: ps,
+    rz: mix(Math.PI / 2, 0, tn), ry: mix(.0, .1, tn) + Math.sin(tn * Math.PI) * .45, rx: mix(.3, 0, tn) };
+  if (pouch && tn < 1) { const a = .22 * (1 - tn); pouch.ry += a; }
+  const bl = t > T.tear[0] && t < T.blOff[1] && blisterPose(t);
+  const [a, b, c] = T.tear;
+  return { box, pouch, blister: bl, lid: inOut(ramp(t, ...T.lid)), tear: io(ramp(t, a, b)) + ramp(t, b, c), popped: t >= T.pop[0],
+    shade: ramp(t, T.boxOut[0], T.boxOut[1]) * (1 - ramp(t, 8, 8.4)) };
+}
+/* เม็ด: จากแผง > ลอยมาหน้าพี่บิน > เข้าหากล้อง ให้พอดีกับเม็ดในมือ */
+const wx = x => (x - W / 2) / L.px, wy = y => (H / 2 - y) / L.px;
+function capsulePose(t) {
+  const b = un ? un.capAt(blisterPose(T.pop[0])) : [.3, .8, .1], r0 = (un ? un.capR.x : .096) * blisterPose(T.pop[0]).s;
+  const a = inOut(ramp(t, ...T.pop)), n = inOut(ramp(t, ...T.near)), arc = Math.sin(a * Math.PI), F = L.face;
+  const X = wx(L.px0), Y = wy(L.py0), long = PILL.long * L.sc / L.px, thick = PILL.thick * L.sc / L.px, z = b[2] * (1 - a) + arc * .8, R = mix(r0, F[2], a) + arc * .1;
+  return { p: [mix(mix(b[0], F[0], a), X, n), mix(mix(b[1], F[1], a) + arc * .2, Y, n) + .02 * Math.sin(live * 1.6) * a * (1 - n), z],
+    r: [mix(R, long, n), mix(R * .6, thick, n), mix(R * .62, thick, n)], a: mix(arc * 2.2 + .5 * a, Math.PI / 2, n) };
+}
+/* มือบีบเม็ด > น้ำมันพุ่ง > สายเดียวกันไหลเป็นเกลียว > แยกสามสายถักลงมารวมเป็นก้อน */
+const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
+function pour(t) {
+  const p1 = inOut(ramp(t, ...T.pan)), p2 = inOut(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
+  // กล้องเลื่อนเฉียงตามสายน้ำมัน: แนวที่น้ำมันตกจากนิ้วกลายเป็นหัวเกลียวพอดี จึงเป็นสายเดียวตลอด
+  const shift = (886 - 520) * u - (X + (NOZZLE[0] - 38) * h);
+  // พิกัดของสาย: หน่วยเดียวกับภาพเกลียว จุดเริ่ม = รอยแตกของเม็ด โค้งพ้นปลายนิ้วแล้วตกตรง
+  const toPx = (x, y) => [x / u + 520, 690 - y / u], at = (x, y, w) => [...toPx(X + shift + (NOZZLE[0] + x) * h, Y + lift + (NOZZLE[1] + y) * h + L.D - L.sy0), w * c];
+  const a1 = at(-38, -130, 10), y0 = a1[1], mid = f => [886, mix(y0, 118, f), mix(a1[2], 33, f * f)], end = toPx(L.c0[0], L.c0[1] - L.D - L.sy0);
+  flow.build([at(4, 1, 6), at(-6, 0, 9.5), at(-17, -5, 12), at(-27, -18, 12.5), at(-34, -42, 12), at(-37.4, -80, 11), a1, mid(.4), mid(.75)], [[660, 1285, 32], [630, 1345, 31], [mix(630, end[0], .75), mix(1345, end[1], .22), 31], [end[0] - 26, mix(1345, end[1], .50), 31], [end[0] + 8, mix(1345, end[1], .78), 30], [end[0], end[1], 30]]);
+  const [a, b, len] = flow.span, [h1, h2, h3] = T.head;
+  // หัวสายตกตามแรงโน้มถ่วงจนพ้นจอ แล้วกล้องค่อยไหลตามลงไปทันกันที่หัวเกลียว
+  const e = Math.max(0, t - TB - .5), below = (H - L.py0) / L.sc + 90, fell = Math.min((14 * e + .5 * GRAVITY * e * e) * c, below * c) / len;
+  const head = t < h1 ? mix(Math.min(fell, a), a, io(ramp(t, T.pan[0], h1))) : t < h2 ? mix(a, b, ramp(t, h1, h2)) : mix(b, 1, ramp(t, h2, h3) ** 1.2);
+  flow.pose({ u, x: -(1 - p1) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D + (rise - lift) * (1 - p1), head, tail: ramp(t, ...T.tail) ** 1.4, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .5) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .16 + live * .05 });
+  press.pose({ show: t < T.pan[1], x: X + p1 * shift, y: Y + rise + p1 * L.D, u: h, q: ramp(t, ...T.press), t, tb: TB, into: out(ramp(t, ...T.hand)), off: wx(W) - X + .3, pill: capsulePose(t), live });
+}
+
+// เขียน style เฉพาะตอนค่าเปลี่ยน เบราว์เซอร์จะได้ไม่ต้องคำนวณหน้าใหม่ทุกเฟรม
+const BG = [document.querySelector('.cream'), document.querySelector('.tan')], seen = new Map();
+function put(el, v, p = 'opacity') { const k = seen.get(el) || seen.set(el, {}).get(el); if (k[p] !== v) { k[p] = v; el.style.setProperty(p, v); } }
+function render(t) {
+  const mv = inOut(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
+  const settle = ramp(t, T.morph[1], T.morph[1] + .8);
+  const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - inOut(ramp(t, ...T.pan2))) * L.D * (t < T.pan2[1] ? 1 : 0);
+  L.px0 = W * L.fx; L.py0 = H * L.fy;
+  put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3));
+
+  /* ภาพพี่บิน */
+  const m1 = ramp(t, ...T.man1), m2i = ramp(t, T.man2[0], T.man2[1]), m2o = ramp(t, T.man2[2], T.man2[3]);
+  photo($('m1'), L.man1, 1 - io(m1), 1 + .05 * io(m1));
+  photo($('m2'), L.man2, io(m2i) * (1 - io(m2o)), 1 + .03 * ramp(t, T.man2[0], T.man2[3]) + .12 * m2o ** 2);
+  if (!TOUCH) $('m2').style.filter = m2o > 0 && m2o < 1 ? `blur(${(m2o * 14).toFixed(1)}px)` : '';
+
+  /* ลูกแก้วส่วนผสม: ผุดจากก้อนน้ำมันออกไปล้อมกล่อง */
+  // จอตั้ง: ตอนจบขยายกล่องให้เด่น แล้วเรียงส่วนผสมไว้บนกับล่างแทนด้านข้าง
+  const E = L.wide ? 0 : mv, big = Math.max(L.e0, L.e1), at = [[-1.42, .72, 1.34], [-1.3, -.86, .9], [1.22, -.9, 1.3]], up = [[-.66, .98, .98], [-.66, -1.0, .74], [.62, -.98, 1.02]];
+  at.map((a, i) => a.map((v, j) => mix(v, up[i][j], E))).forEach(([x, y, d], i) => {
+    const r = ramp(t, T.bubble[i], T.bubble[i] + 1.1), k = out(r), el = BUB[i], w = d * S * L.px, f = .02 * Math.sin(live * .9 + i * 2.1) * settle;
+    el.style.visibility = r > 0 ? '' : 'hidden'; if (r <= 0) return;
+    put(el, `${1.34 * big * L.px}px`, 'width'); el.style.opacity = Math.min(1, r * 4);
+    el.style.transform = `translate(${sx(cx + x * S * k)}px,${sy(cy + y * S * k + Math.sin(k * Math.PI) * .25 + f)}px) translate(-50%,-50%) scale(${Math.max(.01, spring(r) * S * d / big / 1.34)}) rotate(${(1 - k) * 40 + Math.sin(live * .7 + i) * 1.5}deg)`;
+  });
+
+  /* ข้อความช่วงเกลียว */
+  const ti = out(ramp(t, T.title[0], T.title[1])), to = io(ramp(t, T.title[2], T.title[3]));
+  $('fat').style.opacity = ti * (1 - to); $('fat').style.visibility = ti > 0 && to < 1 ? '' : 'hidden';
+  $('fat').style.setProperty('--y', `${(1 - ti) * 26 - to * 60}px`);
+  $('list').style.visibility = t > T.label[0] && to < 1 ? '' : 'hidden'; $('list').style.setProperty('--y', `${-to * 60}px`); $('list').style.setProperty('--a', ramp(t, T.label[0], T.label[0] + .4) * (1 - to));
+  LAB.forEach((el, i) => put(el, (out(ramp(t, T.label[i], T.label[i] + .6)) * (1 - to)).toFixed(3), '--k'));
+
+  $('copy').classList.toggle('off', t < T.copy);
+  [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + .7 + i * .14)).toFixed(3), '--o'));
+  put($('hint'), (1 - ramp(t, .15, .7)).toFixed(2));
+  SEG.forEach((el, i) => put(el, `${(ramp(t, CH[i], CH[i + 1]) * 100).toFixed(1)}%`, '--f'));
+  put($('next'), t < T.morph[0] ? 'visible' : 'hidden', 'visibility'); put($('next'), (1 - ramp(t, T.crash, T.morph[0])).toFixed(2));
+  put($('quick'), t < T.morph[0] ? 'visible' : 'hidden', 'visibility');
+  cv.classList.toggle('grab', t >= T.morph[1]);
+  $('seek').value = t; $('seek').style.setProperty('--p', `${t / END * 100}%`);
+  const clock = `${t.toFixed(1)} / ${END.toFixed(1)} วิ`; if (clock !== shown) $('time').textContent = shown = clock;
+
+  /* แกะกล่อง เกลียวน้ำมัน และแผงยาตอนจบ (three.js) */
+  const ub = un && t > T.boxOut[0] && t < T.blOff[1], sp = un && flow && press && t > T.hand[0] && t < T.tail[1], fin = un && t > T.blIn[0];
+  cu.style.visibility = ub || sp || fin ? '' : 'hidden';
+  if (ub || sp || fin) {
+    const d = DPR() * Math.max(scale, .6), key = [W, H, d].join();
+    if (key !== unKey) { un.size(W, H, L.half, d); unKey = key; }
+    if (ub) un.render(unbox(t));
+    else if (sp) { pour(t); press.before(un.renderer, un.camera, L.half, 1 - io(ramp(t, T.pan[1] - .3, T.pan[1])), live); if (press.merge.mesh.visible && t < T.pan[1] - .3) flow.rope.mesh.visible = false; un.renderer.render(flow.scene, un.camera); }
+    else {
+      const e = L.wide ? 0 : mv, k = out(ramp(t, ...T.blIn)), b = Math.sin(live * .8) * .02 * settle;
+      un.render({ box: null, pouch: null, lid: 0, tear: 0, popped: false, shade: k * .8,
+        blister: { x: cx + mix(mix(.5, 1.66, k), .56, e) * S, y: cy + (mix(.1, .86, e) + b) * S, z: -.35, s: mix(1.62, 1.3, e) * S, rz: -.16 * k + Math.sin(live * .6) * .01, ry: -.25 + (1 - k) * -1 + Math.sin(live * .5) * .06, rx: -.05 } });
+    }
+  }
+
+  if (dead) { const f = $('flat'); f.style.width = `${2 * S * L.px}px`; f.style.transform = `translate(${sx(cx)}px,${sy(cy)}px) translate(-50%,-50%) rotate(-3deg)`; }
+
+  /* เม็ดและน้ำมัน (shader) */
+  if (!ready) return;
+  const pill = t >= T.pop[0] && t <= T.hand[0], on = pill || t >= T.pool[0];
+  cv.style.visibility = on ? '' : 'hidden';
+  if (!on) return;
+  const flowing = t < T.morph[1] + .5, solo = pill;
+  // ความละเอียด: ตอนน้ำมันไหลคำนวณหนัก ใช้ต่ำกว่า · ตอนเป็นเม็ดเดี่ยวหรือกล่องแล้วเบา ใช้เต็มจอ
+  const dpr = DPR(), q = flowing && !solo ? Math.min(dpr, 1.25) * scale : dpr * Math.max(scale, .75);
+  const w = Math.max(1, Math.round(W * q)), h = Math.max(1, Math.round(H * q));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+
+  const cap = capsulePose(t), gel = pill ? 1 : 0;
+  const g = ramp(t, ...T.pool), m0 = ramp(t, ...T.morph), m = spring(m0);
+  const burst = Math.sin(Math.PI * io(ramp(t, T.crash, T.crash + 1.05)));       // ตอนแตก เนื้อน้ำมันในก้อนหายไปอยู่ในหยด แล้วค่อยกลับมารวม
+  const r0 = g <= 0 ? -.6 : mix(.02, .6, 1 - (1 - g) ** 2) * (1 - .5 * burst) * L.e0;
+  const hs = [1 * S, .714 * S, .1149 * S], rEnd = .012 * S, rad = m0 > 0 ? Math.max(rEnd, mix(r0, rEnd, m)) : r0;
+  // น้ำมันแตกกระจายรอบก้อน: ก่อนกลายเป็นกล่อง
+  const crown = (t0, pow) => {
+    const e = Math.max(0, t - t0);
+    return Array.from({ length: 18 }, (_, i) => {
+      const h = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };        // สุ่มแบบคงที่ เลื่อนกลับแล้วได้ภาพเดิม
+      const a = i * 2.399 + h(1) * .9, sp = pow * (.55 + .75 * h(2)), up = pow * (-.15 + 1.25 * h(3)), k = Math.min(1, L.hw / 2.2), back = ramp(e, .55 + h(4) * .12, 1.0);
+      const fx = Math.cos(a) * sp * e * k, fy = up * e - 1.5 * e * e, fz = Math.sin(a) * sp * e * .5;
+      return [cx + fx * (1 - back), cy + fy * (1 - back), fz * (1 - back), (.035 + .15 * h(5) ** 2.2) * Math.min(1, e * 8) * (1 - back * .5) * (1 - ramp(e, .95, 1.02))];
+    }).flat();
+  };
+  const drops = crown(T.crash, 2.5);
+  const sway = settle * Math.sin(live * .7) * .05;
+  const turn = mix(-1.15, 0, out(ramp(t, T.morph[0], T.morph[1] + .6)));       // หมุนเข้าที่ระหว่างแปลงร่าง
+  gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uHalf, L.half); gl.uniform1f(U.uT, live);           // ผิวน้ำมันไหวต่อเนื่องแม้หยุดเลื่อน
+  gl.uniform3f(U.uB, ...hs.map(v => Math.max(0, m * (v - rEnd))));
+  gl.uniform1f(U.uRad, rad); gl.uniform1f(U.uWob, .085 * g * (1 - out(ramp(t, T.morph[0], T.morph[1] + .3))));
+  gl.uniform1f(U.uS, S);
+  gl.uniform1f(U.uPrint, ramp(t, ...T.print)); gl.uniform1f(U.uLight, 1);
+  gl.uniform1f(U.uFlow, flowing ? 1 : 0); gl.uniform1f(U.uFloor, g);
+  gl.uniform3f(U.uC, cx, cy, 0);
+  gl.uniform3fv(U.uCap, cap.p); gl.uniform3fv(U.uCapR, cap.r); gl.uniform1f(U.uCapA, cap.a); gl.uniform1f(U.uGel, gel);
+  gl.uniform1i(U.uNd, solo || t <= T.crash ? 0 : drops.length / 4);
+  gl.uniform4fv(U.uD, drops);
+  if (solo) gl.uniform4f(U.uBall, ...cap.p, Math.max(...cap.r) * 1.05 + .03);
+  else {
+    let R = Math.hypot(...hs.map(v => Math.max(0, m * (v - rEnd)))) + Math.max(0, rad) + .14;
+    if (flowing && t > T.crash) for (let i = 0; i < drops.length; i += 4) if (drops[i + 3] > .004) R = Math.max(R, Math.hypot(drops[i] - cx, drops[i + 1] - cy, drops[i + 2]) + drops[i + 3] + .08);
+    gl.uniform4f(U.uBall, cx, cy, 0, R);
+  }
+  gl.uniformMatrix3fv(U.uRot, false, rot(turn + mix(.5, .42, mv) * m + yaw + sway, mix(.12, .08, mv) * m + pitch));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- เลื่อนเมาส์ = เดินเรื่อง ---------- */
+const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
+let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, fence = null, sent = 0, pos = 0, vel = 0, free = false, rush = null;
+const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END * PER_SEC + HOLD);   // วัดจากรางจริง จอเตี้ยแค่ไหนก็เลื่อนถึงฉากจบ
+const toScroll = v => track.offsetTop + v * perSec();
+const fromScroll = () => clamp((root.scrollTop - track.offsetTop) / perSec(), 0, END);
+// ข้อความบนปุ่มบอกสิ่งที่จะเกิดขึ้นเมื่อกด
+function label() { const at = playing ? pos : fromScroll(), i = CH.findLastIndex(v => v <= at + .15), s = playing && step ? 'ข้ามช่วงนี้' : STEPS[Math.max(0, i)][1]; if (s && $('next').textContent !== s) $('next').textContent = s; $('next').classList.toggle('busy', playing); }
+function icon() {
+  $('pp').setAttribute('d', playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z');
+  $('play').setAttribute('aria-label', playing ? 'หยุด' : 'เล่นทั้งเรื่อง'); label();
+}
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  // ไม่ส่งเฟรมใหม่ถ้าการ์ดจอยังวาดเฟรมก่อนไม่เสร็จ และใช้เวลาที่วาดจริงปรับความละเอียด
+  if (fence) {
+    const [g, f] = fence, s = g.clientWaitSync(f, 0, 0);
+    if (s === g.TIMEOUT_EXPIRED) return;
+    g.deleteSync(f); fence = null;
+    if (now - sent > 30) { if (++slow > 7 && scale > .5) { scale = Math.max(.5, scale * .82); slow = 0; } } else slow = 0;
+  }
+  if (root.scrollTop > track.offsetTop + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (playing) {
+    // rush = แตะข้ามช่วง: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
+    if (rush === null) pos += dt * (until < END || step ? STEP_SPEED : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
+    pos = clamp(pos, 0, until);
+    // ตอนเล่นเองไม่ขยับหน้าเว็บทุกเฟรม (เปลืองแรงมือถือและจอสั่นได้) ตั้งตำแหน่งเลื่อนให้ตรงตอนผู้ใช้กลับมาคุมเอง
+    const moved = root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; icon(); }
+    else if (pos >= until && rush === null) { sync(); playing = false; icon(); }
+  }
+  // ตามตำแหน่งเลื่อนแบบนุ่ม ล้อเมาส์ที่ขยับทีละขั้นจึงไม่กระตุก
+  const goal = playing ? pos : fromScroll();
+  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null ? 99 : MAX_SPEED + Math.max(0, far - 2.5) * .45;
+  vel += (clamp(gap * 5, -cap, cap) - vel) * (1 - Math.exp(-20 * dt));                       // ออกตัวและหยุดแบบนุ่ม
+  const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
+  live += dt; label();
+  if (t < T.morph[1]) yaw = pitch = vy = 0;
+  if (!drag) { yaw += vy * dt; vy *= Math.exp(-3 * dt); if (Math.abs(vy) < .05) { yaw += (Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - yaw) * (1 - Math.exp(-1.1 * dt)); pitch *= Math.exp(-1.6 * dt); } }
+  render(t);
+  const g = !ready ? null : cv.style.visibility !== 'hidden' ? gl : un && cu.style.visibility !== 'hidden' ? un.renderer.getContext() : null;
+  if (g) { fence = [g, g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)]; g.flush(); sent = now; }
+}
+function jump(v) { root.scrollTop = toScroll(v); }
+let parked = 0;                                   // ตำแหน่งเลื่อนที่พักไว้ระหว่างฉากเล่นเอง
+function sync() { root.scrollTop = toScroll(pos); parked = root.scrollTop; }
+function stop() { rush = null; if (playing) { sync(); playing = false; icon(); } }
+/* ---------- กดดำเนินเรื่อง (ไม่ต้องเลื่อน) ----------
+   ปุ่มใหญ่ หรือแตะที่ฉาก = เล่นไปหนึ่งช่วง · กดซ้ำระหว่างเล่น = กรอไปจบช่วงนั้นเลย · แตะริมซ้าย (มือถือ) = ย้อนหนึ่งช่วง · เลื่อนเองได้ตลอด */
+const STEP_SPEED = 1.25;
+let step = false;                                 // กำลังเล่นทีละช่วง (ไม่ใช่เล่นทั้งเรื่อง)
+function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parked = root.scrollTop; } until = to; step = one; playing = true; icon(); }
+function next() {
+  if (playing && step) { if (rush === null) rush = until; return; }
+  play(CH.find(v => v > (playing ? pos : fromScroll()) + .15) ?? END, true);
+}
+function prev() { const from = playing ? pos : fromScroll(), to = [...CH].reverse().find(v => v < from - .5) ?? 0; play(to, true); rush = to; }
+$('next').onclick = next;
+addEventListener('touchstart', () => { if (playing) sync(); }, { passive: true });
+let press0 = null;
+stage.addEventListener('pointerdown', e => { press0 = e.isPrimary && !e.target.closest('a,button,input') ? [e.clientX, e.clientY, performance.now()] : null; });
+stage.addEventListener('pointercancel', () => { press0 = null; });
+stage.addEventListener('pointerup', e => {
+  const p = press0; press0 = null; if (!p || dead || calm.matches || !raf || t >= T.morph[0]) return;
+  if (Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 10 || performance.now() - p[2] > 400) return;
+  if (!L.wide && e.clientX < W * .25 && t > .5) prev(); else next();
+});
+$('play').onclick = () => { if (playing) return stop(); if (fromScroll() >= END - .05) { jump(0); t = 0; } play(); };
+$('seek').max = END;
+$('seek').oninput = e => { stop(); free = true; jump(+e.target.value); };
+$('skip').onclick = () => { stop(); jump(END); t = T.morph[1]; vel = 0; };
+$('again').onclick = () => { stop(); jump(0); t = vel = 0; };
+for (const n of ['wheel', 'touchmove']) addEventListener(n, stop, { passive: true });
+cv.onpointerdown = e => { if (t < T.morph[1]) return; drag = [e.clientX, e.clientY]; vy = 0; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => {
+  if (!drag) return;
+  const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY];
+  yaw -= dx * .009; vy = -dx * .35; pitch = clamp(pitch - dy * .006, -.7, .6);
+};
+cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+// ภาพนิ่ง (ลดการเคลื่อนไหว หรือวาด 3D ไม่ได้): ไม่มีรางเลื่อน โชว์ภาพจบเลย
+function still() { track.classList.add('still'); $('bar').hidden = $('again').hidden = $('hint').hidden = $('next').hidden = true; t = END; layout(); render(END); }
+const fallback = why => { console.warn('ใช้ภาพนิ่งแทนฉาก 3D:', why); ready = false; dead = true; fence = null; cancelAnimationFrame(raf); cv.hidden = cu.hidden = true; $('flat').hidden = false; still(); };
+for (const c of [cv, cu]) c.addEventListener('webglcontextlost', e => { e.preventDefault(); fallback('context lost'); });
+
+track.style.setProperty('--len', `${END * PER_SEC + HOLD}`);
+const ro = new ResizeObserver(() => { layout(); render(t); }); ro.observe(stage);
+layout(); render(0);
+Promise.all([setup().then(() => { ready = true; }), createUnbox(cu).then(u => { un = u; }), createFlow().then(async f => { flow = f; press = await createPress(f.rope, SMALL); }),
+  ...[...document.querySelectorAll('.man')].map(i => i.decode().catch(() => {}))]).catch(fallback).then(async () => {
+  if (dead) return;
+  flow.scene.add(press.group);
+  for (const x of [...Object.values(flow.tex), ...press.textures]) un.renderer.initTexture(x);
+  await Promise.all([flow.scene, press.merge.scene].map(s => un.renderer.compileAsync(s, un.camera))).catch(() => {});
+  // วาดล่วงหน้าหนึ่งครั้งทุกช่วง ให้การ์ดจอเตรียม shader ครบก่อน จะได้ไม่สะดุดตอนเลื่อนถึง
+  if (!calm.matches) for (const v of [3, 5.2, 8.6, TB + .8, T.head[1] - .5, T.pan2[1] - .3, T.crash + .4, T.morph[1], END]) { render(v); await new Promise(r => setTimeout(r)); if (dead) return; }
+  // วัดความแรงของเครื่องกับช่วงที่หนักสุดตั้งแต่ตอนโหลด แล้วเลือกความละเอียดเลย จะได้ไม่ต้องปรับกลางทางให้สะดุด
+  if (!calm.matches) {
+    const px = new Uint8Array(4), cost = v => { render(v); const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(), a = performance.now(); render(v); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - a; };
+    const ms = Math.max(cost(TB + 1.4), cost(T.crash + .5)); if (ms > 13) scale = clamp(Math.sqrt(13 / ms), .55, 1);
+  }
+  icon(); t = fromScroll();
+  if (calm.matches) still(); else raf = requestAnimationFrame(n => { last = n; frame(n); });
+});
+// ใช้ตรวจภาพทีละจังหวะ
+window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fence = null; scale = q; }, get scale() { return scale; }, get t() { return t; }, get ready() { return (ready && !!un && (raf || calm.matches)) || dead; } };
