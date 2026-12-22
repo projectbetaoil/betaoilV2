@@ -31,7 +31,7 @@ function geometry(e) {                                    // models.json: ตำ
   return g;
 }
 
-export async function createUnbox(canvas) {
+export async function createUnbox(canvas, loaded) {
   const load = async n => {
     const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
     const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY' }));
@@ -39,17 +39,26 @@ export async function createUnbox(canvas) {
   };
   const [models, front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN] = await Promise.all([
     fetch(modelsUrl).then(r => r.json()), ...['front-1654', 'back-1024', 'left', 'right', 'top', 'bottom', 'pouch', 'blister', 'blister-open', 'front-r', 'front-n'].map(load)]);
+  loaded();
   frontR.colorSpace = frontN.colorSpace = THREE.NoColorSpace;
   // ภาพของโมเดล (glTF) นับ v จากบนลงล่าง จึงพลิกกลับ
   for (const t of [pouchTex, blTex, blOpen]) { t.repeat.y = -1; t.offset.y = 1; }
   for (const t of [blTex, blOpen]) t.repeat.x = .965;       // ตัดขอบขาวด้านขวาของไฟล์ภาพแผง
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = false;                  // การถามข้อผิดพลาดของ shader ทำให้หน้าเว็บค้างรอการ์ดจอ
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 30);
   camera.position.z = 9;
   const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(studio(), .03, .1, 100).texture; pm.dispose();
+  const gl = renderer.getContext();
+  // รอการ์ดจอทำงานที่ค้างให้หมดแบบไม่ค้างหน้าเว็บ ถามค่าใดๆ ระหว่างที่มีงานค้าง เบราว์เซอร์จะหยุดรอทั้งหน้า
+  const settle = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await new Promise(r => setTimeout(r)); while (!gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); gl.deleteSync(f); };
+  const known = new Set(), prime = async s => {              // คอมไพล์ shader เบื้องหลัง แล้วอ่านรายชื่อตัวแปรทีละตัวก่อนวาดจริง
+    await renderer.compileAsync(s, camera).catch(() => {});
+    for (const p of [...renderer.info.programs]) if (!known.has(p)) { known.add(p); p.getUniforms(); p.getAttributes(); await settle(); }
+  };
+  scene.environment = pm.fromScene(studio(), .03, .1, 100).texture; pm.dispose(); await settle();
   scene.environmentIntensity = .95;
   const key = new THREE.DirectionalLight(0xfff3e0, 1.1); key.position.set(-2, 3, 4);
   scene.add(key, new THREE.HemisphereLight(0xffffff, 0xcdbb94, .35));
@@ -190,12 +199,12 @@ export async function createUnbox(canvas) {
   const put = (o, p) => { o.visible = !!p; if (p) { o.position.set(p.x, p.y, p.z || 0); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.setScalar(p.s); } };
   const shadow = (m, p, w, h, k) => { m.visible = !!p && k > .01; if (m.visible) { m.position.set(p.x + .12 * p.s, p.y - .2 * p.s, -1.1); m.scale.set(w * p.s, h * p.s, 1); m.rotation.z = p.rz || 0; m.material.opacity = k; } };
   camera.updateMatrixWorld();
-  await renderer.compileAsync(scene, camera);
-  for (const t of [front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN]) renderer.initTexture(t);
+  await prime(scene);
+  for (const t of [front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN]) { renderer.initTexture(t); await settle(); }
 
   const v = new THREE.Vector3();
   return {
-    renderer, camera, capR,
+    renderer, camera, capR, prime, settle,
     size(w, h, half, dpr) {
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
       camera.fov = 2 * Math.atan(half / 9) * 180 / Math.PI; camera.aspect = w / h; camera.updateProjectionMatrix();

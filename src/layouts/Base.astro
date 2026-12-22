@@ -10,6 +10,7 @@ import ConsentBanner from '@/components/layout/ConsentBanner.astro';
 // ฟอนต์หลัก 2 ไฟล์ (ตัวเนื้อหา + หัวข้อ) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด (ไฟล์เดียวมีทั้งไทยและอังกฤษ)
 import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
 import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-800-normal.woff2?url';
+import boldFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
@@ -91,7 +92,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <meta property="og:image" content={ogImage} />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href={headFont} as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={bodyClass === 'page-home' ? boldFont : headFont} as="font" type="font/woff2" crossorigin />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="sitemap" href="/sitemap-index.xml" />
   <meta name="theme-color" content="#ffffff" />

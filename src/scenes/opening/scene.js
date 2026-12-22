@@ -569,32 +569,40 @@ addEventListener('load', () => { start = top0(); });
 async function build() {
   // ดึงทุกไฟล์พร้อมกัน แต่เตรียมการ์ดจอทีละช่วง: ช่วงแกะกล่องเสร็จก่อนก็ใช้ได้เลย ไม่ต้องรอทั้งเรื่อง
   let open; const first = new Promise(r => { open = r; });
-  const u = import('./unbox.js').then(m => m.createUnbox(cu)), f = import('./flow.js').then(m => m.createFlow());
-  const p = import('./press.js').then(m => m.createPress(f.then(x => x.rope), SMALL)), g = setup(first), all = Promise.all([f, p, g]);
+  let got; const mine = new Promise(r => { got = r; });                                            // ไฟล์ของช่วงแกะกล่องมาครบก่อน ค่อยโหลดไฟล์ของช่วงถัดไป (สำคัญกับเน็ตช้า)
+  const u = import('./unbox.js').then(m => m.createUnbox(cu, got)), f = mine.then(() => import('./flow.js')).then(m => m.createFlow());
+  const p = mine.then(() => import('./press.js')).then(m => m.createPress(f.then(x => x.rope), SMALL)), g = setup(first), all = Promise.all([f, p, g]);
   all.catch(() => {});                              // ข้อผิดพลาดไปจัดการตอน await ด้านล่าง
   const rest = async () => { const end = performance.now() + (lite ? 0 : 1200); do await new Promise(r => setTimeout(r, 4)); while (!locked && performance.now() < end && (playing || Math.abs(vel) > .01)); return !locked; };       // รอจังหวะผู้ใช้หยุดเลื่อน แต่รอไม่นาน ไม่อย่างนั้นคนที่เลื่อนต่อเนื่องจะไม่ได้เห็น 3D
   const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
   const back = () => { if (!lite) { unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
   // วัดความแรงของเครื่อง: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
-  const px = new Uint8Array(4), cost = v => { draw(v); const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); let ms = 1e9; for (let k = 0; k < 3; k++) { const a = performance.now(); draw(v); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); ms = Math.min(ms, performance.now() - a); if (ms < 16) break; } back(); return ms; };       // เอาค่าดีสุดใน 3 ครั้ง กันจังหวะที่เครื่องกำลังยุ่งกับการเปิดหน้า
+  // จับเวลาด้วย fence: ถามการ์ดจอเป็นระยะว่าวาดเสร็จหรือยัง หน้าเว็บจึงไม่ค้างระหว่างรอ (readPixels ทำให้ค้างจนกว่าการ์ดจอจะว่าง)
+  const paint = async (v, n = 1) => {
+    const a = performance.now(); for (let k = 0; k < n; k++) draw(v);
+    const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(), f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); back();
+    do await new Promise(r => setTimeout(r)); while (!locked && !g.isContextLost() && g.clientWaitSync(f, 0, 0) === g.TIMEOUT_EXPIRED);
+    g.deleteSync(f); return (performance.now() - a) / n;
+  };
+  const cost = async v => { let ms = await paint(v); for (let k = 0; k < 2 && ms > 16 && !locked; k++) ms = Math.min(ms, await paint(v)); return ms; };       // เอาค่าดีสุดใน 3 ครั้ง กันจังหวะที่เครื่องกำลังยุ่งกับการเปิดหน้า
   // ลดความละเอียดทีละขั้นจนวาดทัน ใช้ภาพนิ่งเฉพาะเครื่องที่ลดสุดแล้วยังวาดไม่ไหวจริงๆ
   const again = async (v, ms) => { if (ms <= 100 || Q === 'high') return ms; await new Promise(r => setTimeout(r, 1500)); return locked ? ms : cost(v); };      // ช้าเกินเกณฑ์: พักแล้ววัดซ้ำก่อนตัดสิน
   const fit = async v => {
     let ms = 0;
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 3; k++) {
       if (!await rest()) return false;
-      ms = cost(v); if (ms <= 20 || scale <= .4) break;
-      scale = Math.max(.4, scale * clamp(Math.sqrt(16 / ms), .5, .9));
+      ms = await cost(v); if (ms <= 20 || scale <= .4) break;
+      scale = Math.max(.4, scale * clamp(Math.sqrt(16 / ms), .4, .9));
     }
     ms = await again(v, ms); if (locked) return false;
     ready3 = Math.max(ready3, ms); if (ms > 100 && Q !== 'high') { toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(ms)} ms`); return false; }
     return true;
   };
-  const warm = async list => { for (const v of list) { if (!await rest()) return false; draw(v); back(); } return rest(); };
+  const warm = async list => { for (const v of list) { if (!await rest()) return false; await paint(v); } return rest(); };
 
   un = await u; if (locked) return;
   if (!await rest()) return;
-  let c = cost(3.4); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(3.4, cost(3.4)); if (locked) return; }
+  let c = await cost(3.4); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(3.4, await cost(3.4)); if (locked) return; }
   if (c > 100 && Q !== 'high') return toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(c)} ms`);
   if (!await warm([3, 5.2])) return;
   if (c < 60 || Q === 'high') { upto = CH[2] + .02; ready = true; info(); }                                // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
@@ -602,8 +610,8 @@ async function build() {
 
   [flow, press] = await all; if (locked) return;
   flow.scene.add(press.group);
-  for (const x of [...Object.values(flow.tex), ...press.textures]) { if (!await rest()) return; un.renderer.initTexture(x); }
-  await Promise.all([flow.scene, press.merge.scene].map(s => un.renderer.compileAsync(s, un.camera))).catch(() => {});
+  for (const x of [...Object.values(flow.tex), ...press.textures]) { if (!await rest()) return; un.renderer.initTexture(x); await un.settle(); }
+  for (const s of [flow.scene, press.merge.scene]) { if (locked) return; await un.prime(s); }
   if (locked) return;
   glOK = true;
   for (const v of [TB + 1.4, T.crash + .5]) if (!await fit(v)) return;
@@ -621,7 +629,7 @@ if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = EN
 else {
   t = fromScroll(); render(t); raf = requestAnimationFrame(n => { last = n; frame(n); });
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
-  if (!locked) for (const f of [() => import('./unbox.js'), () => import('./flow.js'), () => import('./press.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
+  if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
 }
 // ใช้ตรวจภาพทีละจังหวะ
