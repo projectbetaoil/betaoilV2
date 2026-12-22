@@ -214,3 +214,6 @@ body.page-home { padding-bottom: 0; }
 /* เครื่องระดับ low (src/lib/quality.ts): ตัดกระจกฝ้า (backdrop-filter) ทั้งเว็บ ซึ่งการ์ดจอมือถือรุ่นเก่าต้องเบลอพื้นหลังใหม่ทุกเฟรมที่เลื่อน
    ปุ่ม/ป้ายที่ใช้กระจกฝ้ามีสีพื้นโปร่งแสงอยู่แล้ว จึงยังอ่านออกเหมือนเดิม · ฉากเลื่อนยาวและเอฟเฟกต์วนดูในแต่ละส่วน */
 html[data-q='low'] *, html[data-q='low'] *::before, html[data-q='low'] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ตอนเปิดหน้าแรก: ข้ามการจัดวางส่วนที่ยังไม่เห็น ชั่วคราว (src/lib/lay-later.ts เอาออกให้เองเมื่อจัดครบ) */
+@media screen { html.lay .page-home main > :not(.hero, script, style, .seam) { content-visibility: auto; contain-intrinsic-size: auto 1200px; } }

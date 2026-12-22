@@ -101,12 +101,13 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     const addBtn = f.querySelector<HTMLButtonElement>('[data-add]')!;
     const label = f.querySelector<HTMLElement>('[data-add-label]')!;
     const idle = label.textContent;
-    const fmt = new Intl.NumberFormat(document.documentElement.lang || 'th-TH', { maximumFractionDigits: 0 });
+    // ใส่จุลภาคเอง: Intl ต้องโหลดข้อมูลภาษาครั้งแรก ทำให้หน้าค้างช่วงเปิดบนมือถือช้า
+    const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
     const sel = () => f.querySelector<HTMLInputElement>('input[name=sku]:checked')!;
     const paint = () => {
       const n = Number(out.value), r = sel();
       minus.disabled = n <= 1; plus.disabled = n >= max;
-      total.textContent = `฿${fmt.format(Number(r.dataset.price) * n)}`;
+      total.textContent = `฿${fmt(Number(r.dataset.price) * n)}`;
       f.querySelectorAll<HTMLElement>('.dt').forEach((el) => { el.hidden = el.dataset.b !== r.dataset.boxes; });
     };
     [minus, plus].forEach((b) => b.addEventListener('click', () => {

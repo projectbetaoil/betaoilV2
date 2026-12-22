@@ -164,7 +164,6 @@ const PROPS: Record<string, Prop[]> = {
       const R = Math.ceil(Math.hypot(Math.max(cx, s.width - cx), Math.max(cy, s.height - cy)));
       Object.assign(rotBg.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
     };
-    placeBg();
     new ResizeObserver(placeBg).observe(sec);
     show(0);
     // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง · ใช้รูปใหญ่ (@3x) เฉพาะจอคมและวงล้อใหญ่

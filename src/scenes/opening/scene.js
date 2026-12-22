@@ -165,6 +165,7 @@ const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bott
 // มือถือ: จอละเอียดเกินที่ตาเห็น วาดเต็มความละเอียดจะหนักโดยเปล่าประโยชน์
 const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2, Math.max(1, Math.sqrt(3.2e6 / (W * H))));      // จอใหญ่ละเอียดสูง: คุมจำนวนจุดรวม ไม่ให้การ์ดจอในคอมทั่วไปวาดไม่ทัน
 const NAMES = ['tF', 'tK', 'tG', 'tL', 'tR', 'tU', 'tB'];
+const done = async g => { const f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); do await new Promise(r => setTimeout(r)); while (!locked && !g.isContextLost() && g.clientWaitSync(f, 0, 0) === g.TIMEOUT_EXPIRED); g.deleteSync(f); };      // รอการ์ดจอโดยหน้าเว็บไม่ค้าง
 async function setup(after) {
   gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
@@ -184,13 +185,13 @@ async function setup(after) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   for (const n of ['uBall', 'uRes', 'uHalf', 'uT', 'uRad', 'uWob', 'uPrint', 'uLight', 'uS', 'uFlow', 'uFloor', 'uB', 'uC', 'uD', 'uRot', 'uCap', 'uCapR', 'uCapA', 'uGel', 'uNd']) U[n] = gl.getUniformLocation(pr, n);
-  bmps.forEach((b, i) => {
+  for (const [i, b] of bmps.entries()) {
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(gl.getUniformLocation(pr, NAMES[i]), i); b.close();
-  });
+    gl.uniform1i(gl.getUniformLocation(pr, NAMES[i]), i); b.close(); await done(gl);
+  }
 }
 
 /* ---------- การจัดวาง ---------- */
@@ -281,6 +282,7 @@ function capsulePose(t) {
 }
 /* มือบีบเม็ด > น้ำมันพุ่ง > สายเดียวกันไหลเป็นเกลียว > แยกสามสายถักลงมารวมเป็นก้อน */
 const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
+const layoutPour = () => { L.px0 = W * L.fx; L.py0 = H * L.fy; pour(T.press[0]); };      // คำนวณแนวสายน้ำมันไว้ก่อน
 function pour(t) {
   const p1 = io(ramp(t, ...T.pan)), p2 = inOut(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
   // กล้องเลื่อนเฉียงตามสายน้ำมัน: แนวที่น้ำมันตกจากนิ้วกลายเป็นหัวเกลียวพอดี จึงเป็นสายเดียวตลอด
@@ -578,13 +580,17 @@ async function build() {
   const back = () => { if (!lite) { unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
   // วัดความแรงของเครื่อง: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
   // จับเวลาด้วย fence: ถามการ์ดจอเป็นระยะว่าวาดเสร็จหรือยัง หน้าเว็บจึงไม่ค้างระหว่างรอ (readPixels ทำให้ค้างจนกว่าการ์ดจอจะว่าง)
+  let js = 0;                                       // เวลาที่ซีพียูใช้สั่งวาดหนึ่งเฟรม
   const paint = async (v, n = 1) => {
-    const a = performance.now(); for (let k = 0; k < n; k++) draw(v);
-    const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(), f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); back();
-    do await new Promise(r => setTimeout(r)); while (!locked && !g.isContextLost() && g.clientWaitSync(f, 0, 0) === g.TIMEOUT_EXPIRED);
-    g.deleteSync(f); return (performance.now() - a) / n;
+    const a = performance.now(); for (let k = 0; k < n; k++) draw(v); js = (performance.now() - a) / n;
+    const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(); back(); await done(g); return performance.now() - a;
   };
-  const cost = async v => { let ms = await paint(v); for (let k = 0; k < 2 && ms > 16 && !locked; k++) ms = Math.min(ms, await paint(v)); return ms; };       // เอาค่าดีสุดใน 3 ครั้ง กันจังหวะที่เครื่องกำลังยุ่งกับการเปิดหน้า
+  // เวลาของการ์ดจอล้วนๆ: วาด 3 เฟรมลบด้วยวาดเฟรมเดียว เวลารอคิวและเวลาซีพียูจึงหักกันไป (ไม่อย่างนั้นเครื่องที่ซีพียูยุ่งจะโดนลดความคมทั้งที่การ์ดจอไหว)
+  const cost = async v => {
+    await paint(v); let ms = 1e9;
+    for (let k = 0; k < 3 && ms > 16 && !locked; k++) { const one = await paint(v), three = await paint(v, 3); ms = Math.min(ms, Math.max(0, (three - one) / 2 - js)); }
+    return ms;
+  };
   // ลดความละเอียดทีละขั้นจนวาดทัน ใช้ภาพนิ่งเฉพาะเครื่องที่ลดสุดแล้วยังวาดไม่ไหวจริงๆ
   const again = async (v, ms) => { if (ms <= 100 || Q === 'high') return ms; await new Promise(r => setTimeout(r, 1500)); return locked ? ms : cost(v); };      // ช้าเกินเกณฑ์: พักแล้ววัดซ้ำก่อนตัดสิน
   const fit = async v => {
@@ -602,6 +608,8 @@ async function build() {
 
   un = await u; if (locked) return;
   if (!await rest()) return;
+  await paint(1);                                   // กล่องอย่างเดียวก่อน ซองกับแผงค่อยตามมา งานแต่ละก้อนจึงสั้น
+  if (!await rest()) return;
   let c = await cost(3.4); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(3.4, await cost(3.4)); if (locked) return; }
   if (c > 100 && Q !== 'high') return toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(c)} ms`);
   if (!await warm([3, 5.2])) return;
@@ -614,6 +622,8 @@ async function build() {
   for (const s of [flow.scene, press.merge.scene]) { if (locked) return; await un.prime(s); }
   if (locked) return;
   glOK = true;
+  if (!await rest()) return; layoutPour();
+  if (!await warm([T.hand[1] - .1, TB + .2])) return;
   for (const v of [TB + 1.4, T.crash + .5]) if (!await fit(v)) return;
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
   if (!await warm([8.6, T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END])) return;

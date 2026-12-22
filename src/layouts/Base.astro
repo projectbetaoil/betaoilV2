@@ -14,7 +14,7 @@ import boldFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
-import { vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript } from '@/lib/inline-scripts.mjs';
+import { vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
@@ -76,6 +76,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <script is:inline set:html={vhScript} />
   <!-- ระดับคุณภาพตามเครื่อง: <html data-q="high|mid|low"> ก่อนวาดหน้า (ดู src/lib/quality.ts) -->
   <script is:inline set:html={qualityScript} />
+  {bodyClass === 'page-home' && <script is:inline set:html={layLaterScript} />}
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
@@ -175,6 +176,8 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
     </footer>
   )}
   <script>
+    import { layLater } from '@/lib/lay-later';
+    layLater();
     // ท้ายเว็บ: มือถือพับหัวข้อลิงก์ไว้ (แตะเปิด) · จอ ≥ 720px กางทุกกลุ่มเป็นคอลัมน์
     const mq = matchMedia('(min-width: 720px)');
     const sync = () => document.querySelectorAll<HTMLDetailsElement>('[data-fgroup]').forEach((d) => { d.open = mq.matches; });

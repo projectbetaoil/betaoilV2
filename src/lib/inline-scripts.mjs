@@ -34,5 +34,9 @@ export const ordersBtnScript = "try{var o=JSON.parse(localStorage.getItem('betao
 // ปุ่มบัญชีบนหัวเว็บ: ปกติ = "เข้าสู่ระบบ" ไป /login/ · มี session ในเครื่อง (src/lib/auth.ts) = "บัญชีของฉัน" ไป /account/ (ทำก่อนวาดหน้า ไม่กระพริบ)
 export const acctBtnScript = "try{if(localStorage.getItem('betaoil-session')||localStorage.getItem('betaoil-admin-session'))document.querySelectorAll('[data-acct]').forEach(function(a){a.setAttribute('href',a.getAttribute('href').replace('/login/','/account/'));var l=a.querySelector('[data-acct-l]');if(l)l.textContent=a.getAttribute('data-in')})}catch(e){}";
 
+// หน้าแรก: เปิดใหม่จากบนสุด ให้เบราว์เซอร์จัดวางเฉพาะส่วนที่เห็นก่อน ส่วนที่เหลือค่อยจัดทีละส่วน (ดู src/lib/lay-later.ts)
+// ไม่ใช้ตอนย้อนกลับ รีเฟรช หรือมี #หัวข้อ เพราะต้องรู้ความสูงจริงเพื่อไปตำแหน่งเดิมทันที
+export const layLaterScript = "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='navigate'&&!location.hash&&!sessionStorage.getItem('scroll-mem-back'))document.documentElement.classList.add('lay')}catch(e){}";
+
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript].map(sha);
+export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript].map(sha);

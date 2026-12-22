@@ -66,4 +66,8 @@ try {
   }
 } catch { /* ข้าม */ }
 
-export const baht = (n: number) => `฿${n.toLocaleString('th-TH', { maximumFractionDigits: 2 })}`;
+// ใส่จุลภาคเอง ผลเหมือน toLocaleString('th-TH'): ครั้งแรกที่เรียก Intl เบราว์เซอร์ต้องโหลดข้อมูลภาษา ทำให้มือถือช้าค้างช่วงเปิดหน้า
+export const baht = (n: number) => {
+  const [a, b] = String(Math.round(Math.abs(n) * 100) / 100).split('.');
+  return `฿${n < 0 ? '-' : ''}${a!.replace(/\B(?=(\d{3})+$)/g, ',')}${b ? `.${b}` : ''}`;
+};

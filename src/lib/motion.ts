@@ -2,6 +2,7 @@
 // - โหลดแบบ dynamic import: ไม่ถ่วงการแสดงผลครั้งแรก (LCP) ไฟล์แยกออกมาเอง ~45 KB gzip
 // - โหลดครั้งเดียว ฉากไหนเรียกก่อนก็ได้ ฉากอื่นใช้ตัวเดิม
 // - ไม่ใช้ pin ของ ScrollTrigger: ฉากค้างจอด้วย CSS position: sticky (ไม่มี layout shift, ทำงานแม้ JS ยังโหลดไม่เสร็จ)
+import { laid } from './lay-later';
 type Gsap = typeof import('gsap').gsap;
 type ST = typeof import('gsap/ScrollTrigger').ScrollTrigger;
 let loading: Promise<{ gsap: Gsap; ScrollTrigger: ST }> | null = null;
@@ -9,6 +10,7 @@ let loading: Promise<{ gsap: Gsap; ScrollTrigger: ST }> | null = null;
 export function loadGsap() {
   loading ??= Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([g, s]) => {
     g.gsap.registerPlugin(s.ScrollTrigger);
+    void laid.then(() => s.ScrollTrigger.refresh());      // จุดเริ่ม/จบของฉากวัดใหม่หลังหน้าจัดวางครบ
     return { gsap: g.gsap, ScrollTrigger: s.ScrollTrigger };
   });
   return loading;
@@ -33,5 +35,5 @@ export function whenNear(el: Element, run: () => void) {
   const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && go(), { rootMargin: '100% 0px' });
   io.observe(el);
   const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 2000 }) : setTimeout(go, 1200));
-  document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true });
+  void laid.then(() => (document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true })));
 }
