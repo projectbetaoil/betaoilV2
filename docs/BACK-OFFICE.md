@@ -59,6 +59,8 @@ new (รอยืนยัน) → confirmed (ยืนยันแล้ว) �
 ```
 confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลังส่งแล้วแก้เลขพัสดุได้ · ยกเลิกหลังส่งของไม่ได้
 
+**ปิดเป็น "ได้รับแล้ว" ให้เอง:** ส่งของครบ `shop_settings.auto_deliver_days` วัน (ค่าเริ่มต้น 7, 0 = ปิด) ระบบเปลี่ยนสถานะให้ ตรวจทุกชั่วโมงด้วย pg_cron (`supabase/migrations/20261222033000_auto_deliver.sql`) ลูกค้าขอคืนเงินได้ต่ออีก `refund_days` วันนับจากวันนั้น · ไม่แตะสถานะการชำระเงินของออเดอร์เก็บปลายทาง
+
 ## ลูกค้ายกเลิกเอง / ขอคืนเงิน
 
 อยู่ใน `supabase/migrations/20261221030000_customer_cancel_refund.sql` + หน้า /orders/ (`src/components/orders/OrderHelp.astro`)

@@ -226,7 +226,10 @@ const live = shop.recordOrders;
       const st = i <= at ? 'done' : i === at + 1 ? 'now' : 'later';
       const li = el('li', st); li.append(el('em'));
       if (st === 'done') li.querySelector('em')!.innerHTML = icon('check', 12, 3.2);
-      const [h, sub] = STEP_TXT[s];
+      const [h, base] = STEP_TXT[s];
+      // ส่งแล้ว: บอกว่าไม่ต้องกดอะไร ระบบปิดให้เองวันไหน
+      const auto = s === 'delivered' && o.status === 'shipped' && o.autoDeliverAt ? new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(o.autoDeliverAt) : '';
+      const sub = auto ? tx(`ไม่ต้องกดอะไร ระบบจะปรับเป็นได้รับแล้วให้เอง ${auto}`, `Nothing to tap. This updates by itself on ${auto}.`) : base;
       li.append(el('strong', '', h));
       const t = o.times?.[s];
       const when = s === 'placed' ? fmt(o.at) : s === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : st === 'done' && t ? fmt(t) : '';
@@ -250,7 +253,8 @@ const live = shop.recordOrders;
     q('[data-d-pay]').textContent = PAY[o.pay] ?? o.pay;
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
     q<HTMLAnchorElement>('[data-d-line]').href = lineHref(askMsg(o.id));
-    q('[data-d-recv]').hidden = isDone(o); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
+    // มีระบบหลังบ้าน: ปุ่มขึ้นเฉพาะตอนของออกจากร้านแล้ว (ก่อนหน้านั้นยังไม่มีอะไรให้รับ)
+    q('[data-d-recv]').hidden = isDone(o) || (!!o.token && o.status !== 'shipped'); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
     const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
     // ยกเลิก / ขอคืนเงิน (src/components/orders/OrderHelp.astro)
     dispatchEvent(new CustomEvent('order:show', { detail: o }));

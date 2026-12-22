@@ -40,6 +40,7 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
     canCancel: !!r.can_cancel,
     canRefund: !!r.can_refund,
     refundUntil: ms(r.refund_until),
+    autoDeliverAt: ms(r.auto_deliver_at),
     cancelledBy: r.cancelled_by ?? undefined,
     refund: r.refund_status
       ? { status: r.refund_status, reason: r.refund_reason ?? undefined, note: r.refund_note ?? undefined, at: ms(r.refund_requested_at), updatedAt: ms(r.refund_updated_at) }

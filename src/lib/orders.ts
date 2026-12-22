@@ -39,6 +39,7 @@ export type Order = {
   canCancel?: boolean;       // ร้านยังไม่แพ็ก ลูกค้ายกเลิกเองได้
   canRefund?: boolean;       // ขอคืนเงินได้ (ยกเลิกหลังจ่าย หรือได้รับของแล้วไม่เกิน refundUntil)
   refundUntil?: number;
+  autoDeliverAt?: number;    // วันที่ระบบปิดเป็น "ได้รับแล้ว" ให้เอง (ลูกค้าไม่ต้องกด)
   cancelledBy?: 'customer' | 'admin';
   payStatus?: string;        // unpaid | slip_uploaded | paid | refunded | failed
   refund?: { status: 'requested' | 'approved' | 'rejected' | 'refunded'; reason?: string; note?: string; at?: number; updatedAt?: number };
