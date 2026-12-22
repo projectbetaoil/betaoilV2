@@ -43,7 +43,7 @@ src/
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
 │  │   Hero · UnboxScene · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
 │  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · Articles · Faq
-│  │   BodyMap · MoreProducts (ซ่อนอยู่ จะแสดงเองเมื่อมีข้อมูล) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
+│  │   BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
 │  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)
 │  ├─ layout/             โครงหน้า: Page (หน้าเนื้อหาทั่วไป) · Breadcrumbs · ChatSlot (ปุ่มแชต)
 │  ├─ ui/                 ชิ้นเล็กใช้ซ้ำ: Pic (รูป avif/webp) · Disclaimer (คำเตือนผลิตภัณฑ์)
@@ -57,7 +57,7 @@ src/
 │  ├─ site.ts             ชื่อร้าน ราคา เลข อย. ช่องทางติดต่อ เมนู
 │  ├─ ingredients.ts      ส่วนผสมต่อเม็ด
 │  ├─ faq.ts              คำถามที่พบบ่อย
-│  ├─ home.ts             ภาพหลัก/วิดีโอเปิดหน้า ภาพร่างกาย สินค้าอื่น
+│  ├─ home.ts             ภาพหลัก/วิดีโอเปิดหน้า ภาพร่างกาย
 │  ├─ authors.ts          ผู้เขียน/ผู้ตรวจบทความ
 │  ├─ models.ts           รายการโมเดล 3D
 │  ├─ design.ts           ข้อความของฉากจากทีมดีไซน์

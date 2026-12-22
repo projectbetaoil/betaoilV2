@@ -11,7 +11,7 @@
 | 3 ภาพร่างกาย 6 จุด | 3.0–3.6, 3.x, 3.y | `src/components/home/BodyMap.astro` + `src/data/home.ts` | **ถูกซ่อนไว้** ดูข้อ 4 |
 | 4 รีวิวรวม + ลูกโลก | 4.1–4.4 | `src/components/home/ReviewGlobe.astro` | ใช้ลูกโลกรีวิวแทนแล้ว |
 | 5 สั่งซื้อ | 5.1–5ค.3 | `src/components/home/Shop.astro`, `src/pages/cart.astro`, `src/pages/checkout.astro`, `src/lib/cart.ts` | เลือกชุด → ตะกร้าใช้ได้จริง หน้าชำระเงินมี 3 วิธี แต่ยังไม่ส่งออเดอร์ (รอเลือก gateway) |
-| 6 สินค้าอื่น | 6.1–6.3 | `src/components/home/MoreProducts.astro` | ซ่อนไว้จนกว่าจะมีรายการ |
+| 6 สินค้าอื่น | 6.1–6.3 | `src/components/home/ProductSlider.astro` | แสดงเป็นสไลด์สินค้า อ่านจาก `src/data/products.ts` |
 | 7 บทความ | 7.1–7.3 | `src/components/home/Articles.astro`, `src/pages/articles/` | ใช้ได้แล้ว |
 
 ส่วนที่โค้ดมีแต่ wireframe ไม่มี:
