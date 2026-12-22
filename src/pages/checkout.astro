@@ -62,7 +62,7 @@ const provOptions = en
             <div class="tot"><dt>{t('ยอดชำระ', 'Total to pay')}</dt><dd data-s-total></dd></div>
           </dl>
           <DepotOrderButton {...submitBtn} wrapClass="co-submit-wrap desk" />
-          <p class="trust"><Icon name="shield-check" size={16} />{t('สินค้าแท้จากตัวแทนจำหน่าย · เลข อย.', 'Genuine product from an authorized dealer · Thai FDA no.')} {product.fdaNumber}</p>
+          <p class="trust"><Icon name="shield-check" size={16} /><span>{t('สินค้าแท้จากตัวแทนจำหน่าย · เลข อย.', 'Genuine product from an authorized dealer · Thai FDA no.')} <span class="nw">{product.fdaNumber}</span></span></p>
         </div>
       </aside>
 
@@ -167,7 +167,7 @@ const provOptions = en
             </label>
             <label class="pm off">
               <input type="radio" name="pay" value="card" disabled />
-              <span class="pm-ic card" aria-hidden="true"><Icon name="credit-card" size={24} /></span>
+              <span class="pm-ic cc" aria-hidden="true"><Icon name="credit-card" size={24} /></span>
               <span class="pm-t"><b>{t('บัตรเครดิต / ผ่อนชำระ', 'Credit card / instalments')}</b><small>{t('เปิดให้บริการเร็วๆ นี้', 'Coming soon')}</small></span>
             </label>
           </div>
@@ -429,7 +429,7 @@ const provOptions = en
   .pm-ic { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; }
   .pm-ic.pp { background: #e8f1fb; color: #1b4f8f; }
   .pm-ic.cod { background: #eaf6ee; color: #227046; }
-  .pm-ic.card { background: #f2eefa; color: #4b3a8a; }
+  .pm-ic.cc { background: #f2eefa; color: #4b3a8a; }
   .pm-t { display: grid; line-height: 1.3; }
   .pm-t small { color: var(--muted); font-size: 13px; }
 
@@ -451,13 +451,14 @@ const provOptions = en
   .sum-body h2 { display: none; }
   .edit { display: inline-block; margin: 2px 0 10px; font-size: 14px; color: var(--color-link); }
   .trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+  .trust .nw { white-space: nowrap; }
   .trust svg { color: #2e8b57; flex: none; }
   .co-sum :global(.co-submit-wrap.desk) { display: none; }
 
   .mini { list-style: none; margin: 0; padding: 0; }
   .mini :global(li) { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; }
   .mini :global(.m-img) { position: relative; display: block; }
-  .mini :global(.m-img img) { display: block; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: linear-gradient(180deg, #faf6f1, #efdac0); }
+  .mini :global(.m-img img) { display: block; width: 48px; height: 48px; border-radius: 10px; padding: 3px; object-fit: contain; background: #f6f2ea; }
   .mini :global(.m-img b) { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #6b5a4c; color: #fff; font-size: 12px; }
   .mini :global(.m-t) { display: grid; line-height: 1.3; font-size: 15px; }
   .mini :global(.m-t small) { color: var(--muted); font-size: 13px; }
