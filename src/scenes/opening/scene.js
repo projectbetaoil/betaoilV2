@@ -597,6 +597,9 @@ async function build() {
   flag(false); upto = END; ready = true;
 }
 let ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
+// ภาพที่ใช้ช่วงหลัง โหลดหลังภาพแรกขึ้นแล้ว ไม่แย่งเน็ตกัน
+const later = () => document.querySelectorAll('#stage img[data-src]').forEach(el => { el.src = el.dataset.src; el.removeAttribute('data-src'); });
+$('m1').complete ? later() : ['load', 'error'].forEach(e => $('m1').addEventListener(e, later, { once: true }));
 start = top0(); layout(); stage.classList.add('lite');
 why = weak() || ''; locked = !!why;
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = END; layout(); render(END); }

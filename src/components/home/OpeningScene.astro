@@ -26,14 +26,14 @@ const fonts = face(regular, '400') + face(bold, '500 700');
   <div class="hd split mid"><span>{t('1 กล่อง · แผงฟอยล์ปั๊มวันหมดอายุ', '1 box · foil blister with stamped expiry date')}</span><b><i>10</i> <i>{t('แคปซูล', 'capsules')}</i></b></div>
   <div class="hd side"><span>{t('แกะออกมาจากแผง', 'Popped out of the blister')}</span><b>{t(<>ซอฟเจล<br />สีทอง</>, <>Golden<br />softgels</>)}</b></div>
   <div class="hd last"><span>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span><b>BETA OIL</b></div>
-  <img class="bub" id="b0" fetchpriority="low" src={img('bub-rice.webp')} alt={t('รวงข้าว', 'Rice')}>
+  <img class="bub" id="b0" data-src={img('bub-rice.webp')} alt={t('รวงข้าว', 'Rice')}>
   <img class="man" id="m1" src={img('bin.webp')} alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} fetchpriority="high">
-  <img class="man" id="m2" fetchpriority="low" src={img('bin-face.webp')} alt="">
+  <img class="man" id="m2" data-src={img('bin-face.webp')} alt="">
   <canvas id="un" aria-hidden="true"></canvas>
   <canvas id="gl" aria-hidden="true"></canvas>
   <div id="still" aria-hidden="true"></div>
-  <img class="bub" id="b1" fetchpriority="low" src={img('bub-canola.webp')} alt={t('ดอกคาโนลา', 'Canola flowers')}>
-  <img class="bub" id="b2" fetchpriority="low" src={img('bub-olive.webp')} alt={t('ผลมะกอก', 'Olives')}>
+  <img class="bub" id="b1" data-src={img('bub-canola.webp')} alt={t('ดอกคาโนลา', 'Canola flowers')}>
+  <img class="bub" id="b2" data-src={img('bub-olive.webp')} alt={t('ผลมะกอก', 'Olives')}>
 
   <p id="fat"><b>3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
   {/* ปริมาณตามฉลากหลังกล่อง ต่อ 1 แคปซูล 800 มก. */}
