@@ -5,6 +5,7 @@ import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import PromoField from '@/components/cart/PromoField.astro';
 import { useLang } from '@/i18n';
+import { shopHref } from '@/data/products';
 const { t , u } = useLang(Astro);
 ---
 <Base title={t('ตะกร้าสินค้า', 'Your cart')} description={t('ตะกร้าสินค้า BetaOil', 'Your BetaOil cart')} noindex hideBuyBar bodyClass="page-co">
@@ -13,8 +14,8 @@ const { t , u } = useLang(Astro);
     <h1>{t('ตะกร้าสินค้า', 'Your cart')}</h1>
     <div class="cp-empty" data-cp-empty hidden>
       <p class="h">{t('ตะกร้ายังว่างอยู่', 'Your cart is empty')}</p>
-      <p>{t('เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย', 'Choose a set that suits you, then tap the cart button.')}</p>
-      <a class="btn buy" href={u('/products/beta-oil/')}>{t('เลือกชุดสินค้า', 'Choose a set')}</a>
+      <p>{t('เลือกสินค้าที่ต้องการ แล้วกดปุ่มตะกร้าได้เลย', 'Pick a product, then tap the cart button.')}</p>
+      <a class="btn buy" href={u(shopHref)}>{t('เลือกสินค้า', 'Shop all products')}</a>
     </div>
     <div class="cp-grid" data-cp-full hidden>
       <ul class="cl-list" data-cp-lines></ul>
@@ -27,7 +28,7 @@ const { t , u } = useLang(Astro);
           <div class="tot"><dt>{t('ยอดรวม', 'Total')}</dt><dd data-s-total></dd></div>
         </dl>
         <a class="btn buy go" href="/checkout/">{t('ไปชำระเงิน', 'Checkout')}</a>
-        <a class="more" href={u('/products/beta-oil/')}>{t('เลือกซื้อต่อ', 'Keep shopping')}</a>
+        <a class="more" href={u(shopHref)}>{t('เลือกซื้อต่อ', 'Keep shopping')}</a>
       </aside>
     </div>
     <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อใช้ตะกร้า หรือสั่งซื้อทาง LINE', 'Please enable JavaScript to use the cart, or order on LINE.')}</p></noscript>

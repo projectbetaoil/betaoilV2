@@ -315,7 +315,7 @@ const { t } = useLang(Astro);
          o.refund ? tx(`ร้านจะโอนคืน ${o.totalText} ภายใน ${within} ติดตามได้ที่หน้านี้`, `The store will refund ${o.totalText} within ${within}. Follow it on this page.`) : tx('ไม่มีค่าใช้จ่ายใดๆ', 'There is nothing to pay.')]
       : [tx('ร้านได้รับคำขอแล้ว', 'The store has your request'), tx('ผลการตรวจจะขึ้นที่หน้านี้ เปิดดูได้ตลอด', 'The result will show on this page.')];
     d.append(ic, el('p', 'h', msgs[0]), el('p', '', msgs[1]));
-    if (kind === 'cancel') { const a = el('a', 'link', tx('เลือกสินค้าใหม่', 'Shop again')) as HTMLAnchorElement; a.href = lp('/#order'); d.append(a); }
+    if (kind === 'cancel') { const a = el('a', 'link', tx('เลือกสินค้าใหม่', 'Shop again')) as HTMLAnchorElement; a.href = lp('/products/'); d.append(a); }
     body.replaceChildren(d);
     bKeep.textContent = tx('ปิด', 'Close');
     bGo.hidden = true;
