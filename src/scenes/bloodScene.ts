@@ -208,6 +208,9 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const NB = P.beads; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
   const beadMesh = new InstancedMesh(new SphereGeometry(1, lite ? 8 : 14, lite ? 6 : 10), lite ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
   beadMesh.frustumCulled = false; beadMesh.visible = false; beadMesh.count = 0; scene.add(beadMesh);
+  // สร้างช่องสีต่อเม็ดไว้ตั้งแต่แรก: ถ้ารอ setColorAt ตอนคราบโผล่ครั้งแรก three.js ต้อง compile shader ใหม่ (มี USE_INSTANCING_COLOR)
+  // กลางแอนิเมชันบนเธรดหลัก = ภาพกระตุกตอนเห็น LDL ครั้งแรก · ใส่ไว้ก่อน compileAsync ด้านล่างจึงเตรียมไว้พร้อมกัน
+  beadMesh.setColorAt(0, new Color(1, 1, 1));
   // เปลือกคลุมคราบ (fibrous cap): แถบโปร่งแสงสีชมพูขาวคลุมผิวคราบด้านช่องเลือด ขอบสว่าง ยังเห็นเม็ดไขมันข้างใต้
   // ผนังอักเสบ: แสงแดงเรื่อแบบบวกสี (additive) ในเนื้อผนังรอบคราบ หายใจช้าๆ (เปลี่ยนแค่สีวัสดุ ไม่คำนวณรูปทรงใหม่)
   // ทั้งสองอย่างเป็นแถบสามเหลี่ยมไม่กี่ร้อยจุด คิดรูปทรงใหม่เฉพาะตอนคราบกำลังโต/หาย เหมือนชั้นไขมัน
