@@ -8,9 +8,9 @@ import { TALL } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 22.2;                  // ความยาวฉาก (วินาที) เดินตามการเลื่อน: เลื่อนสุดราง = จบฉาก
-const PER_SEC = matchMedia('(pointer:coarse)').matches ? 88 : 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
+const PER_SEC = 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
 const MAX_SPEED = 2.1;            // ฉากวิ่งเร็วสุดกี่เท่าของเวลาจริง แม้เลื่อนเมาส์แรง (ถ้าเลื่อนนำไปไกล จะเร่งตามเองไม่ให้รอนาน)
-const HOLD = PER_SEC > 44 ? 180 : 60;                   // ระยะเลื่อนท้ายราง ให้ภาพจบค้างไว้ก่อนไปส่วนถัดไป
+const HOLD = 60;                   // ระยะเลื่อนท้ายราง ให้ภาพจบค้างไว้ก่อนไปส่วนถัดไป
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 const T = {
   boxOut: [.3, 1.95],              // กล่องลอยออกจากมือพี่บิน
@@ -430,24 +430,11 @@ let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, late = fal
 const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END * PER_SEC + HOLD);   // วัดจากรางจริง จอเตี้ยแค่ไหนก็เลื่อนถึงฉากจบ
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
 let start = 0, held = false;
-const toScroll = v => start + v * perSec();
-const raw = () => clamp((root.scrollTop - start) / perSec(), 0, END);
-/* ปัดนิ้วหนึ่งครั้ง = ไปได้ไม่เกินหนึ่งช่วง: แรงเฉื่อยของมือถือวิ่งไกลหลายจอ ถ้าปล่อยตามจริงฉากจะข้ามไปเกือบจบ
-   ฉากค้างอยู่กับจอตลอดราง พอหน้าหยุดไหลจึงดึงตำแหน่งเลื่อนกลับมาตรงกับภาพได้โดยไม่เห็นอะไรขยับ */
-let gate = null, finger = false, calmer = 0;
-const inside = () => root.scrollTop >= start - 2 && root.scrollTop <= start + track.offsetHeight - stage.offsetHeight + 2;
-const fromScroll = () => gate && inside() ? clamp(raw(), ...gate) : raw();
-function rein() { if (!gate || playing || !inside()) return; const v = fromScroll(); if (Math.abs(v - raw()) > .02) root.scrollTop = toScroll(v); }
-addEventListener('touchstart', () => {
-  if (playing) sync(); else rein();
-  finger = true; const at = fromScroll();
-  gate = inside() ? [[...CH].reverse().find(v => v < at - 1) ?? 0, CH.find(v => v > at + 1) ?? END] : null;
-}, { passive: true });
-const lift = e => { finger = e.touches.length > 0; settleScroll(); };
-for (const n of ['touchend', 'touchcancel']) addEventListener(n, lift, { passive: true });
-function settleScroll() { clearTimeout(calmer); if (gate && !finger) calmer = setTimeout(rein, 160); }
-addEventListener('scroll', settleScroll, { passive: true });
-addEventListener('wheel', () => { gate = null; }, { passive: true });
+/* มือถือ (SWIPE): หน้าไม่เลื่อนระหว่างเล่นเรื่อง ภาพเดินตามนิ้ว ปล่อยนิ้วแล้วเล่นต่อจนจบช่วงนั้น ปัดหนึ่งครั้ง = หนึ่งช่วง จบเรื่องแล้วหน้าจึงเลื่อนต่อตามปกติ
+   ไม่ผูกกับระยะเลื่อน เพราะแรงเฉื่อยของ iPhone พาหน้าไปไกลหลายจอ ภาพตามไม่ทันแล้วหลุดไปส่วนถัดไปกลางเรื่อง */
+const SWIPE = TOUCH && !calm.matches;
+const toScroll = v => SWIPE ? root.scrollTop : start + v * perSec();
+const fromScroll = () => SWIPE ? pos : clamp((root.scrollTop - start) / perSec(), 0, END);
 function frame(now) {
   raf = requestAnimationFrame(frame);
   // ให้การ์ดจอมีงานค้างได้ไม่เกิน 2 เฟรม (ถ้ารอทีละเฟรม เครื่องที่วาดทันก็ยังโดนข้ามเฟรมจนไม่สม่ำเสมอ)
@@ -466,10 +453,10 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (playing) {
     // rush = แตะข้ามช่วง: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
-    if (rush === null) pos += dt * (lite ? 2 : until < END || step ? STEP_SPEED : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
+    if (rush === null) pos += dt * (lite ? 2 : until < END || step ? STEP_SPEED * (SWIPE && until - pos > 5.7 ? 1.8 : 1) : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
     pos = clamp(pos, 0, until); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     // ตอนเล่นเองไม่ขยับหน้าเว็บทุกเฟรม (เปลืองแรงมือถือและจอสั่นได้) ตั้งตำแหน่งเลื่อนให้ตรงตอนผู้ใช้กลับมาคุมเอง
-    const moved = root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; }
+    const moved = SWIPE ? 0 : root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; }
     else if (pos >= until && rush === null) { sync(); playing = false; }
   }
   // ตามตำแหน่งเลื่อนแบบนุ่ม ล้อเมาส์ที่ขยับทีละขั้นจึงไม่กระตุก
@@ -480,7 +467,7 @@ function frame(now) {
     if (goal > upto) { stall += t > upto - .1 ? dt : 0; if (stall > .8 && next && next[0].ok) toStill(); else goal = upto; } else stall = 0;
   }
   // เลื่อนเร็วจนฉากกำลังพ้นจอ: ไล่ให้ทันฉากจบ ไม่ให้เห็นภาพค้างกลางเรื่อง
-  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || !inside() || !TOUCH && root.scrollTop > toScroll(END) + 40 ? 99 : TOUCH && !playing ? 1.4 + Math.max(0, far - 2.5) * .3 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
+  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || !SWIPE && root.scrollTop > toScroll(END) + 40 ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
   vel += (clamp(gap * 3.75, -cap, cap) - vel) * (1 - Math.exp(-15 * dt));                       // ออกตัวและหยุดแบบนุ่ม
   const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
   // ของที่ลอยเองค่อยๆ หยุดหลังผู้ใช้หยุดนิ่งราว 4 วินาที: ไม่กวนสายตาตอนอ่าน (WCAG 2.2.2) และไม่เปลืองแบต
@@ -502,7 +489,7 @@ function stop() { rush = null; if (playing) { sync(); playing = false; } }
    ป้าย "เลื่อนลง" หรือแตะที่ฉาก = เดินไปหนึ่งช่วง · กดซ้ำระหว่างเล่น = กรอไปจบช่วงนั้นเลย · แตะริมซ้าย (มือถือ) = ย้อนหนึ่งช่วง · เลื่อนเองได้ตลอด */
 const STEP_SPEED = 1.25;
 let step = false;                                 // กำลังเล่นทีละช่วง (ไม่ใช่เล่นทั้งเรื่อง)
-function play(to = END, one = false) { if (!playing) { pos = fromScroll(); gate = null; root.scrollTop = toScroll(pos); parked = root.scrollTop; } until = to; step = one; playing = true; }
+function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parked = root.scrollTop; } until = to; step = one; playing = true; }
 // กดก่อน 3D โหลดเสร็จ: รอให้พร้อมก่อนสั้นๆ จะได้เห็นภาพเคลื่อนไหวจริงตั้งแต่ต้น นานเกินนั้นเล่นด้วยโหมดเบาไปก่อน
 let queued = 0;
 function whenReady(go) {
@@ -519,6 +506,31 @@ function advance() {
 }
 function prev() { const from = playing ? pos : fromScroll(), to = [...CH].reverse().find(v => v < from - .5) ?? 0; play(to, true); rush = to; }
 $('next').onclick = next;
+// ปัดบนฉาก (มือถือ): y0/p0 = จุดเริ่มของนิ้วและของเรื่อง · own = นิ้วนี้คุมเรื่อง (null = ยังไม่รู้ทิศ)
+let grip = null;
+if (SWIPE) {
+  stage.addEventListener('touchstart', e => {
+    grip = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, at: playing ? until : pos, p: pos, own: null, dy: 0 };
+  }, { passive: true });
+  stage.addEventListener('touchmove', e => {
+    if (!grip || e.touches.length > 1) { grip = null; return; }
+    const { clientX: x, clientY: y } = e.touches[0], dy = grip.y - y;
+    if (grip.own === null) {
+      if (Math.abs(dy) < 4 && Math.abs(grip.x - x) < 4) { if (e.cancelable && (dy > 0 ? pos < END : pos > 0) && Math.abs(root.scrollTop - start) < 24) e.preventDefault(); return; }
+      grip.own = e.cancelable && Math.abs(dy) >= Math.abs(grip.x - x) && Math.abs(root.scrollTop - start) < 24 && (dy > 0 ? pos < END - .02 : pos > .02);
+      if (grip.own) { playing = false; rush = null; grip.p = pos; grip.y = y; }
+    }
+    if (!grip.own) return;
+    e.preventDefault(); grip.dy = grip.y - y;
+    pos = clamp(grip.p + grip.dy / H * 3, 0, END);                 // ลากช้าๆ ภาพเดินตามนิ้ว ลากกลับก็ย้อน
+  }, { passive: false });
+  const lift = e => {
+    const g = grip; grip = null; if (!g?.own || e.touches.length) return;
+    if (g.dy > 16) play(CH.find(v => v > Math.max(g.at, pos - .3) + .3) ?? END, true);
+    else if (g.dy < -16) { const to = [...CH].reverse().find(v => v < g.p - .5) ?? 0; play(to, true); rush = to; }
+  };
+  for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, lift, { passive: true });
+}
 let press0 = null;
 stage.addEventListener('pointerdown', e => { press0 = e.isPrimary && !e.target.closest('a,button,input') ? [e.clientX, e.clientY, performance.now()] : null; });
 stage.addEventListener('pointercancel', () => { press0 = null; });
@@ -527,7 +539,7 @@ stage.addEventListener('pointerup', e => {
   if (Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 10 || performance.now() - p[2] > 400) return;
   if (!L.wide && e.clientX < W * .25 && t > .5) prev(); else next();
 });
-for (const n of ['wheel', 'touchmove']) addEventListener(n, stop, { passive: true });
+if (!SWIPE) for (const n of ['wheel', 'touchmove']) addEventListener(n, stop, { passive: true });
 cv.onpointerdown = e => { if (t < T.morph[1]) return; drag = [e.clientX, e.clientY]; vy = 0; cv.setPointerCapture(e.pointerId); };
 cv.onpointermove = e => {
   if (!drag) return;
@@ -595,7 +607,7 @@ const code = f => f().catch(() => new Promise(r => setTimeout(r, 900)).then(f));
 // เว็บอัปเดตระหว่างที่หน้านี้เปิดค้าง ไฟล์ชุดเก่าจึงหายไป: โหลดหน้าใหม่ให้หนึ่งครั้ง เฉพาะตอนที่ผู้ใช้ยังไม่ได้แตะหรือเลื่อน (นอกนั้นใช้ภาพนิ่งต่อ ไม่ขัดจังหวะ)
 async function renew() {
   const r = await fetch(import.meta.url, { method: 'HEAD', cache: 'no-store' }).catch(() => null);
-  if (r?.status !== 404 || scrollY > 40 || navigator.userActivation?.hasBeenActive) return;
+  if (r?.status !== 404 || scrollY > 40 || t > 0 || navigator.userActivation?.hasBeenActive) return;
   try { if (Date.now() - (+sessionStorage.renewed || 0) < 6e5) return; sessionStorage.renewed = Date.now(); } catch { return; }
   location.reload();
 }

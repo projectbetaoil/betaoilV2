@@ -91,6 +91,7 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 /* มือถือ: ความสูงฉากคงที่แม้แถบที่อยู่เว็บหดหรือโผล่ ภาพจึงไม่ขยับ · --b = ส่วนล่างที่แถบเว็บบังได้ */
 @supports (height:100lvh){.opening{--b:calc(100lvh - 100svh)}}
 .opening #track.still{height:auto}
+@media (pointer:coarse){.opening #track{height:auto}}                              /* มือถือ: ปัดบนฉากเดินเรื่อง ไม่ต้องมีรางเลื่อนยาว */
 .opening #stage{position:sticky;top:var(--hdr,57px);height:calc(100vh - var(--hdr,57px));height:calc(100lvh - var(--hdr,57px));min-height:440px;overflow:hidden;overflow:clip;isolation:isolate;contain:layout paint style}
 /* พื้นหลังไล่ต่อกันสามช่วง: ทองตอนแกะกล่อง ครีมตอนเกลียวน้ำมัน น้ำตาลทองตอนจบ */
 .opening .bg{position:absolute;inset:0;z-index:-3}

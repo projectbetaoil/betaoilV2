@@ -33,8 +33,8 @@ export function layLater() {
     void el.offsetHeight;
     idle(step);
   };
-  // เริ่มเลื่อนก่อนจัดครบ: ข้อความของฉากต้องพร้อมทันที
-  addEventListener('scroll', () => scene.splice(0).forEach(show), { once: true, passive: true });
+  // เริ่มเลื่อนหรือแตะก่อนจัดครบ: ข้อความของฉากต้องพร้อมทันที
+  for (const n of ['scroll', 'touchstart', 'pointerdown']) addEventListener(n, () => scene.splice(0).forEach(show), { once: true, passive: true });
   // กดลิงก์ไปหัวข้อในหน้า: ต้องรู้ความสูงจริงก่อนเลื่อน จึงจัดให้ครบทันที
   addEventListener('click', (e) => { if ((todo.length || parts.length) && (e.target as Element).closest?.('a[href*="#"]')) all(); }, { capture: true });
   // เริ่มเมื่อฟอนต์มาครบ (วัดครั้งเดียวจบ) ไม่รอภาพ: เน็ตช้าช่วงนั้นเครื่องว่างอยู่ จัดเสร็จก่อนฉาก 3D เริ่มเตรียมการ์ดจอ
