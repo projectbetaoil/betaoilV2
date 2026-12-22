@@ -1,8 +1,9 @@
-// ตรวจว่าราคาที่หน้าเว็บแสดง (src/data/site.ts > product.packs, shop) ตรงกับราคาที่ระบบคิดเงินจริง (Supabase checkout_config)
+// ตรวจว่าราคาที่หน้าเว็บแสดง (src/data/products.ts ทุกสินค้าที่เปิดขาย, src/data/site.ts > shop) ตรงกับราคาที่ระบบคิดเงินจริง (Supabase checkout_config)
 // ราคาจริงอยู่ในฐานข้อมูลที่เดียว หน้าเว็บเป็นแค่ "สำเนาเพื่อแสดงผล" สคริปต์นี้กันไม่ให้สองที่เพี้ยนกันโดยไม่มีใครรู้
 // ใช้: node scripts/check-prices.mjs            (ไม่ตรง = เตือน แต่ไม่ทำให้ build ล้ม · ต่อเน็ตไม่ได้ = ข้าม)
 //      node scripts/check-prices.mjs --strict   (ใช้ใน CI: ราคาไม่ตรง = ล้ม)
-import { product, shop, backend } from '../src/data/site.ts';
+import { shop, backend } from '../src/data/site.ts';
+import { activeProducts } from '../src/data/products.ts';
 
 const strict = process.argv.includes('--strict');
 const errors = [];
@@ -24,7 +25,7 @@ try {
 }
 
 const db = new Map((cfg.packages ?? []).map((p) => [p.sku, p]));
-for (const p of product.packs) {
+for (const product of activeProducts) for (const p of product.packs) {
   const sku = `${product.slug}:${p.boxes}`;
   const d = db.get(sku);
   if (p.price == null) { if (d) notes.push(`${sku}: ฐานข้อมูลเปิดขายที่ ${d.price} แต่หน้าเว็บยังไม่แสดงราคา`); continue; }
@@ -33,7 +34,7 @@ for (const p of product.packs) {
   if (d.compare_at_price != null && Number(d.compare_at_price) !== p.compareAt) notes.push(`${sku}: ราคาเต็มหน้าเว็บ ${p.compareAt} ฐานข้อมูล ${d.compare_at_price}`);
   db.delete(sku);
 }
-for (const sku of db.keys()) if (sku.startsWith(`${product.slug}:`)) notes.push(`${sku}: มีในฐานข้อมูลแต่ไม่มีบนหน้าเว็บ`);
+for (const sku of db.keys()) notes.push(`${sku}: มีในฐานข้อมูลแต่ไม่มีบนหน้าเว็บ`);
 
 const money = [['shippingFee', 'shipping_fee'], ['freeShippingMin', 'free_shipping_min'], ['codFee', 'cod_fee']];
 for (const [site, col] of money) {
@@ -43,7 +44,7 @@ for (const [site, col] of money) {
 }
 
 for (const n of notes) console.warn(`[check-prices] หมายเหตุ: ${n}`);
-if (!errors.length) { console.log(`[check-prices] ราคาตรงกับฐานข้อมูล (${product.packs.length} ชุด)`); process.exit(0); }
+if (!errors.length) { console.log(`[check-prices] ราคาตรงกับฐานข้อมูล (${activeProducts.length} สินค้า ${activeProducts.reduce((n, p) => n + p.packs.length, 0)} ชุด)`); process.exit(0); }
 for (const e of errors) console.error(`[check-prices] ไม่ตรง: ${e}`);
-console.error('[check-prices] แก้ราคาใน src/data/site.ts ให้ตรงกับ Supabase > product_packages / shop_settings (ฐานข้อมูลคือราคาจริง)');
+console.error('[check-prices] แก้ราคาใน src/data/products.ts (BetaOil: src/data/site.ts) ให้ตรงกับ Supabase > product_packages / shop_settings (ฐานข้อมูลคือราคาจริง)');
 process.exit(strict ? 1 : 0);

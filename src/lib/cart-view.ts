@@ -30,7 +30,7 @@ const make = (r: Row) => {
 const fill = (li: HTMLLIElement, r: Row) => {
   const name = `${r.product.name} ${vLabel(r)}`;
   const img = li.querySelector('img')!;
-  const src = `/images/d/${r.variant.image}.webp`;
+  const src = r.variant.image.startsWith('/') ? r.variant.image : `/images/d/${r.variant.image}.webp`;
   if (img.getAttribute('src') !== src) img.src = src;
   li.querySelector<HTMLAnchorElement>('.cl-img')!.href = lp(r.product.url);
   const a = li.querySelector<HTMLAnchorElement>('.cl-name a')!; a.href = lp(r.product.url); a.textContent = r.product.name;

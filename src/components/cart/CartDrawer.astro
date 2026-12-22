@@ -44,7 +44,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
         <ul>
           {extras.map((v) => (
             <li data-sku={v.sku}>
-              <img src={`/images/d/${v.image}.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
+              <img src={v.image.startsWith('/') ? v.image : `/images/d/${v.image}.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span class="x-name">{v.label}</span>
               <span class="x-meta">
                 <b class="x-price">{baht(v.price!)}</b>

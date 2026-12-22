@@ -1,0 +1,63 @@
+---
+// /products/<slug>/ แม่แบบหน้าสินค้าสำหรับสินค้าทุกตัวนอกจาก BetaOil (BetaOil มีหน้าของตัวเอง: beta-oil.astro)
+// ข้อมูลทั้งหมดมาจาก src/data/products.ts · สร้างหน้าเฉพาะสินค้าที่ status = 'active'
+// ⚠ กฎ อย.: เนื้อหาบนหน้านี้ห้ามอ้างว่ารักษา ป้องกัน หรือลดโรค
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import ProductHero from '@/components/product/ProductHero.astro';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import { activeProducts, type ShopProduct } from '@/data/products';
+import { product as beta, SITE_URL } from '@/data/site';
+
+export function getStaticPaths() {
+  return activeProducts.filter((p) => p.slug !== beta.slug).map((p) => ({ params: { slug: p.slug }, props: { item: p } }));
+}
+interface Props { item: ShopProduct }
+const { item } = Astro.props;
+const url = `${SITE_URL}${item.url}`;
+const priced = item.packs.filter((k) => k.price != null);
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  '@id': `${url}#product`,
+  name: item.name,
+  image: [item.image, ...(item.gallery ?? [])].map((s) => new URL(s, SITE_URL).href),
+  description: item.description ?? item.tagline,
+  url,
+  additionalProperty: [{ '@type': 'PropertyValue', name: 'เลขสารบบอาหาร', value: item.fdaNumber }],
+  offers: priced.map((k) => ({ '@type': 'Offer', name: k.label, price: k.price, priceCurrency: 'THB', availability: 'https://schema.org/InStock', url: `${url}#buy`, seller: { '@id': `${SITE_URL}/#organization` } })),
+};
+---
+<Base title={`${item.name} ราคาและรายละเอียด`} description={`${item.shortName}: ${item.tagline} เลข อย. ${item.fdaNumber} สั่งซื้อออนไลน์จากตัวแทนจำหน่าย`} type="product" hideBuyBar hideChat>
+  <JsonLd slot="head" data={ld} />
+  <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: item.shortName, href: item.url }]} /></div>
+  <ProductHero item={item} />
+  {(item.description || item.ingredients?.length || item.warnings?.length) && (
+    <div class="wrap pd">
+      {item.description && <section><h2>รายละเอียดสินค้า</h2><p>{item.description}</p></section>}
+      <section>
+        <h2>ข้อมูลตามฉลาก</h2>
+        <dl>
+          <div><dt>เลขสารบบอาหาร (อย.)</dt><dd>{item.fdaNumber}</dd></div>
+          <div><dt>ขนาดบรรจุ</dt><dd>{item.unit}ละ {item.contents}</dd></div>
+          {item.dosage && <div><dt>วิธีรับประทาน</dt><dd>{item.dosage}</dd></div>}
+        </dl>
+      </section>
+      {item.ingredients?.length ? <section><h2>ส่วนประกอบ</h2><ul>{item.ingredients.map((x) => <li>{x}</li>)}</ul></section> : null}
+      {item.warnings?.length ? <section class="warn"><h2>คำเตือน</h2><ul>{item.warnings.map((x) => <li>{x}</li>)}</ul></section> : null}
+    </div>
+  )}
+</Base>
+
+<style>
+  @media (max-width: 599px) { .pdp-crumbs { display: none; } }
+  .pd { display: grid; gap: 28px; max-width: 760px; padding-block: 32px 48px; }
+  .pd h2 { margin: 0 0 10px; font-size: 20px; }
+  .pd p, .pd li { font-size: 16px; line-height: 1.7; color: #3b3833; }
+  .pd ul { margin: 0; padding-left: 1.2em; }
+  .pd dl { margin: 0; display: grid; border-top: 1px solid #ebe7de; }
+  .pd dl > div { display: grid; grid-template-columns: 11em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid #ebe7de; }
+  .pd dt { color: var(--muted); }
+  .pd dd { margin: 0; font-weight: 700; }
+  .warn { padding: 16px 18px; border-radius: 12px; background: #f8f5ed; }
+</style>

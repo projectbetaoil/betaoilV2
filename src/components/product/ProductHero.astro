@@ -14,24 +14,37 @@ import { models } from '@/data/models';
 import { skuOf } from '@/data/catalog';
 import Product3D from '@/components/product/Product3D.astro';
 import { v } from '@/lib/assetVersion';
+import { findProduct, type ShopProduct } from '@/data/products';
 
+// ใช้ได้ทุกสินค้า: ไม่ส่ง item = BetaOil (มีภาพเรนเดอร์ทุกชุด ซอง แผง เม็ด และ 3D)
+// สินค้าอื่น: ภาพจาก item.image / packImages / gallery ใน src/data/products.ts ไม่มีปุ่ม 3D
+interface Props { item?: ShopProduct }
 const { lang, t, en, locale } = useLang(Astro);
-const { product, store, brand } = siteFor(lang);
+const site = siteFor(lang);
+const { store, brand } = site;
+const isBeta = !Astro.props.item || Astro.props.item.slug === site.product.slug;
+const item = Astro.props.item ?? findProduct(site.product.slug)!;
+// BetaOil หน้าอังกฤษใช้ชื่อชุดภาษาอังกฤษจาก siteFor
+const product = isBeta ? { ...item, name: site.product.name, packs: site.product.packs } : item;
+const unit = isBeta ? t('กล่อง', 'box') : item.unit;
 const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null; // ราคา 1 กล่อง ใช้คิดส่วนที่ประหยัด
 const first = packs[0];
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
-const boxesT = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
+const boxesT = (n: number) => (isBeta ? t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`) : `${n} ${unit}`);
 const perBox = (p: (typeof packs)[number]) => Math.round(p.price! / p.boxes);
 const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 0);
 const best = packs.reduce((a, b) => (perBox(b) < perBox(a) ? b : a)); // ราคาต่อกล่องต่ำสุด
-const caps = (n: number) => n * 10;
 // ราคาเทียบ (ขีดฆ่า): ชุด 1 กล่องใช้ราคาเต็มตามฉลาก · ชุดใหญ่ใช้ราคา 1 กล่อง × จำนวนกล่อง (ส่วนต่าง = ที่ประหยัด)
 const was = (p: (typeof packs)[number]) => (p.boxes === 1 ? p.compareAt ?? null : base ? base * p.boxes : null);
 // ป้ายบนปุ่มชุด: ตั้งเองใน site.ts (badge) · ไม่ตั้ง = ชุดที่ราคาต่อกล่องต่ำสุดได้ "คุ้มที่สุด"
 const off = (p: (typeof packs)[number]) => { const w = was(p); return w && w > p.price! ? Math.round((1 - p.price! / w) * 100) : 0; };
-const note = (p: (typeof packs)[number]) => (p.boxes === 1 ? t('ราคาทดลอง ลดจากราคาปกติตามฉลาก', 'Trial price, down from the label price') : t(`ตกกล่องละ ${baht(perBox(p))} ประหยัด ${baht(save(p))}`, `${baht(perBox(p))} per box, save ${baht(save(p))}`));
-const dealNote = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))}`, `Save ${baht(save(p))}`) : t('ราคาทดลอง', 'Trial price'));
+// ข้อความตอนไม่มีส่วนประหยัด: BetaOil = "ราคาทดลอง" · สินค้าอื่นบอกเฉพาะเมื่อมีราคาเต็มตามฉลาก (ไม่มี = ว่าง)
+const unitT = unit;
+const oneNote = isBeta ? t('ราคาทดลอง ลดจากราคาปกติตามฉลาก', 'Trial price, down from the label price') : packs.some((k) => k.boxes === 1 && k.compareAt) ? t('ลดจากราคาปกติตามฉลาก', 'Down from the label price') : '';
+const oneDeal = isBeta ? t('ราคาทดลอง', 'Trial price') : '';
+const note = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ตก${unitT}ละ ${baht(perBox(p))} ประหยัด ${baht(save(p))}`, `${baht(perBox(p))} per ${unitT}, save ${baht(save(p))}`) : oneNote);
+const dealNote = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))}`, `Save ${baht(save(p))}`) : oneDeal);
 const tagOf = (p: (typeof packs)[number]) => p.badge ?? (p === best && packs.length > 2 ? t('คุ้มที่สุด', 'Best value') : null);
 // ภาพ (public/images/product/{name}-hero-{480|800|1000}.{avif|webp})
 const P = (name: string, w: number, ext: string) => v(`/images/product/${name}-hero-${w}.${ext}`);
@@ -42,7 +55,7 @@ const TRIM: Record<string, [number, number]> = { // ขนาดภาพ trim-8
   'box-1': [800, 789], 'pack-4': [800, 618], 'pack-8': [800, 557], 'pack-15': [800, 660], 'pack-24': [800, 551], 'box-3': [800, 678],
   pouch: [800, 727], blister: [645, 721], softgel: [800, 880],
 };
-const shot = (name: string) => ({
+const betaShot = (name: string) => ({
   avif: `${T(name, 480, 'avif')} 480w, ${T(name, 800, 'avif')} 800w`,
   webp: `${T(name, 480, 'webp')} 480w, ${T(name, 800, 'webp')} 800w`,
   src: T(name, 800, 'webp'),
@@ -52,16 +65,21 @@ const SIZES = '(min-width: 960px) 560px, 100vw';
 // ภาพชุด: 1 กล่อง = box-1, ชุดอื่นเรนเดอร์กล่องจริงตามจำนวน (pack-4/8/15/24) ให้นับได้ · ไม่มีภาพตรงจำนวน ใช้ box-3
 const packShots = [1, 4, 8, 15, 24];
 const boxShot = (n: number) => (n === 1 ? 'box-1' : packShots.includes(n) ? `pack-${n}` : 'box-3');
-const views = [
+// ภาพหนึ่งภาพ: BetaOil ใช้ชุดภาพ trim (avif+webp หลายขนาด) · สินค้าอื่นใช้ไฟล์เดียวตามที่ใส่ใน products.ts
+type Shot = { avif?: string; webp?: string; src: string; w: number; h: number };
+const fileShot = (src: string): Shot => ({ src, w: 800, h: 800 });
+const shot = (name: string): Shot => betaShot(name);
+const packShot = (n: number): Shot => (isBeta ? betaShot(boxShot(n)) : fileShot(item.packImages?.[n] ?? item.image));
+const packThumb = (n: number) => (isBeta ? v(`/images/product/${boxShot(n)}-trim-240.webp`) : item.packImages?.[n] ?? item.image);
+const betaViews = [
   { id: 'pouch', label: t('ซอง', 'pouch'), alt: en ? 'BetaOil pouch of 10 capsules' : models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
   { id: 'blister', label: t('แผง', 'blister'), alt: en ? 'BetaOil blister of 10 softgels' : models.find((m) => m.id === 'blister')?.alt ?? 'แผง BetaOil' },
   { id: 'softgel', label: t('เม็ด', 'softgel'), alt: en ? 'A pale yellow oval BetaOil softgel with a seam around it' : models.find((m) => m.id === 'softgel')?.alt ?? 'ซอฟต์เจล BetaOil' },
 ];
-const facts = [
-  { icon: 'badge-check', t: t('เลข อย.', 'Thai FDA no.'), s: product.fdaNumber },
-  { icon: 'package', t: t('ในกล่อง', 'In each box'), s: t('10 แคปซูล', '10 capsules') },
-  { icon: 'pill', t: t('ทาน', 'Take'), s: t('วันละ 1 แคปซูล', '1 a day') },
-] as const;
+const views = isBeta
+  ? betaViews.map((w) => ({ ...w, shot: shot(w.id), thumb: `/images/product/${w.id}-hero-240.webp` }))
+  : (item.gallery ?? []).map((src, i) => ({ id: `g${i}`, label: t(`ภาพ ${i + 2}`, `Photo ${i + 2}`), alt: `${item.shortName} ${i + 2}`, shot: fileShot(src), thumb: src }));
+const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
 ---
 <section class="ph" data-ph aria-labelledby="ph-title">
   <div class="ph-body">
@@ -70,39 +88,39 @@ const facts = [
       <div class="ph-gal" data-gal>
         <div class="ph-track" data-track tabindex="0" aria-roledescription={t('แกลเลอรี', 'gallery')} aria-label={t('ภาพสินค้า ปัดซ้ายขวาเพื่อดูภาพถัดไป', 'Product photos. Swipe left or right for the next photo')}>
           <figure class="ph-slide" data-slide aria-label={t('ชุดที่เลือก', 'Selected set')}>
-            {packs.map((p, i) => { const sh = shot(boxShot(p.boxes)); return (
+            {packs.map((p, i) => { const sh = packShot(p.boxes); return (
               <div class:list={['ph-stack', p.boxes > 1 && 'ph-stack--n']} data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
                 {/* ภาพชุดแรกโหลดทันที (ภาพหลักของหน้า) · ภาพชุดอื่นซ่อนอยู่ จึงเก็บที่อยู่ไว้ใน data-* ก่อน
                     ไม่ให้แย่งเน็ตกับภาพหลักตอนเปิดหน้าบนมือถือ (เดิมโหลดพร้อมกัน 5 ภาพ ภาพหลักขึ้นช้าสุด)
                     สคริปต์ด้านล่างใส่ที่อยู่จริงเมื่อหน้าโหลดเสร็จ หรือทันทีที่แตะเลือกชุดนั้น */}
                 <picture>
-                  <source type="image/avif" srcset={i === 0 ? sh.avif : undefined} data-srcset={i === 0 ? undefined : sh.avif} sizes={SIZES} />
-                  <img src={i === 0 ? sh.src : undefined} srcset={i === 0 ? sh.webp : undefined} data-src={i === 0 ? undefined : sh.src} data-srcset={i === 0 ? undefined : sh.webp} sizes={SIZES} alt={p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width={sh.w} height={sh.h} decoding="async"
+                  {sh.avif && <source type="image/avif" srcset={i === 0 ? sh.avif : undefined} data-srcset={i === 0 ? undefined : sh.avif} sizes={SIZES} />}
+                  <img src={i === 0 ? sh.src : undefined} srcset={i === 0 ? sh.webp : undefined} data-src={i === 0 ? undefined : sh.src} data-srcset={i === 0 ? undefined : sh.webp} sizes={SIZES} alt={!isBeta ? `${item.shortName} ${p.label}` : p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width={sh.w} height={sh.h} decoding="async"
                     loading="eager" fetchpriority={i === 0 ? 'high' : undefined} />
                 </picture>
                 {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{boxesT(p.boxes)}</b>}
               </div>
             ); })}
           </figure>
-          {views.map((v) => { const sh = shot(v.id); return (
-            <figure class="ph-slide" data-slide aria-label={v.label}>
+          {views.map((w) => { const sh = w.shot; return (
+            <figure class="ph-slide" data-slide aria-label={w.label}>
               {/* ภาพถัดไปในแกลเลอรี (ซอง แผง เม็ด): โหลดหลังภาพหลัก หรือทันทีที่เริ่มปัด/กดดู (เหมือนภาพชุดด้านบน) */}
               <picture>
-                <source type="image/avif" data-srcset={sh.avif} sizes={SIZES} />
-                <img data-src={sh.src} data-srcset={sh.webp} sizes={SIZES} alt={v.alt} width={sh.w} height={sh.h} loading="lazy" decoding="async" />
+                {sh.avif && <source type="image/avif" data-srcset={sh.avif} sizes={SIZES} />}
+                <img data-src={sh.src} data-srcset={sh.webp} sizes={SIZES} alt={w.alt} width={sh.w} height={sh.h} loading="lazy" decoding="async" />
               </picture>
             </figure>
           ); })}
         </div>
-        <button type="button" class="ph-3d" data-open-3d aria-haspopup="dialog"><Icon name="rotate-3d" size={20} stroke={2} /><span>{t('หมุนดู 3D', 'View in 3D')}</span></button>
+        {isBeta && <button type="button" class="ph-3d" data-open-3d aria-haspopup="dialog"><Icon name="rotate-3d" size={20} stroke={2} /><span>{t('หมุนดู 3D', 'View in 3D')}</span></button>}
         <button type="button" class="ph-nav prev" data-nav="-1" aria-label={t('ภาพก่อนหน้า', 'Previous photo')}><Icon name="chevron-left" size={22} /></button>
         <button type="button" class="ph-nav next" data-nav="1" aria-label={t('ภาพถัดไป', 'Next photo')}><Icon name="chevron-right" size={22} /></button>
       </div>
       <div class="ph-dots" role="group" aria-label={t('เลือกภาพ', 'Choose a photo')}>
-        <span class="ph-num" aria-hidden="true" data-num>1/{views.length + 1}</span>
-        {[t('กล่อง', 'box'), ...views.map((v) => v.label)].map((l, i) => (
+        {views.length > 0 && <span class="ph-num" aria-hidden="true" data-num>1/{views.length + 1}</span>}
+        {views.length > 0 && [t('กล่อง', 'box'), ...views.map((w) => w.label)].map((l, i) => (
           <button type="button" data-dot={i} aria-label={t(`ภาพ${l}`, `Photo: ${l}`)} aria-current={i === 0 ? 'true' : undefined}>
-            <img src={`/images/product/${i === 0 ? 'box-1' : views[i - 1].id}-hero-240.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />
+            <img src={i === 0 ? firstThumb : views[i - 1].thumb} alt="" width="64" height="64" loading="lazy" decoding="async" />
             <span>{l}</span>
           </button>
         ))}
@@ -114,11 +132,11 @@ const facts = [
       <!-- แถบราคา (แบบแถบดีลบน Lazada/Shopee): ไม่มีนับถอยหลังหรือยอดขายปลอม บอกแค่ราคาและส่วนที่ประหยัดจริง -->
       <div class="ph-deal" aria-live="polite">
         <p class="ph-price"><span data-o-price>{baht(first.price!)}</span><s data-was hidden={!was(first)}>{was(first) ? baht(was(first)!) : ''}</s><b class="ph-off" data-o-off hidden={!off(first)}>-{off(first)}%</b></p>
-        <p class="ph-deal-r"><b>{t('ราคาจากตัวแทน', 'Dealer price')}</b><small data-o-save2>{dealNote(first)}</small></p>
+        <p class="ph-deal-r"><b>{t('ราคาจากตัวแทน', 'Dealer price')}</b><small data-o-save2 data-one={oneDeal}>{dealNote(first)}</small></p>
       </div>
       <div class="ph-head">
         <h1 id="ph-title" class="ph-title"><span class="ph-mall">{t('ตัวแทนแท้', 'Authorized')}</span>{product.name.split(' ').map((w, i) => <>{i > 0 && ' '}<span class="nw">{w}</span></>)}</h1>
-        <p class="ph-sub">{t('ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', 'Softgels with 3 plant oils and rice extract')}</p>
+        <p class="ph-sub">{isBeta ? t('ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', 'Softgels with 3 plant oils and rice extract') : item.tagline}</p>
         <ul class="ph-perks">
           <li class="g"><Icon name="shield-check" size={15} />{t('ของแท้ มี อย.', 'Genuine, FDA listed')}</li>
           <li class="o"><Icon name="hand-coins" size={15} />{t('เก็บเงินปลายทาง', 'Cash on delivery')}</li>
@@ -133,13 +151,13 @@ const facts = [
             <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
               data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-was={was(p) ?? ''} data-off={off(p)}
               aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
-              <img class="pk-img" src={v(`/images/product/${boxShot(p.boxes)}-trim-240.webp`)} alt="" width="240" height="240" loading="lazy" decoding="async" />
+              <img class="pk-img" src={packThumb(p.boxes)} alt="" width="240" height="240" loading="lazy" decoding="async" />
               <span class="pk-t"><b>{boxesT(p.boxes)}</b><small>{baht(p.price!)}</small>{save(p) > 0 && <i class="pk-sv">{t('ลด', 'Save')} {baht(save(p))}</i>}</span>
               {tagOf(p) && <em class="pk-tag">{tagOf(p)}</em>}
             </button>
           ))}
         </div>
-        <p class="ph-note" data-o-note>{note(first)}</p>
+        <p class="ph-note" data-o-note data-one={oneNote} data-unit={unitT}>{note(first)}</p>
 
         <div class="ph-qrow">
           <span>{t('จำนวน', 'Quantity')}</span>
@@ -163,7 +181,7 @@ const facts = [
       <!-- ข้อมูลที่ลูกค้าถามบ่อยก่อนซื้อ: แถวแบบ Shopee (ไอคอน หัวข้อ รายละเอียด) -->
       <ul class="ph-rows">
         <li><Icon name="shield-check" size={20} /><span><b>{t('ของแท้จากตัวแทนจำหน่าย', 'Genuine, from an authorized dealer')}</b><small>{store.name} {t('รหัสตัวแทน', 'dealer ID')} {store.dealerId}</small></span><a href="/about/" aria-label={t('ตรวจสอบตัวแทน', 'Verify our dealership')}><Icon name="chevron-right" size={18} /></a></li>
-        <li><Icon name="badge-check" size={20} /><span><b>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber}</b><small>{t('ผลิตภัณฑ์เสริมอาหาร กล่องละ 10 แคปซูล ทานวันละ 1 แคปซูล', 'Dietary supplement, 10 capsules per box, 1 a day')}</small></span></li>
+        <li><Icon name="badge-check" size={20} /><span><b>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber}</b><small>{isBeta ? t('ผลิตภัณฑ์เสริมอาหาร กล่องละ 10 แคปซูล ทานวันละ 1 แคปซูล', 'Dietary supplement, 10 capsules per box, 1 a day') : [item.category, item.contents && `${item.unit}ละ ${item.contents}`, item.dosage && `ทาน${item.dosage}`].filter(Boolean).join(' ')}</small></span></li>
         <li><Icon name="truck" size={20} /><span><b>{t('เก็บเงินปลายทางได้', 'Cash on delivery')}</b><small>{t('หรือโอน/พร้อมเพย์ ไม่ต้องสมัครสมาชิก', 'or bank transfer / PromptPay, no account needed')}</small></span><a href="/shipping/" aria-label={t('ดูการจัดส่ง', 'Shipping info')}><Icon name="chevron-right" size={18} /></a></li>
       </ul>
     </div>
@@ -181,12 +199,12 @@ const facts = [
     <button type="button" data-cart-open>{t('ดูตะกร้า', 'View cart')}</button>
   </div>
 
-  <dialog class="ph-3d-dlg" data-3d-dlg aria-label={t('หมุนดูสินค้าแบบ 3D', 'View the product in 3D')}>
+  {isBeta && <dialog class="ph-3d-dlg" data-3d-dlg aria-label={t('หมุนดูสินค้าแบบ 3D', 'View the product in 3D')}>
     <div class="d-in">
       <button type="button" class="d-x" data-3d-close aria-label={t('ปิด', 'Close')}><Icon name="x" size={22} /></button>
       <Product3D switcher />
     </div>
-  </dialog>
+  </dialog>}
 </section>
 
 <script>
@@ -229,7 +247,7 @@ const facts = [
     };
     const mark = (i: number) => {
       if (i === slide) return; slide = i;
-      $('[data-num]').textContent = `${i + 1}/${slides.length}`;
+      const num = root.querySelector('[data-num]'); if (num) num.textContent = `${i + 1}/${slides.length}`;
       dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
       root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!.disabled = i === 0;
       root.querySelector<HTMLButtonElement>('[data-nav="1"]')!.disabled = i === slides.length - 1;
@@ -240,6 +258,7 @@ const facts = [
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(slides.indexOf(e.target as HTMLElement)); }), { root: track, threshold: 0.6 });
     slides.forEach((s) => io.observe(s));
     root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!.disabled = true;
+    if (slides.length < 2) $$<HTMLButtonElement>('[data-nav]').forEach((b) => (b.hidden = true)); // ภาพเดียว ไม่ต้องมีลูกศร
     dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
     $$<HTMLButtonElement>('[data-nav]').forEach((b) => b.addEventListener('click', () => go(slide + Number(b.dataset.nav))));
     track.addEventListener('keydown', (e) => {
@@ -292,10 +311,11 @@ const facts = [
       const w = Number(b.dataset.was || 0);
       const was = $('[data-was]'); was.hidden = !w; was.textContent = w ? baht(w) : '';
       const sv = Number(b.dataset.save);
-      $('[data-o-note]').textContent = sv > 0 ? tx(`ตกกล่องละ ${baht(Number(b.dataset.per))} ประหยัด ${baht(sv)}`, `${baht(Number(b.dataset.per))} per box, save ${baht(sv)}`) : tx('ราคาทดลอง ลดจากราคาปกติตามฉลาก', 'Trial price, down from the label price');
+      const nEl = $('[data-o-note]'); const u = nEl.dataset.unit ?? '';
+      nEl.textContent = sv > 0 ? tx(`ตก${u}ละ ${baht(Number(b.dataset.per))} ประหยัด ${baht(sv)}`, `${baht(Number(b.dataset.per))} per ${u}, save ${baht(sv)}`) : nEl.dataset.one ?? '';
       remember(b);
       $('[data-o-sel]').textContent = b.dataset.short!;
-      $('[data-o-save2]').textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)}`, `Save ${baht(sv)}`) : tx('ราคาทดลอง', 'Trial price');
+      const s2 = $('[data-o-save2]'); s2.textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)}`, `Save ${baht(sv)}`) : s2.dataset.one ?? '';
       const of = Number(b.dataset.off || 0); const offEl = $('[data-o-off]'); offEl.hidden = !of; offEl.textContent = `-${of}%`;
       setQty(1);
     };
@@ -335,7 +355,9 @@ const facts = [
     qIncs.forEach((b) => b.addEventListener('click', () => setQty(qty + 1)));
 
     // ---------- 3D: โหลดตัวแสดงล่วงหน้าตอนเครื่องว่าง (ไม่โหลดถ้าเปิดโหมดประหยัดเน็ต) ----------
-    const dlg = $<HTMLDialogElement>('[data-3d-dlg]');
+    const dlg = root.querySelector<HTMLDialogElement>('[data-3d-dlg]');
+    const btn3d = root.querySelector<HTMLElement>('[data-open-3d]');
+    if (dlg && btn3d) { // เฉพาะสินค้าที่มี 3D (BetaOil)
     let pre = false;
     const preload = () => { if (pre) return; pre = true; import('@google/model-viewer').catch(() => { pre = false; }); };
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
@@ -344,7 +366,6 @@ const facts = [
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       addEventListener('load', () => setTimeout(() => (idle ? idle(preload, { timeout: 4000 }) : preload()), 2500), { once: true });
     }
-    const btn3d = $('[data-open-3d]');
     btn3d.addEventListener('pointerenter', preload, { once: true });
     btn3d.addEventListener('touchstart', preload, { once: true, passive: true });
     btn3d.addEventListener('click', () => {
@@ -355,6 +376,7 @@ const facts = [
       dlg.querySelector<HTMLButtonElement>('.p3d-btn')?.click();
     });
     dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as Element).closest('[data-3d-close]')) dlg.close(); });
+    }
 
     // ---------- ใส่ตะกร้า: หมุน → ✓ เพิ่มแล้ว → แจ้งเตือน ----------
     const cta = $<HTMLButtonElement>('[data-cta]');
@@ -465,6 +487,7 @@ const facts = [
   .pk-t small { font-size: 13px; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
   .pk-tag { position: absolute; top: 0; right: 0; padding: 0 6px; border-radius: 0 0 0 6px; background: #1d1d1d; color: #e3c88e; font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 17px; }
   .ph-note { margin: 10px 0 0; font-size: 13.5px; color: var(--gold-d); font-weight: 700; }
+  .ph-note:empty { display: none; }
   .ph-qrow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 15px; }
   .ph-qty { display: inline-flex; align-items: center; border: 1px solid #d9d4c9; border-radius: 4px; }
   .ph-qty button { display: grid; place-items: center; width: 34px; height: 32px; border: 0; background: none; color: var(--ink); cursor: pointer; }
