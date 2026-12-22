@@ -12,6 +12,7 @@ import { provinces } from '@/data/provinces';
 import { brand, product } from '@/data/site';
 import PromoField from '@/components/cart/PromoField.astro';
 import { useLang } from '@/i18n';
+import { shopHref } from '@/data/products';
 import { provinceNameEn } from '@/i18n/provinces-en';
 const { t, en , u } = useLang(Astro);
 // ปุ่มยืนยันคำสั่งซื้อ (รถส่งของ) ใช้ 2 ที่: ในกล่องสรุป (คอม) และแถบล่างจอ (มือถือ)
@@ -40,7 +41,7 @@ const provOptions = en
 
     <div class="co-empty" data-co-empty hidden>
       <p class="h">{t('ยังไม่มีสินค้าในตะกร้า', 'Your cart is empty')}</p>
-      <a class="btn buy" href={u('/products/beta-oil/')}>{t('เลือกชุดสินค้า', 'Choose a set')}</a>
+      <a class="btn buy" href={u(shopHref)}>{t('เลือกสินค้า', 'Shop all products')}</a>
     </div>
 
     <div class="co-grid" data-co-main hidden>
