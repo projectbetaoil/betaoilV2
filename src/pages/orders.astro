@@ -201,13 +201,19 @@ const live = shop.recordOrders;
     delivered: [tx('ได้รับสินค้าแล้ว', 'Received'), ''],
     cancelled: [tx('คำสั่งซื้อนี้ถูกยกเลิก', 'This order was cancelled'), tx('สงสัยอะไร ทักถามร้านทาง LINE ได้เลย', 'Questions? Ask the store on LINE.')],
   };
+  // ข่าวล่าสุดจากขนส่ง ขึ้นแทนหัวข้อ "กำลังเดินทางไปหาคุณ"
+  const COURIER: Partial<Record<NonNullable<Order['courier']>, string>> = {
+    out_for_delivery: tx('กำลังนำจ่ายถึงคุณ', 'Out for delivery'),
+    pickup: tx('พัสดุรอให้ไปรับ', 'Ready for pickup'),
+    failed: tx('ขนส่งส่งไม่สำเร็จ', 'Delivery attempt failed'),
+  };
   const POS: Record<OrderStatus, number> = { placed: 0, confirmed: .16, packed: .3333, shipped: .82, delivered: 1, cancelled: 0 };
   let cur: Order | null = null;
   const drawDetail = (o: Order) => {
     cur = o;
     q('[data-d-id]').textContent = o.id;
     const [rh, rs] = ROUTE[o.status];
-    q('[data-r-h]').textContent = rh;
+    q('[data-r-h]').textContent = (o.status === 'shipped' && o.courier && COURIER[o.courier]) || rh;
     q('[data-r-s]').textContent = o.status === 'cancelled' && o.refund && o.refund.status !== 'rejected'
       ? (o.refund.status === 'refunded' ? tx('คืนเงินเรียบร้อยแล้ว', 'Your refund has been sent') : tx('ร้านกำลังดำเนินการคืนเงิน', 'The store is processing your refund'))
       : o.status === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : o.status === 'shipped' && o.tracking ? `${o.carrier ?? ''} ${o.tracking}`.trim() : rs;
@@ -229,7 +235,7 @@ const live = shop.recordOrders;
       const [h, base] = STEP_TXT[s];
       // ส่งแล้ว: บอกว่าไม่ต้องกดอะไร ระบบปิดให้เองวันไหน
       const auto = s === 'delivered' && o.status === 'shipped' && o.autoDeliverAt ? new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(o.autoDeliverAt) : '';
-      const sub = auto ? tx(`ไม่ต้องกดอะไร ระบบจะปรับเป็นได้รับแล้วให้เอง ${auto}`, `Nothing to tap. This updates by itself on ${auto}.`) : base;
+      const sub = s === 'delivered' && o.status === 'shipped' && o.courier ? tx('ไม่ต้องกดอะไร ขนส่งส่งถึงแล้วสถานะจะเปลี่ยนเอง', 'Nothing to tap. This updates when the courier delivers it.') : auto ? tx(`ไม่ต้องกดอะไร ระบบจะปรับเป็นได้รับแล้วให้เอง ${auto}`, `Nothing to tap. This updates by itself on ${auto}.`) : base;
       li.append(el('strong', '', h));
       const t = o.times?.[s];
       const when = s === 'placed' ? fmt(o.at) : s === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : st === 'done' && t ? fmt(t) : '';

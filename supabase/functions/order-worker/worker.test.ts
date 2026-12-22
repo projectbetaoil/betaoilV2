@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { processJobs, type JobStore } from './app/process-jobs.ts';
+import { checkShipments } from './app/check-shipments.ts';
+import { track17 } from './adapters/track17.ts';
 import { adminMessage, retryKey } from './domain/messages.ts';
 import type { Job, JobResult, Notifier } from './domain/types.ts';
 
@@ -20,7 +22,7 @@ test('order.placed message has order no, items, total, promo, link', () => {
 test('notify_admin sends once per job with a stable retry key', async () => {
   const { s, out } = memStore([job(7, 'notify_admin', 'order.placed')]);
   const f = fakeNotifier();
-  const r = await processJobs({ store: s, notifiers: [f.n], couriers: [], adminUrl: 'https://x/admin/' });
+  const r = await processJobs({ store: s, notifiers: [f.n], courier: null, adminUrl: 'https://x/admin/' });
   assert.deepEqual(r, { claimed: 1, done: 1, skipped: 0, retry: 0 });
   assert.equal(f.sent[0][1], retryKey(7)); assert.equal(retryKey(7), '00000000-0000-4000-8000-000000000007');
   assert.equal(out.get(7)!.result, 'done');
@@ -28,15 +30,15 @@ test('notify_admin sends once per job with a stable retry key', async () => {
 
 test('all notifiers down -> retry; none configured -> skipped; unknown handler -> skipped', async () => {
   const a = memStore([job(1, 'notify_admin', 'order.placed')]);
-  assert.equal((await processJobs({ store: a.s, notifiers: [fakeNotifier(true).n], couriers: [], adminUrl: '' })).retry, 1);
+  assert.equal((await processJobs({ store: a.s, notifiers: [fakeNotifier(true).n], courier: null, adminUrl: '' })).retry, 1);
   const b = memStore([job(2, 'notify_admin', 'order.placed'), job(3, 'nope', 'x')]);
-  const r = await processJobs({ store: b.s, notifiers: [], couriers: [], adminUrl: '' });
+  const r = await processJobs({ store: b.s, notifiers: [], courier: null, adminUrl: '' });
   assert.equal(r.skipped, 2);
 });
 
 test('track_shipment without a courier API is skipped, not retried forever', async () => {
   const m = memStore([job(4, 'track_shipment', 'order.shipped', { ...order, carrier: 'Flash Express', tracking_no: 'TH1' })]);
-  assert.equal((await processJobs({ store: m.s, notifiers: [], couriers: [], adminUrl: '' })).skipped, 1);
+  assert.equal((await processJobs({ store: m.s, notifiers: [], courier: null, adminUrl: '' })).skipped, 1);
 });
 
 test('customer cancel + refund request messages', () => {
@@ -46,4 +48,29 @@ test('customer cancel + refund request messages', () => {
   const r = job(3, 'notify_admin', 'refund.requested'); r.event.payload = { reason: 'สินค้าเสียหาย', detail: 'กล่องบุบ' };
   const m2 = adminMessage(r, 'https://x/admin/')!;
   assert.match(m2, /ขอคืนเงิน BO-24A7K9/); assert.match(m2, /สินค้าเสียหาย/); assert.match(m2, /กล่องบุบ/);
+});
+
+const reply = (data: unknown) => new Response(JSON.stringify({ code: 0, data }));
+test('17TRACK: maps statuses, registers unknown numbers, sends only the number', async () => {
+  const calls: { path: string; body: any[] }[] = [];
+  const f = (async (url: string, init: RequestInit) => {
+    const path = url.split('/').pop()!; calls.push({ path, body: JSON.parse(String(init.body)) });
+    return path === 'register' ? reply({ accepted: [], rejected: [] }) : reply({
+      accepted: [
+        { number: 'A', track_info: { latest_status: { status: 'Delivered' }, latest_event: { time_utc: '2026-12-22T03:00:00Z' } } },
+        { number: 'B', track_info: { latest_status: { status: 'NotFound' }, latest_event: null } },
+      ],
+      rejected: [{ number: 'C', error: { code: -18019902, message: 'not registered' } }],
+    });
+  }) as typeof fetch;
+  const list = ['A', 'B', 'C'].map((n) => ({ order_no: `BO-${n}`, carrier: 'Flash Express', tracking_no: n }));
+  const saved: unknown[] = [];
+  const r = await checkShipments({ claimShipments: async () => list, courierUpdate: async (no, u) => { saved.push([no, u.status, u.at]); return true; } }, track17('k', { 'Flash Express': 5 }, f));
+  assert.deepEqual(r, { checked: 3, changed: 1 });
+  assert.deepEqual(saved, [['BO-A', 'delivered', '2026-12-22T03:00:00Z']]);
+  assert.deepEqual(calls[1], { path: 'register', body: [{ number: 'C', carrier: 5 }] });
+});
+
+test('no courier API: shipments are left alone', async () => {
+  assert.deepEqual(await checkShipments({ claimShipments: async () => { throw new Error('should not claim'); }, courierUpdate: async () => true }, null), { checked: 0, changed: 0 });
 });

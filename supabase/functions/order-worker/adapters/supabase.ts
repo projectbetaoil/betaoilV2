@@ -1,7 +1,8 @@
 // Adapter: คิวงานในฐานข้อมูล (เรียก RPC claim_jobs / finish_job ด้วย service role)
 import type { JobStore } from '../app/process-jobs.ts';
+import type { ShipmentStore } from '../app/check-shipments.ts';
 
-export function supabaseStore(url: string, serviceKey: string): JobStore {
+export function supabaseStore(url: string, serviceKey: string): JobStore & ShipmentStore {
   const rpc = async (fn: string, body: unknown) => {
     const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
       method: 'POST',
@@ -14,5 +15,7 @@ export function supabaseStore(url: string, serviceKey: string): JobStore {
   return {
     claim: (limit) => rpc('claim_jobs', { p_limit: limit }),
     finish: async (id, r) => { await rpc('finish_job', { p_id: id, p_result: r.result, p_error: r.error ?? null }); },
+    claimShipments: (limit) => rpc('claim_shipments', { p_limit: limit }),
+    courierUpdate: (no, u) => rpc('courier_update', { p_order_no: no, p_tracking_no: u.tracking_no, p_status: u.status, p_at: u.at }),
   };
 }

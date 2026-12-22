@@ -26,3 +26,30 @@ set role anon;
 select pg_temp.ok((x->>'can_refund')::boolean and (x->>'refund_until')::timestamptz > now() + interval '6 days' and x->>'auto_deliver_at' is null, 'refund window starts at auto deliver')
   from (select track_order(order_no, public_token) x from ad where order_no = 'BO-ADTST2') s;
 reset role;
+
+-- ขนส่งยืนยัน
+create temp table cd as
+  with i as (insert into orders (order_no, status, payment_method, payment_status, customer_name, phone, address_line, subdistrict, district, province, postcode, subtotal, total, pdpa_consent_at, pdpa_version, tracking_no, carrier, shipped_at)
+    select 'BO-CRTST' || n, 'shipped', 'cod', 'unpaid', 'ทดสอบ', '0869999999', '99 ถนนทดสอบ', 'ทดสอบ', 'ทดสอบ', 'กรุงเทพมหานคร', '10000', 100, 100, now(), 'test', 'CR' || n, 'Flash Express', now() - interval '9 days'
+    from generate_series(2, 5) n returning id, order_no, public_token)
+  select * from i;
+grant select on cd to anon, service_role;
+set role anon;
+do $$ begin perform courier_update('BO-CRTST2', 'CR2', 'delivered', now()); raise exception 'FAIL: anon courier'; exception when insufficient_privilege then raise notice 'ok: anon cannot fake courier updates'; end $$;
+reset role; set role service_role;
+select pg_temp.ok((select count(*) from jsonb_array_elements(claim_shipments(40)) x where x->>'order_no' like 'BO-CRTST%') = 4, 'claim shipments to check');
+select pg_temp.ok(claim_shipments(40) = '[]'::jsonb, 'not asked again within the hour');
+select pg_temp.ok(not courier_update('BO-CRTST2', 'OTHER', 'delivered', now()), 'result for an old tracking number ignored');
+select pg_temp.ok(not courier_update('BO-CRTST2', 'CR2', 'delivered', now() - interval '90 days'), 'delivery before shipping ignored');
+select pg_temp.ok(courier_update('BO-CRTST2', 'CR2', 'delivered', now() - interval '2 hours'), 'courier confirms delivery');
+select pg_temp.ok(not courier_update('BO-CRTST2', 'CR2', 'failed', now()), 'closed order stays closed');
+select pg_temp.ok(courier_update('BO-CRTST3', 'CR3', 'failed', now()) and not courier_update('BO-CRTST3', 'CR3', 'failed', now()), 'failed attempt recorded once');
+select pg_temp.ok(courier_update('BO-CRTST4', 'CR4', 'delivered', now() - interval '8 days'), 'late news of delivery');
+reset role;
+select pg_temp.ok((select status = 'delivered' and delivered_at between now() - interval '3 hours' and now() - interval '1 hour' from orders where order_no = 'BO-CRTST2'), 'delivered_at = courier time');
+select pg_temp.ok((select refund_until(o) > now() + interval '5 days' from orders o where order_no = 'BO-CRTST4'), 'late news keeps refund window');
+select pg_temp.ok((select count(*) from jobs j join order_events e on e.id = j.event_id where e.type = 'shipment.failed') = 1, 'admin told about failed delivery');
+select pg_temp.ok(auto_deliver_orders() = 1, 'fallback closes one');
+select pg_temp.ok((select status from orders where order_no = 'BO-CRTST3') = 'shipped' and (select status from orders where order_no = 'BO-CRTST5') = 'delivered', 'fallback only when courier has no data');
+update orders set tracking_no = 'CR3B' where order_no = 'BO-CRTST3';
+select pg_temp.ok((select courier_status is null and courier_checked_at is null from orders where order_no = 'BO-CRTST3'), 'new tracking number starts fresh');

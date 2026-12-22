@@ -13,13 +13,14 @@ type Detail = Row & { subtotal: number; shipping_fee: number; cod_fee: number; d
 const ACTION: Record<string, string> = { confirmed: 'ยืนยันออเดอร์', packing: 'เริ่มแพ็ก', shipped: 'ส่งของ (ใส่เลขพัสดุ)', delivered: 'ลูกค้าได้รับแล้ว', cancelled: 'ยกเลิกออเดอร์' };
 const EVT: Record<string, (p: Record<string, unknown>) => string> = {
   'order.placed': () => 'ลูกค้าสั่งซื้อ',
-  'order.status_changed': (p) => `เปลี่ยนสถานะเป็น "${STATUS[String(p.to)] ?? p.to}"`,
+  'order.status_changed': (p) => `${p.by === 'courier' ? 'ขนส่งยืนยัน' : p.auto ? 'ระบบปรับให้เอง' : 'เปลี่ยนสถานะเป็น'} "${STATUS[String(p.to)] ?? p.to}"`,
   'order.shipped': (p) => `ส่งของ ${p.carrier ?? ''} ${p.tracking_no ?? ''}`,
   'order.tracking_updated': (p) => `แก้เลขพัสดุเป็น ${p.tracking_no}`,
   'order.cancelled': (p) => `ยกเลิก${p.reason ? `: ${p.reason}` : ''}`,
   'order.amounts_changed': (p) => `ปรับยอด ค่าส่ง ${baht(Number(p.shipping_fee))} ส่วนลด ${baht(Number(p.discount))}`,
   'payment.updated': (p) => `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}`,
   'payment.slip_uploaded': () => 'ลูกค้าแนบสลิป',
+  'shipment.failed': (p) => `ขนส่งส่งไม่สำเร็จ ${p.carrier ?? ''} ${p.tracking_no ?? ''}`,
   'refund.requested': (p) => `ลูกค้าขอคืนเงิน: ${p.reason ?? ''}${p.detail ? ` (${p.detail})` : ''}`,
   'refund.updated': (p) => `คำขอคืนเงิน: ${REFUND[String(p.to)] ?? p.to}${p.note ? ` · ${p.note}` : ''}`,
 };
