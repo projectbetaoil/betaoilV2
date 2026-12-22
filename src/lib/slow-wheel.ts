@@ -2,8 +2,9 @@
 // อยากให้ช้าหรือเร็วกว่านี้ แก้ที่ SPEED ที่เดียว (1 = ความเร็วเดิมของเบราว์เซอร์)
 // มือถือ: ไม่ยุ่งกับการปัดนิ้ว ปล่อยให้ลื่นตามเครื่อง ฉากค้างจอใช้ระยะเลื่อนที่ยาวขึ้นแทน (@media (pointer: coarse) ในแต่ละฉาก)
 // ไม่แตะ: ซูม (Ctrl + ลูกกลิ้ง) · เลื่อนแนวนอน · แผนที่ · หน้าต่างย่อย/ตะกร้าที่เลื่อนในตัวเอง · ผู้ใช้ที่ตั้งลดการเคลื่อนไหว
-const SPEED = 0.65;
-const EASE_MS = 90; // ยิ่งมากยิ่งไหลนุ่มและหยุดช้า
+const SPEED = 0.45; // เดิม 0.65 ลูกค้าบอกว่ายังเร็ว (22 ธ.ค. 2569)
+const MAX_SCREENS = 1.5; // หมุนรัวแค่ไหนก็ไม่เกินกี่จอต่อวินาที
+const EASE_MS = 120; // ยิ่งมากยิ่งไหลนุ่มและหยุดช้า
 
 /** จุดที่ชี้อยู่เลื่อนในตัวเองได้ (เช่น ตะกร้า ช่องพิมพ์ยาว) ให้เบราว์เซอร์จัดการเอง */
 function innerScroll(from: EventTarget | null, dy: number): boolean {
@@ -30,7 +31,8 @@ export function initSlowWheel() {
     const moved = scrollY - y;
     if (Math.abs(moved) > 2) { y += moved; goal += moved; }
     goal = Math.max(0, Math.min(max(), goal));
-    y += (goal - y) * (1 - Math.exp(-Math.min(now - last, 64) / EASE_MS));
+    const dt = Math.min(now - last, 64), cap = innerHeight * MAX_SCREENS * dt / 1000;
+    y += Math.max(-cap, Math.min(cap, (goal - y) * (1 - Math.exp(-dt / EASE_MS))));
     last = now;
     const end = Math.abs(goal - y) < 0.5;
     if (end) y = goal;
@@ -45,7 +47,8 @@ export function initSlowWheel() {
     const px = e.deltaY * (e.deltaMode === 1 ? 100 / 3 : e.deltaMode === 2 ? innerHeight : 1) * SPEED;
     if (!raf) { y = goal = scrollY; last = performance.now(); raf = requestAnimationFrame(step); }
     else if ((goal - y) * px < 0) goal = y; // กลับทิศ: ตอบสนองทันที
-    goal += px;
+    const lead = innerHeight * 0.5; // หมุนรัวๆ ไม่สะสมระยะไว้จนหน้าไหลต่อเองนาน
+    goal = Math.max(y - lead, Math.min(y + lead, goal + px));
   }, { passive: false });
   // กดปุ่ม ลิงก์ แถบเลื่อน หรือแตะจอ: หยุดทันที ไม่แย่งกัน
   for (const n of ['pointerdown', 'touchstart', 'keydown', 'click', 'pagehide']) addEventListener(n, stop, { capture: true, passive: true });
