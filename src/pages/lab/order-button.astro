@@ -1,0 +1,36 @@
+---
+// หน้าทดสอบปุ่มสั่งซื้อแบบรถส่งของ (noindex): ลองจังหวะส่งเร็ว ส่งช้า และส่งไม่สำเร็จ
+import Page from '@/components/layout/Page.astro';
+import DepotOrderButton from '@/components/ui/DepotOrderButton.astro';
+const b = { label: 'ยืนยันคำสั่งซื้อ', doneLabel: 'สั่งซื้อสำเร็จ', busyLabel: 'กำลังส่งคำสั่งซื้อ' };
+---
+<Page title="ทดสอบปุ่มสั่งซื้อ" description="หน้าทดสอบปุ่มสั่งซื้อแบบรถส่งของ" path="/lab/order-button/" noindex hideBuyBar>
+  <div class="demo">
+    <section class="card"><h2>ระบบตอบเร็ว (0.8 วินาที)</h2><DepotOrderButton {...b} wrapClass="t" /><p class="res" data-ms="800"></p></section>
+    <section class="card"><h2>ระบบตอบช้า (6 วินาที) ไฟรถกะพริบระหว่างรอ</h2><DepotOrderButton {...b} wrapClass="t" /><p class="res" data-ms="6000"></p></section>
+    <section class="card"><h2>ส่งไม่สำเร็จ ปุ่มกลับมาให้กดใหม่</h2><DepotOrderButton {...b} wrapClass="t" /><p class="res" data-ms="2000" data-fail></p></section>
+    <section class="card narrow"><h2>แถบล่างจอมือถือ (กว้าง 220px)</h2><DepotOrderButton {...b} wrapClass="t" /><p class="res" data-ms="800"></p></section>
+  </div>
+</Page>
+<script>
+  import { depotButton } from '@/lib/depotButton';
+  document.querySelectorAll<HTMLElement>('.demo .card').forEach((card) => {
+    const d = depotButton(card.querySelector<HTMLElement>('[data-depot]')!);
+    const p = card.querySelector<HTMLElement>('p.res')!;
+    const ms = Number(p.dataset.ms);
+    d.root.querySelector('button')!.addEventListener('click', async () => {
+      if (d.phase === 'done') { d.reset(); p.textContent = ''; return; }
+      if (d.phase === 'running') return;
+      p.textContent = 'กำลังส่ง…';
+      const work = new Promise((ok, no) => setTimeout(() => (p.dataset.fail !== undefined ? no(new Error('fail')) : ok('ok')), ms));
+      try { await d.play(work); p.textContent = 'สำเร็จ (กดอีกครั้งเพื่อเริ่มใหม่)'; } catch { p.textContent = 'ไม่สำเร็จ ปุ่มกลับเป็นปกติแล้ว'; }
+    });
+  });
+</script>
+<style>
+  .demo { display: grid; gap: 16px; max-width: 420px; margin: 24px auto; }
+  .demo .card { padding: 20px 22px; border-radius: 20px; background: #fff; border: 1px solid #f0e6d8; }
+  .demo h2 { margin: 0 0 12px; font-size: 16px; }
+  .demo .res { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  .demo .narrow :global(.t) { width: 220px; --dp-h: 52px; }
+</style>
