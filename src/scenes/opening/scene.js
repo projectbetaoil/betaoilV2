@@ -4,6 +4,7 @@
 // พิกัด: หน่วยโลก ระนาบ z=0 ตรงกับจอ ทุกส่วนใช้พิกัดเดียวกัน จึงส่งต่อกันได้พอดี
 import { img } from './assets.js';
 import { LIGHT, PILL, BURST, NOZZLE, GRAVITY } from './base.js';
+import { TALL } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 22.2;                  // ความยาวฉาก (วินาที) เดินตามการเลื่อน: เลื่อนสุดราง = จบฉาก
@@ -225,10 +226,10 @@ function layout() {
   // มือ: เม็ดอยู่ที่ (px,py) ของจอ ขอบขวาของภาพต้องพ้นขอบจอเสมอ
   const px = wide ? .6 : .5, py = wide ? .44 : .42, sc = Math.max(W * (1 - px) / 224 * 1.06, H * .6 / 480);      // sc = จุดจอต่อพิกเซลของภาพมือ (224 = ระยะจากกลางเม็ดถึงขอบขวาของภาพ)
   // เกลียว: พอดีจอ, D = ระยะที่กล้องไหลลงแต่ละช่วง
-  const pu = H / 2 / half, u = Math.min(.00318 * half / 2.2, 2 * hw * .95 / 850, wide ? 1 : (H - 388) / 1270 / pu), sy0 = wide ? -.02 : 13 / pu, D = 2 * half + 1.2;
+  const pu = H / 2 / half, bot = H - 200, u = wide ? Math.min(.00318 * half / 2.2, 2 * hw * .95 / 850) : Math.min(2 * hw * .86, 5) / 820, top = 62 + 2.15 * clamp(W * .1, 38, 66) + 50 * u * pu, sy0 = wide ? -.02 : (H / 2 - (top + bot) / 2) / pu, D = wide ? 2 * half + 1.2 : 1.14 * half, D2 = wide ? D : 1.3 * half + .75;
   // ฉากจบ: กล่องกลาง ลูกแก้วสามลูก แผงยา ตามภาพหน้าเว็บ
   const e0 = Math.min(1.12, hw / 2.35), e1 = wide ? Math.min(e0, .84 * half / 2.2) : Math.min(hw / 1.22, half * .55 - .5);
-  L = { half, hw, wide, man1, man2, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0],
+  L = { half, hw, wide, D2, coil: wide ? undefined : TALL(clamp(((bot - top) / pu / u - 90) / 2.25, 195, 340)), man1, man2, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0],
     face: [0, wide ? -1.55 * half / 2.2 : man2[1] - 3.35 * k, .26], pouchH: Math.min(3.05, hw * 1.95) };
   L.px = H / 2 / half; unKey = ''; gaps();
 }
@@ -285,19 +286,21 @@ function capsulePose(t) {
 const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
 const layoutPour = () => { L.px0 = W * L.fx; L.py0 = H * L.fy; pour(T.press[0]); };      // คำนวณแนวสายน้ำมันไว้ก่อน
 function pour(t) {
-  const p1 = io(ramp(t, ...T.pan)), p2 = inOut(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
+  const tall = !L.wide, p0 = tall ? .3 * io(ramp(t, T.pan[0] - 1.3, T.pan[0])) : 0, p1 = p0 + (1 - (tall ? .3 : 0)) * io(ramp(t, ...T.pan)), p2 = inOut(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
   // กล้องเลื่อนเฉียงตามสายน้ำมัน: แนวที่น้ำมันตกจากนิ้วกลายเป็นหัวเกลียวพอดี จึงเป็นสายเดียวตลอด
   const shift = (886 - 520) * u - (X + (NOZZLE[0] - 38) * h);
   // พิกัดของสาย: หน่วยเดียวกับภาพเกลียว จุดเริ่ม = รอยแตกของเม็ด โค้งพ้นปลายนิ้วแล้วตกตรง
   const toPx = (x, y) => [x / u + 520, 690 - y / u], at = (x, y, w) => [...toPx(X + shift + (NOZZLE[0] + x) * h, Y + lift + (NOZZLE[1] + y) * h + L.D - L.sy0), w * c];
-  const a1 = at(-38, -130, 10), y0 = a1[1], mid = f => [886, mix(y0, 118, f), mix(a1[2], 33, f * f)], end = toPx(L.c0[0], L.c0[1] - L.D - L.sy0);
-  flow.build([at(4, 1, 6), at(-6, 0, 9.5), at(-17, -5, 12), at(-27, -18, 12.5), at(-34, -42, 12), at(-37.4, -80, 11), a1, mid(.4), mid(.75)], [[660, 1285, 32], [630, 1345, 31], [mix(630, end[0], .75), mix(1345, end[1], .22), 31], [end[0] - 26, mix(1345, end[1], .50), 31], [end[0] + 8, mix(1345, end[1], .78), 30], [end[0], end[1], 30]]);
+  const a1 = at(-38, -130, 10), y0 = a1[1], top = L.coil?.[0] ?? [886, 118, 33], mid = f => [886 + (tall ? Math.min(20, (top[1] - y0) * .035) * Math.sin(f * Math.PI * 1.5) : 0), mix(y0, top[1], f), mix(a1[2], top[2], f * f)], end = toPx(L.c0[0], L.c0[1] - L.D2 - L.sy0), last = L.coil?.at(-1);
+  flow.build([at(4, 1, 6), at(-6, 0, 9.5), at(-17, -5, 12), at(-27, -18, 12.5), at(-34, -42, 12), at(-37.4, -80, 11), a1, mid(.4), mid(.75)], tall ? [[mix(last[0], end[0], .5) - 40, mix(last[1], end[1], .3), 33], [end[0] - 34, mix(last[1], end[1], .55), 32], [end[0] + 12, mix(last[1], end[1], .8), 31], [end[0], end[1], 31]] : [[660, 1285, 32], [630, 1345, 31], [mix(630, end[0], .75), mix(1345, end[1], .22), 31], [end[0] - 26, mix(1345, end[1], .50), 31], [end[0] + 8, mix(1345, end[1], .78), 30], [end[0], end[1], 30]], L.coil);
   const [a, b, len] = flow.span, [h1, h2, h3] = T.head;
   // หัวสายตกตามแรงโน้มถ่วงจนพ้นจอ แล้วกล้องค่อยไหลตามลงไปทันกันที่หัวเกลียว
   const e = Math.max(0, t - TB - .5), below = (H - L.py0) / L.sc + 90, fell = Math.min((14 * e + .5 * GRAVITY * e * e) * c, below * c) / len;
-  const head = t < h1 ? mix(Math.min(fell, a), a, io(ramp(t, T.pan[0], h1))) : t < h2 ? mix(a, b, ramp(t, h1, h2)) : mix(b, 1, ramp(t, h2, h3) ** 1.2);
-  flow.pose({ u, x: -(1 - p1) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D + (rise - lift) * (1 - p1), head, tail: ramp(t, ...T.tail) ** 1.4, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .5) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .16 + live * .05 });
-  press.pose({ show: t < T.pan[1], x: X + p1 * shift, y: Y + rise + p1 * L.D, u: h, q: ramp(t, ...T.press), t, tb: TB, into: out(ramp(t, ...T.hand)), off: wx(W) - X + .3, pill: capsulePose(t), live });
+  // จอตั้ง: น้ำมันม้วนเป็นห่วงอยู่ใต้นิ้วตั้งแต่ก่อนกล้องไหลลง จึงไม่มีจังหวะที่จอเห็นแค่เส้นตรง
+  const s0 = TB + .35, s1 = T.pan[0] - .75, full = mix(a, b, .62);
+  const head = tall && t < h2 ? (t < s1 ? a * ramp(t, s0, s1) ** 1.6 : t < T.pan[0] ? mix(a, full, 1 - (1 - ramp(t, s1, T.pan[0])) ** 1.6) : mix(full, b, io(ramp(t, T.pan[0], h2 - .6)))) : t < h1 ? mix(Math.min(fell, a), a, io(ramp(t, T.pan[0], h1))) : t < h2 ? mix(a, b, ramp(t, h1, h2)) : mix(b, 1, ramp(t, h2, h3) ** 1.2);
+  flow.pose({ u, x: -(1 - p1) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D2 + (rise - lift) * (1 - p1), head, tail: ramp(t, ...T.tail) ** 1.4, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .5) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .16 + live * .05 });
+  press.pose({ show: t < T.pan[1], x: X + p1 * shift, y: Y + rise + p1 * L.D + (tall ? io(ramp(p1, .7, 1)) * L.half * .9 : 0), u: h, q: ramp(t, ...T.press), t, tb: TB, into: out(ramp(t, ...T.hand)), off: wx(W) - X + .3, pill: capsulePose(t), live });
 }
 
 // เขียน style เฉพาะตอนค่าเปลี่ยน เบราว์เซอร์จะได้ไม่ต้องคำนวณหน้าใหม่ทุกเฟรม
@@ -309,7 +312,7 @@ let warming = false;                              // กำลังวาดล
 function render(t) {
   const mv = inOut(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
   const settle = ramp(t, T.morph[1], T.morph[1] + .8);
-  const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - inOut(ramp(t, ...T.pan2))) * L.D * (t < T.pan2[1] ? 1 : 0);
+  const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - inOut(ramp(t, ...T.pan2))) * L.D2 * (t < T.pan2[1] ? 1 : 0);
   L.px0 = W * L.fx; L.py0 = H * L.fy;
   if (!warming) {
   put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3));
@@ -361,7 +364,7 @@ function render(t) {
   }
   if (ub || sp || fin) {
     if (ub) un.render(unbox(t));
-    else if (sp) { pour(t); press.before(un.renderer, un.camera, L.half, 1 - io(ramp(t, T.pan[1] - .3, T.pan[1])), live); if (press.merge.mesh.visible && t < T.pan[1] - .3) flow.rope.mesh.visible = false; un.renderer.render(flow.scene, un.camera); }
+    else if (sp) { const cut = L.wide ? T.pan[1] - .3 : T.pan[1] - 1.15; pour(t); press.before(un.renderer, un.camera, L.half, 1 - io(ramp(t, cut, cut + .3)), live); if (press.merge.mesh.visible && t < cut) flow.rope.mesh.visible = false; un.renderer.render(flow.scene, un.camera); }
     else {
       const e = L.wide ? 0 : mv, k = out(ramp(t, ...T.blIn)), b = Math.sin(live * .8) * .02 * settle;
       un.render({ box: null, pouch: null, lid: 0, tear: 0, popped: false, shade: k * .8,
@@ -540,7 +543,7 @@ let locked = false, why = '';
 function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? 'ภาพนิ่ง: ' + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · เริ่ม 3D ${(when / 1000).toFixed(1)}s ครบ ${(whole / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
 function pic(i) {
   const k = (L.wide ? 'w' : 'p') + i; if (i < 1 || i >= FLIP.length) return null;
-  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
+  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p9' || k === 'p10') el.style.objectPosition = '50% 0'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
   return pics[k];
 }
 // เปลี่ยนภาพเมื่อเลยครึ่งทางไปจังหวะถัดไป โดยภาพใหม่จางขึ้นทับภาพเดิมช่วงสั้นๆ หยุดเลื่อนตรงไหนจึงเห็นภาพเดียวชัดๆ เสมอ ไม่ค้างเป็นภาพซ้อน

@@ -14,6 +14,12 @@ const ITEMS = [
   ['grain-a', 655, 755, 150, 60, .25, -1, .55], ['rice-b', 215, 872, 215, 60, 0, 1, .7], ['flower-c', 425, 1030, 190, 90, .15, -1, .82], ['rice-a', 650, 970, 205, 70, 0, 1, .66],
   ['olive-c', 735, 1105, 338, 160, 0, 1, .92], ['grain-b', 318, 1180, 160, 40, -.05, 1, .86],
   ['drop', 510, 86, 66, 40, 0, 1, .06], ['drop', 818, 455, 58, 120, 0, 1, .26], ['drop', 160, 778, 48, 90, 0, 1, .62], ['drop', 862, 878, 64, 60, 0, 1, .6], ['drop', 218, 296, 34, 40, 0, 1, .22], ['drop', 460, 746, 26, 60, 0, 1, .5], ['drop', 168, 1088, 28, 80, 0, 1, .78], ['drop', 898, 570, 22, 30, 0, 1, .46]];
+// ส่วนผสมของจอตั้ง [ไฟล์, ตำแหน่งบนเกลียว 0..1, เยื้อง x, เยื้อง y, กว้าง, ลึก, เอียง, พลิก]
+const TALL_ITEMS = [['flower-c', .13, -60, -95, 215, -60, 0, 1], ['olive-a', .06, -20, -10, 300, 235, 0, 1], ['rice-a', .2, 20, -60, 215, 225, .05, 1], ['grain-a', .1, -120, -80, 160, -90, 0, 1],
+  ['grain-b', .3, 95, 60, 160, -40, 0, 1], ['flower-a', .4, 10, -10, 285, 170, 0, 1], ['rice-c', .47, -40, 66, 195, -70, 0, 1], ['olive-b', .56, -30, 5, 262, 110, 0, 1],
+  ['grain-a', .63, 40, 76, 150, 60, .25, -1], ['rice-b', .7, -30, 40, 205, 60, 0, 1], ['flower-c', .84, 30, -5, 190, 90, .15, -1], ['rice-a', .78, 60, 70, 200, 70, 0, 1],
+  ['olive-c', .95, 120, 30, 280, 160, 0, 1], ['grain-b', .9, -90, 60, 160, 40, -.05, 1],
+  ['drop', .03, -70, -60, 60, 40, 0, 1], ['drop', .24, -60, 30, 52, 120, 0, 1], ['drop', .34, 40, -60, 40, 90, 0, 1], ['drop', .44, 70, 50, 56, 60, 0, 1], ['drop', .6, -60, -40, 34, 40, 0, 1], ['drop', .74, -50, -30, 28, 60, 0, 1], ['drop', .88, 90, -50, 30, 80, 0, 1], ['drop', .5, 60, -40, 24, 30, 0, 1]];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const back = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2;
 
@@ -37,16 +43,19 @@ export async function createFlow() {
     m.userData = { x: x - CX, y: CY - y, z, w, h: w * im.height / im.width, r, f, at, drop: n === 'drop' }; scene.add(m); return m;
   });
 
+  const wide = items.map(m => m.userData), tall = TALL_ITEMS.map(([n, at, dx, dy, w, z, r, f]) => { const im = tex['s-' + n].image; w *= .84; return { dx, dy, z, w, h: w * im.height / im.width, r, f, at, drop: n === 'drop' }; });
   let key = '', S = null;                                       // S = สายน้ำมันทั้งสาย ตั้งแต่เม็ดจนถึงก้อน (จุดแบ่งระยะเท่ากัน)
   // pre/post = จุดต่อหัวและท้ายเกลียว (พิกัดภาพ) ให้ต่อกับน้ำมันจากเม็ดและก้อนที่จะเป็นกล่อง
-  function build(pre, post) {
-    const k = JSON.stringify([pre, post]); if (k === key) return; key = k;
-    const P = [...pre, ...PATH, ...post], c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0] - CX, CY - p[1], p[2])), false, 'centripetal'); c.arcLengthDivisions = 2500;
+  function build(pre, post, path = PATH) {
+    const k = JSON.stringify([pre, post, path.length, path[1]]); if (k === key) return; key = k;
+    const P = [...pre, ...path, ...post], c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0] - CX, CY - p[1], p[2])), false, 'centripetal'); c.arcLengthDivisions = 2500;
     const pts = c.getSpacedPoints(N - 1), near = ([x, y]) => { let q = 0, bd = 1e9; pts.forEach((p, i) => { const d = (p.x - x + CX) ** 2 + (CY - p.y - y) ** 2; if (d < bd) { bd = d; q = i; } }); return q / (N - 1); };
     // ความลึก: ช่วงที่ไหลไปทางซ้ายอยู่หน้า ไปทางขวาอยู่หลัง เหมือนเกลียวรอบแกนตั้ง
     const z = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1; return -(b.x - a.x) / d * 165; });
     for (let r = 0; r < 90; r++) for (let i = 1; i < N - 1; i++) z[i] = (z[i - 1] + 2 * z[i] + z[i + 1]) / 4;
-    S = { pts, z, len: c.getLength(), a: near(PATH[0]), b: near(PATH[PATH.length - 1]) };
+    S = { pts, z, len: c.getLength(), a: near(path[0]), b: near(path[path.length - 1]) };
+    // จอตั้งใช้ภาพส่วนผสมชุดเดิม (ลำดับไฟล์เดียวกัน) แต่วางตามเกลียวของตัวเอง
+    items.forEach((m, i) => { const o = tall[i]; if (path === PATH) { m.userData = wide[i]; return; } const q = pts[Math.round((S.a + (S.b - S.a) * o.at) * (N - 1))]; m.userData = Object.assign(o, { x: q.x + o.dx, y: q.y - o.dy }); });
   }
   return {
     scene, tex, rope, build, get span() { return S && [S.a, S.b, S.len]; },
