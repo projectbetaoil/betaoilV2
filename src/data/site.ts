@@ -125,10 +125,11 @@ export const product = {
   //   (ถ้าไม่ตรง หน้าชำระเงินจะใช้ราคาจากฐานข้อมูลและแจ้งลูกค้า)
   // ราคาปกติตามฉลาก 1,290 (compareAt) จากไฟล์ดีไซน์
   // badge = ป้ายบนปุ่มชุด เช่น 'ยอดนิยม' (ใส่เมื่อมีข้อมูลยอดขายจริงรองรับ) null = ระบบใส่ "คุ้มที่สุด" ให้ชุดที่ราคาต่อกล่องต่ำสุดเอง
+  // 'ขายดีสุด' ที่ชุด 4 กล่อง: ร้านยืนยันว่าเป็นชุดที่ขายดีที่สุด (ธ.ค. 2569) แสดงทั้งหน้าสินค้าและหน้าแรก · ภาษาอังกฤษแปลใน src/i18n/data.ts
   // sold = ยอดขายจริงของชุดนั้น (ในดีไซน์เป็นตัวอย่าง 7,818 ทุกชุด จึงยังไม่แสดง)
   packs: [
     { id: '1', label: 'ชุดทดลอง 1 กล่อง', boxes: 1, price: 690 as number | null, compareAt: 1290 as number | null, sold: null as number | null, image: null as string | null, badge: null as string | null },
-    { id: '4', label: 'ชุดทดลอง 4 กล่อง', boxes: 4, price: 1790 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack4' as string | null, badge: null as string | null },
+    { id: '4', label: 'ชุดทดลอง 4 กล่อง', boxes: 4, price: 1790 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack4' as string | null, badge: 'ขายดีสุด' as string | null },
     { id: '8', label: 'ชุดทดลอง 8 กล่อง', boxes: 8, price: 3290 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack8' as string | null, badge: null as string | null },
     { id: '15', label: 'ชุดทดลอง 15 กล่อง', boxes: 15, price: 5690 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack15' as string | null, badge: null as string | null },
     { id: '24', label: 'ชุดทดลอง 24 กล่อง', boxes: 24, price: 8290 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack24' as string | null, badge: null as string | null },

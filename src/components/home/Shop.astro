@@ -3,7 +3,7 @@
 // โครง: ปุ่มเลือกจำนวนกล่อง (กระชับ เห็นครบในจอเดียว) → การ์ดภาพและราคาของชุดที่เลือก → ปุ่มใส่ตะกร้าติดล่างจอระหว่างอยู่ในส่วนนี้ (มือถือ)
 // - ราคา ราคาเฉลี่ยต่อกล่อง และส่วนที่ประหยัด คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
 //   ราคาเฉลี่ยต่อกล่องปัดเป็นบาทเต็ม (เหมือนหน้าสินค้า) ส่วนที่ประหยัด = ราคา 1 กล่อง × จำนวนกล่อง − ราคาชุด (ตัวเลขจริง)
-// - ไม่มีป้าย "ขายดี" "คุ้มที่สุด" หรือนับถอยหลัง: ข้อมูลยอดขายยังไม่ได้ยืนยัน และไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
+// - ป้ายบนปุ่มชุด (เช่น "ขายดีสุด") มาจาก badge ใน product.packs เท่านั้น ร้านเป็นผู้ยืนยัน · ไม่มี "คุ้มที่สุด" หรือนับถอยหลัง ไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
 // - ภาพกองกล่องตามจำนวนจริง: public/images/product/pack-{4,8,15,24}-hero-*.webp (ชุดเดียวกับหน้าสินค้า)
 // - พี่บินอยู่ในการ์ดใบเดียวกันทุกชุด (ภาพนิ่ง ไม่โหลดซ้ำตอนเปลี่ยนชุด) กองกล่องวางด้านหน้าและเปลี่ยนตามชุดที่เลือก
 //   ภาพ: public/images/product/bin-shop-*.webp ตัดจาก src/scenes/opening/img/bin.webp ใน repo betaoilV2 ช่วงศีรษะถึงเอว ไม่แต่งใบหน้า
@@ -41,6 +41,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
             <b>{boxes(p.boxes)}</b>
             <span class="pp">{money(p.price!)}</span>
             <small>{t(`${money(perBox(p))}/กล่อง`, `${money(perBox(p))}/box`)}</small>
+            {p.badge && <em class="tag">{p.badge}</em>}
           </label>
         ))}
       </fieldset>
@@ -162,10 +163,13 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
   .pk b { font-size: 16px; font-weight: 600; color: #4a463f; }
   .pk .pp { font-size: 20px; font-weight: 700; color: #1d1d1d; font-variant-numeric: tabular-nums; }
   .pk small { font-size: 16px; color: #4a463f; font-weight: 400; font-variant-numeric: tabular-nums; }
+  /* ป้ายคร่อมขอบบนของปุ่ม ไม่ดันตัวเลขในปุ่ม */
+  .pk .tag { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 0 8px; border-radius: 999px; background: #1d1d1d; color: #e3c88e; font-style: normal; font-size: 15px; font-weight: 700; line-height: 22px; white-space: nowrap; }
   .pk:has(input:checked) { border-color: #c5a059; background: #fbf6ea; box-shadow: inset 0 0 0 1px #c5a059; }
   .pk:has(input:checked) b { color: #7a5a1e; }
   /* ปุ่มที่เลือก: มีเครื่องหมายถูกที่มุม ไม่บอกด้วยสีอย่างเดียว */
   .pk:has(input:checked)::after { content: '✓'; position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #c5a059; color: #fff; font-size: 16px; font-weight: 700; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+  .pk:has(.tag):has(input:checked)::after { top: auto; bottom: -8px; } /* ปุ่มที่มีป้าย: เครื่องหมายถูกอยู่มุมล่าง ไม่ทับป้ายบนจอแคบ */
   .pk:has(input:focus-visible) { outline: 3px solid #c5a059; outline-offset: 2px; }
   /* การ์ดชุดที่เลือก: บน = พี่บินกับกองกล่องของชุดที่เลือก · ล่าง = จำนวนและราคา (--st = ความสูงของส่วนภาพ) */
   .det { --st: 224px; position: relative; overflow: hidden; margin-top: 12px; border-radius: 16px; background: linear-gradient(#f3e3b8, #e2c583) top / 100% var(--st) no-repeat #fff; box-shadow: 0 14px 36px -18px rgb(90 62 10 / .3); }
