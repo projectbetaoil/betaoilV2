@@ -159,18 +159,20 @@ void main(){
 /* ---------- WebGL ---------- */
 const cv = $('gl'), cu = $('un'), stage = $('stage');
 let un = null, flow = null, press = null, unKey = '';
+let upto = 0;                                     // 3D พร้อมใช้ถึงวินาทีไหน: ช่วงแกะกล่องพร้อมก่อน ช่วงที่เหลือเตรียมต่อเบื้องหลัง
 let crisp = false, gl, U = {}, ready = false, glOK = false, scale = 1, sharp = 1;      // sharp = ความละเอียดของช่วงกล่อง ซอง แผงยา ต้องคมพอให้อ่านตัวหนังสือออก
 const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bottom'];
 // มือถือ: จอละเอียดเกินที่ตาเห็น วาดเต็มความละเอียดจะหนักโดยเปล่าประโยชน์
 const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2, Math.max(1, Math.sqrt(3.2e6 / (W * H))));      // จอใหญ่ละเอียดสูง: คุมจำนวนจุดรวม ไม่ให้การ์ดจอในคอมทั่วไปวาดไม่ทัน
 const NAMES = ['tF', 'tK', 'tG', 'tL', 'tR', 'tU', 'tB'];
-async function setup() {
+async function setup(after) {
   gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
   const bmps = await Promise.all(TEX.map(async n => {
     const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
     return createImageBitmap(await r.blob());
   }));
+  await after;                                                     // โหลดภาพรอไว้ก่อน ส่วนงานหนักของการ์ดจอให้ช่วงแกะกล่องได้ใช้ก่อน
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const pr = gl.createProgram(), v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS);
   gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
@@ -446,15 +448,19 @@ function frame(now) {
     else if (pos >= until && rush === null) { sync(); playing = false; }
   }
   // ตามตำแหน่งเลื่อนแบบนุ่ม ล้อเมาส์ที่ขยับทีละขั้นจึงไม่กระตุก
-  const goal = playing ? pos : fromScroll();
-  if (lite && ready && !locked && !playing && Math.abs(goal - t) < .01) to3D();
+  let goal = playing ? pos : fromScroll();
+  if (lite && ready && !locked && !playing && goal <= upto && Math.abs(goal - t) < .01) to3D();
+  if (!lite && upto < END) {                                                                    // เลยช่วงที่ 3D พร้อม: ต่อด้วยภาพนิ่งไปก่อน รอที่ขอบจนภาพนิ่งโหลดเสร็จ
+    const next = t > 1 && [4, 5, 6].map(pic);
+    if (goal > upto) { if (t > upto - .1 && next && next[0].ok) toStill(); else goal = upto; }
+  }
   // เลื่อนเร็วจนฉากกำลังพ้นจอ: ไล่ให้ทันฉากจบ ไม่ให้เห็นภาพค้างกลางเรื่อง
   const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null || root.scrollTop > toScroll(END) + 40 ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
   vel += (clamp(gap * 3.75, -cap, cap) - vel) * (1 - Math.exp(-15 * dt));                       // ออกตัวและหยุดแบบนุ่ม
   const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
   // ของที่ลอยเองค่อยๆ หยุดหลังผู้ใช้หยุดนิ่งราว 4 วินาที: ไม่กวนสายตาตอนอ่าน (WCAG 2.2.2) และไม่เปลืองแบต
   idle = playing || vel || drag || Math.abs(vy) > .05 ? 0 : idle + dt; live += dt * (1 - io(ramp(idle, 3.2, 4.6)));
-  if (idle > 5 && !drag && !queued) { if (rested) return; rested = ready; } else rested = false;
+  if (idle > 5 && !drag && !queued) { if (rested) return; rested = ready && upto >= END; } else rested = false;
 
   if (t < T.morph[1]) yaw = pitch = vy = 0;
   if (!drag) { yaw += vy * dt; vy *= Math.exp(-3 * dt); if (Math.abs(vy) < .05) { yaw += (Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - yaw) * (1 - Math.exp(-1.1 * dt)); pitch *= Math.exp(-1.6 * dt); } }
@@ -475,10 +481,11 @@ function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parke
 // กดก่อน 3D โหลดเสร็จ: รอให้พร้อมก่อนสั้นๆ จะได้เห็นภาพเคลื่อนไหวจริงตั้งแต่ต้น นานเกินนั้นเล่นด้วยโหมดเบาไปก่อน
 let queued = 0;
 function whenReady(go) {
-  if (ready || locked || playing) { if (ready && lite && !playing) to3D(); return go(); }
+  const at = fromScroll(), able = () => ready && (upto >= END || (CH.find(v => v > at + .15) ?? END) <= upto);
+  if (able() || locked || playing) { if (able() && lite && !playing) to3D(); return go(); }
   if (queued) return;
   const end = performance.now() + (TOUCH ? 1500 : 3000); $('next').classList.add('wait');
-  queued = setInterval(() => { if (!ready && !locked && !playing && performance.now() < end) return; clearInterval(queued); queued = 0; $('next').classList.remove('wait'); if (ready && lite) to3D(); if (!playing) go(); }, 50);
+  queued = setInterval(() => { if (!able() && !locked && !playing && performance.now() < end) return; clearInterval(queued); queued = 0; $('next').classList.remove('wait'); if (able() && lite) to3D(); if (!playing) go(); }, 50);
 }
 function next() { whenReady(advance); }
 function advance() {
@@ -542,6 +549,7 @@ function flip(t) {
   el.style.zIndex = ++top; void el.offsetWidth; el.className = 'on';
   setTimeout(() => { for (const o of Object.values(pics)) if (o !== cur) o.className = 'off'; }, 420);
 }
+function toStill() { lite = true; stage.classList.add('lite'); gaps(); render(t); }
 function to3D() { lite = false; bad = slow = 0; stage.classList.remove('lite'); gaps(); }
 function toLite(reason) {
   if (locked) return; locked = true; why = reason; ready = false; fences = []; flag(false); console.info('ฉากเปิดตัว: โหมดเบา', reason);
@@ -556,25 +564,37 @@ track.style.setProperty('--len', `${END * PER_SEC + HOLD}`);
 const ro = new ResizeObserver(() => { start = top0(); idle = 0; layout(); render(t); }); ro.observe(stage);
 addEventListener('load', () => { start = top0(); });
 async function build() {
-  const all = Promise.all([import('./unbox.js'), import('./flow.js'), import('./press.js'), setup()]);
-  const [U3, F, P] = await all; if (locked) return;
-  const f = F.createFlow(); [un, flow] = await Promise.all([U3.createUnbox(cu), f]); press = await P.createPress(flow.rope, SMALL); if (locked) return;
-  flow.scene.add(press.group);
+  // ดึงทุกไฟล์พร้อมกัน แต่เตรียมการ์ดจอทีละช่วง: ช่วงแกะกล่องเสร็จก่อนก็ใช้ได้เลย ไม่ต้องรอทั้งเรื่อง
+  let open; const first = new Promise(r => { open = r; });
+  const u = import('./unbox.js').then(m => m.createUnbox(cu)), f = import('./flow.js').then(m => m.createFlow());
+  const p = import('./press.js').then(m => m.createPress(f.then(x => x.rope), SMALL)), g = setup(first), all = Promise.all([f, p, g]);
+  all.catch(() => {});                              // ข้อผิดพลาดไปจัดการตอน await ด้านล่าง
   const rest = async () => { do await new Promise(r => setTimeout(r, 4)); while (!locked && (playing || Math.abs(vel) > .01)); return !locked; };       // ทำงานหนักเฉพาะตอนผู้ใช้หยุดนิ่ง
   const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
+  const back = () => { if (!lite) { unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
+  // วัดความแรงของเครื่อง: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
+  const px = new Uint8Array(4), cost = v => { draw(v); const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); const a = performance.now(); draw(v); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); const ms = performance.now() - a; back(); return ms; };
+  const judge = ms => { ready3 = Math.max(ready3, ms); if (ms > 110 && Q !== 'high') { toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(ms)} ms`); return false; } if (ms > 13) scale = Math.min(scale, clamp(Math.sqrt(13 / ms), .55, 1)); return true; };
+  const warm = async list => { for (const v of list) { if (!await rest()) return false; draw(v); back(); } return rest(); };
+
+  un = await u; if (locked) return;
+  if (!await rest()) return;
+  const c = cost(3.4); if (c > 110 && Q !== 'high') return toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(c)} ms`);
+  sharp = clamp(Math.sqrt(13 / c), .9, 1);
+  if (!await warm([3, 5.2])) return;
+  if (c < 45 || Q === 'high') { upto = CH[2] + .02; ready = true; }                                // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
+  open();
+
+  [flow, press] = await all; if (locked) return;
+  flow.scene.add(press.group);
   for (const x of [...Object.values(flow.tex), ...press.textures]) { if (!await rest()) return; un.renderer.initTexture(x); }
   await Promise.all([flow.scene, press.merge.scene].map(s => un.renderer.compileAsync(s, un.camera))).catch(() => {});
-  // วัดความแรงของเครื่องกับช่วงที่หนักสุดก่อน: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
-  const px = new Uint8Array(4), cost = v => { draw(v); const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); const a = performance.now(); draw(v); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - a; };
-  const judge = ms => { ready3 = Math.max(ready3, ms); if (ms > 110 && Q !== 'high') { toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(ms)} ms`); return false; } if (ms > 13) scale = Math.min(scale, clamp(Math.sqrt(13 / ms), .55, 1)); return true; };
+  if (locked) return;
   glOK = true;
   for (const v of [TB + 1.4, T.crash + .5]) if (!await rest() || !judge(cost(v))) return;
-  if (!await rest()) return;
-  sharp = clamp(Math.sqrt(13 / cost(3.4)), .9, 1);
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
-  for (const v of [3, 5.2, 8.6, T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END]) { if (!await rest()) return; draw(v); }
-  if (!await rest()) return;
-  flag(false); ready = true;
+  if (!await warm([8.6, T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END])) return;
+  flag(false); upto = END; ready = true;
 }
 let ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
 start = top0(); layout(); stage.classList.add('lite');
@@ -583,7 +603,8 @@ if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = EN
 else {
   t = fromScroll(); render(t); raf = requestAnimationFrame(n => { last = n; frame(n); });
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
+  if (!locked) for (const f of [() => import('./unbox.js'), () => import('./flow.js'), () => import('./press.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
 }
 // ใช้ตรวจภาพทีละจังหวะ
-window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return ready || locked; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };

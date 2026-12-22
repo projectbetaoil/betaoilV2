@@ -18,7 +18,12 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const back = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2;
 
 export async function createFlow() {
-  const load = n => new Promise((ok, no) => new THREE.TextureLoader().load(img(`${n}.webp`), t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, no));
+  // แตกไฟล์ภาพนอกเธรดหลัก หน้าเว็บจึงไม่สะดุดตอนส่งภาพเข้าการ์ดจอ
+  const load = async n => {
+    const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
+    const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
+  };
   const names = [...new Set(ITEMS.map(i => 's-' + i[0]))], tex = Object.fromEntries(await Promise.all(names.map(async n => [n, await load(n)])));
   const scene = new THREE.Scene();
 

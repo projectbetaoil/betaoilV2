@@ -23,8 +23,13 @@ const drops = Array.from({ length: 6 }, (_, i) => {
   return { v: [Math.cos(a) * v, Math.sin(a) * v, (rnd(i, 13) - .4) * 120], d: .02 + rnd(i, 14) * .22, r: 1.6 + 2.6 * rnd(i, 15) ** 2 };
 });
 
-export async function createPress(rope, small) {
-  const load = (n, srgb) => new Promise((ok, no) => new THREE.TextureLoader().load(img(`${n}.webp`), t => { if (srgb) t.anisotropy = 8; ok(t); }, undefined, no));
+export async function createPress(getRope, small) {
+  // แตกไฟล์ภาพนอกเธรดหลัก หน้าเว็บจึงไม่สะดุดตอนส่งภาพเข้าการ์ดจอ
+  const load = async (n, srgb) => {
+    const r = await fetch(img(`${n}.webp`)); if (!r.ok) throw new Error(n);
+    const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
+    t.flipY = false; if (srgb) t.anisotropy = 8; t.needsUpdate = true; return t;
+  };
   const group = new THREE.Group(), hand = new THREE.Group(), textures = [];
 
   /* ---------- มือ ---------- */
@@ -87,6 +92,7 @@ export async function createPress(rope, small) {
   const lip = new THREE.Mesh(sg, pill.material.clone()); lip.frustumCulled = false; lip.renderOrder = 8; pill.add(lip);
   Object.assign(lip.material, { uniforms: { ...pu, uLip: { value: 1 } }, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth });
 
+  const rope = await getRope;                       // โหลดภาพมือไปพร้อมกับเกลียว ไม่ต้องรอกัน
   const ROPE = 200, merge = createMerge(JETS.length * SEG + drops.length + ROPE + 60); merge.mesh.renderOrder = 7;
   group.add(hand, merge.mesh);
   const v3 = new THREE.Vector3();
