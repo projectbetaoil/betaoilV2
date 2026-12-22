@@ -368,8 +368,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
 
 <style>
   .flow { background: #000; color: #fff; padding: 72px 0 56px; text-align: center; }
-  .fh small { letter-spacing: .2em; opacity: .65; }
-  .fh h2 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.35; padding: 0 5vw; }
+  .fh small { font-size: 16px; opacity: .8; }
+  .fh h2 { margin: 6px 0 0; font-size: var(--size-h2); line-height: 1.35; padding: 0 5vw; }
   .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
   .fh .hint { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 14px 6px 10px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffd04a66; font-size: 16px; font-weight: 600; color: #ffe28a; }
   .fh .hint svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -383,7 +383,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .band.gl .c3 { opacity: 1; } .band.gl .c2 { opacity: 0; }
   /* ขอบบน-ล่างของภาพมืดลง ให้ฉาก 3D ลอยเด่นและกลืนกับพื้นดำ */
   .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
-  .scale { position: absolute; right: 14px; top: 10px; margin: 0; z-index: 2; font-size: 15px; color: #ffffffb0; letter-spacing: .02em; pointer-events: none; }
+  .scale { position: absolute; right: 14px; top: 10px; margin: 0; z-index: 2; font-size: 15px; color: #ffffffb0; pointer-events: none; }
 
   /* วงแหวนป้ายชื่อที่ตามอนุภาคที่เลือก */
   .ring { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1.5px solid #fffc; box-shadow: 0 0 0 4px #ffffff14, 0 0 18px #ffd9a080; pointer-events: none; transition: width .25s, height .25s; }

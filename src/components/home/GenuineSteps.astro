@@ -258,9 +258,9 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
 <style>
   .real { --red: #d3170f; --ink: #3d2806; --gold: #e5cf8f; --ok: #2f8f46; background: transparent; color: var(--ink); scroll-margin-top: var(--hdr, 0px); }
   .rhead { text-align: center; padding: 5svh 5vw 0; }
-  .rhead small { display: block; letter-spacing: .16em; font-size: 15px; font-weight: 600; opacity: .7; }
-  .rhead h2 { margin: 6px 0 2px; font-size: clamp(32px, min(5vw, 7.5svh), 64px); line-height: 1.2; color: var(--red); letter-spacing: -.01em; }
-  .rhead p { margin: 0; font-size: clamp(17px, 1.6vw, 20px); opacity: .85; }
+  .rhead small { display: block; font-size: 16px; font-weight: 600; opacity: .85; }
+  .rhead h2 { margin: 6px 0 2px; font-size: var(--size-h2); line-height: 1.2; color: var(--red); letter-spacing: -.01em; }
+  .rhead p { margin: 0; font-size: clamp(18px, 1.6vw, 20px); opacity: .85; }
 
   /* ไม่มี JS / ลดการเคลื่อนไหว: การ์ดเรียงลงมา */
   .slides { list-style: none; margin: 0; padding: 24px 16px 48px; display: grid; gap: 32px; justify-items: center; }
@@ -270,13 +270,14 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .ring { position: absolute; border: 3px solid #e0271b; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(224 39 27 / .6); pointer-events: none; }
   .badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; font-size: 16px; box-shadow: 0 4px 10px rgb(211 23 15 / .4); }
   .real:not(.anim) .badge, .real:not(.anim) .rnav, .real:not(.anim) .caps { display: none; }
-  .cap i { display: block; font-style: normal; font-size: 16px; font-weight: 600; letter-spacing: .02em; color: #9a6a10; }
+  .cap i { display: block; font-style: normal; font-size: 16px; font-weight: 600; color: #9a6a10; }
   .cap b { display: block; margin: 2px 0 4px; font-size: clamp(20px, 2.4vw, 32px); line-height: 1.3; }
   .cap em { font-style: normal; color: var(--red); }
   .cap span { font-size: clamp(16px, 1.3vw, 17px); opacity: .85; }
   .cap a { color: #b3261e; font-weight: 600; }
 
   /* แถบความคืบหน้า: จุด 1–7 ต่อด้วยเส้นที่เติมสีตามจุดที่ดูแล้ว */
+  .cap em, .caps em { display: inline-block; }
   .rnav { position: relative; display: flex; margin: 16px auto 0; padding: 0 12px; width: min(100%, 620px); }
   .rnav::before, .rnav::after { content: ''; position: absolute; top: 14px; left: calc(12px + (100% - 24px) / (var(--n) * 2)); height: 3px; border-radius: 3px; }
   .rnav::before { right: calc(12px + (100% - 24px) / (var(--n) * 2)); background: rgb(61 40 6 / .12); }
@@ -284,6 +285,8 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .rnav button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rnav b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; background: #fffaf0; border: 2px solid var(--gold); transition: background .3s, color .3s, border-color .3s, transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s; }
   .rnav span { font-size: 15px; line-height: 1.2; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: opacity .3s; }
+  /* จอแคบชื่อจุดยาวเกินช่อง: ซ่อนไว้ให้โปรแกรมอ่านหน้าจอ ชื่อจุดที่กำลังดูอยู่ใต้ภาพแล้ว */
+  @media (max-width: 599px) { .rnav span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); } }
   .rnav .done b { background: var(--ok); border-color: var(--ok); color: #fff; font-size: 0; }
   .rnav .done b::after { content: '✓'; font-size: 16px; }
   .rnav .on b { background: var(--red); border-color: var(--red); color: #fff; transform: scale(1.18); box-shadow: 0 0 0 5px rgb(211 23 15 / .15); }
@@ -328,7 +331,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     .anim .pin { grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'stage side'; column-gap: clamp(16px, 3vw, 56px); padding: 0 max(4vw, calc((100vw - 1320px) / 2)); }
     .anim .side { display: flex; flex-direction: column; justify-content: center; grid-area: side; min-height: 0; }
     .anim .rhead { text-align: left; padding: 0; }
-    .anim .rhead h2 { font-size: clamp(30px, min(4vw, 8svh), 58px); }
+    .anim .rhead h2 { font-size: var(--size-h2); }
     .anim .rnav { margin: clamp(14px, 4svh, 36px) 0 0; padding: 0; width: 100%; }
     .anim .rnav::before, .anim .rnav::after { left: calc(100% / (var(--n) * 2)); }
     .anim .rnav::before { right: calc(100% / (var(--n) * 2)); }
@@ -428,7 +431,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   @keyframes fade { from { opacity: 0; } }
   .zbar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; }
   .zh { flex: 1; min-width: 0; display: grid; gap: 1px; }
-  .zt { font-size: 17px; line-height: 1.35; }
+  .zt { font-size: 18px; line-height: 1.35; }
   .zd { font-size: 16px; line-height: 1.4; opacity: .65; }
   .znav { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(255 255 255 / .1); }
   .znav button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; transition: background .2s; }

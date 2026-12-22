@@ -444,7 +444,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-slide picture { display: block; width: 100%; height: 100%; padding: 8%; box-sizing: border-box; } /* ภาพตัดขอบแล้ว เว้นที่รอบภาพเอง */
   .ph-slide img { width: 100%; height: 100%; object-fit: contain; }
   .ph-count { position: absolute; right: 6%; top: 6%; font-size: 18px; font-weight: 700; color: var(--ink); }
-  .ph-3d { position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .ph-3d { position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
   .ph-3d :global(svg) { color: var(--color-oil, #c38833); }
   .ph-nav { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 48px; height: 48px; margin-top: -24px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); color: var(--ink); cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .16); transition: opacity .2s ease, transform .2s ease; }
   .ph-nav.prev { left: 14px; } .ph-nav.next { right: 14px; }
@@ -463,12 +463,12 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-deal { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: linear-gradient(100deg, #d9302f 0%, #ee5a2c 62%, #f5873a 100%); color: #fff; position: relative; overflow: hidden; }
   /* ลายวงกลมจางๆ มุมขวา ให้แถบมีมิติแบบแถบดีลของแอปช้อปปิ้ง */
   .ph-deal::after { content: ''; position: absolute; right: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / .22), rgb(255 255 255 / 0) 70%); pointer-events: none; }
-  .ph-price { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-  .ph-price span { font-size: 32px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgb(120 20 10 / .25); }
+  .ph-price { min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .ph-price span { font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgb(120 20 10 / .25); }
   .ph-price s { color: rgb(255 255 255 / .75); font-size: 16px; font-variant-numeric: tabular-nums; }
   .ph-off { align-self: center; padding: 1px 6px; border-radius: 4px; background: #ffe14d; color: #9b1c12; font-size: 16px; font-weight: 800; }
   .ph-deal-r { position: relative; z-index: 1; margin: 0; display: grid; justify-items: end; text-align: right; line-height: 1.3; }
-  .ph-deal-r b { font-size: 16px; padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .2); }
+  .ph-deal-r b { white-space: nowrap; font-size: 16px; padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .2); }
   .ph-deal-r small { margin-top: 4px; font-size: 16px; font-weight: 700; color: #ffe14d; }
   .ph-perks { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; }
   .ph-perks li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 16px; font-weight: 700; }
@@ -495,14 +495,15 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .pk-t { display: grid; line-height: 1.3; }
   .pk-t b { font-size: 16px; }
   .pk-t small { font-size: 16px; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .pk-tag { position: absolute; top: 0; right: 0; padding: 0 6px; border-radius: 0 0 0 6px; background: #1d1d1d; color: #e3c88e; font-style: normal; font-size: 14px; font-weight: 700; line-height: 17px; }
+  .pk-tag { position: absolute; top: 0; right: 0; padding: 0 6px; border-radius: 0 0 0 6px; background: #1d1d1d; color: #e3c88e; font-style: normal; font-size: 15px; font-weight: 700; line-height: 20px; }
+  .ph-pack:has(.pk-tag) { padding-top: 24px; }
   .ph-note { margin: 10px 0 0; font-size: 16px; color: var(--gold-d); font-weight: 700; }
   .ph-note:empty { display: none; }
-  .ph-qrow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 17px; }
+  .ph-qrow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 18px; }
   .ph-qty { display: inline-flex; align-items: center; border: 1px solid #d9d4c9; border-radius: 4px; }
   .ph-qty button { display: grid; place-items: center; width: 48px; height: 46px; border: 0; background: none; color: var(--ink); cursor: pointer; }
   .ph-qty button:disabled { color: #cfc9bd; cursor: default; }
-  .ph-qty output { min-width: 40px; height: 46px; line-height: 46px; text-align: center; border-inline: 1px solid #d9d4c9; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .ph-qty output { min-width: 40px; height: 46px; line-height: 46px; text-align: center; border-inline: 1px solid #d9d4c9; font-size: 18px; font-variant-numeric: tabular-nums; }
   .ph-actions { display: none; gap: 10px; margin-top: 18px; }
   .ph-actions .ph-cta { min-height: 48px; border: 1px solid var(--gold); border-radius: 6px; background: var(--cream); color: #1d1d1d; font-size: 18px; box-shadow: none; }
   .ph-actions .ph-cta[data-state='done'] { color: #fff; border-color: #1f8a4c; }
@@ -526,12 +527,12 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   /* แถบซื้อติดล่างจอ (มือถือ): แชท | ใส่ตะกร้า | ซื้อเลย */
   .ph-bar { position: fixed; inset: auto 0 0 0; z-index: 22; display: flex; align-items: stretch; height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid #e6e2d9; }
   .b-chat { flex: 0 0 64px; display: grid; place-items: center; align-content: center; gap: 1px; color: var(--ink); font-size: 15px; text-decoration: none; }
-  .b-cta, .b-now { flex: 1; display: grid; place-items: center; border: 0; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .b-cta, .b-now { flex: 1; display: grid; place-items: center; border: 0; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
   .b-cta { background: var(--cream); color: #1d1d1d; border-left: 1px solid #e6e2d9; }
   .b-l { display: inline-flex; align-items: center; gap: 6px; }
   .b-cta[data-state='done'] { background: #e6f4ea; color: #1f6b3a; }
   .b-cta[data-state='done'] .b-l { font-size: 0; }
-  .b-cta[data-state='done'] .b-l::after { content: 'เพิ่มแล้ว ✓'; font-size: 17px; }
+  .b-cta[data-state='done'] .b-l::after { content: 'เพิ่มแล้ว ✓'; font-size: 18px; }
   :global(html[lang='en']) .b-cta[data-state='done'] .b-l::after { content: 'Added ✓'; }
   .b-cta[data-state='done'] .b-l :global(svg) { display: none; }
   .b-now { background: #1d1d1d; color: #fff; box-shadow: inset 0 2px 0 var(--gold); }
@@ -553,7 +554,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-num { display: none; padding: 2px 10px; border-radius: 999px; background: rgb(0 0 0 / .45); color: #fff; font-size: 15px; font-variant-numeric: tabular-nums; }
 
   /* ปุ่มใส่ตะกร้า 3 สถานะ */
-  .ph-cta { position: relative; flex: 1; display: grid; place-items: center; min-height: 58px; border: 0; border-radius: 999px; overflow: hidden; background: var(--color-cart); color: #fff; font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgb(0 0 0 / .18); transition: transform .15s ease, background .35s ease; }
+  .ph-cta { position: relative; flex: 1; display: grid; place-items: center; min-height: 58px; border: 0; border-radius: 999px; overflow: hidden; background: var(--color-cart); color: #fff; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgb(0 0 0 / .18); transition: transform .15s ease, background .35s ease; }
   .ph-cta:active { transform: scale(.97); }
   .ph-cta > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; transition: opacity .25s ease, transform .4s cubic-bezier(.2, .8, .2, 1); }
   .c-busy, .c-done { opacity: 0; transform: translateY(70%); }
@@ -566,7 +567,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-cta[data-state='done'] .c-done svg { stroke-dashoffset: 0; }
 
   /* แจ้งเตือน */
-  .ph-toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 25; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 30px rgb(40 24 8 / .2); transform: translate(-50%, -160%); opacity: 0; visibility: hidden; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, visibility 0s .45s; }
+  .ph-toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 25; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #fff; font-size: 18px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 30px rgb(40 24 8 / .2); transform: translate(-50%, -160%); opacity: 0; visibility: hidden; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, visibility 0s .45s; }
   .ph-toast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease; }
   .ph-toast i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #22a35a; box-shadow: 0 0 0 3px rgb(34 163 90 / .25); }
   .ph-toast span { overflow: hidden; text-overflow: ellipsis; }
@@ -610,7 +611,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     .ph-head { padding: 14px 0 18px; }
     .ph-side > .ph-head { border-top: 0; }
     .ph-title { font-size: 24px; }
-    .ph-price span { font-size: 38px; }
+    .ph-price span { font-size: 34px; }
     .ph-buy { padding: 18px 0; }
     .ph-packs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .ph-actions { display: flex; }
