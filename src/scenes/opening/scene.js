@@ -12,8 +12,8 @@ const MAX_SPEED = 2.1;            // ฉากวิ่งเร็วสุด�
 const HOLD = 60;                   // ระยะเลื่อนท้ายราง ให้ภาพจบค้างไว้ก่อนไปส่วนถัดไป
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 const T = {
-  boxOut: [1.0, 2.1],              // กล่องลอยออกจากมือพี่บิน
-  man1:   [1.35, 2.0],             // ภาพพี่บินจางลง
+  boxOut: [.3, 1.95],              // กล่องลอยออกจากมือพี่บิน
+  man1:   [.9, 1.75],             // ภาพพี่บินจางลง
   lid:    [2.2, 2.95],             // เปิดฝา
   rise:   [2.8, 3.75],             // ซองลอยขึ้นจากกล่อง
   boxOff: [3.45, 4.25],            // กล่องเลื่อนลงพ้นจอ
@@ -28,17 +28,17 @@ const T = {
   near:   [8.95, 9.8],             // เม็ดลอยเข้าหากล้อง
   hand:   [9.15, 9.95],            // มือพี่บินเข้ามาจับเม็ด
   press:  [9.98, 13.5],            // บีบเม็ดจนน้ำมันพุ่ง
-  pan:    [13.25, 14.5],           // กล้องไหลลงตามน้ำมัน
-  head:   [13.95, 16.2, 17],     // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
+  pan:    [13.2, 15.2],           // กล้องไหลลงตามน้ำมัน
+  head:   [14.45, 16.35, 17],     // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
   tail:   [16.7, 17.72],            // ปลายสายไหลตามลงมา
-  title:  [14.4, 15.1, 16.7, 17.05],// ข้อความ 3 ไขมันดี
-  label:  [15.1, 15.7, 16.15],      // ป้าย: คาโนลา รำข้าว มะกอก
+  title:  [14.9, 15.6, 16.7, 17.05],// ข้อความ 3 ไขมันดี
+  label:  [15.4, 15.85, 16.25],      // ป้าย: คาโนลา รำข้าว มะกอก
   pan2:   [16.8, 17.8],           // กล้องไหลลงต่อ
   pool:   [17.05, 17.8],           // น้ำมันรวมเป็นก้อน
   crash:  17.8,                    // น้ำมันแตกกระจาย
   morph:  [18.68, 19.8],           // ก้อนกลายเป็นทรงกล่อง
   print:  [19, 20.1],            // ลายกล่องขึ้นจากล่างขึ้นบน
-  cream:  [13.4, 14.5],            // พื้นหลังเปลี่ยนเป็นครีม
+  cream:  [13.4, 14.9],            // พื้นหลังเปลี่ยนเป็นครีม
   tan:    [18.7, 20],            // พื้นหลังฉากจบ
   bubble: [18.7, 18.85, 19],     // ลูกแก้ว: รวงข้าว คาโนลา มะกอก
   blIn:   [19.3, 20.3],            // แผงยาเลื่อนออกมาข้างกล่อง
@@ -159,10 +159,10 @@ void main(){
 /* ---------- WebGL ---------- */
 const cv = $('gl'), cu = $('un'), stage = $('stage');
 let un = null, flow = null, press = null, unKey = '';
-let gl, U = {}, ready = false, glOK = false, scale = 1;
+let crisp = false, gl, U = {}, ready = false, glOK = false, scale = 1;
 const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bottom'];
 // มือถือ: จอละเอียดเกินที่ตาเห็น วาดเต็มความละเอียดจะหนักโดยเปล่าประโยชน์
-const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2);
+const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2, Math.max(1, Math.sqrt(3.2e6 / (W * H))));      // จอใหญ่ละเอียดสูง: คุมจำนวนจุดรวม ไม่ให้การ์ดจอในคอมทั่วไปวาดไม่ทัน
 const NAMES = ['tF', 'tK', 'tG', 'tL', 'tR', 'tU', 'tB'];
 async function setup() {
   gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
@@ -267,7 +267,7 @@ function capsulePose(t) {
 /* มือบีบเม็ด > น้ำมันพุ่ง > สายเดียวกันไหลเป็นเกลียว > แยกสามสายถักลงมารวมเป็นก้อน */
 const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
 function pour(t) {
-  const p1 = inOut(ramp(t, ...T.pan)), p2 = inOut(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
+  const p1 = io(ramp(t, ...T.pan)), p2 = inOut(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
   // กล้องเลื่อนเฉียงตามสายน้ำมัน: แนวที่น้ำมันตกจากนิ้วกลายเป็นหัวเกลียวพอดี จึงเป็นสายเดียวตลอด
   const shift = (886 - 520) * u - (X + (NOZZLE[0] - 38) * h);
   // พิกัดของสาย: หน่วยเดียวกับภาพเกลียว จุดเริ่ม = รอยแตกของเม็ด โค้งพ้นปลายนิ้วแล้วตกตรง
@@ -299,7 +299,6 @@ function render(t) {
   const m1 = lite ? 0 : ramp(t, ...T.man1), m2i = ramp(t, T.man2[0], T.man2[1]), m2o = ramp(t, T.man2[2], T.man2[3]);
   photo($('m1'), L.man1, 1 - io(m1), 1 + .05 * io(m1));
   photo($('m2'), L.man2, io(m2i) * (1 - io(m2o)), 1 + .03 * ramp(t, T.man2[0], T.man2[3]) + .12 * m2o ** 2);
-  if (!TOUCH) $('m2').style.filter = m2o > 0 && m2o < 1 ? `blur(${(m2o * 14).toFixed(1)}px)` : '';
 
   /* ลูกแก้วส่วนผสม: ผุดจากก้อนน้ำมันออกไปล้อมกล่อง */
   // จอตั้ง: ตอนจบขยายกล่องให้เด่น แล้วเรียงส่วนผสมไว้บนกับล่างแทนด้านข้าง
@@ -354,8 +353,8 @@ function render(t) {
   cv.style.visibility = on ? '' : 'hidden';
   if (!on) return;
   const flowing = t < T.morph[1] + .5, solo = pill;
-  // ความละเอียด: ตอนน้ำมันไหลคำนวณหนัก ใช้ต่ำกว่า · ตอนเป็นเม็ดเดี่ยวหรือกล่องแล้วเบา ใช้เต็มจอ
-  const dpr = DPR(), q = flowing && !solo ? Math.min(dpr, 1.25) * scale : dpr * Math.max(scale, .75);
+  // ใช้ขนาดเดียวทุกช่วง เพราะการเปลี่ยนขนาดผ้าใบกลางฉากทำให้สะดุด · ฉากจบหยุดนิ่งแล้วค่อยวาดเต็มความละเอียด
+  const dpr = DPR(), q = crisp && t >= END - .01 ? dpr * Math.max(scale, .75) : Math.min(dpr, 1.5) * scale;
   const w = Math.max(1, Math.round(W * q)), h = Math.max(1, Math.round(H * q));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
 
@@ -399,7 +398,7 @@ function render(t) {
 
 /* ---------- เลื่อนเมาส์ = เดินเรื่อง ---------- */
 const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
-let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, fence = null, sent = 0, pos = 0, vel = 0, free = false, rush = null, bad = 0;
+let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, free = false, rush = null, bad = 0;
 const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END * PER_SEC + HOLD);   // วัดจากรางจริง จอเตี้ยแค่ไหนก็เลื่อนถึงฉากจบ
 const toScroll = v => track.offsetTop + v * perSec();
 const fromScroll = () => clamp((root.scrollTop - track.offsetTop) / perSec(), 0, END);
@@ -411,15 +410,18 @@ function icon() {
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  // ไม่ส่งเฟรมใหม่ถ้าการ์ดจอยังวาดเฟรมก่อนไม่เสร็จ และใช้เวลาที่วาดจริงปรับความละเอียด
-  if (fence) {
-    const [g, f] = fence, s = g.clientWaitSync(f, 0, 0);
-    if (s === g.TIMEOUT_EXPIRED) return;
-    g.deleteSync(f); fence = null;
+  // ให้การ์ดจอมีงานค้างได้ไม่เกิน 2 เฟรม (ถ้ารอทีละเฟรม เครื่องที่วาดทันก็ยังโดนข้ามเฟรมจนไม่สม่ำเสมอ)
+  while (fences.length && fences[0][0].clientWaitSync(fences[0][1], 0, 0) !== fences[0][0].TIMEOUT_EXPIRED) { const [g, f] = fences.shift(); g.deleteSync(f); }
+  if (fences.length > 1) { late = true; return; }
+  if (sent && !lite) {
+    const gap = now - sent;
     // ลดความละเอียดสุดแล้วยังต่ำกว่าราว 20 เฟรมต่อวินาทีต่อเนื่อง = เครื่องไม่ไหว สลับเป็นโหมดเบา
-    if (Q !== 'high' && scale <= .55 && now - sent > 50) { if (++bad > 24) return toLite('เฟรมตก'); } else bad = Math.max(0, bad - 2);
-    if (now - sent > 30) { if (++slow > 7 && scale > .5) { scale = Math.max(.5, scale * .82); slow = 0; } } else slow = 0;
+    if (Q !== 'high' && scale <= .55 && gap > 50) { if (++bad > 24) return toLite('เฟรมตก'); } else bad = Math.max(0, bad - 2);
+    slow = late && gap > 20 ? slow + 1 : Math.max(0, slow - .1);
+    // ปรับความละเอียดตอนภาพหยุดนิ่ง จะได้ไม่สะดุดระหว่างเล่น ยกเว้นช้ามากจริงๆ
+    if (scale > .5 && slow > (playing || vel ? 40 : 6)) { scale = Math.max(.5, scale * .8); slow = 0; }
   }
+  late = false;
   if (root.scrollTop > track.offsetTop + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (playing) {
@@ -434,14 +436,15 @@ function frame(now) {
   const goal = playing ? pos : fromScroll();
   if (lite && ready && !locked && !playing && Math.abs(goal - t) < .01) to3D();
   const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
-  vel += (clamp(gap * 5, -cap, cap) - vel) * (1 - Math.exp(-20 * dt));                       // ออกตัวและหยุดแบบนุ่ม
+  vel += (clamp(gap * 3.75, -cap, cap) - vel) * (1 - Math.exp(-15 * dt));                       // ออกตัวและหยุดแบบนุ่ม
   const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
   live += dt; label();
   if (t < T.morph[1]) yaw = pitch = vy = 0;
   if (!drag) { yaw += vy * dt; vy *= Math.exp(-3 * dt); if (Math.abs(vy) < .05) { yaw += (Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - yaw) * (1 - Math.exp(-1.1 * dt)); pitch *= Math.exp(-1.6 * dt); } }
+  crisp = !playing && !vel;
   render(t);
   const g = !ready || lite ? null : cv.style.visibility !== 'hidden' ? gl : un && cu.style.visibility !== 'hidden' ? un.renderer.getContext() : null;
-  if (g) { fence = [g, g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)]; g.flush(); sent = now; }
+  sent = g ? now : 0; if (g) { fences.push([g, g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)]); g.flush(); }
 }
 function jump(v) { root.scrollTop = toScroll(v); }
 let parked = 0;                                   // ตำแหน่งเลื่อนที่พักไว้ระหว่างฉากเล่นเอง
@@ -452,7 +455,16 @@ function stop() { rush = null; if (playing) { sync(); playing = false; icon(); }
 const STEP_SPEED = 1.25;
 let step = false;                                 // กำลังเล่นทีละช่วง (ไม่ใช่เล่นทั้งเรื่อง)
 function play(to = END, one = false) { if (!playing) { pos = fromScroll(); parked = root.scrollTop; } until = to; step = one; playing = true; icon(); }
-function next() {
+// กดก่อน 3D โหลดเสร็จ: รอให้พร้อมก่อนสั้นๆ จะได้เห็นภาพเคลื่อนไหวจริงตั้งแต่ต้น นานเกินนั้นเล่นด้วยโหมดเบาไปก่อน
+let queued = 0;
+function whenReady(go) {
+  if (ready || locked || playing) { if (ready && lite && !playing) to3D(); return go(); }
+  if (queued) return;
+  const end = performance.now() + (TOUCH ? 1500 : 3000); $('next').classList.add('wait');
+  queued = setInterval(() => { if (!ready && !locked && !playing && performance.now() < end) return; clearInterval(queued); queued = 0; $('next').classList.remove('wait'); if (ready && lite) to3D(); if (!playing) go(); }, 50);
+}
+function next() { whenReady(advance); }
+function advance() {
   if (playing && step) { if (rush === null) rush = until; return; }
   play(CH.find(v => v > (playing ? pos : fromScroll()) + .15) ?? END, true);
 }
@@ -467,7 +479,7 @@ stage.addEventListener('pointerup', e => {
   if (Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 10 || performance.now() - p[2] > 400) return;
   if (!L.wide && e.clientX < W * .25 && t > .5) prev(); else next();
 });
-$('play').onclick = () => { if (playing) return stop(); if (fromScroll() >= END - .05) { jump(0); t = 0; } play(); };
+$('play').onclick = () => { if (playing) return stop(); whenReady(() => { if (fromScroll() >= END - .05) { jump(0); t = 0; } play(); }); };
 $('seek').max = END;
 $('seek').oninput = e => { stop(); free = true; jump(+e.target.value); };
 $('skip').onclick = () => { stop(); jump(END); t = T.morph[1]; vel = 0; };
@@ -519,7 +531,7 @@ function flip(t) {
 }
 function to3D() { lite = false; bad = slow = 0; stage.classList.remove('lite'); }
 function toLite(reason) {
-  if (locked) return; locked = true; why = reason; ready = false; fence = null; flag(false); console.info('ฉากเปิดตัว: โหมดเบา', reason);
+  if (locked) return; locked = true; why = reason; ready = false; fences = []; flag(false); console.info('ฉากเปิดตัว: โหมดเบา', reason);
   lite = true; render(t);
   const swap = () => { stage.classList.add('lite'); for (const g of [gl, un?.renderer.getContext()]) g?.getExtension('WEBGL_lose_context')?.loseContext(); un = flow = press = null; };
   const first = pic(FLIP.findLastIndex((v, k) => t >= (k ? (FLIP[k - 1] + v) / 2 : -1))); if (first && !first.ok) first.decode().then(swap, swap); else swap();       // รอภาพพร้อมก่อนค่อยสลับ จอไม่วูบ
@@ -534,7 +546,7 @@ async function build() {
   const [U3, F, P] = await all; if (locked) return;
   const f = F.createFlow(); [un, flow] = await Promise.all([U3.createUnbox(cu), f]); press = await P.createPress(flow.rope, SMALL); if (locked) return;
   flow.scene.add(press.group);
-  const rest = async () => { do await new Promise(r => setTimeout(r, 30)); while (!locked && (playing || Math.abs(vel) > .01)); return !locked; };       // ทำงานหนักเฉพาะตอนผู้ใช้หยุดนิ่ง
+  const rest = async () => { do await new Promise(r => setTimeout(r, 4)); while (!locked && (playing || Math.abs(vel) > .01)); return !locked; };       // ทำงานหนักเฉพาะตอนผู้ใช้หยุดนิ่ง
   const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
   for (const x of [...Object.values(flow.tex), ...press.textures]) { if (!await rest()) return; un.renderer.initTexture(x); }
   await Promise.all([flow.scene, press.merge.scene].map(s => un.renderer.compileAsync(s, un.camera))).catch(() => {});
@@ -558,4 +570,4 @@ else {
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
 }
 // ใช้ตรวจภาพทีละจังหวะ
-window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fence = null; scale = q; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return ready || locked; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fences = []; scale = q; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return ready || locked; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
