@@ -65,7 +65,7 @@ export type PublicOrder = {
   refund_requested_at?: string | null; refund_updated_at?: string | null; refund_until?: string | null;
   can_cancel?: boolean; can_refund?: boolean;
   courier_status?: CourierStatus | null; // จากขนส่ง (null = ยังไม่มีข้อมูล)
-  auto_deliver_at?: string | null; // วันที่ระบบปิดเป็น "ได้รับแล้ว" ให้เอง (migration 20261222033000)
+  auto_deliver_at?: string | null; // วันที่ระบบปิดเป็น "ได้รับแล้ว" ให้เอง (migration 20261222035602)
   items: { sku: string; label: string; qty: number; line_total: number }[];
 };
 export type CourierStatus = 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered';
