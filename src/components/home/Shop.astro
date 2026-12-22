@@ -151,7 +151,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
   .eyebrow { margin: 0; color: var(--color-oil); font-size: 16px; font-weight: 600; line-height: 1.5; }
   .ph { display: inline-block; }
   .ph i { font-style: normal; }
-  .sh h2 { margin: 2px 0 6px; font-size: clamp(28px, 7.4vw, 40px); line-height: 1.3; color: #1d1d1d; }
+  .sh h2 { margin: 2px 0 6px; font-size: var(--size-h2); line-height: 1.3; color: #1d1d1d; }
   .sub { margin: 0; color: #4a463f; font-size: 16px; line-height: 1.5; }
   /* ปุ่มเลือกจำนวนกล่อง: แถวบน 3 ปุ่ม แถวล่าง 2 ปุ่ม เห็นครบในจอเดียว */
   .packs { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
@@ -159,7 +159,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
   .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: span 3; }
   .pk input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
   .pk b { font-size: 16px; font-weight: 600; color: #4a463f; }
-  .pk .pp { font-size: 21px; font-weight: 700; color: #1d1d1d; font-variant-numeric: tabular-nums; }
+  .pk .pp { font-size: 20px; font-weight: 700; color: #1d1d1d; font-variant-numeric: tabular-nums; }
   .pk small { font-size: 16px; color: #4a463f; font-weight: 400; font-variant-numeric: tabular-nums; }
   .pk:has(input:checked) { border-color: #c5a059; background: #fbf6ea; box-shadow: inset 0 0 0 1px #c5a059; }
   .pk:has(input:checked) b { color: #7a5a1e; }
@@ -172,12 +172,12 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
   .bin img { display: block; width: 100%; height: calc(100% - 10px); object-fit: contain; object-position: left bottom; }
   .dt { position: relative; padding: var(--st) 16px 0; text-align: center; }
   .dt[hidden] { display: none; }
-  .dtx { box-sizing: border-box; min-height: 174px; padding: 12px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
+  .dtx { box-sizing: border-box; min-height: 178px; padding: 12px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
   .pv { position: absolute; right: 2%; top: calc(var(--st) + 8px); width: 44%; transform: translateY(-100%); }
-  .dn { margin: 0; font-size: 17px; color: #4a463f; }
+  .dn { margin: 0; font-size: 18px; color: #4a463f; }
   .dp { margin: 4px 0 0; display: grid; gap: 4px; line-height: 1.25; }
   .dp b { font-size: 34px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
-  .dp span { font-size: 17px; color: #4a463f; }
+  .dp span { font-size: 18px; color: #4a463f; }
   .dp s { color: #4a463f; }
   .sv { display: inline-block; margin: 10px 0 0; padding: 4px 14px; border-radius: 999px; background: #fff; border: 1px solid #e3d3ad; color: #7a5a1e; font-size: 16px; font-weight: 600; line-height: 1.4; }
   .pv img { display: block; width: 100%; height: auto; }
@@ -202,10 +202,9 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     .sub .ph { display: block; }
     .sub .ph i { display: none; }
     .sv { padding: 4px 8px; font-size: 15px; white-space: nowrap; }
-    .pk .pp { font-size: 19px; }
-    .pk small { letter-spacing: -.02em; }
+    .pk { padding-inline: 2px; }
     .det { --st: 190px; }
-    .dp b { font-size: 30px; }
+    .dp b { font-size: 28px; }
     .add { font-size: 18px; gap: 6px; padding: 0 12px; }
   }
   /* แท็บเล็ต/คอม: กว้างขึ้น ภาพใหญ่ขึ้น ปุ่มไม่ต้องติดล่าง */
@@ -217,8 +216,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     .det { --st: 340px; }
     .bin { left: 8%; width: 60%; }
     .pv { right: 8%; width: 38%; }
-    .dtx { min-height: 184px; }
-    .dp b { font-size: 42px; }
+    .dtx { min-height: 178px; }
     .act { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
     .notes { margin-top: 14px; }
   }
@@ -228,7 +226,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     .sh { grid-area: sh; text-align: left; }
     .packs { grid-area: packs; grid-template-columns: repeat(6, 1fr); }
     .pk { grid-column: span 2; }
-    .pk .pp { font-size: 23px; }
+    .pk .pp { font-size: 22px; }
     .packs { gap: 10px; }
     .sh { margin-bottom: 20px; }
     .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: span 3; }
@@ -236,7 +234,7 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     .bin { width: 80%; left: 0; }
     .pv { right: 1%; width: 50%; }
     .dt[data-b="1"] .pv { width: 43%; } /* ภาพ 1 กล่องมีช่อวัตถุดิบสูงกว่าชุดอื่น ย่อไว้ไม่ให้บังมือพี่บิน */
-    .dtx { min-height: 198px; padding: 18px 0 24px; }
+    .dtx { min-height: 192px; padding: 18px 0 24px; }
     .act { grid-area: act; }
     .notes { grid-area: notes; }
   }
