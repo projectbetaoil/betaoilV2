@@ -5,7 +5,7 @@ import { img, modelsUrl } from './assets.js';
 import * as THREE from 'three';
 import { LIGHT } from './base.js';
 
-const W = 2, H = 1.428, D = .2298, TH = .012;
+const W = 2, H = 1.428, D = .2298, TH = .009;
 export const BLISTER_CAP = { row: 0, col: 1 };          // เม็ดที่ถูกแกะ: แถวบน ช่องขวา
 const TEAR = .418;                                       // แนวฉีกซอง (สัดส่วนจากกึ่งกลาง ซองสูง 1)
 
@@ -37,8 +37,9 @@ export async function createUnbox(canvas) {
     const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY' }));
     t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
   };
-  const [models, front, back, left, right, top, bottom, pouchTex, blTex, blOpen] = await Promise.all([
-    fetch(modelsUrl).then(r => r.json()), ...['front-1654', 'back-1024', 'left', 'right', 'top', 'bottom', 'pouch', 'blister', 'blister-open'].map(load)]);
+  const [models, front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN] = await Promise.all([
+    fetch(modelsUrl).then(r => r.json()), ...['front-1654', 'back-1024', 'left', 'right', 'top', 'bottom', 'pouch', 'blister', 'blister-open', 'front-r', 'front-n'].map(load)]);
+  frontR.colorSpace = frontN.colorSpace = THREE.NoColorSpace;
   // ภาพของโมเดล (glTF) นับ v จากบนลงล่าง จึงพลิกกลับ
   for (const t of [pouchTex, blTex, blOpen]) { t.repeat.y = -1; t.offset.y = 1; }
   for (const t of [blTex, blOpen]) t.repeat.x = .965;       // ตัดขอบขาวด้านขวาของไฟล์ภาพแผง
@@ -53,25 +54,90 @@ export async function createUnbox(canvas) {
   const key = new THREE.DirectionalLight(0xfff3e0, 1.1); key.position.set(-2, 3, 4);
   scene.add(key, new THREE.HemisphereLight(0xffffff, 0xcdbb94, .35));
 
-  /* ---------- กล่อง: ผนัง 5 ด้าน + ฝาบนที่พับไปข้างหลัง ---------- */
-  const print = map => new THREE.MeshPhysicalMaterial({ map, roughness: .42, clearcoat: .5, clearcoatRoughness: .22, specularIntensity: .6 });
-  const board = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: .92 });
-  const wall = (w, h, d, x, y, z, side, map) => {         // side = ลำดับด้านที่มีลายพิมพ์ของ BoxGeometry
-    const m = Array(6).fill(board); m[side] = print(map);
-    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o;
+  /* ---------- กล่อง: กระดาษแข็งพิมพ์ลาย ผนัง 5 ด้าน ฝาบนพร้อมลิ้น และฝาข้าง ---------- */
+  // ผิวพิมพ์: ขอบพับมน กระดาษไม่เรียบสนิท ตัวอักษรนูนเงาตาม front-n / front-r
+  const print = (map, at, axis, extra = {}) => {
+    const m = new THREE.MeshPhysicalMaterial({ map, roughness: .4, clearcoat: .55, clearcoatRoughness: .2, specularIntensity: .6, ...extra });
+    m.onBeforeCompile = s => {
+      s.uniforms.uAt = { value: new THREE.Vector3(...at) }; s.uniforms.uAx = { value: new THREE.Vector3(...axis) };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uAt;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position+uAt;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uAx;uniform mat3 normalMatrix;varying vec3 vB;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 eD=vec3(${W / 2},${H / 2},${D / 2})-abs(vB),eK=(1.-uAx)*smoothstep(vec3(.03),vec3(0.),eD);float eM=max(eK.x,max(eK.y,eK.z));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.90,.82),.30*smoothstep(.72,1.,eM));                       // ขอบพับถลอกจางๆ
+          diffuseColor.rgb*=mix(.95,1.05,smoothstep(-.75,.6,vB.y));`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          vec3 eN=eK*eK*sign(vB)*.85+(1.-uAx)*.012*vec3(sin(vB.y*3.1+vB.x*1.7),sin(vB.x*2.6+1.),0.);normal=normalize(normal+normalMatrix*eN);`)
+        .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=normalize(clearcoatNormal+normalMatrix*eN);');
+      if (extra.roughnessMap) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor=.6*smoothstep(.34,.12,roughnessFactor)*smoothstep(.12,.40,diffuseColor.r-diffuseColor.b);');      // ตัวอักษรฟอยล์
+    };
+    m.customProgramCacheKey = () => 'print' + !!extra.roughnessMap;
+    return m;
+  };
+  // เนื้อกระดาษด้านใน: เยื่อกระดาษละเอียด มืดลงตามความลึก (สีที่จุดยอด)
+  const pc = document.createElement('canvas'); pc.width = pc.height = 256; const pg2 = pc.getContext('2d'), pi = pg2.createImageData(256, 256);
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let k = 0; k < pi.data.length; k += 4) { const v = 243 + rnd() * 12; pi.data[k] = pi.data[k + 1] = pi.data[k + 2] = v; pi.data[k + 3] = 255; }
+  pg2.putImageData(pi, 0, 0); for (let k = 0; k < 150; k++) { pg2.strokeStyle = `rgba(${rnd() > .5 ? '120,100,70' : '255,255,255'},${.03 + rnd() * .06})`; pg2.beginPath(); const x = rnd() * 256, y = rnd() * 256, r = rnd() * 6.3, l = 4 + rnd() * 12; pg2.moveTo(x, y); pg2.quadraticCurveTo(x + Math.cos(r) * l, y + Math.sin(r) * l, x + Math.cos(r + .5) * l * 1.6, y + Math.sin(r + .5) * l * 1.6); pg2.stroke(); }
+  const paper = new THREE.CanvasTexture(pc); paper.wrapS = paper.wrapT = THREE.RepeatWrapping; paper.colorSpace = THREE.SRGBColorSpace; paper.anisotropy = 4;
+  const board = new THREE.MeshStandardMaterial({ map: paper, bumpMap: paper, bumpScale: .22, color: '#fbf6ea', roughness: .95, vertexColors: true });
+  const tint = (g, f) => { const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let k = 0; k < p.count; k++) { const v = f(p.getX(k), p.getY(k), p.getZ(k), k); c[k * 3] = v; c[k * 3 + 1] = v ** 1.12; c[k * 3 + 2] = v ** 1.35; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+  const wall = (w, h, d, x, y, z, side, map, extra) => {         // side = ลำดับด้านที่มีลายพิมพ์ของ BoxGeometry
+    const g = new THREE.BoxGeometry(w, h, d, 1, 14, 1), n = g.attributes.normal, m = Array(6).fill(board), ax = [0, 0, 0]; ax[side >> 1] = 1; m[side] = print(map, [x, y, z], ax, extra);
+    if (side > 3) { m[0] = m[1] = new THREE.MeshStandardMaterial({ color: '#dcb80f', roughness: .5 }); }                                      // สันพับ: ลายพิมพ์ต่อเนื่อง ไม่เห็นเนื้อกระดาษ
+    tint(g, (a, b, c, k) => n.getY(k) > .5 ? .98 : .16 + .70 * Math.exp((b + y - H / 2) / .3));
+    const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o;
   };
   const box = new THREE.Group(), i = TH / 2;
   box.add(
-    wall(W, H, TH, 0, 0, D / 2 - i, 4, front), wall(W, H, TH, 0, 0, -D / 2 + i, 5, back),
+    wall(W, H, TH, 0, 0, D / 2 - i, 4, front, { roughnessMap: frontR, normalMap: frontN, normalScale: new THREE.Vector2(.7, .7), roughness: 1 }), wall(W, H, TH, 0, 0, -D / 2 + i, 5, back),
     wall(TH, H, D - 2 * TH, W / 2 - i, 0, 0, 0, right), wall(TH, H, D - 2 * TH, -W / 2 + i, 0, 0, 1, left),
     wall(W - 2 * TH, TH, D - 2 * TH, 0, -H / 2 + i, 0, 3, bottom));
-  const lid = new THREE.Group(); lid.position.set(0, H / 2, -D / 2);
-  lid.add(wall(W, TH, D, 0, i, D / 2, 2, top));
-  const tongue = new THREE.Group(); tongue.position.set(0, 0, D - TH);
-  const ts = new THREE.Shape(), tw = W * .47, tl = .24, c = .09;
-  ts.moveTo(-tw, 0).lineTo(tw, 0).lineTo(tw, -tl + c).quadraticCurveTo(tw, -tl, tw - c, -tl).lineTo(-tw + c, -tl).quadraticCurveTo(-tw, -tl, -tw, -tl + c).closePath();
-  tongue.add(new THREE.Mesh(new THREE.ShapeGeometry(ts, 8), new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: .92, side: THREE.DoubleSide })));
-  lid.add(tongue); box.add(lid);
+
+  /* แผ่นฝา: แผ่นกระดาษหนาที่โค้งตามรอยพับ คำนวณแนวพับใหม่ตามมุมเปิด
+     half(s) = ครึ่งความกว้างที่ระยะ s · map(w,p,q) = วางลงในกล่อง (w ตามแนวสัน, p เข้าหาในกล่อง, q ความสูงจากปากกล่อง) */
+  const flap = (len, half, map, outer, uv, ao) => {
+    const A = 36, B = 16, V = (A + 1) * (B + 1), mk = mat => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m; };
+    const s = Array.from({ length: A + 1 }, (_, k) => len * k / A), at = (k, j) => (j / B * 2 - 1) * half(s[k]);
+    const out_ = mk(outer), in_ = mk(board), U = new Float32Array(V * 2), U2 = new Float32Array(V * 2), C = new Float32Array(V * 3);
+    for (let k = 0; k <= A; k++) for (let j = 0; j <= B; j++) { const q = k * (B + 1) + j, w = at(k, j), v = ao(s[k], w); U.set(uv(w, s[k]), q * 2); U2.set([w * 1.1 + .3, s[k] * 1.1 + .2], q * 2); C.set([v, v ** 1.12, v ** 1.35], q * 3); }
+    out_.geometry.setAttribute('uv', new THREE.BufferAttribute(U, 2)); in_.geometry.setAttribute('uv', new THREE.BufferAttribute(U2, 2)); in_.geometry.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    // สันกระดาษรอบขอบ เห็นความหนา
+    const rim = []; for (let k = 0; k <= A; k++) rim.push(k * (B + 1)); for (let j = 1; j <= B; j++) rim.push(A * (B + 1) + j); for (let k = A - 1; k >= 0; k--) rim.push(k * (B + 1) + B);
+    const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rim.length * 6), 3)); const ei = []; for (let k = 0; k < rim.length - 1; k++) ei.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 2, k * 2 + 1, k * 2 + 3); eg.setIndex(ei);
+    const edge = new THREE.Mesh(eg, new THREE.MeshStandardMaterial({ color: '#fbf7ec', roughness: .9, side: THREE.DoubleSide })); edge.frustumCulled = false;
+    const g = new THREE.Group(); g.add(out_, in_, edge);
+    let wound = false;
+    g.pose = angle => {                                  // angle(s) = ทิศของแผ่นที่ระยะ s: 0 ปิดราบ, PI/2 ตั้งตรง
+      let p = 0, h = 0; const P = out_.geometry.attributes.position, Q = in_.geometry.attributes.position, a = [], ds = len / A;
+      for (let k = 0; k <= A; k++) { const r = angle(s[k]); if (k) { const m = angle(s[k] - ds / 2); p += Math.cos(m) * ds; h += Math.sin(m) * ds; } a.push([p, h, r]); }
+      a.forEach(([p, h, r], k) => { for (let j = 0; j <= B; j++) { const q = k * (B + 1) + j, w = at(k, j); P.setXYZ(q, ...map(w, p, h)); Q.setXYZ(q, ...map(w, p + Math.sin(r) * TH, h - Math.cos(r) * TH)); } });
+      if (!wound) {                                     // เรียงจุดให้ด้านนอกหันออก ด้านในหันเข้า
+        const v = k => new THREE.Vector3().fromBufferAttribute(P, k), o = v(0), n = v(B + 1).sub(o).cross(v(1).sub(o)), inward = new THREE.Vector3().fromBufferAttribute(Q, 0).sub(o), flip = n.dot(inward) > 0;
+        const tri = f => { const t = []; for (let k = 0; k < A; k++) for (let j = 0; j < B; j++) { const q = k * (B + 1) + j, a = q, b = q + B + 1, c = q + 1, d = b + 1; f ? t.push(a, c, b, b, c, d) : t.push(a, b, c, c, b, d); } return t; };
+        out_.geometry.setIndex(tri(flip)); in_.geometry.setIndex(tri(!flip)); wound = true;
+      }
+      const E = eg.attributes.position; rim.forEach((q, k) => { E.setXYZ(k * 2, P.getX(q), P.getY(q), P.getZ(q)); E.setXYZ(k * 2 + 1, Q.getX(q), Q.getY(q), Q.getZ(q)); });
+      for (const o of [out_, in_, edge]) { o.geometry.attributes.position.needsUpdate = true; o.geometry.computeVertexNormals(); }
+    };
+    box.add(g); return g;
+  };
+  const plain = new THREE.MeshPhysicalMaterial({ map: top, roughness: .4, clearcoat: .55, clearcoatRoughness: .2 }), TL = .26, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const lid = flap(D + TL, s => { const q = s - D; return q < 0 ? W / 2 - .004 : W / 2 - .012 - .05 * sm(0, .05, q) - (q > TL - .1 ? .1 * (1 - Math.sqrt(Math.max(0, 1 - ((q - TL + .1) / .1) ** 2))) : 0); },
+    (w, p, q) => [w, H / 2 + q, -D / 2 + p], plain, (w, s) => [w / W + .5, Math.max(.03, 1 - s / D)],
+    (s, w) => (1 - .32 * Math.exp(-s / .05)) * (1 - .30 * Math.exp(-(((s - D) / .013) ** 2))) * (s > D ? .95 : 1) * (1 - .06 * (w / W * 2) ** 4));
+  const side = x => flap(.34, s => D / 2 - .012 - .035 * sm(.03, .10, s) - .03 * s / .34 - (s > .30 ? .04 * (1 - Math.sqrt(Math.max(0, 1 - ((s - .30) / .04) ** 2))) : 0),
+    (w, p, q) => [x * (W / 2 - p), H / 2 - TH * 1.6 + q, w], plain, () => [.02, .04], s => 1 - .4 * Math.exp(-s / .06));
+  const ears = [side(-1), side(1)];
+  // k = 0 ปิด .. 1 เปิดสุด: ลิ้นฝาห้อยตรงลงในกล่องจนพ้นขอบหน้า แล้วค่อยคลี่ออก จึงไม่ทะลุผนังหน้า จากนั้นฝาข้างกางตาม
+  let lidAt = -1;
+  const openLid = k => {
+    if (k === lidAt) return; lidAt = k;
+    const a = k * 1.98, un = sm(.6, 1, k), t = -Math.PI / 2 * (1 - un) + (a - .42) * un, e = sm(.5, 1, k) * 2.35;
+    lid.pose(s => s < .02 ? Math.PI / 2 + (a - Math.PI / 2) * sm(-.004, .02, s) : s < D - .012 ? a - .10 * un * Math.sin(Math.PI * s / D) : a + (t - a) * sm(D - .012, D + .012, s) + .28 * un * Math.max(0, s - D) / TL);
+    ears.forEach((o, n) => o.pose(s => Math.PI / 2 + (e * (n ? 1.04 : 1) - Math.PI / 2) * sm(-.004, .02, s) - .22 * s / .34 * un));
+  };
+  openLid(0);
 
   /* ---------- ซอง: ตัวซองกับแถบที่ฉีกใช้รูปทรงเดียวกัน ตัดกันที่แนวฉีก ---------- */
   const pg = geometry(models.pouch[0]);
@@ -125,7 +191,7 @@ export async function createUnbox(canvas) {
   const shadow = (m, p, w, h, k) => { m.visible = !!p && k > .01; if (m.visible) { m.position.set(p.x + .12 * p.s, p.y - .2 * p.s, -1.1); m.scale.set(w * p.s, h * p.s, 1); m.rotation.z = p.rz || 0; m.material.opacity = k; } };
   camera.updateMatrixWorld();
   await renderer.compileAsync(scene, camera);
-  for (const t of [front, back, left, right, top, bottom, pouchTex, blTex, blOpen]) renderer.initTexture(t);
+  for (const t of [front, back, left, right, top, bottom, pouchTex, blTex, blOpen, frontR, frontN]) renderer.initTexture(t);
 
   const v = new THREE.Vector3();
   return {
@@ -138,9 +204,7 @@ export async function createUnbox(canvas) {
     capAt(p) { put(blister, p); blister.updateMatrixWorld(); v.copy(capC); blister.localToWorld(v); return [v.x, v.y, v.z]; },
     render(s) {
       put(box, s.box); put(pouch, s.pouch); put(blister, s.blister);
-      // ลิ้นฝาห้อยตรงลงในกล่องจนพ้นขอบหน้า แล้วค่อยคลี่ออก จึงไม่ทะลุผนังหน้า
-      const la = s.lid * 1.95, un = Math.min(1, Math.max(0, (s.lid - .6) / .4)), k = un * un * (3 - 2 * un);
-      lid.rotation.x = -la; tongue.rotation.x = la * (1 - k) - 1.35 * k;
+      openLid(s.lid);
       const q = s.tear, fly = Math.max(0, q - 1);          // 0..1 ฉีกจากซ้ายไปขวา, 1..2 แถบหลุดปลิวออก
       peel.rotation.set(0, -Math.min(1, q) * .5 - fly * 1.2, -Math.min(1, q) * .42 - fly * 1.1);
       peel.position.set(.315 + fly * 1.1, TEAR + fly * .35 - fly * fly * 1.5, .02 + fly * .5); peel.visible = q < 1.99;
