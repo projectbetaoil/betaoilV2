@@ -3,10 +3,8 @@
 // unbox.js = กล่อง ซอง แผง · press.js = มือบีบเม็ด · flow.js = เกลียวน้ำมันกับส่วนผสม · oil.js = เนื้อน้ำมัน · ไฟล์นี้ = จังหวะ และก้อนน้ำมันที่กลายเป็นกล่อง (shader)
 // พิกัด: หน่วยโลก ระนาบ z=0 ตรงกับจอ ทุกส่วนใช้พิกัดเดียวกัน จึงส่งต่อกันได้พอดี
 import { img } from './assets.js';
-import { createUnbox } from './unbox.js';
-import { createFlow } from './flow.js';
-import { createPress, PILL, BURST, NOZZLE, GRAVITY } from './press.js';
-import { LIGHT } from './oil.js';
+import { LIGHT, PILL, BURST, NOZZLE, GRAVITY } from './base.js';
+const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 22.2;                  // ความยาวฉาก (วินาที) เดินตามการเลื่อน: เลื่อนสุดราง = จบฉาก
 const PER_SEC = 44;                // ระยะเลื่อนต่อ 1 วินาทีของฉาก (% ของความสูงจอ) มาก = ต้องเลื่อนนานขึ้น
@@ -161,7 +159,7 @@ void main(){
 /* ---------- WebGL ---------- */
 const cv = $('gl'), cu = $('un'), stage = $('stage');
 let un = null, flow = null, press = null, unKey = '';
-let gl, U = {}, ready = false, dead = false, scale = 1;
+let gl, U = {}, ready = false, glOK = false, scale = 1;
 const TEX = ['front-1654', 'back-1024', 'front-r', 'left', 'right', 'top', 'bottom'];
 // มือถือ: จอละเอียดเกินที่ตาเห็น วาดเต็มความละเอียดจะหนักโดยเปล่าประโยชน์
 const TOUCH = matchMedia('(pointer:coarse)').matches, SMALL = TOUCH && Math.min(screen.width, screen.height) < 700, DPR = () => Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 2);
@@ -287,15 +285,18 @@ function pour(t) {
 // เขียน style เฉพาะตอนค่าเปลี่ยน เบราว์เซอร์จะได้ไม่ต้องคำนวณหน้าใหม่ทุกเฟรม
 const BG = [document.querySelector('.cream'), document.querySelector('.tan')], seen = new Map();
 function put(el, v, p = 'opacity') { const k = seen.get(el) || seen.set(el, {}).get(el); if (k[p] !== v) { k[p] = v; el.style.setProperty(p, v); } }
+let lite = true;                                  // true = แสดงภาพนิ่งแทน 3D
+let warming = false;                              // กำลังวาดล่วงหน้าอยู่หลังภาพนิ่ง ห้ามแตะข้อความและภาพบนหน้า
 function render(t) {
   const mv = inOut(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
   const settle = ramp(t, T.morph[1], T.morph[1] + .8);
   const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - inOut(ramp(t, ...T.pan2))) * L.D * (t < T.pan2[1] ? 1 : 0);
   L.px0 = W * L.fx; L.py0 = H * L.fy;
+  if (!warming) {
   put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3));
 
   /* ภาพพี่บิน */
-  const m1 = ramp(t, ...T.man1), m2i = ramp(t, T.man2[0], T.man2[1]), m2o = ramp(t, T.man2[2], T.man2[3]);
+  const m1 = lite ? 0 : ramp(t, ...T.man1), m2i = ramp(t, T.man2[0], T.man2[1]), m2o = ramp(t, T.man2[2], T.man2[3]);
   photo($('m1'), L.man1, 1 - io(m1), 1 + .05 * io(m1));
   photo($('m2'), L.man2, io(m2i) * (1 - io(m2o)), 1 + .03 * ramp(t, T.man2[0], T.man2[3]) + .12 * m2o ** 2);
   if (!TOUCH) $('m2').style.filter = m2o > 0 && m2o < 1 ? `blur(${(m2o * 14).toFixed(1)}px)` : '';
@@ -327,6 +328,10 @@ function render(t) {
   $('seek').value = t; $('seek').style.setProperty('--p', `${t / END * 100}%`);
   const clock = `${t.toFixed(1)} / ${END.toFixed(1)} วิ`; if (clock !== shown) $('time').textContent = shown = clock;
 
+  if (lite) flip(t);
+  }
+  if (lite && !warming) return;
+
   /* แกะกล่อง เกลียวน้ำมัน และแผงยาตอนจบ (three.js) */
   const ub = un && t > T.boxOut[0] && t < T.blOff[1], sp = un && flow && press && t > T.hand[0] && t < T.tail[1], fin = un && t > T.blIn[0];
   cu.style.visibility = ub || sp || fin ? '' : 'hidden';
@@ -342,10 +347,9 @@ function render(t) {
     }
   }
 
-  if (dead) { const f = $('flat'); f.style.width = `${2 * S * L.px}px`; f.style.transform = `translate(${sx(cx)}px,${sy(cy)}px) translate(-50%,-50%) rotate(-3deg)`; }
 
   /* เม็ดและน้ำมัน (shader) */
-  if (!ready) return;
+  if (!glOK) return;
   const pill = t >= T.pop[0] && t <= T.hand[0], on = pill || t >= T.pool[0];
   cv.style.visibility = on ? '' : 'hidden';
   if (!on) return;
@@ -395,7 +399,7 @@ function render(t) {
 
 /* ---------- เลื่อนเมาส์ = เดินเรื่อง ---------- */
 const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
-let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, fence = null, sent = 0, pos = 0, vel = 0, free = false, rush = null;
+let until = END, t = 0, playing = false, last = 0, raf = 0, slow = 0, fence = null, sent = 0, pos = 0, vel = 0, free = false, rush = null, bad = 0;
 const perSec = () => (track.offsetHeight - stage.offsetHeight) * PER_SEC / (END * PER_SEC + HOLD);   // วัดจากรางจริง จอเตี้ยแค่ไหนก็เลื่อนถึงฉากจบ
 const toScroll = v => track.offsetTop + v * perSec();
 const fromScroll = () => clamp((root.scrollTop - track.offsetTop) / perSec(), 0, END);
@@ -412,13 +416,15 @@ function frame(now) {
     const [g, f] = fence, s = g.clientWaitSync(f, 0, 0);
     if (s === g.TIMEOUT_EXPIRED) return;
     g.deleteSync(f); fence = null;
+    // ลดความละเอียดสุดแล้วยังต่ำกว่าราว 20 เฟรมต่อวินาทีต่อเนื่อง = เครื่องไม่ไหว สลับเป็นโหมดเบา
+    if (Q !== 'high' && scale <= .55 && now - sent > 50) { if (++bad > 24) return toLite('เฟรมตก'); } else bad = Math.max(0, bad - 2);
     if (now - sent > 30) { if (++slow > 7 && scale > .5) { scale = Math.max(.5, scale * .82); slow = 0; } } else slow = 0;
   }
   if (root.scrollTop > track.offsetTop + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (playing) {
     // rush = แตะข้ามช่วง: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
-    if (rush === null) pos += dt * (until < END || step ? STEP_SPEED : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
+    if (rush === null) pos += dt * (lite ? 2 : until < END || step ? STEP_SPEED : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
     pos = clamp(pos, 0, until);
     // ตอนเล่นเองไม่ขยับหน้าเว็บทุกเฟรม (เปลืองแรงมือถือและจอสั่นได้) ตั้งตำแหน่งเลื่อนให้ตรงตอนผู้ใช้กลับมาคุมเอง
     const moved = root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; icon(); }
@@ -426,14 +432,15 @@ function frame(now) {
   }
   // ตามตำแหน่งเลื่อนแบบนุ่ม ล้อเมาส์ที่ขยับทีละขั้นจึงไม่กระตุก
   const goal = playing ? pos : fromScroll();
-  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null ? 99 : MAX_SPEED + Math.max(0, far - 2.5) * .45;
+  if (lite && ready && !locked && !playing && Math.abs(goal - t) < .01) to3D();
+  const gap = goal - t, far = Math.abs(gap), cap = free || rush !== null ? 99 : (lite ? 4 : MAX_SPEED) + Math.max(0, far - 2.5) * .45;
   vel += (clamp(gap * 5, -cap, cap) - vel) * (1 - Math.exp(-20 * dt));                       // ออกตัวและหยุดแบบนุ่ม
   const dv = vel * dt; if (far < .002 || dv * gap > 0 && Math.abs(dv) >= far) { t = goal; vel = 0; free = false; } else t += dv;
   live += dt; label();
   if (t < T.morph[1]) yaw = pitch = vy = 0;
   if (!drag) { yaw += vy * dt; vy *= Math.exp(-3 * dt); if (Math.abs(vy) < .05) { yaw += (Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - yaw) * (1 - Math.exp(-1.1 * dt)); pitch *= Math.exp(-1.6 * dt); } }
   render(t);
-  const g = !ready ? null : cv.style.visibility !== 'hidden' ? gl : un && cu.style.visibility !== 'hidden' ? un.renderer.getContext() : null;
+  const g = !ready || lite ? null : cv.style.visibility !== 'hidden' ? gl : un && cu.style.visibility !== 'hidden' ? un.renderer.getContext() : null;
   if (g) { fence = [g, g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)]; g.flush(); sent = now; }
 }
 function jump(v) { root.scrollTop = toScroll(v); }
@@ -456,7 +463,7 @@ let press0 = null;
 stage.addEventListener('pointerdown', e => { press0 = e.isPrimary && !e.target.closest('a,button,input') ? [e.clientX, e.clientY, performance.now()] : null; });
 stage.addEventListener('pointercancel', () => { press0 = null; });
 stage.addEventListener('pointerup', e => {
-  const p = press0; press0 = null; if (!p || dead || calm.matches || !raf || t >= T.morph[0]) return;
+  const p = press0; press0 = null; if (!p || calm.matches || !raf || t >= T.morph[0]) return;
   if (Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 10 || performance.now() - p[2] > 400) return;
   if (!L.wide && e.clientX < W * .25 && t > .5) prev(); else next();
 });
@@ -473,29 +480,82 @@ cv.onpointermove = e => {
   yaw -= dx * .009; vy = -dx * .35; pitch = clamp(pitch - dy * .006, -.7, .6);
 };
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
-// ภาพนิ่ง (ลดการเคลื่อนไหว หรือวาด 3D ไม่ได้): ไม่มีรางเลื่อน โชว์ภาพจบเลย
-function still() { track.classList.add('still'); $('bar').hidden = $('again').hidden = $('hint').hidden = $('next').hidden = true; t = END; layout(); render(END); }
-const fallback = why => { console.warn('ใช้ภาพนิ่งแทนฉาก 3D:', why); ready = false; dead = true; fence = null; cancelAnimationFrame(raf); cv.hidden = cu.hidden = true; $('flat').hidden = false; still(); };
-for (const c of [cv, cu]) c.addEventListener('webglcontextlost', e => { e.preventDefault(); fallback('context lost'); });
+
+/* ---------- โหมดเบา ----------
+   ภาพนิ่ง 13 ภาพที่ถ่ายจากฉาก 3D ค่อยๆ เปลี่ยนตามเรื่อง ปุ่มกด การเลื่อน และข้อความใช้ได้เหมือนเดิม ใช้แค่การจางภาพจึงลื่นแม้เครื่องช้า
+   - ทุกเครื่องเริ่มที่โหมดนี้ กดได้ทันทีไม่ต้องรอ 3D โหลดเสร็จ พอ 3D พร้อมและผู้ใช้หยุดนิ่ง จึงสลับให้
+   - ไม่ใช้จำนวนคอร์ตัดสิน เพราะ iPhone อาจรายงานน้อยกว่าจริง ใช้การจับเวลาวาดจริงแทน
+   - อยู่โหมดนี้ตลอด (locked): เปิดประหยัดเน็ต, เน็ตช้า, แรมไม่เกิน 2 GB, ครั้งก่อนโหลดแล้วค้าง, วาด 3D ไม่ได้, วัดแล้วเครื่องไม่ไหว */
+const FLIP = [0, 2.95, 4.55, 5.5, 7.1, 8.7, 9.95, 11.6, 13.2, 15.2, 16.6, 18.2, 19.4, 22.2], pics = {};
+const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build';
+function weak() {
+  const n = navigator, c = n.connection || {}; let crashed = false;
+  try { const at = +localStorage.getItem(FLAG); localStorage.removeItem(FLAG); crashed = at > 0 && Date.now() - at < 18e5; } catch { /* โหมดส่วนตัว */ }
+  if (calm.matches) return 'ลดการเคลื่อนไหว';
+  if (Q) return Q === 'low' && 'q=low';
+  if (document.documentElement.dataset.q === 'low') return 'เว็บตั้งระดับ low';
+  if (c.saveData || /^(slow-)?[23]g$/.test(c.effectiveType || '')) return 'เน็ตช้าหรือประหยัดเน็ต';
+  if (n.deviceMemory <= 2) return 'เครื่องสเปกต่ำ';
+  return crashed && 'ครั้งก่อนโหลดค้าง';
+}
+const flag = on => { try { on ? localStorage.setItem(FLAG, Date.now()) : localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ } };
+let locked = false, why = '';
+function pic(i) {
+  const k = (L.wide ? 'w' : 'p') + i; if (i < 1 || i >= FLIP.length) return null;
+  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
+  return pics[k];
+}
+// เปลี่ยนภาพเมื่อเลยครึ่งทางไปจังหวะถัดไป โดยภาพใหม่จางขึ้นทับภาพเดิมช่วงสั้นๆ หยุดเลื่อนตรงไหนจึงเห็นภาพเดียวชัดๆ เสมอ ไม่ค้างเป็นภาพซ้อน
+let cur = null, top = 1;
+function flip(t) {
+  let i = FLIP.findLastIndex((v, k) => t >= (k ? (FLIP[k - 1] + v) / 2 : -1));
+  if (t > 0 || locked) for (let k = 0; k < (locked || playing ? 3 : 2); k++) pic(i + k);    // โหลดล่วงหน้าเฉพาะภาพถัดไป ประหยัดเน็ต
+  while (i > 0 && !pic(i).ok) i--;                                                         // ภาพยังมาไม่ถึง ค้างภาพก่อนหน้าไว้ ไม่ขึ้นจอว่าง
+  const el = pic(i), old = cur; if (el === old) return;
+  cur = el;
+  if (!el) { old.className = ''; return; }                                                 // กลับไปฉากแรก: จางภาพออก เห็นภาพพี่บินที่อยู่ข้างหลัง
+  el.style.zIndex = ++top; void el.offsetWidth; el.className = 'on';
+  setTimeout(() => { for (const o of Object.values(pics)) if (o !== cur) o.className = 'off'; }, 420);
+}
+function to3D() { lite = false; bad = slow = 0; stage.classList.remove('lite'); }
+function toLite(reason) {
+  if (locked) return; locked = true; why = reason; ready = false; fence = null; flag(false); console.info('ฉากเปิดตัว: โหมดเบา', reason);
+  lite = true; render(t);
+  const swap = () => { stage.classList.add('lite'); for (const g of [gl, un?.renderer.getContext()]) g?.getExtension('WEBGL_lose_context')?.loseContext(); un = flow = press = null; };
+  const first = pic(FLIP.findLastIndex((v, k) => t >= (k ? (FLIP[k - 1] + v) / 2 : -1))); if (first && !first.ok) first.decode().then(swap, swap); else swap();       // รอภาพพร้อมก่อนค่อยสลับ จอไม่วูบ
+}
+for (const c of [cv, cu]) c.addEventListener('webglcontextlost', e => { e.preventDefault(); toLite('การ์ดจอหลุด'); });
+addEventListener('pagehide', () => flag(false));
 
 track.style.setProperty('--len', `${END * PER_SEC + HOLD}`);
 const ro = new ResizeObserver(() => { layout(); render(t); }); ro.observe(stage);
-layout(); render(0);
-Promise.all([setup().then(() => { ready = true; }), createUnbox(cu).then(u => { un = u; }), createFlow().then(async f => { flow = f; press = await createPress(f.rope, SMALL); }),
-  ...[...document.querySelectorAll('.man')].map(i => i.decode().catch(() => {}))]).catch(fallback).then(async () => {
-  if (dead) return;
+async function build() {
+  const all = Promise.all([import('./unbox.js'), import('./flow.js'), import('./press.js'), setup()]);
+  const [U3, F, P] = await all; if (locked) return;
+  const f = F.createFlow(); [un, flow] = await Promise.all([U3.createUnbox(cu), f]); press = await P.createPress(flow.rope, SMALL); if (locked) return;
   flow.scene.add(press.group);
-  for (const x of [...Object.values(flow.tex), ...press.textures]) un.renderer.initTexture(x);
+  const rest = async () => { do await new Promise(r => setTimeout(r, 30)); while (!locked && (playing || Math.abs(vel) > .01)); return !locked; };       // ทำงานหนักเฉพาะตอนผู้ใช้หยุดนิ่ง
+  const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
+  for (const x of [...Object.values(flow.tex), ...press.textures]) { if (!await rest()) return; un.renderer.initTexture(x); }
   await Promise.all([flow.scene, press.merge.scene].map(s => un.renderer.compileAsync(s, un.camera))).catch(() => {});
-  // วาดล่วงหน้าหนึ่งครั้งทุกช่วง ให้การ์ดจอเตรียม shader ครบก่อน จะได้ไม่สะดุดตอนเลื่อนถึง
-  if (!calm.matches) for (const v of [3, 5.2, 8.6, TB + .8, T.head[1] - .5, T.pan2[1] - .3, T.crash + .4, T.morph[1], END]) { render(v); await new Promise(r => setTimeout(r)); if (dead) return; }
-  // วัดความแรงของเครื่องกับช่วงที่หนักสุดตั้งแต่ตอนโหลด แล้วเลือกความละเอียดเลย จะได้ไม่ต้องปรับกลางทางให้สะดุด
-  if (!calm.matches) {
-    const px = new Uint8Array(4), cost = v => { render(v); const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(), a = performance.now(); render(v); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - a; };
-    const ms = Math.max(cost(TB + 1.4), cost(T.crash + .5)); if (ms > 13) scale = clamp(Math.sqrt(13 / ms), .55, 1);
-  }
-  icon(); t = fromScroll();
-  if (calm.matches) still(); else raf = requestAnimationFrame(n => { last = n; frame(n); });
-});
+  // วัดความแรงของเครื่องกับช่วงที่หนักสุดก่อน: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
+  const px = new Uint8Array(4), cost = v => { draw(v); const g = cv.style.visibility !== 'hidden' ? gl : un.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); const a = performance.now(); draw(v); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - a; };
+  const judge = ms => { ready3 = Math.max(ready3, ms); if (ms > 110 && Q !== 'high') { toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(ms)} ms`); return false; } if (ms > 13) scale = Math.min(scale, clamp(Math.sqrt(13 / ms), .55, 1)); return true; };
+  glOK = true;
+  for (const v of [TB + 1.4, T.crash + .5]) if (!await rest() || !judge(cost(v))) return;
+  // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
+  for (const v of [3, 5.2, 8.6, T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END]) { if (!await rest()) return; draw(v); }
+  if (!await rest()) return;
+  flag(false); ready = true;
+}
+let ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
+layout(); stage.classList.add('lite');
+why = weak() || ''; locked = !!why;
+if (calm.matches) { track.classList.add('still'); $('bar').hidden = $('again').hidden = $('hint').hidden = $('next').hidden = true; t = END; layout(); render(END); }
+else {
+  t = fromScroll(); render(t); icon(); raf = requestAnimationFrame(n => { last = n; frame(n); });
+  // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
+  if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => toLite(e.message));
+}
 // ใช้ตรวจภาพทีละจังหวะ
-window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fence = null; scale = q; }, get scale() { return scale; }, get t() { return t; }, get ready() { return (ready && !!un && (raf || calm.matches)) || dead; } };
+window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { cancelAnimationFrame(raf); fence = null; scale = q; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return ready || locked; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };

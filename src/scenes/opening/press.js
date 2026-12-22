@@ -3,12 +3,9 @@
 // พิกัดในไฟล์นี้: พิกเซลของภาพมือต้นฉบับ จุดศูนย์กลาง = กลางเม็ด แกน y ชี้ขึ้น แล้วคูณ u เป็นหน่วยโลก
 import { img } from './assets.js';
 import * as THREE from 'three';
-import { LIGHT, createMerge } from './oil.js';
+import { LIGHT, PILL, BURST, GRAVITY, NOZZLE } from './base.js';
+import { createMerge } from './oil.js';
 
-export const PILL = { cx: 256, cy: 370, long: 64, thick: 53 };
-export const BURST = .26;                      // น้ำมันพุ่งที่สัดส่วนนี้ของช่วงบีบ
-export const GRAVITY = 300;                    // แรงโน้มถ่วง (พิกเซล/วินาที^2) น้อย = น้ำมันหนืดช้าแบบสโลว์โมชัน
-export const NOZZLE = [-74, -1];               // ปากรอยแตก: ปลายนิ้วด้านซ้าย
 const PIECES = [{ n: 'index', box: [176, 60, 480, 345], pivot: [185, 150] }, { n: 'thumb', box: [164, 372, 480, 792], pivot: [200, -230] }];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ramp = (t, a, b) => clamp((t - a) / (b - a)), io = x => x * x * (3 - 2 * x), mix = (a, b, k) => a + (b - a) * k, out = x => 1 - (1 - x) ** 3;
 const rnd = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };       // สุ่มแบบคงที่ เลื่อนกลับแล้วได้ภาพเดิม
