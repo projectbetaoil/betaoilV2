@@ -368,7 +368,7 @@ const ext = { target: '_blank', rel: 'noopener' };
   .deal { display: grid; grid-template-columns: 37% 1fr; align-items: center; gap: 6px; }
   .boxes { display: block; margin-left: -34px; width: calc(100% + 34px); filter: drop-shadow(0 14px 18px rgb(110 70 10 / .25)); }
   .head { position: relative; z-index: 1; text-align: center; display: grid; justify-items: center; }
-  h2 { margin: 0; font-family: var(--font-heading); font-size: clamp(28px, 8.4vw, 48px); line-height: 1.1; color: #2b2622; font-weight: 800; letter-spacing: -.01em; }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: var(--size-h2); line-height: 1.1; color: #2b2622; font-weight: 800; letter-spacing: -.01em; }
   .badge { margin: 6px 0 8px; padding: 3px 12px; border-radius: 4px; background: linear-gradient(90deg, #a8742a, #c99545); color: #fff; font-weight: 700; font-size: clamp(16px, 4.2vw, 20px); }
   .lead { margin: 0 0 10px; font-size: 16px; line-height: 1.5; color: #3a3530; }
   .code { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; max-width: 330px; padding: 8px 8px 8px 12px; background: #fff; border-radius: 14px; box-shadow: 0 3px 10px rgb(110 70 10 / .14); }
@@ -384,14 +384,14 @@ const ext = { target: '_blank', rel: 'noopener' };
   .vrow input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid #d9cfbd; border-radius: 10px; font: inherit; font-size: 18px; font-weight: 700; letter-spacing: .02em; color: #2b2622; background: #fbf8f2; }
   .vrow input::placeholder { letter-spacing: 0; font-weight: 400; font-size: 16px; color: #9a9388; }
   .vrow input:focus { outline: none; border-color: #a8742a; box-shadow: 0 0 0 3px rgb(168 116 42 / .2); background: #fff; }
-  .vrow button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #2b2622; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .vrow button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #2b2622; color: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
   .vrow button:active { transform: scale(.96); }
   .vres > div, .vres .empty { margin-top: 10px; padding: 12px; border-radius: 10px; font-size: 16px; line-height: 1.5; animation: v-in .25s ease-out; }
   .vres .ok { background: #ecf8ef; border: 1px solid #b7e2c2; }
   .vres .no { background: #fff6e6; border: 1px solid #f0d199; }
   .vres .empty { margin: 8px 0 0; padding: 0; color: var(--red); }
   .vres p { margin: 0; }
-  .vt { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; }
+  .vt { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; }
   .vt i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; font-style: normal; font-size: 16px; color: #fff; }
   .ok .vt { color: #17733a; } .ok .vt i { background: #1f9d4c; }
   .no .vt { color: #8a5a00; margin-bottom: 6px; } .no .vt i { background: #d98b00; }
@@ -414,7 +414,7 @@ const ext = { target: '_blank', rel: 'noopener' };
 
   /* ---------- เอกสารยืนยันตัวแทน: บัตรตัวแทน | คลิปจากทีมรีไลฟ์ (แผ่นสีขาว 2 แผ่น ภาพบนสุดสัดส่วนเท่ากัน) ---------- */
   .proof { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 26px auto 0; max-width: 380px; align-items: stretch; }
-  .proof-h { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 10px; margin: 0 0 2px; font-size: 16px; font-weight: 700; letter-spacing: .02em; color: #7a5a22; }
+  .proof-h { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 10px; margin: 0 0 2px; font-size: 16px; font-weight: 700; color: #7a5a22; }
   .proof-h::before, .proof-h::after { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .45; }
   .card { margin: 0; padding: 10px; background: #fff; border-radius: 16px; box-shadow: 0 3px 12px rgb(110 70 10 / .16); display: flex; flex-direction: column; }
   .card :global(img) { border-radius: 8px; }
@@ -434,13 +434,13 @@ const ext = { target: '_blank', rel: 'noopener' };
   a.vimg :global(img) { transition: scale .4s ease; }
   a.vimg:hover :global(img) { scale: 1.03; }
   .soon :global(img) { filter: blur(2px) brightness(.78) saturate(.9); scale: 1.06; }
-  .chip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 9px; min-height: 56px; padding: 0 22px; border-radius: 99px; background: rgb(24 19 15 / .82); color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+  .chip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 9px; min-height: 56px; padding: 0 22px; border-radius: 99px; background: rgb(24 19 15 / .82); color: #fff; font-size: 18px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
   .chip i { width: 9px; height: 9px; border-radius: 50%; background: #f2b84b; box-shadow: 0 0 0 4px rgb(242 184 75 / .25); }
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-q="low"]) .clip.in .chip i { animation: chip-dot 1.8s ease-in-out infinite; }
   }
   @keyframes chip-dot { 50% { box-shadow: 0 0 0 7px rgb(242 184 75 / 0); } }
-  .ct { font-size: 17px; color: #2b2622; }
+  .ct { font-size: 18px; color: #2b2622; }
   .cs { font-size: 16px; line-height: 1.45; color: #6b665d; }
   .clip .vlink { margin-top: 2px; justify-self: start; font-size: 16px; }
   .cimg { position: relative; display: block; overflow: hidden; border-radius: 10px; }
@@ -473,7 +473,7 @@ const ext = { target: '_blank', rel: 'noopener' };
 
   @media (max-width: 374px) {
     .deal { grid-template-columns: 34% 1fr; }
-    .code b { font-size: 21px; }
+    .code b { font-size: 20px; }
   }
 
   /* มือถือ: เรียงเป็นคอลัมน์เดียวทั้งหมด (กล่อง → หัวข้อ → รหัส → บัตรตัวแทน → คลิป → อย.) ไม่บีบบัตรกับคลิปไว้ข้างกัน */
@@ -482,7 +482,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     .deal { grid-template-columns: 1fr; gap: 0; justify-items: center; }
     .boxes { width: min(74%, 290px); margin: 0 auto -6px; }
     .head { width: 100%; }
-    h2 { font-size: clamp(30px, 9vw, 40px); }
+    h2 { font-size: var(--size-h2); }
     .badge { margin: 8px 0 10px; }
     .lead { max-width: 34ch; margin-bottom: 14px; font-size: 16px; text-wrap: balance; }
     .code { max-width: 340px; padding: 10px 10px 10px 16px; }
@@ -490,7 +490,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     .code b { font-size: clamp(26px, 8vw, 32px); }
     .code button { min-height: 42px; padding: 0 14px; font-size: 16px; }
     .page { margin-top: 12px; font-size: 16px; }
-    .fda-h { font-size: clamp(30px, 9vw, 40px); }
+    .fda-h { font-size: var(--size-h2); }
   }
 
   /* แท็บเล็ต: ข้อความบริษัทวางบนรูป ฝั่งซ้ายใต้โลโก้ · ส่วนอื่นกว้างสุด 720px */
@@ -508,10 +508,10 @@ const ext = { target: '_blank', rel: 'noopener' };
     .proof { grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 32px; }
     .card figcaption { font-size: 16px; }
     .letter > span { font-size: 16px; }
-    .letter b { font-size: 17px; }
-    .lead { font-size: 17px; max-width: 36ch; }
+    .letter b { font-size: 18px; }
+    .lead { font-size: 18px; max-width: 36ch; }
     .code small { font-size: 16px; }
-    .code button { min-height: 44px; padding: 0 16px; font-size: 17px; }
+    .code button { min-height: 44px; padding: 0 16px; font-size: 18px; }
     .page, .hint { font-size: 16px; }
   }
 
@@ -525,17 +525,17 @@ const ext = { target: '_blank', rel: 'noopener' };
     .proof-h { font-size: 16px; }
     .card { padding: 14px; border-radius: 22px; }
     .card :global(img), .cimg, .vimg { border-radius: 12px; }
-    .card figcaption { margin-top: 16px; padding: 0 8px 6px; gap: 12px; font-size: 17px; }
+    .card figcaption { margin-top: 16px; padding: 0 8px 6px; gap: 12px; font-size: 18px; }
     .letter { gap: 14px; }
     .ltr { width: 56px; }
     .ltr :global(img) { border-radius: 3px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
-    .letter > span { font-size: 17px; }
+    .letter > span { font-size: 18px; }
     .letter b { font-size: 18px; }
     .note { padding-top: 12px; font-size: 16px; }
     .chip { min-height: 64px; padding: 0 28px; font-size: 18px; }
     .ct { font-size: 18px; }
     .cs { font-size: 16px; }
-    .clip .vlink { font-size: 17px; }
+    .clip .vlink { font-size: 18px; }
     .fda-wrap { max-width: 1040px; margin-top: 64px; grid-template-columns: .82fr 1.18fr; column-gap: 48px; grid-template-areas: "h art" "pill art"; grid-template-rows: auto 1fr; justify-items: start; text-align: left; align-items: start; }
     .fda-h { font-size: 52px; }
     .fda-art { align-self: center; margin-top: 0; padding-top: 16%; }

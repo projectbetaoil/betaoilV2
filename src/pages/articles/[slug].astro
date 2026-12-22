@@ -226,7 +226,7 @@ if (d.faq.length) {
   .topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
   .topbar .crumbwrap { flex: 1; min-width: 0; }
   .topbar :global(.crumbs) { margin: 0; }
-  .back { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 0 16px 0 10px; border-radius: var(--radius-pill); background: var(--card); color: var(--ink); font-weight: 600; font-size: 17px; text-decoration: none; transition: background .15s; }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 0 16px 0 10px; border-radius: var(--radius-pill); background: var(--card); color: var(--ink); font-weight: 600; font-size: 18px; text-decoration: none; transition: background .15s; }
   .back:hover { background: #f1ebdd; }
   .back:focus-visible, .top:focus-visible { outline: 2px solid var(--oil); outline-offset: 2px; }
   /* มือถือ: ใช้ปุ่มกลับแทน breadcrumb (breadcrumb ยังอยู่ในโค้ดสำหรับ Google) */
@@ -240,7 +240,7 @@ if (d.faq.length) {
   .byline { display: flex; align-items: center; gap: 12px; }
   .avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--gold); font-weight: 800; font-size: 18px; }
   .who p { margin: 0; }
-  .by { font-size: 17px; color: var(--muted); }
+  .by { font-size: 18px; color: var(--muted); }
   .by a, .people a, .reviewed a { color: var(--ink); font-weight: 700; text-decoration: none; }
   .by a:hover, .people a:hover, .reviewed a:hover { text-decoration: underline; }
   .meta { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 16px; color: var(--muted); }
@@ -254,9 +254,9 @@ if (d.faq.length) {
   @media (min-width: 700px) { .cover { margin-inline: 0; border-radius: 20px; } }
 
   .answer { position: relative; margin: 22px 0; padding: 20px 20px 18px; border-radius: 20px; background: linear-gradient(180deg, #fbf6ea, #f8f5ed); border: 1px solid #efe4c9; }
-  .ah { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--oil); }
+  .ah { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 18px; font-weight: 700; color: var(--oil); }
   .dot { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: #fff; font-size: 16px; }
-  .atext { margin: 0; font-size: 19px; line-height: 1.75; font-weight: 600; }
+  .atext { margin: 0; font-size: 20px; line-height: 1.75; font-weight: 600; }
   .kh { margin: 16px 0 6px; padding-top: 14px; border-top: 1px dashed #e4d6b4; font-size: 16px; font-weight: 700; color: var(--muted); }
   .keys { list-style: none; margin: 0; padding: 0; font-size: 18px; line-height: 1.65; }
   .keys li { position: relative; margin: 8px 0; padding-left: 28px; }
@@ -276,7 +276,7 @@ if (d.faq.length) {
 
   /* เนื้อหา: ตัวหนังสือใหญ่ บรรทัดห่าง อ่านง่ายบนมือถือ */
   .body { font-size: 18px; line-height: 1.9; }
-  .body :global(h2) { position: relative; font-size: clamp(23px, 4.8vw, 29px); line-height: 1.35; margin: 1.9em 0 .55em; padding-top: .7em; scroll-margin-top: 90px; }
+  .body :global(h2) { position: relative; font-size: clamp(24px, 4.8vw, 28px); line-height: 1.35; margin: 1.9em 0 .55em; padding-top: .7em; scroll-margin-top: 90px; }
   .body :global(h2)::before { content: ''; position: absolute; top: 0; left: 0; width: 40px; height: 4px; border-radius: 4px; background: var(--gold); }
   .body :global(h3) { font-size: 20px; line-height: 1.45; margin: 1.4em 0 .4em; scroll-margin-top: 90px; }
   .body :global(p) { margin: 0 0 1em; }
@@ -295,7 +295,7 @@ if (d.faq.length) {
   .body :global(td:first-child) { font-weight: 600; }
   .body :global(table + p) { font-size: 16px; color: var(--muted); line-height: 1.7; }
 
-  .faq h2 { font-size: clamp(23px, 4.8vw, 29px); margin: 1.9em 0 .7em; }
+  .faq h2 { font-size: clamp(24px, 4.8vw, 28px); margin: 1.9em 0 .7em; }
   .qa { border: 1px solid var(--line); border-radius: 16px; margin: 0 0 10px; background: #fff; }
   .qa[open] { background: var(--card); border-color: #efe4c9; }
   .qa summary { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; min-height: 56px; }
@@ -313,20 +313,20 @@ if (d.faq.length) {
   .sources a:hover { text-decoration: underline; }
   .sources span::before { content: '· '; }
 
-  .people { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 17px; }
+  .people { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 18px; }
   .people p { margin: 4px 0; }
   .people span { color: var(--muted); }
   .people .small { font-size: 16px; color: var(--muted); }
   .people .small a { color: var(--muted); font-weight: 400; text-decoration: underline; }
-  .ingr { margin: 20px 0 0; font-size: 17px; color: var(--muted); }
+  .ingr { margin: 20px 0 0; font-size: 18px; color: var(--muted); }
   .ingr a { color: #2955a1; }
 
   .endnav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 24px 0 8px; }
-  .top { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 6px; color: var(--muted); font-size: 17px; text-decoration: none; }
+  .top { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 6px; color: var(--muted); font-size: 18px; text-decoration: none; }
   .top:hover { color: var(--ink); }
 
   .more { margin-top: 28px; padding: 32px 0 44px; background: var(--card); }
-  .more h2 { margin: 0 0 16px; font-size: clamp(23px, 4.8vw, 29px); }
+  .more h2 { margin: 0 0 16px; font-size: clamp(24px, 4.8vw, 28px); }
   .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   .all { margin: 20px 0 0; text-align: center; }
   .all a { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 22px; border-radius: var(--radius-pill); border: 1px solid #e4d6b4; background: #fff; color: var(--ink); font-weight: 600; text-decoration: none; }

@@ -83,15 +83,15 @@ const { t } = useLang(Astro);
 <style>
   .promo { margin: 10px 0 12px; }
   .promo [hidden] { display: none !important; }
-  .pr-tog { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 17px; font-weight: 600; color: var(--oil); cursor: pointer; }
+  .pr-tog { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 18px; font-weight: 600; color: var(--oil); cursor: pointer; }
   .pr-tog :global(svg:last-child) { transition: transform .2s ease; }
   .pr-tog[aria-expanded='true'] :global(svg:last-child) { transform: rotate(180deg); }
   .pr-row { display: flex; gap: 8px; }
   .pr-row input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
-  .pr-row input::placeholder { text-transform: none; letter-spacing: 0; color: #a8998a; font-size: 17px; }
+  .pr-row input::placeholder { text-transform: none; letter-spacing: 0; color: #a8998a; font-size: 18px; }
   .pr-row input:focus { outline: none; border-color: var(--oil); box-shadow: 0 0 0 3px rgb(195 136 51 / .18); }
   .pr-row input[aria-invalid='true'] { border-color: #d14343; }
-  .pr-go { position: relative; flex: none; min-width: 92px; height: 46px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--color-brand); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .pr-go { position: relative; flex: none; min-width: 92px; height: 46px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--color-brand); color: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
   .pr-go:disabled { cursor: progress; }
   .pr-go i { position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .35); border-top-color: #fff; opacity: 0; }
   .busy .pr-go span { opacity: 0; }
@@ -103,7 +103,7 @@ const { t } = useLang(Astro);
   .pr-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fff; color: var(--oil); }
   .is-applied .pr-ic { color: #1f8a4c; }
   .pr-t { min-width: 0; line-height: 1.35; }
-  .pr-t b { display: block; font-size: 17px; letter-spacing: .06em; }
+  .pr-t b { display: block; font-size: 18px; letter-spacing: .06em; }
   .pr-t small { display: block; font-size: 16px; color: var(--muted); }
   .is-applied .pr-t small { color: #1f7a45; font-weight: 600; }
   .pr-x { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }

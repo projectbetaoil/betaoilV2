@@ -21,7 +21,7 @@
   --font-heading: 'LINE Seed Sans TH', 'Noto Sans Thai', system-ui, sans-serif;
   --size-body: 18px;
   --size-h1: clamp(32px, 6vw, 52px);
-  --size-h2: clamp(24px, 4vw, 34px);
+  --size-h2: clamp(28px, 3.2vw, 40px);
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
