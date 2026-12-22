@@ -55,7 +55,7 @@ export const products: ShopProduct[] = [
     unit: 'กล่อง',
     contents: '10 แคปซูล',
     dosage: 'วันละ 1 แคปซูล',
-    image: '/images/product/box-1-trim-480.webp',
+    image: '/images/products/beta-oil/box.webp', // หน้ากล่องแบบเดียวกับสินค้าอื่น (รูปเรนเดอร์ใช้บนแบนเนอร์)
     packs: beta.packs,
     status: 'active',
     badge: null,

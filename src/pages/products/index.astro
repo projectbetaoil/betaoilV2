@@ -1,6 +1,7 @@
 ---
 // /products/ หน้ารวมสินค้าทั้งหมด (ภาษาอังกฤษ: /en/products/)
-// สินค้ามาจาก src/data/products.ts (เฉพาะ status = 'active') · ใช้ภาษาภาพเดียวกับหน้าสินค้า: ราคาแดง ป้ายดำตัวทอง พื้นครีม
+// สินค้ามาจาก src/data/products.ts (เฉพาะ status = 'active') · ราคาแดง ป้ายดำตัวทอง · รูปกล่องบนพื้นสตูดิโอขาว
+// แบนเนอร์: สินค้าแนะนำ + การ์ดสินค้าในเครือ (จอกว้างวางคู่กัน 2:1)
 // ปุ่มหมวด: จำหมวดที่เลือกไว้ในลิงก์ (?cat=) ด้วย replaceState กดย้อนกลับจากหน้าสินค้าแล้วยังเป็นหมวดเดิม และตำแหน่งที่เลื่อนค้างไว้ (scroll-memory)
 // ⚠ กฎ อย.: ข้อความบนการ์ดห้ามอ้างว่ารักษา ป้องกัน หรือลดโรค · ไม่แสดงดาวรีวิว/ยอดขายจนกว่าจะมีข้อมูลจริง
 import Base from '@/layouts/Base.astro';
@@ -27,6 +28,9 @@ const cats = [...new Set(items.map((p) => p.category))];
 // แบนเนอร์สินค้าแนะนำ (ตั้ง featured: true ใน products.ts ไม่ตั้ง = ตัวแรก)
 const hero = items.find((p) => p.featured) ?? items[0] ?? null;
 const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100) : 0;
+// การ์ดข้างแบนเนอร์: สินค้าอื่นในร้าน เรียงกล่อง 3 ใบ (ไม่นับตัวในแบนเนอร์)
+const others = items.filter((p) => p !== hero);
+const lineup = others.slice(0, 3);
 ---
 <Base hideBuyBar title={t('เลือกสินค้า', 'Shop all products')} description={t('สินค้าทั้งหมดของร้าน ของแท้จากตัวแทนจำหน่าย ทุกชิ้นมีเลข อย. เก็บเงินปลายทางได้', 'All products in our store, genuine from an authorized dealer, each with a Thai FDA number. Cash on delivery available.')}>
   <div class="wrap pl">
@@ -41,19 +45,34 @@ const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100)
     </header>
 
     {hero && (
+      <div class="pl-top">
       <a class="ft" href={hero.href}>
         <span class="ft-tx">
           <span class="ft-lb">{t('สินค้าแนะนำ', 'Featured')}</span>
           <b class="ft-nm">{hero.name}</b>
           <span class="ft-tg">{hero.tagline}</span>
           <span class="ft-pr">
-            <span class="ft-deal">{hero.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<b>{baht(hero.from)}</b>{heroOff > 0 && <em>-{heroOff}%</em>}</span>
+            {hero.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<b>{baht(hero.from)}</b>
             {hero.compare && <s>{baht(hero.compare)}</s>}
+            {heroOff > 0 && <em>-{heroOff}%</em>}
           </span>
-          <span class="ft-go">{t('ดูสินค้า', 'View product')}</span>
+          <span class="ft-go">{t('ดูสินค้า', 'View product')}<Icon name="chevron-right" size={16} /></span>
         </span>
         <span class="ft-im"><img src={hero.heroImage ?? hero.image} alt="" width="800" height="800" decoding="async" fetchpriority="high" /></span>
       </a>
+      {lineup.length > 0 && (
+        <a class="nw" href="#all">
+          <span class="nw-stack" aria-hidden="true">
+            {lineup.map((p, i) => <span class="nw-bx" style={`--i:${i}`}><img src={p.image} alt="" width="240" height="180" decoding="async" /></span>)}
+          </span>
+          <span class="nw-tx">
+            <span class="ft-lb">{t('สินค้าในเครือโฮปฟูล', 'More from Hopeful')}</span>
+            <b>{t(`อีก ${others.length} รายการ`, `${others.length} more products`)}</b>
+            <span class="nw-go">{t('ดูทั้งหมด', 'See all')}<Icon name="chevron-down" size={16} /></span>
+          </span>
+        </a>
+      )}
+      </div>
     )}
 
     {cats.length > 1 && (
@@ -63,14 +82,14 @@ const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100)
       </div>
     )}
 
-    <ul class="pl-grid" data-grid>
+    <ul class="pl-grid" id="all" data-grid>
       {items.map((p) => (
         <li data-c={p.category}>
           <a class="pc" href={p.href}>
             <span class="im">
               <img src={p.image} alt={p.name} width="480" height="480" loading="lazy" decoding="async" />
               {p.badge && <em class="badge">{p.badge}</em>}
-              {p.maxOff > 0 && <span class="strip">{t(`ซื้อเป็นชุด ลดสูงสุด ${p.maxOff}%`, `Up to ${p.maxOff}% off in sets`)}</span>}
+              {p.maxOff > 0 && <span class="off">{t(`ชุดคุ้ม ลด ${p.maxOff}%`, `Sets up to ${p.maxOff}% off`)}</span>}
             </span>
             <span class="bd">
               <span class="ct">{p.category}</span>
@@ -119,34 +138,62 @@ const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100)
   .pl-perks :global(svg) { color: var(--gold-d); }
   @media (max-width: 719px) { .pl-head { margin: 2px 0 12px; gap: 8px; } .pl-perks { flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; } .pl-perks::-webkit-scrollbar { display: none; } .pl-perks li { flex: none; padding: 3px 7px; font-size: 12px; white-space: nowrap; } }
 
-  .ft { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 42%; align-items: center; margin: 0 0 20px; border-radius: 14px; overflow: hidden; color: #fff; text-decoration: none;
-    background: radial-gradient(55% 85% at 78% 55%, #fffaf0 0%, rgba(255,250,240,0) 70%), linear-gradient(115deg, #fbf7ee 0%, #f6ecd6 55%, #efdcb5 100%); color: var(--ink); }
-  .ft::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #ead9b4; pointer-events: none; }
+  /* แบนเนอร์สินค้าแนะนำ: โทนเดียวกับการ์ดด้านล่าง (พื้นครีม ตัวหนังสือดำ ป้ายทอง ราคาแดง) ไม่มีกล่องสีซ้อนกัน */
+  .ft { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40%; align-items: center; margin: 0 0 20px; border-radius: 14px; overflow: hidden; color: var(--ink); text-decoration: none;
+    background: radial-gradient(60% 90% at 80% 50%, #fffaf0 0%, rgba(255,250,240,0) 70%), linear-gradient(115deg, #fbf8f1 0%, #f5ecda 60%, #efe0c0 100%); }
+  .ft::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #ece0c6; pointer-events: none; }
   .ft:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .ft-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 0 14px 16px; min-width: 0; }
+  .ft-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 0 16px 18px; min-width: 0; }
   .ft-lb { color: var(--gold-d); font-size: 12px; font-weight: 700; }
-  .ft-nm { font-size: 23px; line-height: 1.1; letter-spacing: -.01em; }
-  .ft-tg { color: #5d564a; font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .ft-pr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
-  .ft-deal { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 4px 3px 10px; border-radius: 6px; background: linear-gradient(100deg, #d9302f, #ee5a2c 62%, #f5873a); }
-  .ft-deal small { font-size: 12px; }
-  .ft-deal b { font-size: 18px; font-variant-numeric: tabular-nums; }
-  .ft-deal em { align-self: center; margin-left: 2px; padding: 0 5px; border-radius: 4px; background: #ffe14d; color: #b3201f; font-style: normal; font-size: 12px; font-weight: 700; line-height: 20px; }
-  .ft-pr s { color: #9a948a; font-size: 13px; font-variant-numeric: tabular-nums; }
-  .ft-go { margin-top: 6px; padding: 6px 14px; border-radius: 999px; background: #1d1d1d; color: #fff; font-size: 13px; font-weight: 700; }
-  .ft-im { display: grid; place-items: center; align-self: stretch; }
-  .ft-im img { width: 118%; max-width: none; height: auto; margin: -6% -10% -6% 0; filter: drop-shadow(0 16px 22px rgba(138,106,44,.28)); }
+  .ft-nm { font-size: 24px; line-height: 1.15; letter-spacing: -.01em; }
+  .ft-tg { color: #6b6457; font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ft-pr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: 8px; color: var(--sale); }
+  .ft-pr small { font-size: 12px; }
+  .ft-pr b { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ft-pr s { color: #9a948a; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .ft-pr em { align-self: center; padding: 0 6px; border-radius: 4px; background: var(--sale); color: #fff; font-style: normal; font-size: 11.5px; font-weight: 700; line-height: 19px; }
+  .ft-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 10px; padding: 7px 12px 7px 16px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; }
+  .ft-im { display: grid; place-items: center; align-self: stretch; padding: 10px 10px 10px 0; }
+  .ft-im img { width: 100%; height: auto; max-height: 100%; object-fit: contain; }
   @media (min-width: 720px) {
     .ft { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 24px; }
-    .ft-tx { gap: 6px; padding: 28px 0 28px 44px; }
+    .ft-tx { gap: 4px; padding: 32px 0 32px 44px; }
     .ft-lb { font-size: 14px; }
     .ft-nm { font-size: clamp(34px, 3.6vw, 46px); }
     .ft-tg { font-size: 16px; max-width: 30ch; -webkit-line-clamp: 3; }
-    .ft-deal b { font-size: 28px; }
-    .ft-go { margin-top: 10px; padding: 10px 24px; font-size: 15px; }
-    .ft-im img { width: min(80%, 300px); margin: -6px 0; }
+    .ft-pr { margin-top: 12px; }
+    .ft-pr b { font-size: 34px; }
+    .ft-pr s { font-size: 15px; }
+    .ft-pr em { font-size: 13px; line-height: 22px; padding: 0 8px; }
+    .ft-go { margin-top: 16px; padding: 10px 18px 10px 24px; font-size: 15px; }
+    .ft-im { padding: 16px 24px 16px 0; }
+    .ft-im img { width: min(100%, 320px); }
     .ft:hover .ft-go { background: #3a3428; }
   }
+
+  /* แบนเนอร์ + การ์ดสินค้าในเครือ: จอกว้างวางคู่กัน 2:1 มือถือซ้อนกัน */
+  .pl-top { display: grid; gap: 12px; margin: 0 0 20px; }
+  .pl-top > .ft { margin: 0; }
+  @media (min-width: 960px) { .pl-top { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; margin-bottom: 28px; } }
+  .nw { position: relative; display: grid; grid-template-columns: 46% minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 16px 12px 10px; border-radius: 14px; border: 1px solid #ece7dc; background: #fff; color: var(--ink); text-decoration: none; overflow: hidden; }
+  .nw:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .nw-stack { position: relative; height: 96px; margin-right: 8px; }
+  .nw-bx { position: absolute; top: 50%; left: calc(var(--i) * 24%); width: 52%; transform: translateY(-50%) rotate(calc((var(--i) - 1) * 6deg)); filter: drop-shadow(0 6px 8px rgba(0,0,0,.18)); z-index: calc(3 - var(--i)); }
+  .nw-bx img { display: block; width: 100%; height: auto; }
+  .nw-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .nw-tx b { font-size: 18px; line-height: 1.25; }
+  .nw-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; color: var(--gold-d); font-size: 13px; font-weight: 700; }
+  @media (min-width: 960px) {
+    .nw { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; padding: 22px 24px 24px; gap: 8px;
+      background: radial-gradient(80% 70% at 50% 38%, #fff 0%, #f6f2ea 100%); }
+    .nw-stack { height: auto; min-height: 150px; }
+    .nw-bx { width: 52%; left: calc(4% + var(--i) * 22%); }
+    .nw-tx b { font-size: 24px; }
+    .nw-go { font-size: 15px; }
+    .nw:hover { border-color: var(--gold); }
+    .nw:hover .nw-bx { transform: translateY(-54%) rotate(calc((var(--i) - 1) * 8deg)); }
+  }
+  @media (prefers-reduced-motion: no-preference) { .nw-bx { transition: transform .3s ease; } }
 
   .pl-cats { display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px 16px; padding: 2px 20px; scrollbar-width: none; }
   .pl-cats::-webkit-scrollbar { display: none; }
@@ -167,10 +214,12 @@ const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100)
     .pc:hover .im img { transform: scale(1.04); }
   }
   @media (prefers-reduced-motion: reduce) { .pc, .pc .im img { transition: none; } .pc:hover { transform: none; } .pc:hover .im img { transform: none; } }
-  .im { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: radial-gradient(75% 65% at 50% 42%, #fffdf7 0%, #f9efdb 55%, #f0dfbd 100%); }
-  .im img { width: 88%; height: 88%; object-fit: contain; transition: transform .35s ease; }
+  /* พื้นหลังรูป: สตูดิโอขาวเหมือนกันทุกการ์ด (กล่องแต่ละตัวสีต่างกันมาก) + เงาพื้นใต้กล่อง กล่องจึงดูตั้งอยู่ ไม่ลอยแปะ */
+  .im { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; isolation: isolate; background: radial-gradient(70% 58% at 50% 40%, #fff 0%, #f3f1ec 100%); }
+  .im::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 13%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.5), transparent); opacity: .22; z-index: -1; }
+  .im img { width: 80%; height: 80%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,.16)); transition: transform .35s ease; }
   .badge { position: absolute; top: 8px; left: 8px; padding: 1px 8px; border-radius: 4px; background: #1d1d1d; color: #e3c88e; font-style: normal; font-size: 12px; font-weight: 700; line-height: 20px; }
-  .strip { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 10px; background: linear-gradient(100deg, #d9302f, #ee5a2c 62%, #f5873a); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .off { position: absolute; top: 8px; right: 8px; padding: 0 7px; border-radius: 4px; background: var(--sale); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 20px; white-space: nowrap; }
   .bd { display: flex; flex-direction: column; gap: 3px; padding: 10px 11px 11px; flex: 1; }
   .ct { color: var(--gold-d); font-size: 11.5px; font-weight: 700; }
   .nm { font-size: 15.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -182,5 +231,5 @@ const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100)
   .mt { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .mt i { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 11px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 3px; white-space: nowrap; }
   .opt { background: var(--cream); color: #3b352b; border: 1px solid #ede4cf; }
-  @media (min-width: 720px) { .bd { padding: 14px 16px 16px; gap: 4px; } .nm { font-size: 17px; } .pr b { font-size: 24px; } .strip { font-size: 13px; padding: 4px 12px; } }
+  @media (min-width: 720px) { .bd { padding: 14px 16px 16px; gap: 4px; } .nm { font-size: 17px; } .pr b { font-size: 24px; } .off { top: 12px; right: 12px; font-size: 12.5px; line-height: 22px; padding: 0 8px; } }
 </style>
