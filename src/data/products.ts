@@ -40,6 +40,7 @@ export type ShopProduct = {
   badge?: string | null;   // ป้ายบนการ์ดหน้ารวม เช่น 'ใหม่'
   featured?: boolean;      // ขึ้นแบนเนอร์ "สินค้าแนะนำ" บนหน้ารวม (ไม่มีตัวไหนตั้ง = ใช้ตัวแรก)
   heroImage?: string;      // รูปบนแบนเนอร์ (ไม่ใส่ = ใช้ image)
+  tone?: string;           // สีฉากในสไลด์หน้าแรก (โทนเข้มจากสีกล่อง ตัวหนังสือขาวต้องอ่านออก contrast ≥ 4.5)
   url: string;
 };
 
@@ -60,6 +61,7 @@ export const products: ShopProduct[] = [
     badge: null,
     featured: true,
     heroImage: '/images/product/box-1-trim-800.webp',
+    tone: '#7a5010',
     url: `/products/${beta.slug}/`,
   },
   // ---- สินค้าในเครือโฮปฟูล ----
@@ -104,7 +106,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 กล่อง', boxes: 15, price: 5690, compareAt: null },
       { id: '24', label: 'ชุด 24 กล่อง', boxes: 24, price: 8290, compareAt: null },
     ],
-    status: 'active', url: '/products/beta-life/',
+    status: 'active', tone: '#8a3b1f', url: '/products/beta-life/',
   },
   {
     slug: 'beta-cal-pro-plus',
@@ -141,7 +143,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 กล่อง', boxes: 15, price: 5690, compareAt: null },
       { id: '24', label: 'ชุด 24 กล่อง', boxes: 24, price: 8290, compareAt: null },
     ],
-    status: 'active', url: '/products/beta-cal-pro-plus/',
+    status: 'active', tone: '#1d349c', url: '/products/beta-cal-pro-plus/',
   },
   {
     slug: 'beta-liv-pro-plus',
@@ -174,7 +176,7 @@ export const products: ShopProduct[] = [
     packs: [
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: 5160 },
     ],
-    status: 'active', url: '/products/beta-liv-pro-plus/',
+    status: 'active', tone: '#a01526', url: '/products/beta-liv-pro-plus/',
   },
   {
     slug: 'beta-herb',
@@ -218,7 +220,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 กล่อง', boxes: 15, price: 5690, compareAt: null },
       { id: '24', label: 'ชุด 24 กล่อง', boxes: 24, price: 8290, compareAt: null },
     ],
-    status: 'active', url: '/products/beta-herb/',
+    status: 'active', tone: '#5b2482', url: '/products/beta-herb/',
   },
   {
     slug: 'beta-x-plus',
@@ -265,7 +267,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 กล่อง', boxes: 15, price: 5690, compareAt: null },
       { id: '24', label: 'ชุด 24 กล่อง', boxes: 24, price: 8290, compareAt: null },
     ],
-    status: 'active', url: '/products/beta-x-plus/',
+    status: 'active', tone: '#0a6c70', url: '/products/beta-x-plus/',
   },
   {
     slug: 'beta-flow',
@@ -280,7 +282,7 @@ export const products: ShopProduct[] = [
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: null, compareAt: null },
     ],
-    status: 'draft', url: '/products/beta-flow/',
+    status: 'draft', tone: '#0f62a8', url: '/products/beta-flow/',
   },
   {
     slug: 'memora',
@@ -315,7 +317,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 กล่อง', boxes: 15, price: 5690, compareAt: null },
       { id: '24', label: 'ชุด 24 กล่อง', boxes: 24, price: 8290, compareAt: null },
     ],
-    status: 'active', url: '/products/memora/',
+    status: 'active', tone: '#a8386b', url: '/products/memora/',
   },
   {
     slug: 'beta-care',
@@ -356,7 +358,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 กล่อง', boxes: 15, price: 7890, compareAt: null },
       { id: '25', label: 'ชุด 25 กล่อง', boxes: 25, price: 12990, compareAt: null },
     ],
-    status: 'active', url: '/products/beta-care/',
+    status: 'active', tone: '#2a6591', url: '/products/beta-care/',
   },
   {
     slug: 'beta-care-cream',
@@ -391,7 +393,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 หลอด', boxes: 15, price: 5690, compareAt: null },
       { id: '24', label: 'ชุด 24 หลอด', boxes: 24, price: 8290, compareAt: null },
     ],
-    status: 'active', url: '/products/beta-care-cream/',
+    status: 'active', tone: '#1c6f84', url: '/products/beta-care-cream/',
   },
   {
     slug: 'beta-life-balance',
@@ -427,7 +429,7 @@ export const products: ShopProduct[] = [
       { id: '6', label: 'ชุด 6 กล่อง', boxes: 6, price: 6490, compareAt: null },
       { id: '9', label: 'ชุด 9 กล่อง', boxes: 9, price: 8990, compareAt: null },
     ],
-    status: 'active', url: '/products/beta-life-balance/',
+    status: 'active', tone: '#74402a', url: '/products/beta-life-balance/',
   },
   {
     slug: 'abbie',
@@ -442,7 +444,7 @@ export const products: ShopProduct[] = [
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: null, compareAt: null },
     ],
-    status: 'draft', url: '/products/abbie/',
+    status: 'draft', tone: '#8a5a00', url: '/products/abbie/',
   },
   {
     slug: 'lab-farm',
@@ -475,7 +477,7 @@ export const products: ShopProduct[] = [
       { id: '15', label: 'ชุด 15 กล่อง', boxes: 15, price: 7890, compareAt: null },
       { id: '25', label: 'ชุด 25 กล่อง', boxes: 25, price: 12990, compareAt: null },
     ],
-    status: 'active', url: '/products/lab-farm/',
+    status: 'active', tone: '#2f6350', url: '/products/lab-farm/',
   },
   {
     slug: 'lab-balance',
@@ -511,7 +513,7 @@ export const products: ShopProduct[] = [
       { id: '6', label: 'ชุด 6 กล่อง', boxes: 6, price: 6490, compareAt: null },
       { id: '9', label: 'ชุด 9 กล่อง', boxes: 9, price: 8990, compareAt: null },
     ],
-    status: 'active', url: '/products/lab-balance/',
+    status: 'active', tone: '#1f5449', url: '/products/lab-balance/',
   },
   // ตัวอย่างการเพิ่มสินค้า (ลบ // หน้าแต่ละบรรทัดแล้วแก้ข้อมูล):
   // {
