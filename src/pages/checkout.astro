@@ -138,11 +138,14 @@ const provOptions = en
             <div class="f">
               <label for="f-dist">{t('อำเภอ / เขต', 'District (amphoe / khet)')}</label>
               <input id="f-dist" name="district" autocomplete="address-level2" required minlength="2" maxlength="100" enterkeyhint="next" aria-describedby="e-dist" />
+              <!-- มี JS + โหลดรายชื่อได้: ซ่อนช่องพิมพ์ แล้วใช้ปุ่มเปิดรายการอำเภอในจังหวัดที่เลือก (โหลดไม่ได้ = พิมพ์เองตามเดิม) -->
+              <button type="button" class="prov-btn" id="f-dist-btn" data-pick="district" aria-haspopup="dialog" aria-describedby="e-dist" hidden><span class="pb-v"></span><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg></button>
               <p class="err" id="e-dist"></p>
             </div>
             <div class="f">
               <label for="f-sub">{t('ตำบล / แขวง', 'Subdistrict (tambon / khwaeng)')}</label>
               <input id="f-sub" name="subdistrict" autocomplete="address-level3" required minlength="2" maxlength="100" enterkeyhint="done" aria-describedby="e-sub" />
+              <button type="button" class="prov-btn" id="f-sub-btn" data-pick="subdistrict" aria-haspopup="dialog" aria-describedby="e-sub" hidden><span class="pb-v"></span><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg></button>
               <p class="err" id="e-sub"></p>
             </div>
           </div>
@@ -249,6 +252,22 @@ const provOptions = en
       <p class="ps-empty" data-ps-empty hidden>{t('ไม่พบจังหวัดนี้ ลองพิมพ์ใหม่อีกครั้ง', 'No province found. Try another spelling.')}</p>
     </div>
   </dialog>
+  <!-- เลือกอำเภอ/ตำบล: แผ่นเดียวกับเลือกจังหวัด รายการเปลี่ยนตามจังหวัด/อำเภอที่เลือก (src/lib/checkout.ts) -->
+  <dialog class="ps" aria-labelledby="pk-h" data-pick-sheet>
+    <div class="ps-in">
+      <span class="ps-grab" aria-hidden="true"></span>
+      <header class="ps-hd">
+        <h2 id="pk-h" data-pk-h></h2>
+        <button type="button" class="ps-x" data-pk-close aria-label={t('ปิด', 'Close')}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+      </header>
+      <div class="ps-search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input type="search" data-pk-q aria-controls="pk-list" autocomplete="off" enterkeyhint="search" />
+      </div>
+      <ul class="ps-list" id="pk-list" data-pk-list></ul>
+      <p class="ps-empty" data-pk-empty hidden></p>
+    </div>
+  </dialog>
   <dialog class="ps am" aria-labelledby="am-h" data-am-sheet>
     <div class="am-in">
       <header class="ps-hd">
@@ -323,6 +342,10 @@ const provOptions = en
   .sr-sel { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0 !important; opacity: 0; pointer-events: none; }
   .prov-btn { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; min-height: 50px; padding: 10px 14px; border: 1.5px solid #e4d8c7; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 17px; line-height: 1.4; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
   .prov-btn .pb-k { display: none; }
+  .prov-btn:disabled { background: #faf8f4; color: var(--muted); cursor: not-allowed; }
+  .prov-btn .pb-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ps-list :global(button small) { flex: none; margin-left: 12px; color: var(--muted); font-size: 14px; }
+  .ps-list :global(button.pk-own) { color: #1a73e8; font-weight: 600; }
   .prov-btn.empty .pb-v { color: var(--muted); }
   .prov-btn svg { color: var(--muted); }
   .prov-btn:hover { border-color: #cfc3ae; }
