@@ -5,9 +5,10 @@ let finish = () => {};
 export const laid = new Promise<void>((r) => { finish = r; });
 
 const BIG = 60;            // ส่วนที่มีชิ้นข้างในมากกว่านี้ แบ่งจัดวางเป็นก้อนย่อย ไม่ให้ก้อนเดียวทำหน้าค้าง
+const size = (el: Element) => el.querySelectorAll('*').length;
 /** แบ่งส่วนใหญ่เป็นก้อนย่อย (ภาพ svg แบ่งไม่ได้ นับเป็นก้อนเดียว) */
 const chunks = (el: Element): HTMLElement[] =>
-  [...el.children].flatMap((c) => (!(c instanceof HTMLElement) ? [] : c.querySelectorAll('*').length > BIG && c.children.length > 1 ? chunks(c) : c.querySelectorAll('*').length > 8 ? [c] : []));
+  [...el.children].flatMap((c) => (!(c instanceof HTMLElement) ? [] : size(c) > BIG && c.children.length ? chunks(c) : size(c) > 3 ? [c] : []));
 
 export function layLater() {
   if (!document.documentElement.classList.contains('lay')) return finish();
@@ -22,10 +23,10 @@ export function layLater() {
   const all = () => { scene.splice(0).forEach(show); todo.splice(0).forEach(show); parts.splice(0).forEach(open); finish(); };
   const step = () => {
     let el = parts.shift();
-    if (el) open(el);
+    if (el) { let n = size(el); open(el); while (parts.length && (n += size(parts[0])) < 20) open((el = parts.shift()!)); }      // ชิ้นเล็กเปิดพร้อมกันหลายชิ้น
     else if ((el = scene.shift())) show(el);
     else if ((el = todo.shift())) {
-      parts = el.querySelectorAll('*').length > BIG ? chunks(el) : [];
+      parts = size(el) > BIG ? chunks(el) : [];
       parts.forEach((p) => { p.style.contentVisibility = 'hidden'; });
       show(el);
     } else return finish();
