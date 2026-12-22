@@ -129,6 +129,7 @@ const live = shop.recordOrders;
   import { brand } from '@/data/site';
   import { tx, isEn, lp } from '@/i18n/client';
   import { icon } from '@/lib/icons';
+  import { thumb } from '@/lib/thumb';
   import { provinceNameEn } from '@/i18n/provinces-en';
   import { enabled as live, syncAll, lookup } from '@/lib/orders-sync';
   import { trackingUrl } from '@/lib/backend';
@@ -171,7 +172,7 @@ const live = shop.recordOrders;
       const li = el('li'); const a = el('a', 'oc') as HTMLAnchorElement;
       a.href = lp(`/orders/?id=${o.id}`); a.dataset.id = o.id;
       const img = el('span', 'oc-img'); const im = new Image(56, 56); im.alt = ''; im.loading = 'lazy';
-      im.src = `/images/d/${o.items[0]?.image ?? 'box-front'}.webp`; img.append(im);
+      im.src = thumb(o.items[0]?.image); img.append(im);
       const n = o.items.reduce((s, x) => s + x.qty, 0); if (n > 1) img.append(el('b', '', String(n)));
       const body = el('span', 'oc-b');
       const top = el('span', 'oc-top'); top.append(el('strong', '', o.id), el('small', '', fmt(o.at, false)));
@@ -251,7 +252,7 @@ const live = shop.recordOrders;
       return li;
     }));
     q('[data-d-items]').replaceChildren(...o.items.map((x) => {
-      const li = el('li'); const im = new Image(48, 48); im.alt = ''; im.loading = 'lazy'; im.src = `/images/d/${x.image}.webp`;
+      const li = el('li'); const im = new Image(48, 48); im.alt = ''; im.loading = 'lazy'; im.src = thumb(x.image);
       const t = el('span', 'n'); t.append(el('span', '', x.name), el('small', '', `× ${x.qty}`));
       li.append(im, t, el('span', 'p', x.lineTotal == null ? '–' : baht(x.lineTotal))); return li;
     }));
@@ -448,7 +449,7 @@ const live = shop.recordOrders;
 
   .od-items { list-style: none; margin: 0; padding: 0; }
   .od-items :global(li) { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
-  .od-items :global(img) { width: 48px; height: 48px; object-fit: contain; border-radius: 10px; background: var(--color-cream); flex: none; }
+  .od-items :global(img) { width: 48px; height: 48px; padding: 3px; object-fit: contain; border-radius: 10px; background: var(--color-cream); flex: none; }
   .od-items :global(.n) { flex: 1; min-width: 0; display: grid; font-size: 15px; }
   .od-items :global(.n small) { color: var(--muted); font-size: 13px; }
   .od-items :global(.p) { font-weight: 700; font-variant-numeric: tabular-nums; }

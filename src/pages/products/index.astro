@@ -136,7 +136,8 @@ const lineup = others.slice(0, 3);
   .pl-perks { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
   .pl-perks li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 4px; border: 1px solid #ede4cf; background: var(--cream); color: #3b352b; font-size: 13px; font-weight: 700; }
   .pl-perks :global(svg) { color: var(--gold-d); }
-  @media (max-width: 719px) { .pl-head { margin: 2px 0 12px; gap: 8px; } .pl-perks { flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; } .pl-perks::-webkit-scrollbar { display: none; } .pl-perks li { flex: none; padding: 3px 7px; font-size: 12px; white-space: nowrap; } }
+  @media (max-width: 719px) { .pl-head { margin: 2px 0 12px; gap: 8px; } .pl-perks { gap: 4px; } .pl-perks li { padding: 3px 7px; font-size: 12px; white-space: nowrap; } }
+  @media (max-width: 429px) { .pl-perks li { padding: 3px 5px; } .pl-perks :global(svg) { display: none; } } /* จอแคบ: ป้ายครบ 3 อันในแถวเดียว */
 
   /* แบนเนอร์สินค้าแนะนำ: โทนเดียวกับการ์ดด้านล่าง (พื้นครีม ตัวหนังสือดำ ป้ายทอง ราคาแดง) ไม่มีกล่องสีซ้อนกัน */
   .ft { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40%; align-items: center; margin: 0 0 20px; border-radius: 14px; overflow: hidden; color: var(--ink); text-decoration: none;
@@ -183,6 +184,7 @@ const lineup = others.slice(0, 3);
   .nw-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
   .nw-tx b { font-size: 18px; line-height: 1.25; }
   .nw-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; color: var(--gold-d); font-size: 13px; font-weight: 700; }
+  @media (min-width: 600px) and (max-width: 959px) { .nw { grid-template-columns: 240px minmax(0, 1fr); } } /* แท็บเล็ต: กล่องไม่ใหญ่เกินความสูงการ์ด */
   @media (min-width: 960px) {
     .nw { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; padding: 22px 24px 24px; gap: 8px;
       background: radial-gradient(80% 70% at 50% 38%, #fff 0%, #f6f2ea 100%); }

@@ -14,6 +14,7 @@ import { newId, save as saveOrder, update as updateOrder, find as findOrder } fr
 import { token as authToken, signedIn, email as authEmail } from '@/lib/auth';
 import { byZip, inDistrict, match as matchPlace, type Place } from '@/lib/thaiAddress';
 import type { Picked } from '@/scenes/addressMap';
+import { thumb } from '@/lib/thumb';
 const EN = isEn();
 
 const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -29,7 +30,7 @@ const miniHtml = (ul: HTMLElement) => {
   ul.replaceChildren(...rows().map((r) => {
     const li = document.createElement('li');
     li.innerHTML = '<span class="m-img"><img alt="" width="48" height="48" loading="lazy" /><b></b></span><span class="m-t"><span class="n"></span><small></small></span><span class="m-p"></span>';
-    li.querySelector('img')!.src = `/images/d/${r.variant.image}.webp`;
+    li.querySelector('img')!.src = thumb(r.variant.image);
     li.querySelector('b')!.textContent = String(r.qty);
     li.querySelector('.n')!.textContent = `${r.product.name} ${vLabel(r.variant)}`;
     li.querySelector('small')!.textContent = r.variant.price == null ? tx('รอราคา', 'Price pending') : `${baht(r.variant.price)} × ${r.qty}`;

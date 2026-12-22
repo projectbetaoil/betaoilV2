@@ -85,6 +85,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 /* ท้ายเว็บ: มือถือ = โลโก้ + ปุ่มติดต่อ · หัวข้อพับได้ · แถบความน่าเชื่อถือ · บรรทัดล่าง
    คอม (≥ 720px) = คอลัมน์ ร้าน | ช่วยเหลือ | เกี่ยวกับร้าน | ข้อมูลบริษัท */
 footer.site { margin-top: 0; background: #f8f5ed; border-top: 1px solid #eeeae1; color: #1d1d1d; font-size: 15px; padding: 28px 0 calc(16px + 64px); }
+footer.site:not(.mini) { box-shadow: 0 100px 0 #f8f5ed; } /* ระบายที่เผื่อแถบล่างจอ (padding ของ body) ให้สีเดียวกับท้ายเว็บ ไม่เหลือแถบขาว */
 footer.site a { color: inherit; }
 footer.site svg { flex: none; }
 footer.site .fgrid { display: grid; }
