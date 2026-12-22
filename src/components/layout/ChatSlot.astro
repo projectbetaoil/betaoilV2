@@ -122,7 +122,7 @@ const greet = bot ? chat.greet : chat.greetLine;
   .chat-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 21; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; transition: opacity .2s ease, transform .25s ease, visibility 0s linear 0s; }
 
   /* ปุ่มแคปซูล: พื้นดำ ตัดกับหน้าเว็บโทนครีม/ทองทุกส่วน · หดเหลือวงกลมตอนเลื่อนลง */
-  .chat-btn { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; max-width: 320px; padding: 0 20px 0 6px; border: 0; border-radius: var(--radius-pill); background: #1d1d1d; color: #fff; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 20px rgb(29 29 29 / .28), 0 0 0 1px rgb(197 160 89 / .35); cursor: pointer; text-decoration: none; overflow: hidden; transition: max-width .3s ease, padding .3s ease, transform .15s ease; }
+  .chat-btn { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; max-width: 320px; padding: 0 20px 0 6px; border: 0; border-radius: var(--radius-pill); background: #1d1d1d; color: #fff; font: inherit; font-size: 17px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 20px rgb(29 29 29 / .28), 0 0 0 1px rgb(197 160 89 / .35); cursor: pointer; text-decoration: none; overflow: hidden; transition: max-width .3s ease, padding .3s ease, transform .15s ease; }
   .chat-btn:active { transform: scale(.96); }
   .ava { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #a8742a, #e3c88e); color: #fff; }
   .ava :global(svg) { display: block; }
@@ -152,14 +152,14 @@ const greet = bot ? chat.greet : chat.greetLine;
   .cc-head { display: flex; align-items: center; gap: 10px; padding-right: 32px; }
   .cc-head .ava { width: 40px; height: 40px; }
   .cc-head p { margin: 0; display: grid; line-height: 1.3; }
-  .cc-head b { font-size: 15px; }
-  .cc-head p span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #4a4741; }
+  .cc-head b { font-size: 17px; }
+  .cc-head p span { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: #4a4741; }
   .cc-head .dot { width: 8px; height: 8px; box-shadow: none; }
-  .cc-msg { margin: 10px 0; font-size: 14.5px; line-height: 1.5; }
+  .cc-msg { margin: 10px 0; font-size: 16px; line-height: 1.5; }
   .cc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .cc-chips button { min-height: 38px; padding: 0 12px; border: 1px solid #e3c88e; border-radius: var(--radius-pill); background: var(--color-cream); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .cc-chips button { min-height: 48px; padding: 0 12px; border: 1px solid #e3c88e; border-radius: var(--radius-pill); background: var(--color-cream); color: var(--color-ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
   .cc-chips button:hover { background: #f1e6cc; }
-  .cc-line { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 8px; font-size: 13.5px; color: #4a4741; text-decoration: underline; text-underline-offset: 3px; }
+  .cc-line { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; margin-top: 8px; font-size: 16px; color: #4a4741; text-decoration: underline; text-underline-offset: 3px; }
   .cc-line b { color: #06a046; }
 
   /* ซ่อนแบบนุ่ม ๆ (ยังอยู่ในหน้า แต่แตะ/โฟกัสไม่ได้) */

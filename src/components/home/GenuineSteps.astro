@@ -258,9 +258,9 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
 <style>
   .real { --red: #d3170f; --ink: #3d2806; --gold: #e5cf8f; --ok: #2f8f46; background: transparent; color: var(--ink); scroll-margin-top: var(--hdr, 0px); }
   .rhead { text-align: center; padding: 5svh 5vw 0; }
-  .rhead small { display: block; letter-spacing: .16em; font-size: 12px; font-weight: 600; opacity: .7; }
+  .rhead small { display: block; letter-spacing: .16em; font-size: 15px; font-weight: 600; opacity: .7; }
   .rhead h2 { margin: 6px 0 2px; font-size: clamp(32px, min(5vw, 7.5svh), 64px); line-height: 1.2; color: var(--red); letter-spacing: -.01em; }
-  .rhead p { margin: 0; font-size: clamp(15px, 1.6vw, 20px); opacity: .85; }
+  .rhead p { margin: 0; font-size: clamp(17px, 1.6vw, 20px); opacity: .85; }
 
   /* ไม่มี JS / ลดการเคลื่อนไหว: การ์ดเรียงลงมา */
   .slides { list-style: none; margin: 0; padding: 24px 16px 48px; display: grid; gap: 32px; justify-items: center; }
@@ -268,12 +268,12 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .card { position: relative; width: 100%; padding: 0; border-radius: 20px; border: 6px solid #fff; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 2px 6px rgb(90 62 10 / .12), 0 24px 48px -12px rgb(90 62 10 / .38); overflow: hidden; }
   .card :global(img) { display: block; width: 100%; height: auto; }
   .ring { position: absolute; border: 3px solid #e0271b; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(224 39 27 / .6); pointer-events: none; }
-  .badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; font-size: 14px; box-shadow: 0 4px 10px rgb(211 23 15 / .4); }
+  .badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; font-size: 16px; box-shadow: 0 4px 10px rgb(211 23 15 / .4); }
   .real:not(.anim) .badge, .real:not(.anim) .rnav, .real:not(.anim) .caps { display: none; }
-  .cap i { display: block; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #9a6a10; }
+  .cap i { display: block; font-style: normal; font-size: 16px; font-weight: 600; letter-spacing: .02em; color: #9a6a10; }
   .cap b { display: block; margin: 2px 0 4px; font-size: clamp(20px, 2.4vw, 32px); line-height: 1.3; }
   .cap em { font-style: normal; color: var(--red); }
-  .cap span { font-size: clamp(14px, 1.3vw, 17px); opacity: .85; }
+  .cap span { font-size: clamp(16px, 1.3vw, 17px); opacity: .85; }
   .cap a { color: #b3261e; font-weight: 600; }
 
   /* แถบความคืบหน้า: จุด 1–7 ต่อด้วยเส้นที่เติมสีตามจุดที่ดูแล้ว */
@@ -282,10 +282,10 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .rnav::before { right: calc(12px + (100% - 24px) / (var(--n) * 2)); background: rgb(61 40 6 / .12); }
   .rnav::after { width: calc((100% - 24px) * (1 - 1 / var(--n)) * var(--p, 0)); background: linear-gradient(90deg, var(--ok), #46b363); transition: width .5s cubic-bezier(.2, .7, .2, 1); }
   .rnav button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .rnav b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; background: #fffaf0; border: 2px solid var(--gold); transition: background .3s, color .3s, border-color .3s, transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s; }
-  .rnav span { font-size: 11px; line-height: 1.2; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: opacity .3s; }
+  .rnav b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; background: #fffaf0; border: 2px solid var(--gold); transition: background .3s, color .3s, border-color .3s, transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s; }
+  .rnav span { font-size: 15px; line-height: 1.2; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: opacity .3s; }
   .rnav .done b { background: var(--ok); border-color: var(--ok); color: #fff; font-size: 0; }
-  .rnav .done b::after { content: '✓'; font-size: 14px; }
+  .rnav .done b::after { content: '✓'; font-size: 16px; }
   .rnav .on b { background: var(--red); border-color: var(--red); color: #fff; transform: scale(1.18); box-shadow: 0 0 0 5px rgb(211 23 15 / .15); }
   .rnav .on span { opacity: 1; font-weight: 700; }
   .rnav button:focus-visible b { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -340,7 +340,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   /* มือถือแนวนอน: ซ่อนรายละเอียดรอง */
   @media (orientation: landscape) and (max-height: 520px) {
     .anim .rhead small, .anim .rhead p, .anim .rnav span, .anim .cap span { display: none; }
-    .anim .rhead h2 { font-size: 24px; } .anim .cap b { font-size: 16px; } .anim .cap { padding: 10px 14px; }
+    .anim .rhead h2 { font-size: 24px; } .anim .cap b { font-size: 18px; } .anim .cap { padding: 10px 14px; }
     .anim .rnav, .anim .caps { margin-top: 8px; padding-top: 0; }
     .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before, .anim .rnav::after { top: 11px; }
   }
@@ -349,24 +349,24 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .after { width: min(1080px, 92vw); margin: 0 auto; padding: 24px 0 var(--sec-y, 72px); }
   .panel { display: grid; gap: 14px; }
   .panel > div { border-radius: 24px; padding: 22px; }
-  .lbl { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .lbl { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
 
   .recap { background: rgb(255 255 255 / .82); box-shadow: 0 1px 0 #fff inset, 0 18px 44px -18px rgb(90 62 10 / .35); }
   .rh { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-  .rh small { display: block; font-size: 13px; opacity: .62; margin-top: 1px; }
+  .rh small { display: block; font-size: 16px; opacity: .62; margin-top: 1px; }
   .seal { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 35% 30%, #5cc777, #2f8f46 60%, #1f6b33); box-shadow: 0 0 0 4px rgb(47 143 70 / .14), 0 6px 14px rgb(47 143 70 / .35); }
   /* 7 จุด: แต่ละข้อเป็นการ์ดเล็กที่ดูออกว่ากดได้ (ขอบ เงา ไอคอนแว่นขยาย "ดูรูป") · มือถือ 2 คอลัมน์ · จอกว้างแถวเดียว 7 ช่อง */
   .rh .tap { display: inline-flex; align-items: center; gap: 5px; color: #2f7a43; opacity: 1; font-weight: 600; }
   .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .tiles button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 8px 8px 8px 10px; border: 1px solid #ecdcae; border-radius: 14px; background: #fff; color: inherit; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; box-shadow: 0 2px 6px -2px rgb(90 62 10 / .14); transition: border-color .2s, box-shadow .2s, transform .15s; -webkit-tap-highlight-color: transparent; }
+  .tiles button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 8px 8px 8px 10px; border: 1px solid #ecdcae; border-radius: 14px; background: #fff; color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; box-shadow: 0 2px 6px -2px rgb(90 62 10 / .14); transition: border-color .2s, box-shadow .2s, transform .15s; -webkit-tap-highlight-color: transparent; }
   .tiles i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ok); color: #fff; }
   .tiles span { flex: 1; min-width: 0; }
-  .vw { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 999px; background: #eaf5ec; color: #23743a; font-style: normal; font-size: 12.5px; font-weight: 700; }
+  .vw { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 999px; background: #eaf5ec; color: #23743a; font-style: normal; font-size: 16px; font-weight: 700; }
   .vw u { text-decoration: none; display: none; }
   /* มือถือ: ไอคอนแว่นขยายวงกลมเล็ก ไม่กินที่ ชื่อหัวข้อไม่ตกบรรทัด */
   @media (max-width: 719px) {
     .tiles { gap: 7px; }
-    .tiles button { gap: 7px; padding: 7px 7px 7px 8px; font-size: 14px; white-space: nowrap; }
+    .tiles button { gap: 7px; padding: 7px 7px 7px 8px; font-size: 16px; white-space: nowrap; }
     .tiles i { width: 22px; height: 22px; }
     .vw { width: 28px; height: 28px; padding: 0; justify-content: center; }
   }
@@ -383,22 +383,22 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .cta::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1px rgb(229 207 143 / .28) inset; pointer-events: none; }
   .cbox { position: absolute; right: -18px; top: 18px; width: 150px; transform: perspective(600px) rotateY(-24deg) rotateZ(6deg); filter: drop-shadow(0 14px 18px rgb(0 0 0 / .45)); pointer-events: none; }
   .cbox :global(img) { display: block; width: 100%; height: auto; border-radius: 6px; }
-  .ck { margin: 0; display: inline-flex; padding: 3px 10px; border-radius: 999px; background: rgb(229 207 143 / .14); font-size: 13px; font-weight: 600; color: var(--gold); }
+  .ck { margin: 0; display: inline-flex; padding: 3px 10px; border-radius: 999px; background: rgb(229 207 143 / .14); font-size: 16px; font-weight: 600; color: var(--gold); }
   .ch { position: relative; margin: 0; font-size: clamp(24px, 2.6vw, 30px); font-weight: 700; line-height: 1.25; color: #fff; }
-  .dl { position: relative; display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; color: #e9dcbf; line-height: 1.5; }
+  .dl { position: relative; display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 16px; color: #e9dcbf; line-height: 1.5; }
   .dl svg { flex: none; color: #7fd694; }
-  .buy { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 22px; border-radius: 999px; background: linear-gradient(180deg, #f7dc8c, #e0b54d); color: #2a1a02; font-weight: 700; font-size: 17px; text-decoration: none; box-shadow: 0 1px 0 #fff8 inset, 0 10px 22px -8px rgb(224 181 77 / .7); transition: transform .15s, box-shadow .2s; }
+  .buy { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 22px; border-radius: 999px; background: linear-gradient(180deg, #f7dc8c, #e0b54d); color: #2a1a02; font-weight: 700; font-size: 18px; text-decoration: none; box-shadow: 0 1px 0 #fff8 inset, 0 10px 22px -8px rgb(224 181 77 / .7); transition: transform .15s, box-shadow .2s; }
   .buy span { transition: transform .2s; }
   .buy:hover span { transform: translateX(4px); }
   .buy:active { transform: scale(.98); }
-  .ln { position: relative; display: inline-flex; align-items: center; gap: 7px; justify-self: center; padding: 6px 4px; color: #b9efc8; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .ln { position: relative; display: inline-flex; align-items: center; gap: 7px; justify-self: center; padding: 6px 4px; color: #b9efc8; font-size: 16px; font-weight: 600; text-decoration: none; }
   .ln svg { color: #06c755; }
   .ln:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 
   @media (min-width: 720px) {
     .tiles { grid-template-columns: repeat(7, 1fr); gap: 10px; }
-    .tiles button { flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; text-align: center; font-size: 14px; }
+    .tiles button { flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; text-align: center; font-size: 16px; }
     .tiles span { flex: none; }
     .vw u { display: inline; }
     .vw { padding: 4px 10px 4px 8px; }
@@ -417,7 +417,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   /* ซูม */
   .card[data-zoom] { cursor: zoom-in; }
   .card[data-zoom]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .zhint { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 999px; background: rgb(30 20 4 / .72); color: #fff; font-size: 12px; font-weight: 600; backdrop-filter: blur(4px); pointer-events: none; }
+  .zhint { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 999px; background: rgb(30 20 4 / .72); color: #fff; font-size: 15px; font-weight: 600; backdrop-filter: blur(4px); pointer-events: none; }
   .zhint.zr { left: auto; right: 8px; }
   .anim .zhint { opacity: 0; transition: opacity .3s .5s; }
   .anim .slide.on .zhint { opacity: 1; }
@@ -428,12 +428,12 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   @keyframes fade { from { opacity: 0; } }
   .zbar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; }
   .zh { flex: 1; min-width: 0; display: grid; gap: 1px; }
-  .zt { font-size: 15px; line-height: 1.35; }
-  .zd { font-size: 12.5px; line-height: 1.4; opacity: .65; }
+  .zt { font-size: 17px; line-height: 1.35; }
+  .zd { font-size: 16px; line-height: 1.4; opacity: .65; }
   .znav { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(255 255 255 / .1); }
   .znav button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; transition: background .2s; }
   .znav button:hover { background: rgb(255 255 255 / .14); }
-  .zc { min-width: 3.4em; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .85; }
+  .zc { min-width: 3.4em; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; opacity: .85; }
   .zoom .x { position: static; flex: none; background: rgb(255 255 255 / .14); color: #fff; }
   .zstage { position: relative; flex: 1; min-height: 0; display: flex; }
   .zarr { display: none; }
@@ -460,17 +460,17 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .zspot.ok { outline: 3px solid #35b45a; }
   .zin { overflow: hidden; }
   .zctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; padding: 12px 12px max(14px, env(safe-area-inset-bottom)); }
-  .zctl button { font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; }
+  .zctl button { font: inherit; font-size: 16px; font-weight: 600; min-width: 44px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; }
   .zside { display: flex; gap: 8px; }
   .zside button:first-child { background: rgb(211 23 15 / .85); }
   .zside button:last-child { background: rgb(47 143 70 / .9); }
   .nofk .zside { display: none; }
   .zpm { display: flex; gap: 6px; }
-  .zctl small { flex-basis: 100%; text-align: center; font-size: 12px; opacity: .6; }
+  .zctl small { flex-basis: 100%; text-align: center; font-size: 15px; opacity: .6; }
   @media (min-width: 900px) { .zoom { width: min(1100px, 94vw); height: min(860px, 92svh); margin: auto; border-radius: 18px; } .zoom::backdrop { background: rgb(10 8 4 / .8); } }
   .cap a.see { display: inline-block; font-weight: 700; font-size: .92em; padding: 5px 14px; border-radius: 999px; background: var(--red); color: #fff; text-decoration: none; }
   /* แผ่นผลตรวจ อย.: มือถือเป็นแผ่นเลื่อนขึ้นจากล่าง จอกว้างเป็นกล่องกลางจอ */
   @keyframes up { from { transform: translateY(40px); opacity: 0; } }
-  .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgb(61 40 6 / .08); color: inherit; font-size: 16px; cursor: pointer; }
+  .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgb(61 40 6 / .08); color: inherit; font-size: 18px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .ring { animation: none !important; } .zoom[open] { animation: none; } }
 </style>

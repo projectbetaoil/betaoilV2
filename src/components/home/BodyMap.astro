@@ -35,11 +35,11 @@ import { bodyPoints, bodyImage } from '@/data/body';
   .bm { background: radial-gradient(120% 70% at 50% 38%, #fffaf0 0%, #f8ead0 55%, #f1dcb4 100%); padding: var(--sec-y, 56px) 16px; overflow: hidden; }
   .bm-in { max-width: 1080px; margin: 0 auto; display: grid; justify-items: center; gap: 18px; }
   .bm-head { text-align: center; }
-  .bm-eye { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: #8a5e14; }
+  .bm-eye { margin: 0 0 6px; font-size: 16px; font-weight: 700; letter-spacing: .04em; color: #8a5e14; }
   #bm-h { margin: 0; font-size: clamp(34px, 9vw, 56px); line-height: 1.1; color: #2b2114; }
   #bm-h .g { background: linear-gradient(180deg, #e4b865 0%, #c08a2e 55%, #8f5e14 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding: .2em 0; }
   #bm-h b { display: inline-block; margin-left: .06em; font-size: 1.35em; line-height: .8; vertical-align: -.08em; background: linear-gradient(180deg, #e4b865, #8f5e14); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .bm-sub { margin: 10px auto 0; max-width: 34ch; font-size: 15px; color: #5e4e33; }
+  .bm-sub { margin: 10px auto 0; max-width: 34ch; font-size: 17px; color: #5e4e33; }
 
   .bm-fig { position: relative; width: min(86vw, 420px); aspect-ratio: 668 / 894; }
   .bm-img :global(img) { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
@@ -48,7 +48,7 @@ import { bodyPoints, bodyImage } from '@/data/body';
   .hot i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #fff 0 34%, rgb(255 255 255 / .55) 36% 100%); box-shadow: 0 0 0 3px rgb(255 255 255 / .55), 0 2px 8px rgb(40 60 100 / .25); transition: transform .2s; }
   .hot:hover i, .hot:focus-visible i { transform: scale(1.25); background: radial-gradient(circle, #d0312d 0 34%, rgb(255 255 255 / .8) 36% 100%); }
   .hot:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 0; }
-  .tip { position: absolute; left: 50%; bottom: calc(100% - 4px); translate: -50% 4px; padding: 4px 12px; border-radius: 99px; background: rgb(255 255 255 / .95); color: #1f1a12; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgb(60 60 90 / .18); opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s; }
+  .tip { position: absolute; left: 50%; bottom: calc(100% - 4px); translate: -50% 4px; padding: 4px 12px; border-radius: 99px; background: rgb(255 255 255 / .95); color: #1f1a12; font-size: 16px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgb(60 60 90 / .18); opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s; }
   .hot:hover .tip, .hot:focus-visible .tip { opacity: 1; translate: -50% 0; }
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-q="low"]) .hot i { animation: bm-ping 2.2s ease-out infinite; animation-delay: calc(var(--i) * .3s); }
@@ -57,19 +57,19 @@ import { bodyPoints, bodyImage } from '@/data/body';
 
   /* ปุ่ม 6 จุด: กระจกฝ้าวางทับล่างภาพ (เหมือนดีไซน์) 2 คอลัมน์บนมือถือ 3 คอลัมน์บนจอกว้าง */
   .bm-list { list-style: none; margin: -28px 0 0; padding: 10px; width: min(100%, 560px); display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; position: relative; border-radius: 22px; background: rgb(255 255 255 / .55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 10px 30px -14px rgb(80 60 20 / .35); }
-  .bm-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px 0 8px; border-radius: 14px; background: #fff; color: #1f1a12; font-size: 16px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgb(60 40 0 / .08); transition: background .2s, transform .2s; }
-  .bm-list a b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; font-size: 14px; }
+  .bm-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px 0 8px; border-radius: 14px; background: #fff; color: #1f1a12; font-size: 18px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgb(60 40 0 / .08); transition: background .2s, transform .2s; }
+  .bm-list a b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; font-size: 16px; }
   .bm-list a span { margin-left: auto; color: #a8732a; }
   /* ปุ่มเปิดหน้า 3D แยก (หน้าแรกไม่โหลด 3D เลย จะได้ไม่กระตุก) */
   .bm-3d { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 99px; background: #2b2114; color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 10px 24px -12px rgb(43 33 20 / .6); }
-  .bm-3d small { font-weight: 400; opacity: .75; font-size: 12px; }
+  .bm-3d small { font-weight: 400; opacity: .75; font-size: 15px; }
   .bm-3d:hover { background: #45361f; }
   .bm-list a:hover { background: #fff7e6; transform: translateY(-1px); }
-  .bm-note { margin: 4px 0 0; font-size: 12.5px; color: #6f5f45; text-align: center; }
+  .bm-note { margin: 4px 0 0; font-size: 16px; color: #6f5f45; text-align: center; }
 
   @media (min-width: 720px) {
     .bm-list { grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px; }
-    .bm-sub { font-size: 17px; max-width: none; }
+    .bm-sub { font-size: 18px; max-width: none; }
   }
   /* คอม: หัวข้อซ้าย ภาพกลางขวา ปุ่มใต้หัวข้อ */
   @media (min-width: 1024px) {
