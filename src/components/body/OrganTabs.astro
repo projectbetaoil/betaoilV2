@@ -68,7 +68,7 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
   </section>
 
   <div class="cta">
-    <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ปรึกษาทีมงานทาง LINE</a>
+    <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ปรึกษาทาง LINE</a>
     <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
   </div>
 </div>
@@ -140,5 +140,6 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
   .nx[hidden] { display: none; }
   .nx:hover { background: #fff3da; }
   .cta { display: flex; gap: 10px; flex-wrap: wrap; }
-  .cta .btn { flex: 1 1 160px; }
+  .cta .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; white-space: nowrap; text-align: center; }
+  @media (max-width: 359px) { .cta .btn { font-size: 16px; padding-inline: 8px; } }
 </style>
