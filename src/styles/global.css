@@ -174,10 +174,10 @@ body.page-home { padding-bottom: 0; background: #fbf6ec; } /* สีพื้น
   /* หัวเว็บมือถือ: ย่อปุ่มให้พอดีจอ (ตะกร้าเหลือไอคอน ปุ่มภาษาเหลือตัวอักษร) */
   .hbtn { padding: 0 10px; }
   .hbtn .long, .hbtn.lang svg { display: none; }
-  /* 5 ปุ่ม (ตรวจตัวแทน · คำสั่งซื้อ · ตะกร้า · ☰) ต้องพอดีจอ 375px ไม่ดันปุ่ม ☰ ตกขอบ */
+  /* ปุ่มตรวจตัวแทนอยู่บนสุดของเมนู ☰ แทน (.nav-dealer) หัวเว็บมือถือเหลือโลโก้ · คำสั่งซื้อ · ตะกร้า · ☰ ไม่รก */
   header.site .top { gap: 6px; padding-inline: 14px; }
   header.site .home img { height: 24px; }
-  .hbtn.dealer { padding: 0 9px; }
+  .hbtn.dealer { display: none; }
   .hbtn.cart .lbl, .hbtn.acct .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* เมนูหลักพับเข้าปุ่ม ☰ ปุ่มภาษาย้ายเข้าไปในเมนู: หัวเว็บเหลือแถวเดียว ไม่กินจอ และเห็นเมนูครบทุกข้อ */
   .hbtn.menu { display: inline-flex; }
@@ -203,7 +203,6 @@ body.page-home { padding-bottom: 0; background: #fbf6ec; } /* สีพื้น
 @media (max-width: 374px) {
   header.site .top { gap: 4px; padding-inline: 10px; }
   header.site .home img { height: 20px; }
-  .hbtn.dealer { padding: 0 7px; }
   .hbtn.ord, .hbtn.cart, .hbtn.menu { min-width: 36px; }
 }
 

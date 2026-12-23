@@ -117,6 +117,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
     </div>
     {/* มือถือ: เมนูพับอยู่ในปุ่ม ☰ (หัวเว็บเหลือแถวเดียว 56px) · แท็บเล็ต/คอม: แถวเมนูใต้โลโก้เหมือนเดิม */}
     <nav id="site-nav" aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
+      <a class="nav-ord nav-dealer" href={lang === 'en' ? '/en/#dealer-check' : '/#dealer-check'}><Icon name="badge-check" size={20} /><span>{t('ตรวจสอบตัวแทน', 'Verify dealer')}<small>{t('เช็กรหัสตัวแทนของร้านนี้', "Check this shop's dealer ID")}</small></span><Icon name="chevron-right" size={18} /></a>
       <a class="nav-ord" href={u('/orders/')}><Icon name="package" size={20} /><span>{t('คำสั่งซื้อของฉัน', 'My orders')}<small>{t('ติดตามสถานะและเลขพัสดุ', 'Status and tracking number')}</small></span><Icon name="chevron-right" size={18} /></a>
       {nav.map((n) => { const shop = n.href.startsWith('/products/'); const href = shop ? shopHref : n.href; return <a href={href} aria-current={stripLang(path).startsWith(shop ? '/products/' : n.href) ? 'page' : undefined}>{n.label}</a>; })}
       <a class="nav-acct" href="/login/" data-acct data-in={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /><span data-acct-l>{t('เข้าสู่ระบบ / สมัครสมาชิก', 'Sign in / Create account')}</span></a>
