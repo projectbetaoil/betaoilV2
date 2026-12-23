@@ -62,6 +62,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
         <span class="ib-cur" id="ib-cur">ทั้งร่าง</span>
         <button type="button" class="ib-arrow" id="ib-next" aria-label="ส่วนถัดไป">›</button>
         <button type="button" class="ib-home" id="ib-home" hidden>ทั้งร่าง</button>
+        <button type="button" class="ib-list" id="ib-list" aria-expanded="false" aria-controls="ib-card">≡ รายการ</button>
       </nav>
     </div>
 
@@ -117,15 +118,30 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     sheet.scrollTop = 0;
   };
   // เลื่อนภาพ 3D ให้อวัยวะอยู่กลางพื้นที่ที่แผงไม่ได้บัง
+  const ui = document.querySelector<HTMLElement>('.ib-ui')!;
+  const nav = document.querySelector<HTMLElement>('.ib-nav')!;
+  // ปุ่ม "รายการ" (มือถือ ทั้งร่าง): เปิด/ปิดรายการ 6 จุด
+  const listBtn = $('ib-list');
+  const setList = (on: boolean) => { if (on) ib.dataset.list = ''; else delete ib.dataset.list; listBtn.setAttribute('aria-expanded', String(on)); };
+  listBtn.addEventListener('click', () => setList(!('list' in ib.dataset)));
+  const credit = document.querySelector<HTMLElement>('.ib-credit');
   const insetFor = (k: string) => {
-    if (k === 'all') return [0, 0];
+    // ข้อความเตือนวางท้ายแผงเลือกจุด: เว้นที่ให้พอดีความสูงจริง (ขนาดตัวอักษรต่างกันแต่ละเครื่อง)
+    if (credit) ib.style.setProperty('--ib-credit-h', `${credit.offsetHeight + 16}px`);
+    // มือถือ ทั้งร่าง: แผงเลือก 6 จุดอยู่ครึ่งล่าง → หุ่นย่อลงอยู่ในพื้นที่ด้านบน ไม่ถูกบัง
+    // มือถือ ทั้งร่าง: หุ่นอยู่ในพื้นที่ระหว่างแถบปุ่มกลับ (64px ดู homeView) กับแถบ ‹ ทั้งร่าง › ด้านล่าง ไม่ถูกบัง
+    if (k === 'all') return wide.matches ? [0, 0] : [0, (ib.clientHeight - nav.getBoundingClientRect().top + ib.getBoundingClientRect().top + 4 - 64) / 2];
     return wide.matches ? [(sheet.offsetWidth + 24) / 2, 0] : [0, (sheet.offsetHeight + 70) / 2];
   };
   const go = (k: string, instant = false) => {
+    setList(false);
     if (!api) return show(k);
     show(k); const [x, y] = insetFor(k); api.setInset(x, y); api.select(k, instant);
   };
-  addEventListener('resize', () => { if (api && cur !== 'all') { const [x, y] = insetFor(cur); api.setInset(x, y); } });
+  const reInset = () => { if (api && ib.dataset.state === 'ready') { const [x, y] = insetFor(cur); api.setInset(x, y); } };
+  addEventListener('resize', reInset);
+  // แผงสูงขึ้น/ลดลงเอง (เช่นฟอนต์ไทยโหลดเสร็จทีหลัง) → จัดหุ่นให้พอดีพื้นที่อีกครั้ง
+  if ('ResizeObserver' in window) new ResizeObserver(reInset).observe(nav);
   const step = (d: number) => go(order[(order.indexOf(cur) + d + order.length) % order.length]);
   $('ib-prev').addEventListener('click', () => step(-1));
   $('ib-next').addEventListener('click', () => step(1));
@@ -170,8 +186,8 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
           clearTimeout(slow); ib.dataset.state = 'ready'; status.textContent = '';
           (window as any).__ibReadyMs = Math.round(performance.now() - t0);
           const want = pending !== 'all' ? pending : initial;
-          // เปิดมาที่อวัยวะเลย: วางกล้องที่อวัยวะทันที ไม่บินจากทั้งร่าง (ภาพไม่ซ้อนกันตอนเข้า)
-          if (want !== 'all') go(want, true);
+          // วางกล้องทันที ไม่บิน (ภาพไม่ซ้อนกันตอนเข้า): เปิดมาที่อวัยวะ = อวัยวะนั้น, ไม่งั้น = ทั้งร่างในพื้นที่ที่แผงไม่บัง
+          go(want, true);
         },
         onError: (e) => { clearTimeout(slow); ib.dataset.state = 'failed'; start.disabled = false; status.textContent = 'โหลด 3D ไม่สำเร็จ ลองใหม่ หรือดูรายการด้านล่างแทนได้'; console.error(e); },
       });
@@ -262,6 +278,14 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   .ib-cur { min-width: 7em; text-align: center; font-weight: 700; font-size: 18px; }
   .ib-home { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   .ib-home[hidden] { display: none; }
+  @media (max-width: 379px) { .ib-cur { min-width: 4.5em; } }
+  .ib-list { display: none; place-items: center; white-space: nowrap; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .ib-list[aria-expanded="true"] { background: #8a5e14; }
+  /* ชื่ออวัยวะติดข้างจุดตลอด (ผู้สูงอายุไม่ต้องเดาว่าวงไหนคืออะไร) · วางซ้าย/ขวาสลับกันไม่ให้ชื่อทับกัน */
+  .ib-hot span { opacity: 1; bottom: auto; top: 50%; left: calc(100% - 6px); translate: 0 -50%; padding: 5px 14px; font-size: 18px; box-shadow: 0 3px 10px rgb(60 40 0 / .22); }
+  .ib-hot:is([data-k="brain"], [data-k="neck"], [data-k="liver"]) span { left: auto; right: calc(100% - 6px); }
+  /* ปลายมือ: จุดอยู่ริมจอ ชื่อวางใต้จุด ไม่ไปทับชื่อ "หัวใจ"/"ไต" */
+  .ib-hot[data-k="hand"] span { left: auto; right: -8px; top: calc(100% - 4px); translate: 0 0; }
 
   /* แผงข้อมูลอวัยวะ */
   .ib-sheet { position: absolute; z-index: 4; overflow-y: auto; overscroll-behavior: contain; background: #fffdf6; border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 20px 50px -20px rgb(80 60 20 / .35); color: #2b2114; display: none; }
@@ -296,6 +320,17 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     .ib-ui { bottom: 130px; }
     .ib-home { display: none; }
     .ib-card { padding: 12px 16px; }
+    /* ทั้งร่าง (ขอ 23 ธ.ค. 2569 "ไม่บังตัว anatomy" เลือกแบบ B): ไม่มีแผงทับหุ่น ชื่ออวัยวะติดข้างจุดบนหุ่นแทน
+       ล่างสุดเหลือแถบ ‹ ทั้งร่าง › กับปุ่ม "รายการ" (กดแล้วรายการ 6 จุดเลื่อนขึ้นมา) และข้อความเตือนเรื่องข้อมูลสุขภาพ */
+    .ib[data-sel="all"] .ib-ui { bottom: var(--ib-credit-h, 96px); }
+    .ib[data-sel="all"]:not([data-list]) .ib-card { display: none; }
+    .ib[data-sel="all"][data-list] .ib-card { background: #fffaf0; box-shadow: 0 -10px 28px -14px rgb(80 60 20 / .4); }
+    .ib[data-sel="all"] .ib-list { display: grid; }
+    .ib[data-sel="all"] .ib-credit { z-index: 4; }
+    /* ข้อความเตือน + ลิงก์ที่มาโมเดล ต่อกันในบรรทัดเดียวกัน ประหยัดที่ให้หุ่นใหญ่ขึ้น */
+    .ib-credit > p, .ib-credit > details { display: inline; }
+    .ib-credit summary { padding: 2px 4px; }
+    .ib-credit details[open] { display: block; }
   }
   @media (min-width: 900px) {
     .ib-intro { inset: 0 auto 0 6vw; width: 420px; align-content: center; justify-items: start; text-align: left; }
