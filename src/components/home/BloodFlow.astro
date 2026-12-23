@@ -401,9 +401,10 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .hov::before { background: #fff9; }
   .hov .rl { background: #0007; font-weight: 600; }
   .ring::before { content: ''; position: absolute; left: 88%; top: 12%; width: 26px; height: 1px; background: #fffc; transform: rotate(-35deg); transform-origin: left; }
-  .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #0009; border: 1px solid #fff6; backdrop-filter: blur(6px); }
+  .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #000c; border: 1px solid #fff6; }
 
-  /* แถบเลือก + การ์ด: มือถืออยู่ใต้ภาพ, จอกว้างลอยกระจกบนภาพมุมล่างซ้าย */
+  /* แถบเลือก + การ์ด: มือถืออยู่ใต้ภาพ, จอกว้างลอยบนภาพมุมล่างซ้าย
+     ไม่ใช้ backdrop-filter (เบลอพื้นหลัง) บนฉาก 3D: ต้องเบลอใหม่ทุกเฟรม การ์ดจอในตัวของคอมกระตุกหนัก · ใช้พื้นเกือบทึบแทน */
   .ui { text-align: left; padding: 14px 12px 0; display: grid; gap: 10px; max-width: 620px; margin: 0 auto; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: #ffffff10; border: 1px solid #ffffff1f; backdrop-filter: blur(14px); }
   .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 16px; color: #fff; background: none; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
@@ -429,7 +430,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .flow.tick .tabs button[aria-selected='true']::after { opacity: 1; animation: fill var(--dur, 3000ms) linear forwards; }
   .flow.hold .tabs button::after { animation-play-state: paused; }
   @keyframes fill { to { transform: scaleX(1); } }
-  .auto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 16px; color: #fff; background: #ffffff14; border: 1px solid #ffffff2e; backdrop-filter: blur(14px); cursor: pointer; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+  .auto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 16px; color: #fff; background: #1a0b0bd9; border: 1px solid #ffffff2e; cursor: pointer; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
   .auto:hover { background: #ffffff24; }
   .auto:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
   .auto .i-play, .flow.paused .auto .i-pause { display: none; }
@@ -448,7 +449,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .info { position: relative; display: grid; }
   .info > .pane { grid-area: 1 / 1; align-self: start; }
   /* สลับการ์ด = ค่อยๆ จางเข้า-ออกซ้อนกัน (ใบเก่าจางออก ใบใหม่ลอยขึ้นมา) ใช้ opacity/transform อย่างเดียว ไม่คำนวณเลย์เอาต์ใหม่ */
-  .pane { display: grid; grid-template-columns: 108px 1fr; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0dcc, #0b0b0bcc); border: 1px solid #ffffff22; backdrop-filter: blur(16px); box-shadow: 0 18px 50px -20px #000; transition: opacity .4s ease .08s, transform .4s ease .08s, visibility 0s; }
+  .pane { display: grid; grid-template-columns: 108px 1fr; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0df0, #0b0b0bf0); border: 1px solid #ffffff22; box-shadow: 0 18px 50px -20px #000; transition: opacity .4s ease .08s, transform .4s ease .08s, visibility 0s; }
   .pane[hidden] { visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
   .pane.intro { display: block; }
   .fig { width: 100%; height: auto; }

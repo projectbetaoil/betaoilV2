@@ -365,7 +365,25 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     renderer.render(scene, camera);
     focus();
   }
-  const loop = (ms: number) => { if (!running) return; draw(ms); raf = requestAnimationFrame(loop); };
+  // ----- ความละเอียดปรับเองตามความเร็วเครื่อง -----
+  // จอคอมกว้าง (~1900×660) + การ์ดจอในตัว (เช่น Intel HD 630) วาดไม่ทัน 60 เฟรม → ภาพกระตุกตอนโหลดและตอนเลื่อนหน้า
+  // วัดเวลาต่อเฟรมจริงตอนฉากเล่นอยู่: ช้ากว่า ~45 เฟรม/วิ ต่อเนื่อง ลดความละเอียดลงทีละขั้น (ต่ำสุด 55%) · เร็วเหลือเฟือนานๆ ค่อยเพิ่มคืน
+  // จำค่าไว้ในเครื่อง ครั้งหน้าเริ่มที่ความละเอียดที่ไหวเลย ไม่ต้องกระตุกก่อนถึงจะลด
+  const FIT = 'bo-blood-fit', basePR = renderer.getPixelRatio();
+  let fit = 1; try { fit = Math.min(1, Math.max(0.55, +(localStorage.getItem(FIT) || 1) || 1)); } catch { /* โหมดส่วนตัว */ }
+  const applyFit = () => { renderer.setPixelRatio(basePR * fit); size(); };
+  if (fit < 1) applyFit();
+  let fAvg = 16.7, fN = 0, fSlow = 0, fFast = 0;
+  const pace = (dtMs: number) => {
+    if (still || dtMs > 250) return; // แท็บถูกพัก/สลับแท็บ ไม่นับ
+    fN++; if (fN < 45) return; // ข้ามช่วงแรกหลังเริ่มวาด (เตรียม shader/รูป)
+    fAvg += (dtMs - fAvg) * 0.08;
+    if (fAvg > 22) { fFast = 0; if (++fSlow > 40 && fit > 0.55) { fit = Math.max(0.55, fit * 0.85); fSlow = 0; fAvg = 16.7; fN = 30; applyFit(); try { localStorage.setItem(FIT, fit.toFixed(2)); } catch { /* */ } } }
+    else if (fAvg < 13 && fit < 1) { fSlow = 0; if (++fFast > 300) { fit = Math.min(1, fit / 0.85); fFast = 0; applyFit(); try { localStorage.setItem(FIT, fit.toFixed(2)); } catch { /* */ } } }
+    else { fSlow = Math.max(0, fSlow - 1); fFast = 0; }
+  };
+  let lastMs = 0;
+  const loop = (ms: number) => { if (!running) return; if (lastMs) pace(ms - lastMs); lastMs = ms; draw(ms); raf = requestAnimationFrame(loop); };
 
   // แตะอนุภาคในฉาก = เลือกชนิดนั้น · ตรวจบนจอ (ฉายจุดกลางทุกตัวลงจอ) ไม่ใช้ raycast ของ InstancedMesh
   // เพราะขอบเขตของ InstancedMesh ถูกคำนวณครั้งเดียวแล้วไม่อัปเดตเมื่ออนุภาคไหล ทำให้แตะโดนแค่บางตัว
@@ -447,7 +465,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     },
     points,
     kick() { boost = 1; },
-    start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
+    start() { if (still || running) return; running = true; last = 0; lastMs = 0; raf = requestAnimationFrame(loop); },
     stop() { running = false; cancelAnimationFrame(raf); },
     dispose() { this.stop(); ro.disconnect(); renderer.dispose(); },
   };
