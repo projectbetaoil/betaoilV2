@@ -163,6 +163,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 .tall .opening #copy{padding:20px 16px calc(22px + var(--b,0px))}
 .tall .opening #copy small{max-width:calc(100vw - 152px);text-wrap:balance}
 .tall .opening #copy small{font-size:22px}
+@media (max-height:640px){.tall .opening #copy small{width:fit-content;margin-inline:auto;padding:5px 10px 2px;border-radius:12px;background:rgba(253,243,226,.9);font-size:20px}}      /* จอเตี้ย: ข้อความทับภาพดอกคาโนลา รองพื้นให้อ่านออก */
 /* ปุ่มกดดำเนินเรื่อง */
 .opening #next:active{transform:scale(.96)}
 /* ระหว่างรอ 3D: บอกว่ากำลังเริ่มเอง ไม่ใช่ปุ่มให้กด · พักอยู่: ปุ่มเล่นต่อ */

@@ -16,6 +16,10 @@
 html { scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
 /* กันหน้าเลื่อนซ้าย-ขวาบนมือถือ: Safari บน iPhone ไม่สนใจ overflow ของ body อย่างเดียว ต้องใส่ที่ html ด้วย */
 html { overflow-x: hidden; }
+/* ซูมบนมือถือ: แตะปุ่มเร็วๆ สองครั้งไม่ซูมทั้งเว็บ · ใช้สองนิ้วซูมได้ตามปกติในรูปสินค้า ใบรับรอง ราคา และบทความ
+   ปิดซูมสองนิ้วเฉพาะฉากเปิด ส่วน 3D ปุ่ม และแถบเมนู (iPhone ดูที่ src/lib/pinch.ts) · ปุ่มที่เป็นรูปยังซูมได้ · :where = ค่า touch-action ของแต่ละส่วนชนะเสมอ */
+:where(html) { touch-action: manipulation; }
+:where(html:not(.zoomed)) :where(.opening, .ubx, .tour, .flow, .ib, .rg > :not(dialog), header.site, .chat-btn, .btn, button:not(:has(img)), [role='button']:not(:has(img))) { --pinch: off; touch-action: pan-x pan-y; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--size-body)/1.65 var(--font-body); overflow-x: clip; padding-bottom: 76px; }
 /* ชุดขนาดตัวอักษรของเว็บ (px): 15 ป้ายเล็ก · 16 ข้อความรอง · 18 เนื้อความ · 20 นำเรื่อง · 22/24 หัวข้อย่อย · 28 · 34 หัวข้อ · หัวข้อส่วนใช้ var(--size-h2)
    ภาษาไทย: ไม่ถ่างตัวอักษร ไม่ใช้ตัวบาง เว้นบรรทัดพอให้สระและวรรณยุกต์ไม่ชนกัน */
