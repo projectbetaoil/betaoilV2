@@ -4,7 +4,7 @@ const CX = 520, CY = 690;                                // จุดกลา�
 const io = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 // x0 = แนวที่สายตกลงมา, height = ความสูงทั้งเกลียว, R = รัศมีวงกว้างสุด, turns = จำนวนรอบ (พิกเซลของภาพเกลียว)
 export const swirl = (height, R, turns = 2, x0 = 886) => Array.from({ length: 49 }, (_, k) => {
-  const f = k / 48, a = f * turns * 2 * Math.PI, r = R * io(f / .5) * (1 - .8 * io((f - .62) / .38)), front = Math.sin(a) * r / R;
+  const f = k / 48, a = f * turns * 2 * Math.PI, r = R * io(f / .5) * (1 - io((f - .5) / .5)), front = Math.sin(a) * r / R;
   return [x0 + (CX - x0) * io(f / .72) + r * Math.cos(a), CY + (f - .5) * height + .24 * r * Math.sin(a), 28 + 5 * io(f / .4) + 5 * front];
 });
 // เส้นเวลาที่ลื่นต่อเนื่อง: ผ่านทุกจุด [เวลา, ค่า] ไม่ถอยหลัง ไม่หยุดกลางทาง · v0 = ความเร็วตอนเข้าจุดแรก

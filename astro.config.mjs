@@ -64,7 +64,11 @@ export default defineConfig({
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },
   },
-  vite: { define: { __ASSET_V__: JSON.stringify(ASSET_V) } },
+  vite: {
+    define: { __ASSET_V__: JSON.stringify(ASSET_V) },
+    // ฟอนต์ไฟล์เล็กห้ามฝังเป็น data: ใน CSS เพราะ CSP (font-src 'self') บล็อก ตัวอักษรชุดนั้นจะไม่ขึ้นและมี error ใน console
+    build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+  },
   integrations: [
     blurImages(),
     splitCss(),

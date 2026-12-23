@@ -12,6 +12,8 @@ let pace = 1;                      // ช่วงถัดไปยังไม
 const SPEED = 2.9;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง
 // ช่วงที่มีข้อความให้อ่าน เดินช้าลงนุ่มๆ เผื่อผู้สูงอายุอ่านทัน: [เริ่มช้า, ช้าสุด, เริ่มเร่ง, เร็วเท่าเดิม, สัดส่วนความเร็ว]
 const READ = [[5.8, 6.6, 8.2, 9, .6], [11.1, 11.7, 13.4, 14.2, .42]];
+// ช่วงน้ำมันรวมเป็นก้อนแล้วกลายเป็นกล่อง รูปทรงเปลี่ยนมากที่สุดของเรื่อง เดินช้าลงให้ตามทัน ทั้งตอนเล่นเองและตอนเลื่อนทีละฉาก
+const FORM = [14, 14.8, 17.1, 18.1, .68], calmly = t => 1 - (1 - FORM[4]) * io(ramp(t, FORM[0], FORM[1])) * (1 - io(ramp(t, FORM[2], FORM[3])));
 const easy = t => READ.reduce((v, [a, b, c, d, k]) => v * (1 - (1 - k) * io(ramp(t, a, b)) * (1 - io(ramp(t, c, d)))), 1);
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 // ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
@@ -37,8 +39,7 @@ const T = {
   title:  [11.15, 11.7, 13.4, 13.95],  // ข้อความ 3 ไขมันดี
   pan2:   [12.8, 15.9],             // กล้องไหลลงต่อ (เริ่มก่อน pan จบ กล้องจึงไม่หยุด)
   pool:   [14.7, 15.75],           // น้ำมันรวมเป็นก้อน
-  crash:  15.6,                    // น้ำมันแตกกระจาย
-  morph:  [16.1, 17.7],            // ก้อนกลายเป็นทรงกล่อง
+  morph:  [15.95, 17.6],            // ก้อนกลายเป็นทรงกล่อง
   print:  [16.5, 17.9],            // ลายกล่องขึ้นจากล่างขึ้นบน
   cream:  [10.9, 13.2],              // พื้นหลังเปลี่ยนเป็นครีม
   tan:    [15.7, 18],              // พื้นหลังฉากจบ
@@ -61,19 +62,22 @@ const VS = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0,1);}`;
 const FS = `#version 300 es
 precision highp float;
-uniform vec4 uBall;uniform vec2 uRes;uniform float uHalf,uT,uRad,uWob,uPrint,uLight,uS,uFlow,uFloor;
-uniform vec3 uB,uC;uniform int uNd;uniform vec4 uD[18];uniform mat3 uRot;
+uniform vec4 uBall;uniform vec2 uRes;uniform float uHalf,uT,uRad,uWob,uPrint,uLight,uS,uFlow,uFloor,uSag;
+uniform vec3 uB,uC;uniform vec4 uNeck;uniform mat3 uRot;      // uNeck = จุดที่สายน้ำมันเข้าก้อน: x, y, รัศมี, ความยาวช่วงที่ค่อยๆ กลืนกับสาย
 uniform sampler2D tF,tK,tG,tL,tR,tU,tB;
 out vec4 o;
 const float EYE=9.;
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float rbox(vec3 p,vec3 b,float r){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
 float map(vec3 p){
-  vec3 q=uRot*(p-uC);
-  float d=uRad<0.?50.:rbox(q,uB,uRad);
+  vec3 c=p-uC;if(uFlow>.5)c*=vec3(1.+uSag*.5,1.-uSag,1.+uSag*.5);                 // น้ำหนักของน้ำมัน: ยืดลงตอนสายเทลงมา แล้วเด้งแบนยาวสลับกันเบาๆ
+  vec3 q=uRot*c;float d=rbox(q,uB,uRad);
   if(uFlow>.5){
-    d+=uWob*sin(3.6*q.x+uT*2.6)*sin(3.9*q.y-uT*2.1)*sin(3.3*q.z+uT*1.7);
-    for(int i=0;i<uNd;i++)if(uD[i].w>.004)d=smin(d,length(p-uD[i].xyz)-uD[i].w,.14);
+    d+=uWob*(sin(2.3*q.x+uT*1.9)*sin(2.7*q.y-uT*1.6)*sin(2.1*q.z+uT*1.3+1.)+.4*sin(4.6*q.y+uT*2.2)*sin(3.9*q.x-uT*1.7));
+    if(uNeck.w>0.){                                // คอน้ำมัน: ปลายสายบานออกแล้วกลืนลงในก้อน
+      vec2 e=uNeck.xy-uC.xy;float k=clamp(dot(p.xy-uC.xy,e)/dot(e,e),0.,1.15);
+      d=smin(d,length(p-uC-vec3(e*k,0.))-uNeck.z,.42);
+    }
   }
   return d;
 }
@@ -81,17 +85,11 @@ vec3 nrm(vec3 p,float e){vec2 k=vec2(1,-1);
   return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e));}
 ${LIGHT}
 vec3 oil(vec3 p,vec3 rd,vec3 n){
-  float F=.04+.96*pow(1.-max(dot(n,-rd),0.),5.);
   vec3 r=refract(rd,n,1./1.45);float t=.03;
   for(int i=0;i<12;i++){float d=-map(p+r*t);if(d<.004)break;t+=max(d*1.25,.012);}
-  vec3 x=p+r*t,m=-nrm(x,.012);
-  if(uFlow>.5)m=normalize(m+.16*vec3(sin(x.y*5.+x.x*3.+uT*1.9),sin(x.x*4.-x.y*3.-uT*1.5),0.));   // กระแสน้ำมันวนข้างใน
-  vec3 e=refract(r,m,1.45);
-  if(dot(e,e)<.01)e=reflect(r,m);
-  vec3 tint=vec3(.99,.70,.10);
-  vec3 ab=exp(-(1.-tint)*mix(vec3(1.9+t*3.4),vec3(1.2+t*2.2),uLight));
-  vec3 c=env(e)*ab*1.35+tint*tint*.20*(1.-exp(-t*3.));
-  return mix(c,env(reflect(rd,n)),clamp(F,0.,1.));
+  vec3 x=p+r*t,m=nrm(x,.012);
+  if(uFlow>.5)m=normalize(m+.22*vec3(sin(x.y*5.+x.x*3.+uT*1.9),sin(x.x*4.-x.y*3.-uT*1.5),0.));   // กระแสน้ำมันวนข้างใน
+  vec3 o=oilShade(rd,n,m,min(t,.35)*.6,vec3(1.,.77,.12));return mix(o,max(o,vec3(.93,.50,.035)+o*.12),.62);                                                     // เนื้อเดียวกับสายที่ไหลลงมา
 }
 vec4 face(vec3 q,vec3 n,float px){              // ลายพิมพ์จริงของกล่อง
   vec3 h=vec3(1.,.714,.1149)*uS,k=q/h*.5,a=abs(n);float g=0.;vec3 c;
@@ -134,6 +132,7 @@ void main(){
       float s=exp(-dot(g,g)*1.5)*uFloor*.42;col=vec4(vec3(.17,.10,.01)*s,s);}
   }
   float al=hit?1.:clamp(1.35-best,0.,1.);
+  if(uNeck.w>0.)al*=1.-smoothstep(uNeck.y-uNeck.w,uNeck.y,ro.y+rd.y*bt);              // ปลายบนจางเข้าหาสายที่อยู่ข้างหลัง
   if(al>0.){
     vec3 p=ro+rd*bt,n=nrm(p,mix(.0035,.006,uFlow));
     float pr=0.,edge=0.;
@@ -183,7 +182,7 @@ async function setup(files, late, after) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ['uBall', 'uRes', 'uHalf', 'uT', 'uRad', 'uWob', 'uPrint', 'uLight', 'uS', 'uFlow', 'uFloor', 'uB', 'uC', 'uD', 'uRot', 'uNd']) U[n] = gl.getUniformLocation(pr, n);
+  for (const n of ['uBall', 'uRes', 'uHalf', 'uT', 'uRad', 'uWob', 'uPrint', 'uLight', 'uS', 'uFlow', 'uFloor', 'uB', 'uC', 'uNeck', 'uSag', 'uRot']) U[n] = gl.getUniformLocation(pr, n);
   for (const [i, b] of bmps.entries()) {
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D);
@@ -297,6 +296,11 @@ function put(el, v, p = 'opacity') { const k = seen.get(el) || seen.set(el, {}).
 let lite = true;                                  // true = แสดงภาพนิ่งแทน 3D
 let keep = false;                                 // วาดล่วงหน้าเพื่อเตรียม shader อย่างเดียว: ใช้ผ้าใบขนาดเดิม (เปลี่ยนขนาดผ้าใบแต่ละครั้งหน้าเว็บค้างหลายสิบ ms)
 let warming = false;                              // กำลังวาดล่วงหน้าอยู่หลังภาพนิ่ง ห้ามแตะข้อความและภาพบนหน้า
+// ลดความละเอียดโดยวาดลงแค่มุมหนึ่งของผ้าใบแล้วให้ CSS ขยายเต็มจอ ขนาดผ้าใบจริงไม่เปลี่ยนเลย (เปลี่ยนขนาดกลางฉาก = การ์ดจอจองหน่วยความจำใหม่ ภาพสะดุด)
+function part(c, k, set) {
+  const w = Math.max(1, Math.round(c.width * k)), h = Math.max(1, Math.round(c.height * k)); set(w, h);
+  put(c, w === c.width && h === c.height ? 'none' : `scale(${c.width / w},${c.height / h})`, 'transform'); return [w, h];
+}
 function render(t) {
   const mv = glide(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
   const settle = ramp(t, T.morph[1], T.morph[1] + .8);
@@ -345,9 +349,10 @@ function render(t) {
   /* แกะกล่อง เกลียวน้ำมัน และแผงยาตอนจบ (three.js) */
   const ub = un && t > T.boxOut[0] && t <= T.hand[0], sp = un && flow && press && t > T.hand[0] && t < T.tail[1], fin = un && t > T.blIn[0];
   cu.style.visibility = ub || sp || fin ? '' : 'hidden';
-  if (un) {                                       // เปลี่ยนความละเอียดเฉพาะตอนผ้าใบซ่อนอยู่ระหว่างช่วง จึงไม่สะดุดให้เห็น
-    const oil = t > T.hand[0] && t < T.tail[1], d = DPR() * (oil ? Math.max(scale, .5) : sharp), key = [W, H, d].join();
+  if (un) {
+    const oil = t > T.hand[0] && t < T.tail[1], d = DPR(), key = [W, H, d].join();
     if (key !== unKey && !(keep && unKey)) { un.size(W, H, L.half, d); un.renderer.clear(); unKey = key; }
+    const k = oil ? Math.max(scale, .5) : sharp; part(cu, k, (w, h) => un.renderer.setViewport(0, 0, w / d, h / d));
   }
   if (ub || sp || fin) {
     if (ub) un.render(unbox(t));
@@ -366,44 +371,38 @@ function render(t) {
   cv.style.visibility = on ? '' : 'hidden';
   if (!on) return;
   const flowing = t < T.morph[1] + .5;
-  // ใช้ขนาดเดียวทุกช่วง เพราะการเปลี่ยนขนาดผ้าใบกลางฉากทำให้สะดุด · ฉากจบหยุดนิ่งแล้วค่อยวาดเต็มความละเอียด
-  const dpr = DPR(), q = crisp && t >= END - .01 ? dpr * Math.max(scale, .95) : Math.min(dpr, 1.5) * scale;
-  const w = Math.max(1, Math.round(W * q)), h = Math.max(1, Math.round(H * q));
-  if ((cv.width !== w || cv.height !== h) && !(keep && cv.width > 300)) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+  const dpr = DPR(), w0 = Math.max(1, Math.round(W * dpr)), h0 = Math.max(1, Math.round(H * dpr));
+  if ((cv.width !== w0 || cv.height !== h0) && !(keep && cv.width > 300)) { cv.width = w0; cv.height = h0; }
+  // ฉากจบหยุดนิ่งแล้วค่อยวาดเต็มความละเอียด
+  const [w, h] = part(cv, crisp && t >= END - .01 ? Math.max(scale, .95) : Math.min(1, 1.5 / dpr) * scale, (w, h) => gl.viewport(0, 0, w, h));
 
   const g = ramp(t, ...T.pool), m0 = ramp(t, ...T.morph), m = spring(m0);
-  const burst = Math.sin(Math.PI * io(ramp(t, T.crash, T.crash + 1.4)));       // ตอนแตก เนื้อน้ำมันในก้อนหายไปอยู่ในหยด แล้วค่อยกลับมารวม
-  const r0 = g <= 0 ? -.6 : mix(.02, .6, 1 - (1 - g) ** 2) * (1 - .5 * burst) * L.e0;
+  // ก้อนเริ่มจากปลายสายที่อวบขึ้นเรื่อยๆ ตามน้ำมันที่เทลงมา ไม่ใช่ลูกกลมที่โผล่มาเอง
+  const tube = flow && flow.end(cy + .001), r0 = mix(tube ? tube[2] * .8 : .11, .62 * L.e0, 1 - (1 - io(g) * .35 - g * .65) ** 1.7);
   const hs = [1 * S, .714 * S, .1149 * S], rEnd = .012 * S, rad = m0 > 0 ? Math.max(rEnd, mix(r0, rEnd, m)) : r0;
-  // น้ำมันแตกกระจายรอบก้อน: ก่อนกลายเป็นกล่อง
-  const crown = (t0, pow) => {
-    const e = Math.max(0, t - t0);
-    return Array.from({ length: 18 }, (_, i) => {
-      const h = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };        // สุ่มแบบคงที่ เลื่อนกลับแล้วได้ภาพเดิม
-      const a = i * 2.399 + h(1) * .9, sp = pow * (.55 + .75 * h(2)), up = pow * (-.15 + 1.25 * h(3)), k = Math.min(1, L.hw / 2.2), back = io(ramp(e, .5 + h(4) * .2, 1.4));
-      const fx = Math.cos(a) * sp * e * k, fy = up * e - 1.5 * e * e, fz = Math.sin(a) * sp * e * .5;
-      return [cx + fx * (1 - back), cy + fy * (1 - back), fz * (1 - back), (.035 + .15 * h(5) ** 2.2) * Math.min(1, e * 8) * (1 - back * .5) * (1 - ramp(e, 1.3, 1.42))];
-    }).flat();
-  };
-  const drops = crown(T.crash, 1.9);
+  const leave = t - T.tail[1], sag = (-.16 * io(ramp(t, T.pool[0], T.pool[0] + .5)) * (1 - ramp(t, T.tail[1] - .15, T.tail[1] + .1)) + (leave > 0 ? .13 * Math.sin(leave * 7) * Math.exp(-leave * 2.6) : 0)) * (1 - io(ramp(t, T.morph[0], T.morph[0] + .7)));
+  const top = flow && flow.end(cy + r0 + .42), neck = top && t < T.tail[1] ? [top[0], Math.min(cy + r0 + .42, top[1]), top[2], .36] : [cx, cy + 1, 0, 0];
+  put(cv, io(ramp(t, T.pool[0], T.pool[0] + .05)).toFixed(3));
+  const fl = io(ramp(t, T.morph[0] + .5, T.morph[1]));
   const sway = settle * Math.sin(live * .7) * .05;
   const turn = mix(-1.15, 0, out(ramp(t, T.morph[0], T.morph[1] + .6)));       // หมุนเข้าที่ระหว่างแปลงร่าง
   gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uHalf, L.half); gl.uniform1f(U.uT, live);           // ผิวน้ำมันไหวต่อเนื่องแม้หยุดเลื่อน
   gl.uniform3f(U.uB, ...hs.map(v => Math.max(0, m * (v - rEnd))));
-  gl.uniform1f(U.uRad, rad); gl.uniform1f(U.uWob, .085 * g * (1 - out(ramp(t, T.morph[0], T.morph[1] + .3))));
+  gl.uniform1f(U.uRad, rad); gl.uniform1f(U.uWob, .11 * g * (1 - out(ramp(t, T.morph[0] + .2, T.morph[1] + .3))));
   gl.uniform1f(U.uS, S);
   gl.uniform1f(U.uPrint, ramp(t, ...T.print)); gl.uniform1f(U.uLight, 1);
-  gl.uniform1f(U.uFlow, flowing ? 1 : 0); gl.uniform1f(U.uFloor, g);
+  gl.uniform1f(U.uFlow, flowing ? 1 : 0); gl.uniform1f(U.uFloor, fl);
   gl.uniform3f(U.uC, cx, cy, 0);
-  gl.uniform1i(U.uNd, t <= T.crash ? 0 : drops.length / 4);
-  gl.uniform4fv(U.uD, drops);
-  {
-    let R = Math.hypot(...hs.map(v => Math.max(0, m * (v - rEnd)))) + Math.max(0, rad) + .14;
-    if (flowing && t > T.crash) for (let i = 0; i < drops.length; i += 4) if (drops[i + 3] > .004) R = Math.max(R, Math.hypot(drops[i] - cx, drops[i + 1] - cy, drops[i + 2]) + drops[i + 3] + .08);
-    gl.uniform4f(U.uBall, cx, cy, 0, R);
+  gl.uniform4f(U.uNeck, ...neck); gl.uniform1f(U.uSag, sag);
+  const R = Math.max((Math.hypot(...hs.map(v => Math.max(0, m * (v - rEnd)))) + Math.max(0, rad)) * (1 + 1.1 * Math.abs(sag)) + .16, neck[3] ? Math.hypot(neck[0] - cx, neck[1] - cy) + neck[2] + .05 : 0);
+  gl.uniform4f(U.uBall, cx, cy, 0, R);
+  if (!warming) {                                 // วาดเฉพาะกรอบรอบก้อนกับเงาบนพื้น การ์ดจอไม่ต้องคิดทั้งจอ
+    const EYE = 9, near = EYE / (EYE - R), k = h / 2 / L.half, x = Math.max(R * near, fl > 0 ? 2.1 * S * EYE / (EYE - 1.15 * S) : 0) + Math.abs(cx) * (near - 1) + .05, up = cy + R * near + Math.abs(cy) * (near - 1) + .05;
+    const down = Math.min(cy - R * near - Math.abs(cy) * (near - 1), fl > 0 ? (cy - 1.02 * S) * (cy > 1.02 * S ? 1 : EYE / (EYE - 1.15 * S)) : 9) - .05, X = v => clamp(Math.round(w / 2 + v * k), 0, w), Y = v => clamp(Math.round(h / 2 + v * k), 0, h);
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(X(cx - x), Y(down), X(cx + x) - X(cx - x), Y(up) - Y(down));
   }
   gl.uniformMatrix3fv(U.uRot, false, rot(turn + mix(.5, .42, mv) * m + yaw + sway, mix(.12, .08, mv) * m + pitch));
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); if (!warming) gl.disable(gl.SCISSOR_TEST);
 }
 
 /* ---------- เดินเรื่อง ---------- */
@@ -412,6 +411,8 @@ let t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = 
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
 let start = 0, held = false, dirty = false;           // dirty = เพิ่งวาดล่วงหน้าทับผ้าใบ เฟรมถัดไปต้องวาดคืน ห้ามข้าม
 // เปิดหน้ามาเล่นเองรวดเดียวจนจบ ระหว่างเล่นหน้าไม่เลื่อน จบแล้วเลื่อนต่อได้ตามปกติ (ผู้ใช้ตั้งลดการเคลื่อนไหวไว้: ขึ้นภาพจบเลย)
+// จำความละเอียดที่เครื่องนี้วาดทันไว้ใช้ครั้งหน้า เริ่มสูงกว่าที่จำไว้เล็กน้อย เผื่อครั้งก่อนเครื่องแค่ยุ่ง
+const FITS = 'bo-opening-fit', remember = () => { try { localStorage.setItem(FITS, scale.toFixed(2)); } catch { /* โหมดส่วนตัว */ } };
 function frame(now) {
   raf = requestAnimationFrame(frame);
   // ให้การ์ดจอมีงานค้างได้ไม่เกิน 2 เฟรม (ถ้ารอทีละเฟรม เครื่องที่วาดทันก็ยังโดนข้ามเฟรมจนไม่สม่ำเสมอ)
@@ -423,8 +424,8 @@ function frame(now) {
     // ลดความละเอียดสุดแล้วยังต่ำกว่าราว 11 เฟรมต่อวินาทีต่อเนื่อง = เครื่องไม่ไหว สลับเป็นโหมดเบา
     if (Q !== 'high' && scale <= .42 && gap > 90) { if (++bad > 40) return toLite('เฟรมตก'); } else bad = Math.max(0, bad - 2);
     slow = late && gap > 20 ? slow + 1 : Math.max(0, slow - .1);
-    // ปรับความละเอียดตอนภาพหยุดนิ่ง จะได้ไม่สะดุดระหว่างเล่น ยกเว้นช้ามากจริงๆ
-    if (slow > (playing || vel ? (TOUCH ? 14 : 20) : 6)) { if (t < T.hand[0] || t > T.blIn[0]) sharp = Math.max(.7, sharp * .92); if (scale > .4) scale = Math.max(.4, scale * .8); slow = 0; }
+    // วาดไม่ทันจอติดกันราวหนึ่งในสี่วินาที ลดความละเอียดทันที (ไม่ต้องจองผ้าใบใหม่ จึงไม่สะดุด) ไม่ปล่อยให้เฟรมเดินไม่สม่ำเสมอค้างไว้ทั้งฉาก
+    if (slow > (playing || vel ? 7 : 6)) { if (t < T.hand[0] || t > T.blIn[0]) sharp = Math.max(.7, sharp * .92); if (scale > .4) scale = Math.max(.4, scale * .85); slow = 0; remember(); }
   }
   late = false;
   if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
@@ -432,9 +433,9 @@ function frame(now) {
   if (auto === 1 && aim === null && root.scrollTop !== start && atTop()) root.scrollTop = start;       // กำลังเล่นเอง: หน้าไม่ขยับแม้เล็กน้อย
   if (playing) {
     if (aim !== null) {                                                                           // เลื่อนเอง: วิ่งไปหยุดที่ฉากที่เลือก เดินหน้าหรือย้อนก็ได้
-      const d = aim - pos, step = dt * (d > 0 ? 3.6 : 5); pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
+      const d = aim - pos, step = dt * (d > 0 ? 3.3 : 4.4) * calmly(pos); pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
       yaw = (yaw - Math.round(yaw / 6.2832) * 6.2832) * Math.exp(-9 * dt); pitch *= Math.exp(-9 * dt); vy = 0;
-    } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * (aim === null ? easy(pos) : 1); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
+    } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * easy(pos) * calmly(pos); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     if (pos >= END && !(aim < END && aim !== null)) { playing = false; auto = 3; aim = null; if (!lite) try { localStorage.removeItem(SLOW); } catch { /* โหมดส่วนตัว */ } }
     else if (pos === aim && Math.abs(t - pos) < .02) { playing = false; auto = 2; aim = null; arrived = now; $('next').classList.remove('wait'); }
@@ -555,6 +556,7 @@ cv.onpointerup = cv.onpointercancel = () => { drag = null; };
    - อยู่โหมดนี้ตลอด (locked): เปิดประหยัดเน็ต, เน็ตช้า, แรมไม่เกิน 2 GB, ครั้งก่อนโหลดแล้วค้าง, วาด 3D ไม่ได้, วัดแล้วเครื่องไม่ไหว */
 const FLIP = [0, 2.4, 4.1, 4.8, 6.2, 7.5, 8.9, 10.1, 11.3, 12.9, 13.7, 15.9, 17.2, END], pics = {};
 const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build', SLOW = 'bo-opening-slow2';      // SLOW = "ครั้ง,เวลา" ที่เครื่องนี้วาดไม่ทัน ครบ 2 ครั้งใน 1 วันจึงใช้แบบเบาทันที (ครั้งเดียวอาจแค่เปิดหลายแท็บหรืออัดจอ)
+try { if (Q !== 'high') scale = clamp(+localStorage.getItem(FITS) * 1.1 || 1, .4, 1); } catch { /* โหมดส่วนตัว */ }
 const strong = document.documentElement.dataset.qs === '1';                                          // เครื่องแรง (ดู qualityScript): ไม่จำว่าช้า ลอง 3D ใหม่ทุกครั้ง
 const slowed = () => { try { const [k, at] = (localStorage.getItem(SLOW) || '').split(','); return Date.now() - at < 864e5 ? +k : 0; } catch { return 0; } };
 // เว็บตั้งระดับ low เพราะเบราว์เซอร์รายงาน 2g อย่างเดียว (4G สัญญาณอ่อนก็รายงานแบบนี้) ตัวเครื่องยังไหว จึงแสดง 3D ได้
@@ -662,7 +664,7 @@ async function build() {
   };
   const warm = async list => { for (const v of list) { if (!await rest()) return false; keep = true; tiny = playing; try { await paint(v); } finally { keep = tiny = false; } } return rest(); };
 
-  un = await u; if (locked) return; un.size(W, H, L.half, DPR() * sharp); await new Promise(r => setTimeout(r));      // จองผ้าใบแยกจากการวาดครั้งแรก
+  un = await u; if (locked) return; un.size(W, H, L.half, DPR()); await new Promise(r => setTimeout(r));      // จองผ้าใบแยกจากการวาดครั้งแรก
   if (!await rest()) return;
   // กล่องพร้อมก่อนก็ขึ้น 3D เลย ส่วนอื่นตามมาทีละชิ้น · เครื่องที่วาดกล่องช้าอยู่ภาพนิ่งต่อจนวัดความแรงเสร็จ
   await paint(1); let quick = await paint(1) < 40;
@@ -670,7 +672,7 @@ async function build() {
   live3(T.lid[0] - .05);
   if (!await rest()) return;
   c = await cost(T.rise[0] - .1); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(T.rise[0] - .1, await cost(T.rise[0] - .1)); if (locked) return; }
-  if (c > 16) scale = clamp(Math.sqrt(16 / c) * 1.2, .5, 1);                                       // เดาความละเอียดช่วงน้ำมันจากช่วงกล่องไว้ก่อน
+  if (c > 16) scale = Math.min(scale, clamp(Math.sqrt(16 / c) * 1.2, .5, 1));                                       // เดาความละเอียดช่วงน้ำมันจากช่วงกล่องไว้ก่อน
   if (c > 100 && Q !== 'high') return toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(c)} ms`);
   quick = c < 60 || Q === 'high';                                                       // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
   live3(T.rise[0] - .03);
@@ -690,7 +692,7 @@ async function build() {
   if (ready) { upto = T.pool[0] - .05; info(); }
   open();                                                                                           // ก้อนน้ำมันใช้ท้ายเรื่อง เตรียมหลังสุด ไม่แย่งการ์ดจอกับช่วงบีบเม็ด
   await un.prepare(2); await g; if (locked) return; glOK = true;
-  if (!await fit(T.crash + .5)) return;
+  if (!await fit(T.pool[1] + .2)) return;
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
   if (!await warm([T.pan2[1] - .3, T.morph[1], END])) return;
   flag(false); upto = END; ready = true; whole = performance.now(); info(); sleep();

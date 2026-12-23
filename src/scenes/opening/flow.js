@@ -46,6 +46,12 @@ export async function createFlow() {
     items.forEach(({ userData: o }) => { const q = pts[Math.round((S.a + (S.b - S.a) * o.at) * (N - 1))]; o.x = q.x + o.dx * size; o.y = q.y - o.dy * size; o.w = o.w0 * size; o.h = o.w * o.k; });
   }
   return {
+    // จุดบนสายที่ความสูง y (หน่วยโลก) นับจากปลายล่าง: [x, y, รัศมี] · ไม่มีน้ำมันแล้ว = null
+    end(y) {
+      if (!rope.mesh.visible && !S) return null; const D = rope.data;
+      for (let i = N - 12; i > 0; i -= 3) if (D[i * 4 + 1] >= y) return [D[i * 4], D[i * 4 + 1], D[i * 4 + 3]];
+      return D[3] >= 0 && D[(N - 12) * 4 + 3] ? [D[0], D[1], D[3]] : null;
+    },
     scene, tex, rope, build, get span() { return S && [S.a, S.b, S.len]; },
     // s: u ขนาดโลกต่อพิกเซล, x,y ตำแหน่งกลาง, head/tail 0..1 ของทั้งสาย, turn มุมหมุนรอบแกนตั้ง, out ส่วนผสมไหลตามลงไปรวม
     pose(s) {
