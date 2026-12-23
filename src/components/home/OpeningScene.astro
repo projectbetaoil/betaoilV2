@@ -46,12 +46,11 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
     <small>{t('ผลิตภัณฑ์เสริมอาหาร ไม่มีผลในการป้องกันหรือรักษาโรค', 'Dietary supplement. Not intended to prevent or treat any disease.')}</small>
   </section>
 
-  <button id="skip" type="button"><span class="a">{t('ข้าม', 'Skip')}</span><span class="b"><i>{t('เลื่อนลงดูต่อ', 'Scroll for more')}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></span></button>
-  {/* ราคา + ทางไปสั่งซื้อ ค้างไว้มุมซ้ายล่างตลอดที่ฉากเล่นเอง (ปุ่ม "ดูราคา" เดิมหายไปตอนฉากเริ่ม มือถือจึงไม่เห็นราคาเลยระหว่างดู) */}
   <a id="price" href="#order" data-hero-cta="opening-price">{from != null ? <>{t('ดูราคา', 'Prices')} <b>฿{from.toLocaleString(locale)}</b></> : t('ดูราคา', 'Prices')}</a>
+  <button id="skip" type="button">{t('ข้าม', 'Skip')}</button>
   <div id="steps">
     <button id="prev" type="button" aria-label={t('ฉากก่อนหน้า', 'Previous scene')} title={t('ฉากก่อนหน้า', 'Previous scene')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
-    <button id="fwd" type="button" aria-label={t('ฉากถัดไป', 'Next scene')} title={t('ฉากถัดไป', 'Next scene')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button id="fwd" type="button" aria-label={t('ฉากถัดไป', 'Next scene')} title={t('ฉากถัดไป', 'Next scene')} data-more={t('เลื่อนลงดูต่อ', 'Scroll for more')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
   </div>
   <div id="cue" class="on">
     <button id="next" type="button" class="wait"><span class="w"><i></i>{t('กำลังเริ่ม', 'Starting')}</span><span class="p">{t('เล่นต่อ', 'Resume')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></span></button>
@@ -86,7 +85,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
       let slow = 0, low = false;
       try { const [k, at] = (localStorage.getItem('bo-opening-slow2') ?? '').split(','); slow = Date.now() - Number(at) < 864e5 ? Number(k) : 0; low = JSON.parse(localStorage.getItem('bo-q2') ?? 'null')?.q === 'low'; } catch { /* โหมดส่วนตัว */ }
       const onlyNet = c.effectiveType === '2g' && mem > 2 && n.hardwareConcurrency > 2 && !low;
-      return root.q === 'low' && !onlyNet || !!c.saveData || c.effectiveType === 'slow-2g' || mem <= 1 || root.qs !== '1' && slow > 1;
+      return !/[?&]q=high\b/.test(location.search) && matchMedia('(pointer:coarse)').matches || root.q === 'low' && !onlyNet || !!c.saveData || c.effectiveType === 'slow-2g' || mem <= 1 || root.qs !== '1' && slow > 1;
     };
     const fetchCode = () => light() || sec.dataset.code?.split(' ').forEach((href, k) => setTimeout(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href })), k * 5));
     const m1 = sec.querySelector<HTMLImageElement>('#m1')!;
@@ -162,6 +161,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 
 /* มือถือ: ใช้ได้โดยไม่ต้องเลื่อน แถบแบ่งช่วงแบบสตอรี่ และปุ่มเลือกสินค้าอยู่บนจอตลอด */
 .tall .opening #copy{padding:20px 16px calc(22px + var(--b,0px))}
+.tall .opening #copy small{max-width:calc(100vw - 152px);text-wrap:balance}
 .tall .opening #copy small{font-size:22px}
 /* ปุ่มกดดำเนินเรื่อง */
 .opening #next:active{transform:scale(.96)}
@@ -204,22 +204,19 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 .opening #next svg{flex:none;width:20px;height:20px;margin-top:-4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* ปุ่มข้ามระหว่างเล่นเอง · จบแล้วกลายเป็นปุ่มเลื่อนลง */
-.opening #skip{position:absolute;right:14px;bottom:calc(16px + var(--b,0px));min-height:48px;padding:4px 20px 0;border:2px solid #2B2114;border-radius:99px;background:rgba(255,252,242,.92);color:#2B2114;font-weight:700;font-size:21px;line-height:1.2;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s,background .2s}
-.opening #price{position:absolute;left:14px;bottom:calc(16px + var(--b,0px));z-index:5;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:4px 18px 0;border:2px solid #2B2114;border-radius:99px;background:rgba(255,252,242,.92);color:#2B2114;font-weight:700;font-size:19px;line-height:1.2;text-decoration:none;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
-.opening #price b{font-size:21px}
-.opening #skip.on:not(.more)+#price{opacity:1;visibility:visible;transition:opacity .4s}
-.opening #skip.on{opacity:1;visibility:visible;transition:opacity .4s,background .2s}
+/* ปุ่มของฉากเป็นชุดเดียวกัน เรียงแถวล่าง: ราคา (ซ้าย) · ข้าม · ขึ้น/ลง (ขวา) จบเรื่องแล้วเหลือขึ้น/ลงที่เดิม ลง = เลื่อนไปอ่านต่อ */
+.opening #price,.opening #skip,.opening #steps{position:absolute;bottom:calc(16px + var(--b,0px));z-index:5;border:1.5px solid rgba(43,33,20,.28);background:rgba(255,252,242,.94);color:#2B2114;box-shadow:0 4px 14px rgba(43,33,20,.12);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s,background .2s}
+.opening #price.on,.opening #skip.on,.opening #steps.on{opacity:1;visibility:visible;transition:opacity .4s,background .2s}
+.opening #price,.opening #skip{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:3px 20px 0;border-radius:99px;font-weight:700;font-size:20px;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer}
+.opening #price{left:14px}.opening #price b{font-size:22px}
+.opening #skip{right:76px}
 .opening #skip.hey{background:#2B2114;color:#FFE9A6}
-.opening #skip .b,.opening #skip.more .a{display:none}.opening #skip.more .b{display:flex;align-items:center;gap:8px}
-/* จบเรื่อง: เหลือปุ่มวงกลมลูกศรลง ไม่ทับข้อความคำเตือนด้านล่าง */
-.opening #skip.more{width:48px;padding:0}.opening #skip.more .b{justify-content:center}.opening #skip .b i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.opening #skip.more svg{margin:0;width:22px;height:22px}
-.opening #skip svg{flex:none;width:18px;height:18px;margin-top:-4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-/* ปุ่มเล่นทีละฉาก: ย้อน / ไปต่อ อยู่เหนือปุ่มข้าม ขึ้นเมื่อเรื่องเริ่มเล่น */
-.opening #steps{position:absolute;right:14px;bottom:calc(88px + var(--b,0px));display:grid;gap:10px;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
-.opening #steps.on{opacity:1;visibility:visible;transition:opacity .4s}
-.opening #steps button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid #2B2114;border-radius:50%;background:rgba(255,252,242,.92);color:#2B2114;cursor:pointer;transition:opacity .2s}
-.opening #steps button:active{transform:scale(.94)}.opening #steps button:disabled{opacity:.35;cursor:default}
-.opening #fwd:disabled{visibility:hidden}
+.opening #steps{right:14px;display:grid;width:52px;border-radius:26px;overflow:hidden}
+.opening #steps button{display:grid;place-items:center;height:52px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.opening #steps #fwd{box-shadow:inset 0 1.5px rgba(43,33,20,.14)}
+.opening #steps button:active{background:rgba(43,33,20,.1)}.opening #steps button:disabled svg{opacity:.3}.opening #steps button:disabled{cursor:default}
+.opening #steps button:focus-visible{outline:3px solid #2B2114;outline-offset:-5px;border-radius:26px}
+@media (max-width:379px){.opening #price,.opening #skip{padding-inline:14px;font-size:18px}.opening #price b{font-size:20px}}
 .opening #steps svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:380px){.opening #cue>*{font-size:22px;padding-inline:16px}}
 

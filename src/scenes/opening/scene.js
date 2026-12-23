@@ -349,11 +349,12 @@ function render(t) {
     const yy = (((y - p * (.5 + d * 1.6) - live * .012 * (1 + d)) % 1.3) + 1.3) % 1.3 - .15;
     put(el, `${w.toFixed(1)}px`, 'width'); el.style.transform = `translate(${(x + (L.wide || i % 2 ? 0 : .09)) * W}px,${yy * H}px) rotate(${r + p * 260 * (i % 2 ? 1 : -1) + Math.sin(live * .5 + i) * 6}deg)`;
   });
-  const sk = $('skip').classList, over = t >= END - .05; sk.toggle('on', auto === 1 && t < END - .5 || over && !vel); sk.toggle('more', over);
-  $('steps').classList.toggle('on', auto > 0 && !(hurry && playing) && !calm.matches); $('prev').disabled = t < .6; $('fwd').disabled = (aim ?? t) > END - .4;
+  const sk = $('skip').classList, over = t >= END - .05; sk.toggle('on', auto === 1 && t < END - .5); $('price').classList.toggle('on', auto === 1 && t < END - .5);
+  if (over !== more) { more = over; $('fwd').title = $('fwd').ariaLabel = NEXT[+over]; }                 // จบเรื่องแล้วปุ่มลง = เลื่อนลงดูต่อ
+  $('steps').classList.toggle('on', auto > 0 && !(hurry && playing) && !calm.matches); $('prev').disabled = t < .6; 
   $('cue').classList.toggle('on', !playing && Math.abs(vel) < .05 && t < T.morph[0]);
   cv.classList.toggle('grab', t >= T.morph[1]);
-  if (lite && !clip?.on) flip(t);
+  if (lite && !(clip && (clip.on || !auto))) flip(t);                                            // รอวิดีโออยู่: ไม่โหลดภาพนิ่งมาแย่งเน็ต
   }
   if (lite && !warming) return;
 
@@ -417,6 +418,7 @@ function render(t) {
 }
 
 /* ---------- เดินเรื่อง ---------- */
+const NEXT = [$('fwd').title, $('fwd').dataset.more]; let more = false;
 const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
 let t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, idle = 0, rested = false, bad = 0, half = false, beat = false;
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
@@ -503,7 +505,7 @@ function skip() {
   if (t >= END - .05) { document.querySelector('.opening-info,#after')?.scrollIntoView({ behavior: 'smooth' }); return; }
   skipped = performance.now(); if (lite && ready && t <= upto) to3D(); auto = 1; aim = null; hurry = playing = true;
 }
-$('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
+$('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => step(-1); $('fwd').onclick = () => t >= END - .05 ? skip() : step(1);
 
 /* ---------- เลื่อนดูทีละฉาก ----------
    ระหว่างเล่นเองรอบแรก เลื่อนไม่ได้ (กะพริบปุ่มข้ามให้รู้ว่าข้ามได้) · เล่นจบ พัก หรือกดปุ่มลูกศรแล้ว จึงเลื่อนได้
@@ -589,6 +591,8 @@ function weak() {
   try { const [at, k = 0] = (localStorage.getItem(FLAG) || '').split(','); tries = at > 0 && Date.now() - at < 18e5 ? +k + 1 : 0; crashed = tries > 1; if (crashed) localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ }
   if (calm.matches) return 'ลดการเคลื่อนไหว';
   if (Q) return Q === 'low' && 'q=low';
+  // มือถือและแท็บเล็ต: วิดีโอที่อัดจากฉาก 3D เดียวกัน เริ่มเร็วกว่าและไม่กระตุก (3D ต้องเตรียมการ์ดจอหลายวินาทีและกินแรงเครื่องตลอดเรื่อง) · ลอง 3D บนมือถือได้ที่ ?q=high
+  if (TOUCH && !c.saveData && fits()) return 'มือถือ';
   if (document.documentElement.dataset.q === 'low' && !onlyNet()) return 'เว็บตั้งระดับ low';
   if (c.saveData || c.effectiveType === 'slow-2g') return 'เน็ตช้าหรือประหยัดเน็ต';           // ไม่นับ 2g กับ 3g เพราะเบราว์เซอร์รายงานแบบนั้นบ่อยทั้งที่ใช้ 4G สัญญาณอ่อน
   if (n.deviceMemory <= 1) return 'เครื่องสเปกต่ำ';
@@ -601,7 +605,7 @@ let locked = false, why = '';
 function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? (clip?.on ? 'วิดีโอ: ' : 'ภาพนิ่ง: ') + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · เริ่ม 3D ${(when / 1000).toFixed(1)}s ครบ ${(whole / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
 function pic(i) {
   const k = (L.wide ? 'w' : 'p') + i; if (i < 1 || i >= FLIP.length) return null;
-  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p9' || k === 'p10') el.style.objectPosition = '50% 0'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
+  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p9' || k === 'p10') el.style.objectPosition = '50% 0'; else if (!L.wide && i > 10) el.style.objectPosition = '50% 25%'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
   return pics[k];
 }
 // เปลี่ยนภาพเมื่อเลยครึ่งทางไปจังหวะถัดไป โดยภาพใหม่จางขึ้นทับภาพเดิมช่วงสั้นๆ หยุดเลื่อนตรงไหนจึงเห็นภาพเดียวชัดๆ เสมอ ไม่ค้างเป็นภาพซ้อน
@@ -638,15 +642,18 @@ REEL.push(END);
 const story = s => { const q = clamp(s * 60, 0, REEL.length - 1), i = Math.min(REEL.length - 2, Math.floor(q)); return mix(REEL[i], REEL[i + 1], q - i); };
 const moment = v => { const i = REEL.findIndex(x => x >= v); return i < 1 ? 0 : (i - (REEL[i] - v) / (REEL[i] - REEL[i - 1])) / 60; };
 var clip = null;
+function fits() { const a = W / H; return L.wide ? a >= 1.5 && a <= 3 : a >= .4 && a <= .74; }      // จอสัดส่วนที่วิดีโอเต็มจอได้โดยไม่โดนตัดจนเสียภาพ
 function film0() {
-  const c = navigator.connection || {}, a = W / H, wide = L.wide;
-  if (clip || calm.matches || c.saveData || /2g/.test(c.effectiveType) && !Q || (wide ? a < 1.5 || a > 3 : a < .4 || a > .74)) return;
+  const c = navigator.connection || {}, wide = L.wide;
+  if (clip || calm.matches || c.saveData || c.effectiveType === 'slow-2g' && !Q || !fits()) return;
   const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src: film('clip-' + (wide ? 'w' : 'p')) }); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
   const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1280 : 720, height: wide ? 620 : 1328 });
-  const me = clip = { v, snap, wide, on: false, jump: null, wait: 0, ready: s => v.readyState > 3 || v.readyState > 2 && s > 3,
+  const me = clip = { v, snap, wide, on: false, jump: null, wait: 0, ready: s => me.primed && (v.readyState > 3 || v.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
     show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(v, t); v.currentTime = moment(t); v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); } };
-  v.addEventListener('error', drop); $('still').append(v, snap); v.load();
+  v.addEventListener('error', drop); $('still').append(v, snap);
+  // iPhone ไม่ดึงวิดีโอจนกว่าจะสั่งเล่น: สั่งเล่นแล้วหยุดไว้เฟรมแรก · โหมดประหยัดแบตไม่ให้เล่นเอง: ใช้ภาพนิ่งทันที ไม่รอ
+  v.play().then(() => { me.primed = true; if (!me.on) { v.pause(); v.currentTime = moment(t); } }, e => { if (clip !== me) return; if (e.name === 'NotAllowedError') drop(); else me.primed = true; });
 }
 // จอตั้งที่เตี้ยกว่าวิดีโอถูกตัดขอบบนล่าง: ช่วงพี่บินยึดขอบบน (หัวไม่ชนชื่อสินค้า) แล้วค่อยเลื่อนลงมาเกือบกลางตอนกล่องออกจากมือ
 const seat = (el, v) => put(el, clip.wide ? '50% 50%' : `50% ${(32 * io(ramp(v, 1.2, 4))).toFixed(1)}%`, 'object-position');
@@ -654,7 +661,7 @@ function drop() { if (!clip) return; const { v, snap } = clip; clip = null; snap
 // หนึ่งเฟรมของโหมดวิดีโอ: คืน true = วิดีโอเป็นคนเดินเรื่อง
 function reel(dt) {
   const c = clip, v = c.v;
-  if (c.wide !== L.wide) { drop(); return false; }                                                 // หมุนจอ: วิดีโอคนละสัดส่วน ใช้ภาพนิ่งต่อ
+  if (c.wide !== L.wide) { drop(); film0(); return false; }                                        // หมุนจอ: ใช้ภาพนิ่งไปก่อนจนวิดีโอของสัดส่วนใหม่พร้อม
   if (!c.on) { if (auto === 0 || !c.ready(9)) return false; c.show(); }                              // วิดีโอมาทีหลัง: สลับกลางเรื่องได้
   const j = c.jump, stop = hurry ? END : aim ?? END;
   if (j) {                                                                                       // ย้อนหรือข้าม: ค้างภาพเดิมไว้ข้างบนจนภาพใหม่พร้อม แล้วจางภาพกับข้อความเข้าหากันพร้อมกัน จอจึงไม่ว่าง
@@ -779,12 +786,12 @@ const later = () => {
 };
 await new Promise(r => setTimeout(r));                       // แบ่งงานตอนเปิดหน้าเป็นสองก้อน
 start = top0(); layout(); stage.classList.add('lite');
-why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (locked || calm.matches) later();
+why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (calm.matches || locked && !clip) later();
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = pos = END; auto = 3; layout(); render(END); }
 else {
   render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
-  // บอกหน้าเว็บว่าเรื่องหยุดเล่นแล้ว: งานจัดวางส่วนใต้จอรออันนี้ ไม่แทรกระหว่างเล่น (src/lib/lay-later.ts)
-  const tell = setInterval(() => { if (auto > 1 && !playing) { clearInterval(tell); dispatchEvent(new Event('opening:rest')); } }, 200);
+  // บอกหน้าเว็บว่าเรื่องหยุดเล่นแล้ว (โหมดวิดีโอ: ตั้งแต่กล่องออกจากมือ ซีพียูว่างแล้ว): งานจัดวางส่วนใต้จอรออันนี้ ไม่แทรกระหว่างเล่น (src/lib/lay-later.ts)
+  const tell = setInterval(() => { if (auto > 1 && !playing || clip?.on && pos > 4) { clearInterval(tell); dispatchEvent(new Event('opening:rest')); } }, 200);
   // เลื่อนพ้นฉากแล้วหยุดลูปทั้งหมด ส่วนอื่นของหน้าได้ใช้เครื่องเต็มที่ · เผื่อระยะไว้เล็กน้อย กลับมาถึงฉากก็วาดต่อทันที
   let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; away.on = !on; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   addEventListener('scroll', () => { away.at = performance.now(); }, { passive: true });
