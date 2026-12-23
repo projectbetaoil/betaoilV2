@@ -45,11 +45,6 @@ const tiles = cats.map((c) => {
     <Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }]} />
     <header class="pl-head">
       <h1>{t('เลือกสินค้า', 'Shop')}</h1>
-      <ul class="pl-perks">
-        <li><Icon name="shield-check" size={15} />{t('ของแท้จากตัวแทน', 'Genuine, authorized dealer')}</li>
-        <li><Icon name="badge-check" size={15} />{t('ทุกชิ้นมีเลข อย.', 'Thai FDA listed')}</li>
-        <li><Icon name="hand-coins" size={15} />{t('เก็บเงินปลายทาง', 'Cash on delivery')}</li>
-      </ul>
     </header>
 
     {hero && (
@@ -159,11 +154,7 @@ const tiles = cats.map((c) => {
   .pl { --sale: #d9302f; --gold: #c5a059; --gold-d: #8a6a2c; --cream: #f8f5ed; padding-bottom: 56px; }
   .pl-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin: 6px 0 18px; }
   .pl-head h1 { margin: 0; font-size: clamp(24px, 5vw, 40px); }
-  .pl-perks { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
-  .pl-perks li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 4px; border: 1px solid #ede4cf; background: var(--cream); color: #3b352b; font-size: 16px; font-weight: 700; }
-  .pl-perks :global(svg) { color: var(--gold-d); }
-  @media (max-width: 719px) { .pl-head { margin: 2px 0 12px; gap: 8px; } .pl-perks { gap: 4px; } .pl-perks li { padding: 3px 7px; font-size: 15px; white-space: nowrap; } }
-  @media (max-width: 429px) { .pl-perks li { padding: 3px 5px; } .pl-perks :global(svg) { display: none; } } /* จอแคบ: ป้ายครบ 3 อันในแถวเดียว */
+  @media (max-width: 719px) { .pl-head { margin: 2px 0 12px; } }
 
   /* แบนเนอร์ใหญ่สีของสินค้าแนะนำ + การ์ดหมวดสีซ้อนขอบล่าง (แนวร้านค้าออนไลน์ไทย) */
   .hb { margin: 0 0 8px; }
