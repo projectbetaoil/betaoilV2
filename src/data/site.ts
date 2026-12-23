@@ -145,6 +145,7 @@ export const product = {
 
 export const nav = [
   { href: '/products/beta-oil/', label: 'เลือกสินค้า' },
+  { href: '/body/3d/', label: 'สำรวจร่างกาย 3D' }, // ขอ 23 ธ.ค. 2569: ลูกค้าเลื่อนไม่ถึงส่วนร่างกายบนหน้าแรก (ไม่มีหน้าภาษาอังกฤษ จึงไม่ได้ใส่ในเมนู EN)
   { href: '/articles/', label: 'บทความ' },
   { href: '/reviews/', label: 'เสียงจากลูกค้า' },
   { href: '/certifications/', label: 'รางวัลและงานวิจัย' },
