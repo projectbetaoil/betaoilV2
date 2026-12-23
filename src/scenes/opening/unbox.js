@@ -1,5 +1,5 @@
 // @ts-nocheck
-// กล่องเปิดฝา เม็ดซอฟต์เจลลอยขึ้นจากปากกล่อง และแผงยาข้างกล่องตอนจบ (three.js)
+// กล่องเปิดฝา ซองลอยออก ฉีกซอง แผงเลื่อนขึ้น เม็ดหลุดจากแผง และแผงยาข้างกล่องตอนจบ (three.js)
 // ใช้พิกัดเดียวกับ scene.js: กล้องอยู่ที่ z=9 ระนาบ z=0 ตรงกับจอ กล่องขนาดเต็มกว้าง 2 หน่วย
 import { modelsUrl } from './assets.js';
 import * as THREE from 'three';
@@ -25,6 +25,8 @@ function geometry(e) {                                    // models.json: ตำ
 }
 
 const tick = () => new Promise(r => setTimeout(r)).then(quiet);          // คืนจังหวะให้หน้าเว็บตอบสนองระหว่างงานแต่ละก้อน
+const TEAR = .418;                                       // แนวฉีกซอง (สัดส่วนจากกึ่งกลาง ซองสูง 1)
+const OUT = 1;                                           // เม็ดที่ถูกแกะ: แถวบน ช่องขวา
 export async function createUnbox(canvas, loaded, early, late) {
   await tick();
   // ภาพมาถึงเมื่อไรค่อยเติม: กล่องขึ้นจอได้เลยโดยไม่ต้องรอภาพของแผงยา
@@ -41,13 +43,15 @@ export async function createUnbox(canvas, loaded, early, late) {
   const arrived = list => Promise.all(list.map(t => got.get(t)));
   const printed = ['front-1654', 'front-r', 'front-n', 'left', 'right', 'top', 'bottom'].map(n => load(n)), [front, frontR, frontN, left, right, top, bottom] = printed;
   const faces = Promise.all([light, arrived(printed)]); faces.catch(() => {});
-  const mj = late.then(() => grab(modelsUrl)).then(r => r.json()); mj.catch(() => {});
-  const back = load('back-1024', late), blTex = load('blister', late);
-  faces.then(loaded, () => {});                               // กล่องได้ไฟล์ครบแล้ว ค่อยโหลดของช่วงบีบเม็ด · แผงยากับหลังกล่องใช้ตอนจบ จึงมาหลังสุด (late)
+  const mj = faces.then(() => grab(modelsUrl)).then(r => r.json()); mj.catch(() => {});
+  const back = load('back-1024', late), pouchTex = load('pouch', faces), blTex = load('blister', faces), hole = faces.then(() => grab(pick('blister-open'))).then(async r => bitmap(await r.blob(), { imageOrientation: 'flipY' })); hole.catch(() => {});
+  Promise.all([mj, hole, arrived([pouchTex, blTex])]).then(loaded, () => {});       // กล่อง > ซองกับแผง > ช่วงบีบเม็ด (loaded) > หลังกล่องใช้ตอนจบ จึงมาหลังสุด (late)
   frontR.colorSpace = frontN.colorSpace = THREE.NoColorSpace;
   // ภาพของโมเดล (glTF) นับ v จากบนลงล่าง จึงพลิกกลับ
-  blTex.repeat.y = -1; blTex.offset.y = 1;
-  blTex.repeat.x = .965;       // ตัดขอบขาวด้านขวาของไฟล์ภาพแผง
+  // แผงที่แกะเม็ดบนขวาแล้ว: วาดรอยฟอยล์ขาดทับภาพแผงเดิม ไม่ต้องโหลดภาพแผงอีกทั้งใบ
+  const blOpen = new THREE.CanvasTexture(document.createElement('canvas')); blOpen.flipY = false; blOpen.colorSpace = THREE.SRGBColorSpace; blOpen.anisotropy = 8;
+  for (const t of [pouchTex, blTex, blOpen]) { t.repeat.y = -1; t.offset.y = 1; }
+  blTex.repeat.x = blOpen.repeat.x = .965;       // ตัดขอบขาวด้านขวาของไฟล์ภาพแผง
 
   // ระหว่างรอไฟล์ภาพ เปิดการ์ดจอกับสร้างรูปทรงของกล่องไปก่อน ภาพมาถึงก็ขึ้นจอได้เลย
   const context = canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
@@ -164,7 +168,27 @@ export async function createUnbox(canvas, loaded, early, late) {
   lid.pose(() => Math.PI / 2); await tick(); for (const o of ears) { o.pose(() => Math.PI / 2); await tick(); }      // จัดแนวพับครั้งแรกทีละแผ่น
   openLid(0); await tick();
 
-  /* ---------- แผงยา ---------- */
+  /* ---------- ซอง: ตัวซองกับแถบที่ฉีกใช้รูปทรงเดียวกัน ตัดกันที่แนวฉีก ---------- */
+  const pg = new THREE.BufferGeometry();                    // รูปทรงซองกับแผงยามากับ models.json เติมใน prepare
+  const foil = strip => {
+    const m = new THREE.MeshPhysicalMaterial({ map: pouchTex, roughness: .34, metalness: .08, clearcoat: .6, clearcoatRoughness: .08, side: THREE.DoubleSide });
+    m.onBeforeCompile = s => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position*.5;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+          float jag=${TEAR}+.004*sin(vP.x*60.)+.003*sin(vP.x*143.+1.)+.002*sin(vP.x*331.);
+          if(vP.y${strip ? '<' : '>'}jag)discard;`)
+        .replace('#include <map_fragment>', '#include <map_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.74,.74,.72);if(abs(vP.y-jag)<.0022)diffuseColor.rgb=vec3(.93,.92,.88);');
+    };
+    m.customProgramCacheKey = () => 'foil' + strip;
+    return m;
+  };
+  const pouch = new THREE.Group(), body = new THREE.Mesh(pg, foil(false)), strip = new THREE.Mesh(pg, foil(true));
+  body.scale.setScalar(.5); strip.scale.setScalar(.5);
+  const peel = new THREE.Group(); peel.position.set(.315, TEAR, 0); strip.position.set(-.315, -TEAR, 0); peel.add(strip);
+  pouch.add(body, peel);
+
+  /* ---------- แผงยา: เม็ดบนขวาแยกไว้ ซ่อนเมื่อหลุดออกไป ---------- */
   await tick();
   const K = .5007, blister = new THREE.Group();
   const face = new THREE.MeshStandardMaterial({ map: blTex, roughness: .38, metalness: .35 });
@@ -180,12 +204,13 @@ export async function createUnbox(canvas, loaded, early, late) {
   const ball = new THREE.SphereGeometry(1, 40, 28), pills = at => {
     const m = new THREE.InstancedMesh(ball, gel, at.length), q = new THREE.Matrix4(); at.forEach(([x, y], k) => m.setMatrixAt(k, q.makeTranslation(x, y, CZ))); m.frustumCulled = false; return m;
   };
-  const caps = pills(spots);
+  const caps = pills(spots.filter((_, k) => k !== OUT)), one = pills([spots[OUT]]);
   await tick();
   const dome = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ color: '#eef4ff', transparent: true, opacity: .2, roughness: .05, depthWrite: false }));
-  blister.add(plate, plateBack, caps, dome); blister.children.forEach(o => o.scale.setScalar(K));
+  blister.add(plate, plateBack, caps, one, dome); blister.children.forEach(o => o.scale.setScalar(K));
 
-  // เม็ดที่ลอยออกจากกล่อง: ผิวเจลเดียวกัน อยู่ในฉากเดียวกับกล่อง ผนังหน้าจึงบังไว้จนพ้นปากกล่อง
+  // เม็ดที่หลุดออกจากแผง: ผิวเจลเดียวกัน ขึ้นแทนเม็ดในช่องพอดีตำแหน่งและขนาด
+  const capC = new THREE.Vector3(...spots[OUT], CZ).multiplyScalar(K), v = new THREE.Vector3();
   const capR = { value: new THREE.Vector3(1, 1, 1) }, capsule = new THREE.Mesh(new THREE.SphereGeometry(1, 80, 56), new THREE.ShaderMaterial({ toneMapped: false, uniforms: { R: capR }, vertexShader: gel.vertexShader.replace('instanceMatrix*', ''), fragmentShader: gel.fragmentShader }));
   capsule.frustumCulled = false;
 
@@ -194,37 +219,47 @@ export async function createUnbox(canvas, loaded, early, late) {
   const gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(96,58,6,.5)'); gr.addColorStop(.55, 'rgba(96,58,6,.2)'); gr.addColorStop(1, 'rgba(96,58,6,0)');
   g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
   const dot = new THREE.CanvasTexture(sc), shade = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false, toneMapped: false })); m.renderOrder = -1; return m; };
-  const sh = { box: shade(), blister: shade() };
-  scene.add(box, capsule, blister, ...Object.values(sh));
+  const sh = { box: shade(), pouch: shade(), blister: shade() };
+  scene.add(box, pouch, capsule, blister, ...Object.values(sh));
 
   const put = (o, p) => { o.visible = !!p; if (p) { o.position.set(p.x, p.y, p.z || 0); o.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); o.scale.setScalar(p.s); } };
   const shadow = (m, p, w, h, k) => { m.visible = !!p && k > .01; if (m.visible) { m.position.set(p.x + .12 * p.s, p.y - .2 * p.s, -1.1); m.scale.set(w * p.s, h * p.s, 1); m.rotation.z = p.rz || 0; m.material.opacity = k; } };
   camera.updateMatrixWorld();
-  // เตรียมการ์ดจอทีละชิ้นตามลำดับเรื่อง: 0 กล่องกับเม็ด, 1 แผงยา
-  const parts = [[box, [sh.box, capsule], printed], [blister, [sh.blister], [blTex, back]]];
+  // เตรียมการ์ดจอทีละชิ้นตามลำดับเรื่อง: 0 กล่อง, 1 ซอง แผงยา และเม็ด, 2 หลังกล่อง (ใช้ตอนหมุนกล่องในฉากจบ)
+  const parts = [[box, [sh.box], printed], [pouch, [sh.pouch, blister, sh.blister, capsule], [pouchTex, blTex, blOpen]], [null, [], [back]]];
   const prepare = async k => {
     const [o, extra, maps] = parts[k];
     if (!k) { scene.environment = await light; for (const t of [scene.environment, paper, dot]) { renderer.initTexture(t); await settle(); } }
-    else {
-      const e = await mj; await tick();
+    else if (k === 1) {
+      const e = await mj; await tick(); body.geometry = strip.geometry = geometry(e.pouch[0]); await tick();
+      const h = await hole; await got.get(blTex); const c = blOpen.image, b = blTex.image, z = b.width / 512; c.width = b.width; c.height = b.height;
+      const g = c.getContext('2d'); g.drawImage(b, 0, 0); g.drawImage(h, 256 * z, (884 - 220) * z, 200 * z, 148 * z); blOpen.needsUpdate = true; await tick();
       plate.geometry = plateBack.geometry = geometry(e.blister[0]); await tick(); dome.geometry = geometry(e.blister[1]);
       await tick();
     }
-    await prime(scene, [o, ...extra]);
+    if (o) await prime(scene, [o, ...extra]);
     for (const t of maps) { await got.get(t); renderer.initTexture(t); await settle(); }
   };
   await prepare(0);
 
   return {
-    renderer, camera, prime, settle, prepare,
+    renderer, camera, prime, settle, prepare, capR: CAP.clone().multiplyScalar(K),
     size(w, h, half, dpr) {
       renderer.setDrawingBufferSize(w, h, dpr);
       camera.fov = 2 * Math.atan(half / 9) * 180 / Math.PI; camera.aspect = w / h; camera.updateProjectionMatrix();
     },
+    // ตำแหน่งเม็ดที่จะหลุดในโลกจริง เมื่อแผงอยู่ในท่า p
+    capAt(p) { put(blister, p); blister.updateMatrixWorld(); v.copy(capC); blister.localToWorld(v); return [v.x, v.y, v.z]; },
     render(s) {
-      put(box, s.box); put(blister, s.blister); openLid(s.lid);
+      put(box, s.box); put(pouch, s.pouch); put(blister, s.blister); openLid(s.lid);
+      if (s.pouch) {
+        const q = s.tear, fly = Math.max(0, q - 1);          // 0..1 ฉีกจากซ้ายไปขวา, 1..2 แถบหลุดปลิวออก
+        peel.rotation.set(0, -Math.min(1, q) * .5 - fly * 1.2, -Math.min(1, q) * .42 - fly * 1.1);
+        peel.position.set(.315 + fly * 1.1, TEAR + fly * .35 - fly * fly * 1.5, .02 + fly * .5); peel.visible = q < 1.99;
+      }
+      one.visible = !s.popped; face.map = s.popped ? blOpen : blTex;
       const c = s.capsule; capsule.visible = !!c; if (c) { capsule.position.set(...c.p); capsule.rotation.z = c.a; capR.value.set(...c.r); }
-      shadow(sh.box, s.box, 2.9, 2.2, s.shade); shadow(sh.blister, s.blister, 1.1, 1.6, s.shade * .8);
+      shadow(sh.box, s.box, 2.9, 2.2, s.shade); shadow(sh.pouch, s.pouch, 1.15, 1.6, s.shade * .8); shadow(sh.blister, s.blister, 1.1, 1.6, s.shade * .8);
       renderer.autoClear = !s.over; renderer.render(scene, camera); renderer.autoClear = true;
     },
   };

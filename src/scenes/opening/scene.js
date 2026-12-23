@@ -7,35 +7,42 @@ import { LIGHT, PILL, BURST, NOZZLE, GRAVITY, BOX, SMALL, pick, grab, bitmap, wa
 import { TALL } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
-const END = 15.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
+const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
 let pace = 1;                      // ช่วงถัดไปยังไม่พร้อม: ค่อยๆ ผ่อนความเร็วแล้วค่อยๆ เร่งกลับ ไม่หยุดกึก
-const SPEED = 2.6;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง: 15.6 / 2.6 = 6 วินาที
+const SPEED = 2.9;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง: 19.6 / 2.9 = ราว 7 วินาที
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 // ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
 const T = {
-  boxOut: [.15, 2.3],              // กล่องลอยออกจากมือพี่บิน
-  man1:   [.75, 2.0],              // ภาพพี่บินจางลง
-  lid:    [1.3, 2.7],              // เปิดฝา
-  pop:    [1.95, 3.9],             // เม็ดลอยขึ้นจากปากกล่อง
-  boxOff: [2.35, 3.65],             // กล่องเลื่อนลงพ้นจอ
-  near:   [2.6, 4.75],             // เม็ดลอยเข้าหากล้อง
-  hand:   [3.66, 4.9],             // มือพี่บินเข้ามาจับเม็ด
-  press:  [4.6, 7.8],              // บีบเม็ดจนน้ำมันพุ่ง
-  pan:    [6.7, 9.5],              // กล้องไหลลงตามน้ำมัน
-  head:   [8.3, 10.2, 10.75],      // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
-  tail:   [10.3, 11.7],            // ปลายสายไหลตามลงมา
-  title:  [7.6, 8.4, 9.15, 9.75],  // ข้อความ 3 ไขมันดี
-  pan2:   [8.8, 11.9],             // กล้องไหลลงต่อ (เริ่มก่อน pan จบ กล้องจึงไม่หยุด)
-  pool:   [10.7, 11.75],           // น้ำมันรวมเป็นก้อน
-  crash:  11.6,                    // น้ำมันแตกกระจาย
-  morph:  [12.1, 13.7],            // ก้อนกลายเป็นทรงกล่อง
-  print:  [12.5, 13.9],            // ลายกล่องขึ้นจากล่างขึ้นบน
-  cream:  [6.9, 9.2],              // พื้นหลังเปลี่ยนเป็นครีม
-  tan:    [11.7, 14],              // พื้นหลังฉากจบ
-  bubble: [12.3, 12.5, 12.7],      // ลูกแก้ว: รวงข้าว คาโนลา มะกอก
-  blIn:   [12.7, 14.3],            // แผงยาเลื่อนออกมาข้างกล่อง
-  move:   [12.9, 15.2],            // ย่อเข้ากลางจอ เว้นที่ให้ชื่อด้านบนกับปุ่มด้านล่าง
-  copy:   14.1,                    // ข้อความขึ้น
+  boxOut: [.15, 2.1],              // กล่องลอยออกจากมือพี่บิน
+  man1:   [.7, 1.8],               // ภาพพี่บินจางลง
+  lid:    [1.15, 2.35],            // เปิดฝา
+  rise:   [1.9, 3.3],              // ซองลอยขึ้นจากปากกล่อง
+  boxOff: [2.75, 3.95],            // กล่องเลื่อนลงพ้นจอ
+  turn:   [2.7, 4.0],              // ซองหมุนตั้งตรงหันหน้าเข้าหาเรา
+  tear:   [3.95, 4.65, 5.3],      // เริ่มฉีกซอง, ขาด, แถบปลิวพ้นไป
+  up:     [4.4, 5.75],              // แผงเลื่อนขึ้นจากซอง
+  pouchOff: [4.9, 6.1],            // ซองเลื่อนลง
+  center: [5.0, 6.4],              // แผงเข้ากลางจอ
+  pop:    [6.45, 7.3],             // เม็ดดันฟอยล์หลุดออกมาหาเรา
+  near:   [6.6, 8.75],             // เม็ดลอยเข้าหากล้อง
+  blOff:  [6.75, 7.8],             // แผงเลื่อนออก
+  hand:   [7.66, 8.9],             // มือพี่บินเข้ามาจับเม็ด
+  press:  [8.6, 11.8],              // บีบเม็ดจนน้ำมันพุ่ง
+  pan:    [10.7, 13.5],              // กล้องไหลลงตามน้ำมัน
+  head:   [12.3, 14.2, 14.75],      // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
+  tail:   [14.3, 15.7],            // ปลายสายไหลตามลงมา
+  title:  [11.6, 12.4, 13.15, 13.75],  // ข้อความ 3 ไขมันดี
+  pan2:   [12.8, 15.9],             // กล้องไหลลงต่อ (เริ่มก่อน pan จบ กล้องจึงไม่หยุด)
+  pool:   [14.7, 15.75],           // น้ำมันรวมเป็นก้อน
+  crash:  15.6,                    // น้ำมันแตกกระจาย
+  morph:  [16.1, 17.7],            // ก้อนกลายเป็นทรงกล่อง
+  print:  [16.5, 17.9],            // ลายกล่องขึ้นจากล่างขึ้นบน
+  cream:  [10.9, 13.2],              // พื้นหลังเปลี่ยนเป็นครีม
+  tan:    [15.7, 18],              // พื้นหลังฉากจบ
+  bubble: [16.3, 16.5, 16.7],      // ลูกแก้ว: รวงข้าว คาโนลา มะกอก
+  blIn:   [16.7, 18.3],            // แผงยาเลื่อนออกมาข้างกล่อง
+  move:   [16.9, 19.2],            // ย่อเข้ากลางจอ เว้นที่ให้ชื่อด้านบนกับปุ่มด้านล่าง
+  copy:   18.1,                    // ข้อความขึ้น
 };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ramp = (t, a, b) => clamp((t - a) / (b - a));
@@ -190,7 +197,7 @@ const PH = 4651 / 3184;
 const HELD = [.5305, .3835, .1975];              // กล่องในภาพ: กึ่งกลาง x, y และความกว้าง (สัดส่วนของภาพ)
 let W = 0, H = 0, L = null;
 /* หัวเรื่องตัวใหญ่หลังสินค้า: [เริ่มขึ้น, เริ่มหาย] ข้อความอยู่ใน HTML (.hd) */
-const ACTS = [[-1, 1.9], [2.9, 6.2], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
+const ACTS = [[-1, 1.7], [T.center[0], T.hand[0] + 2.5], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
 /* ซอฟต์เจลลอยอยู่หลังฉาก: ใกล้ = ใหญ่ ชัด เลื่อนเร็ว */
 const rnd = i => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); };
 const BEANS = Array.from({ length: 10 }, (_, i) => {
@@ -213,7 +220,7 @@ function layout() {
   const pu = H / 2 / half, bot = H - 110, u = wide ? Math.min(.00318 * half / 2.2, 2 * hw * .95 / 850) : Math.min(2 * hw * .86, 5) / 820, top = 62 + 2.15 * clamp(W * .1, 38, 66) + 50 * u * pu, sy0 = wide ? -.02 : (H / 2 - (top + bot) / 2) / pu, D = wide ? 2 * half + 1.2 : 1.14 * half, D2 = wide ? D : 1.3 * half + .75;
   // ฉากจบ: กล่องกลาง ลูกแก้วสามลูก แผงยา ตามภาพหน้าเว็บ
   const e0 = Math.min(1.12, hw / 2.35), e1 = wide ? Math.min(e0, .84 * half / 2.2) : Math.min(hw / 1.22, half * .55 - .5);
-  L = { half, hw, wide, D2, coil: wide ? undefined : TALL(clamp(((bot - top) / pu / u - 90) / 2.25, 195, 340)), man1, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0] };
+  L = { pouchH: Math.min(3.05, half * 1.45, hw * 1.95), half, hw, wide, D2, coil: wide ? undefined : TALL(clamp(((bot - top) / pu / u - 90) / 2.25, 195, 340)), man1, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0] };
   L.px = H / 2 / half; unKey = ''; gaps();
 }
 // ช่องว่างกลางหัวเรื่องเท่าขนาดสินค้าที่เห็นจริง
@@ -231,22 +238,32 @@ const rot = (y, p) => {                                       // โลก -> �
   const a = Math.cos(y), b = Math.sin(y), c = Math.cos(p), d = Math.sin(p);
   return [a, b * d, b * c, 0, c, -d, -b, a * d, a * c];
 };
-/* กล่องกับเม็ด: เม็ดลอยขึ้นตามแนวกล่อง พ้นปากกล่องแล้วโตขึ้นและลอยเข้าหากล้อง ให้พอดีกับเม็ดในมือ */
+/* แกะกล่อง: ซองลอยออกจากกล่อง > หมุนตั้งตรงแล้วฉีก > แผงเลื่อนขึ้นจากซอง > เม็ดหลุดจากแผง ลอยเข้าหากล้อง ให้พอดีกับเม็ดในมือ */
 const wx = x => (x - W / 2) / L.px, wy = y => (H / 2 - y) / L.px;
-function boxAt(t) {
-  const f = io(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), fl = f * (1 - ramp(t, T.boxOff[0], T.boxOff[1]));
-  return { x: L.b0[0] * (1 - f), y: mix(L.b0[1], -.62 * S, f) + Math.sin(live * 1.1) * .022 * fl, z: 0, s: mix(L.b0[2], S, f), ry: Math.sin(f * Math.PI) * -.55 + .22 * f + Math.sin(live * .8) * .05 * fl, rx: .3 * f };
+const sway = t => 1 - io(ramp(t, T.pop[0] - .5, T.pop[0]));                    // ลอยเบาๆ ตามเวลาจริง หยุดก่อนเม็ดหลุด ให้เม็ดออกตรงช่อง
+const pouchY = t => -.24 * L.pouchH * io(ramp(t, T.up[0] - .3, T.up[1])) - ramp(t, ...T.pouchOff) ** 2 * (L.half + L.pouchH * .8);
+function blisterPose(t) {
+  const S = L.pouchH * .86, u = io(ramp(t, ...T.up)), c = io(ramp(t, ...T.center)), o = ramp(t, ...T.blOff) ** 2, y = pouchY(t) - .06 * L.pouchH, w = sway(t);
+  const push = Math.sin(Math.PI * ramp(t, T.pop[0] - .2, T.pop[0] + .35));       // แผงงอรับแรงดันตอนเม็ดหลุด
+  return { x: o * (L.hw + 1.6), y: mix(y + u * L.pouchH * .62, L.wide ? 0 : -.3, c) + Math.sin(live * 1.1) * .022 * w, z: mix(-.16, 0, c) - push * .12, s: S * mix(1, 1.08, c),
+    ry: -.12 + .34 * Math.sin(io(ramp(t, T.center[0], T.pop[0] + .1)) * Math.PI) - o * .7 + Math.sin(live * .8) * .05 * w, rx: -.05 - push * .08, rz: .02 - o * .25 };
 }
 function unbox(t) {
-  const b = boxAt(t), c = capsulePose(t), box = t < T.boxOff[1] && { ...b, y: b.y - ramp(t, ...T.boxOff) ** 2 * (L.half + 1.6) };
-  return { box, capsule: t > T.lid[0] && c, blister: null, lid: io(ramp(t, ...T.lid)), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.boxOff)) };
+  const f = io(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), fl = f * sway(t), up = Math.sin(live * 1.1) * .022 * fl, turn = Math.sin(live * .8) * .05 * fl;
+  const rest = mix(L.b0[1], -.62 * S, f), r = io(ramp(t, ...T.rise)), tn = io(ramp(t, ...T.turn)), out = .02 + r * 1.36 * S;
+  const box = t < T.boxOff[1] && { x: L.b0[0] * (1 - f), y: rest + up - ramp(t, ...T.boxOff) ** 2 * (L.half + 1.6), z: 0, s: mix(L.b0[2], S, f), ry: Math.sin(f * Math.PI) * -.55 + .22 * f + turn, rx: .3 * f };
+  // ซองเลื่อนออกตามแนวเอียงของกล่อง จึงอยู่หน้าฝาที่พับไปข้างหลังเสมอ ไม่ทะลุฝา
+  const pouch = t > T.lid[0] && f > .6 && t < T.pouchOff[1] && { x: L.b0[0] * (1 - f), y: mix(rest + out, pouchY(t), tn) + up, z: mix(out * Math.tan(.3 * f), .1, tn), s: mix(1.84 * S, L.pouchH, tn),
+    rz: Math.PI / 2 * (1 - tn), ry: mix(.22, .1, tn) + Math.sin(tn * Math.PI) * .45 + turn, rx: .3 * (1 - tn) };
+  const [a, b, c] = T.tear;
+  return { box, pouch, blister: t > a && t < T.blOff[1] && blisterPose(t), capsule: t >= T.pop[0] && capsulePose(t), popped: t >= T.pop[0], lid: io(ramp(t, ...T.lid)), tear: io(ramp(t, a, b)) + ramp(t, b, c), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.blOff)) };
 }
 function capsulePose(t) {
-  const b = boxAt(t), a = out(ramp(t, ...T.pop)) * .75 + io(ramp(t, ...T.pop)) * .25, n = io(ramp(t, ...T.near)), h = mix(.3, 1.2, a) * b.s;
-  const R = mix(.155, .25, io(ramp(a, .62, 1))) * b.s, long = PILL.long * L.sc / L.px, thick = PILL.thick * L.sc / L.px;
-  const float = ramp(a, .5, 1) * (1 - io(ramp(t, ...T.hand)));      // ลอยเบาๆ ตามเวลาจริง: เน็ตช้าจนต้องรอช่วงถัดไป เม็ดก็ยังเคลื่อนไหว ไม่ค้างนิ่ง
-  return { p: [mix(b.x, wx(L.px0), n) + Math.sin(live * 1.3) * .02 * float, mix(b.y + h * Math.cos(b.rx), wy(L.py0), n) + Math.sin(live * 2.1) * .045 * float, h * Math.sin(b.rx) * (1 - n) + Math.sin(n * Math.PI) * .5],
-    r: [mix(R, long, n), mix(R * .64, thick, n), mix(R * .66, thick, n)], a: mix(.3, Math.PI * 1.5, io(ramp(t, T.pop[0] + .3, T.near[1]))) + Math.sin(live * 1.8) * .16 * float };
+  const P = blisterPose(Math.min(t, T.pop[0])), b = un ? un.capAt(P) : [.3, .8, .1], c = un ? un.capR : { x: .093, y: .06, z: .062 };
+  const a = io(ramp(t, ...T.pop)), n = io(ramp(t, ...T.near)), grow = P.s * (1 + a * .9), long = PILL.long * L.sc / L.px, thick = PILL.thick * L.sc / L.px;
+  const float = a * (1 - io(ramp(t, ...T.hand)));      // ลอยเบาๆ ตามเวลาจริง: เน็ตช้าจนต้องรอช่วงถัดไป เม็ดก็ยังเคลื่อนไหว ไม่ค้างนิ่ง
+  return { p: [mix(b[0], wx(L.px0), n) + Math.sin(live * 1.3) * .02 * float, mix(b[1], wy(L.py0), n) + Math.sin(live * 2.1) * .045 * float, (b[2] + a * .5) * (1 - n) + Math.sin(n * Math.PI) * .4],
+    r: [mix(c.x * grow, long, n), mix(c.y * grow, thick, n), mix(c.z * grow, thick, n)], a: mix(P.rz, Math.PI * 1.5, io(ramp(t, T.pop[0] + .15, T.near[1]))) + Math.sin(live * 1.8) * .16 * float };
 }
 /* มือบีบเม็ด > น้ำมันพุ่ง > สายเดียวกันไหลเป็นเกลียว > แยกสามสายถักลงมารวมเป็นก้อน */
 const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
@@ -332,7 +349,7 @@ function render(t) {
     else if (sp) { const cut = L.wide ? T.pan[1] - .3 : T.pan[1] - 1.15; pour(t); press.before(un.renderer, un.camera, L.half, 1 - io(ramp(t, cut, cut + .3)), live); if (press.merge.mesh.visible && t < cut) flow.rope.mesh.visible = false; un.renderer.render(flow.scene, un.camera); }
     else {
       const e = L.wide ? 0 : mv, k = io(ramp(t, ...T.blIn)), b = Math.sin(live * .8) * .02 * settle;
-      un.render({ box: null, capsule: null, lid: 0, shade: k * .8,
+      un.render({ box: null, pouch: null, capsule: null, popped: false, lid: 0, shade: k * .8,
         blister: { x: cx + mix(mix(.5, 1.66, k), .56, e) * S, y: cy + (mix(.1, .86, e) + b) * S, z: -.35, s: mix(1.62, 1.3, e) * S, rz: -.16 * k + Math.sin(live * .6) * .01, ry: -.25 + (1 - k) * -1 + Math.sin(live * .5) * .06, rx: -.05 } });
     }
   }
@@ -449,7 +466,7 @@ function resume() { if (auto === 2) return show(); if (auto === 0) asked = true;
 function autoplay() {
   const from = performance.now(), id = setInterval(() => {
     if (auto) return clearInterval(id);
-    const s = (performance.now() - from) / 1000, box = ready && upto > T.near[0];
+    const s = (performance.now() - from) / 1000, box = ready && (upto > T.near[0] || upto > T.lid[0] && s > 1.8);
     // เปิดหน้ามา ภาพพี่บินกับหัวเรื่องเคลื่อนเข้าก่อน (CSS) แล้วเริ่มเล่นทันทีที่กล่อง 3D พร้อม ช่วงหลังเตรียมต่อระหว่างเล่น
     // ถ้าทั้งเรื่องใกล้เสร็จแล้ว รอให้ครบได้ถึง 1.4 วินาทีหลังเปิดหน้า จะได้ไม่มีงานเตรียมแทรกตอนเล่น · เน็ตช้าจนกล่องยังไม่มา 12 วินาที เล่นด้วยภาพนิ่งไปก่อน
     if (document.hidden || root.scrollTop > start + stage.offsetHeight * .6 || !(s > .8 && (whole3() || box && performance.now() > 1400) || s > (asked ? 5 : 12))) return;
@@ -464,12 +481,19 @@ function skip() {
 $('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
 
 /* ---------- เลื่อนดูทีละฉาก ----------
-   เลื่อนลงหนึ่งครั้ง = ไปฉากถัดไป · เลื่อนขึ้นหนึ่งครั้ง = ย้อนฉากก่อนหน้า ใช้ได้ทั้งระหว่างเล่นและหลังเล่นจบ
+   ระหว่างเล่นเองรอบแรก เลื่อนไม่ได้ (กะพริบปุ่มข้ามให้รู้ว่าข้ามได้) · เล่นจบ พัก หรือกดปุ่มลูกศรแล้ว จึงเลื่อนได้
+   เลื่อนลงหนึ่งครั้ง = ไปฉากถัดไป · เลื่อนขึ้นหนึ่งครั้ง = ย้อนฉากก่อนหน้า
    ฉากสุดท้ายแล้วเลื่อนลง = หน้าเว็บเลื่อนต่อตามปกติ (ค้างภาพจบไว้ REST ms แรงเลื่อนที่เหลือจะได้ไม่พาข้ามกล่องที่เพิ่งประกอบเสร็จ) */
-const STOPS = [0, 3.55, 6.6, 9.15, END], REST = 900;
+const STOPS = [0, 3.95, 6.35, 7.55, 10.6, 13.15, END], REST = 900;
 let stepped = 0;
 const atTop = () => Math.abs(root.scrollTop - start) < 24;
-const holding = () => atTop() && (auto < 3 || !hurry && performance.now() - ended < REST);
+const movie = () => auto === 1 && aim === null;                                                     // กำลังเล่นเองอยู่
+// ยังไม่เริ่มเล่น: ล็อกแค่ 4 วินาทีแรก เน็ตช้ามากลูกค้าเลื่อนไปดูส่วนอื่นได้ ไม่ติดอยู่หน้านี้
+const holding = () => atTop() && (auto === 0 ? performance.now() < 4000 : auto < 3 || !hurry && performance.now() - ended < REST);
+let nudge = 0;
+function hint() { clearTimeout(nudge); $('skip').classList.add('hey'); nudge = setTimeout(() => $('skip').classList.remove('hey'), 700); }
+// เลื่อนอยู่ในตะกร้า เมนู หรือกล่องที่เลื่อนในตัวเอง ไม่ใช่เลื่อนฉาก
+const inner = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return !!document.querySelector('dialog:modal'); };
 function step(dir) {
   if (auto === 0) { if (dir > 0) resume(); return; }
   const from = aim ?? t, to = dir > 0 ? STOPS.find(v => v > from + .4) : STOPS.findLast(v => v < from - .6);
@@ -480,17 +504,18 @@ function step(dir) {
 // หมุนหนึ่งครั้ง = หนึ่งฉาก: ทัชแพดส่งแรงเฉื่อยต่ออีกราวหนึ่งวินาทีหลังยกนิ้ว ไม่นับซ้ำ แต่ถ้าหมุนเมาส์ค้างไว้ก็ไปต่อทีละฉาก
 let spin = 0, sum = 0, size = 0, used = false;
 function wheel(e) {
-  if (e.ctrlKey || !e.deltaY) return;
+  if (e.ctrlKey || !e.deltaY || atTop() && inner(e.target)) return;
   if (e.deltaY > 0 && e.cancelable && holding()) e.preventDefault();                              // เรื่องยังไม่จบ หน้าเว็บไม่ไหลพ้นฉาก
   const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? H : 1), big = Math.abs(d), fresh = now - spin > (big < size ? 450 : 180);      // แรงเฉื่อยเบาลงเรื่อยๆ จึงไม่นับเป็นการปัดครั้งใหม่แม้เครื่องหน่วง
   if (fresh || d * sum < 0) { sum = 0; used = false; }
   spin = now; sum += d; const steady = big >= Math.max(20, size); size = big;
   if (!atTop() || d > 0 && auto === 3) { used = true; arrived = now; return; }                    // เลื่อนหน้าเว็บอยู่ ไม่ใช่เลื่อนฉาก
   if (used && !(aim === null && now - arrived > 700 && steady) || Math.abs(sum) < 24 || now - stepped < 500) return;
-  used = true; sum = 0; step(Math.sign(d));
+  used = true; sum = 0; if (movie()) hint(); else step(Math.sign(d));
 }
 if (!calm.matches) {
   addEventListener('wheel', wheel, { passive: false, capture: true });                             // capture: ต้องได้สิทธิ์ก่อนตัวเลื่อนช้าของเว็บ (src/lib/slow-wheel.ts)
+  addEventListener('keydown', e => { if ((movie() || auto === 3) && holding() && [' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !e.target.closest?.('a,button,input,textarea,select,dialog,[role=dialog]')) { e.preventDefault(); hint(); } });
   let p0 = null;
   stage.addEventListener('touchstart', e => { p0 = e.touches.length > 1 || !atTop() ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, did: false }; }, { passive: true });
   stage.addEventListener('touchmove', e => {
@@ -498,7 +523,7 @@ if (!calm.matches) {
     const dx = e.touches[0].clientX - p0.x, dy = p0.y - e.touches[0].clientY;
     if (Math.abs(dx) > Math.abs(dy) || !(dy > 0 ? p0.did || holding() : t > .6)) return;           // ปัดข้างหมุนกล่อง · จบแล้วปัดขึ้น = เลื่อนหน้า · ฉากแรกปัดลง = ดึงเพื่อโหลดใหม่ตามปกติ
     if (e.cancelable) e.preventDefault();
-    if (!p0.did && Math.abs(dy) > 32 && !(dy > 0 && auto === 3)) { p0.did = true; step(Math.sign(dy)); }
+    if (!p0.did && Math.abs(dy) > 32 && !(dy > 0 && auto === 3)) { p0.did = true; if (movie()) hint(); else step(Math.sign(dy)); }
   }, { passive: false });
 }
 let press0 = null;
@@ -518,11 +543,11 @@ cv.onpointermove = e => {
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
 
 /* ---------- โหมดเบา ----------
-   ภาพนิ่ง 10 ภาพที่ถ่ายจากฉาก 3D ค่อยๆ เปลี่ยนตามเรื่อง ปุ่มกด การเลื่อน และข้อความใช้ได้เหมือนเดิม ใช้แค่การจางภาพจึงลื่นแม้เครื่องช้า
+   ภาพนิ่ง 13 ภาพที่ถ่ายจากฉาก 3D ค่อยๆ เปลี่ยนตามเรื่อง ปุ่มกด การเลื่อน และข้อความใช้ได้เหมือนเดิม ใช้แค่การจางภาพจึงลื่นแม้เครื่องช้า
    - ทุกเครื่องเริ่มที่โหมดนี้ กดได้ทันทีไม่ต้องรอ 3D โหลดเสร็จ พอ 3D พร้อมและผู้ใช้หยุดนิ่ง จึงสลับให้
    - ไม่ใช้จำนวนคอร์ตัดสิน เพราะ iPhone อาจรายงานน้อยกว่าจริง ใช้การจับเวลาวาดจริงแทน
    - อยู่โหมดนี้ตลอด (locked): เปิดประหยัดเน็ต, เน็ตช้า, แรมไม่เกิน 2 GB, ครั้งก่อนโหลดแล้วค้าง, วาด 3D ไม่ได้, วัดแล้วเครื่องไม่ไหว */
-const FLIP = [0, 2.35, 3.2, 4.8, 6, 7.2, 8.8, 9.7, 11.9, 13.2, END], pics = {};
+const FLIP = [0, 2.3, 3.9, 4.8, 6.2, 7.5, 8.9, 10.1, 11.3, 12.9, 13.7, 15.9, 17.2, END], pics = {};
 const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build', SLOW = 'bo-opening-slow';      // SLOW = เคยวัดแล้วเครื่องนี้วาดไม่ไหว จำไว้ 3 วัน ครั้งหน้าใช้แบบเบาทันที ไม่ต้องโหลด 3D มาลองใหม่
 let tries = 0;                                    // โหลดค้างติดกันกี่ครั้ง สองครั้งขึ้นไปจึงใช้ภาพนิ่ง
 function weak() {
@@ -542,7 +567,7 @@ let locked = false, why = '';
 function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? 'ภาพนิ่ง: ' + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · เริ่ม 3D ${(when / 1000).toFixed(1)}s ครบ ${(whole / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
 function pic(i) {
   const k = (L.wide ? 'w' : 'p') + i; if (i < 1 || i >= FLIP.length) return null;
-  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p6' || k === 'p7') el.style.objectPosition = '50% 0'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
+  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p9' || k === 'p10') el.style.objectPosition = '50% 0'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
   return pics[k];
 }
 // เปลี่ยนภาพเมื่อเลยครึ่งทางไปจังหวะถัดไป โดยภาพใหม่จางขึ้นทับภาพเดิมช่วงสั้นๆ หยุดเลื่อนตรงไหนจึงเห็นภาพเดียวชัดๆ เสมอ ไม่ค้างเป็นภาพซ้อน
@@ -627,16 +652,18 @@ async function build() {
   un = await u; if (locked) return; un.size(W, H, L.half, DPR() * sharp); await new Promise(r => setTimeout(r));      // จองผ้าใบแยกจากการวาดครั้งแรก
   if (!await rest()) return;
   // กล่องพร้อมก่อนก็ขึ้น 3D เลย ส่วนอื่นตามมาทีละชิ้น · เครื่องที่วาดกล่องช้าอยู่ภาพนิ่งต่อจนวัดความแรงเสร็จ
-  await paint(1); const quick = await paint(1) < 40;
+  await paint(1); let quick = await paint(1) < 40;
   const live3 = v => { if (locked || !quick) return; upto = v; if (!ready) { ready = true; when = performance.now(); } info(); };
   live3(T.lid[0] - .05);
   if (!await rest()) return;
-  c = await cost(2.5); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(2.5, await cost(2.5)); if (locked) return; }
+  c = await cost(T.rise[0] - .1); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(T.rise[0] - .1, await cost(T.rise[0] - .1)); if (locked) return; }
   if (c > 16) scale = clamp(Math.sqrt(16 / c) * 1.2, .5, 1);                                       // เดาความละเอียดช่วงน้ำมันจากช่วงกล่องไว้ก่อน
   if (c > 100 && Q !== 'high') return toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(c)} ms`);
-  if (!await warm([3])) return;
-  if (c < 60 || Q === 'high') { upto = T.hand[0] - .02; if (!ready) when = performance.now(); ready = true; info(); }                                // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
-  open();
+  quick = c < 60 || Q === 'high';                                                       // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
+  live3(T.rise[0] - .03);
+  await un.prepare(1); if (locked) return;                                                          // ซอง แผงยา และเม็ด
+  if (!await warm([T.turn[0], T.tear[1], T.pop[0] - .2, T.near[0] + .4])) return;
+  live3(T.hand[0] - .02);
 
   [flow, press] = await all; if (locked) return;
   flow.scene.add(press.group);
@@ -648,7 +675,8 @@ async function build() {
   if (ready) { upto = T.pan[0]; info(); }                                                         // พร้อมช่วงไหน เล่นต่อถึงช่วงนั้นได้เลย
   if (!await fit(TB + 1.4) || !await warm([T.head[1] - .5])) return;
   if (ready) { upto = T.pool[0] - .05; info(); }
-  await un.prepare(1); await g; if (locked) return; glOK = true;
+  open();                                                                                           // ก้อนน้ำมันใช้ท้ายเรื่อง เตรียมหลังสุด ไม่แย่งการ์ดจอกับช่วงบีบเม็ด
+  await un.prepare(2); await g; if (locked) return; glOK = true;
   if (!await fit(T.crash + .5)) return;
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
   if (!await warm([T.pan2[1] - .3, T.morph[1], END])) return;

@@ -46,7 +46,7 @@ export const bitmap = async (blob, opt) => {
 // ไฟล์ภาพที่กล่อง 3D ต้องใช้ เริ่มโหลดพร้อมโค้ด 3D ไม่รอให้โค้ดมาถึงก่อน
 export const SMALL = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700;
 // มือถือใช้ไฟล์ m-… ที่ย่อให้พอดีจอเล็ก รวมแล้วเบากว่าชุดเต็มราวครึ่งหนึ่ง
-const LIGHT_FILES = /^(index|index-n|thumb|thumb-n|front-1654|back-1024|blister|s-(?!drop).*)$/;
+const LIGHT_FILES = /^(index|index-n|thumb|thumb-n|front-1654|back-1024|blister|pouch|s-(?!drop).*)$/;
 export const pick = n => { if (SMALL && LIGHT_FILES.test(n)) n = 'm-' + n; return img(`${n}.webp`); };
 export const BOX = ['studio', 'front-r', 'front-1654', 'front-n', 'left', 'right', 'top', 'bottom'];
 
