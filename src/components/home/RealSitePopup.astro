@@ -7,7 +7,6 @@
 // ออกแบบให้ผู้สูงอายุ: ตัวอักษร 19px ขึ้นไป ข้อความสั้น 3 ข้อ ปุ่มสูง 58px ขึ้นไป ปุ่มปิดมีคำว่า "ปิด" ไม่ใช้กากบาทอย่างเดียว
 // ⚠ บอกเฉพาะเรื่องที่ตรวจได้จริง: บริษัท เลขทะเบียน รหัสตัวแทน เลข อย. ไม่มีคำอ้างสรรพคุณ และไม่บอกว่าเป็นเว็บของเจ้าของแบรนด์
 import Icon from '@/components/ui/Icon.astro';
-import Pic from '@/components/ui/Pic.astro';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
@@ -27,9 +26,11 @@ const rows = [
     </div>
     <div class="body">
       <h2 id="rsp-h" tabindex="-1">{t(<><span>เว็บนี้คือ</span><span>เว็บจริงของรีไลฟ์</span></>, <><span>This is Relife’s</span> <span>real website</span></>)}</h2>
-      <div class="art">
-        <Pic class="dcard" name="dealer-card" w={480} h={276} sizes="360px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} />
-      </div>
+      {/* ภาพเต็มฝั่งซ้าย: ภาพถ่ายพรีเซนเตอร์ชุดเดียวกับส่วนวิธีทาน (HowToTake) */}
+      <picture class="art">
+        <source type="image/avif" srcset="/images/design/howto/presenter-m-480.avif 480w, /images/design/howto/presenter-m-860.avif 860w" sizes="540px" />
+        <img src="/images/design/howto/presenter-m-860.webp" srcset="/images/design/howto/presenter-m-480.webp 480w, /images/design/howto/presenter-m-860.webp 860w" sizes="540px" width="860" height="1015" loading="lazy" decoding="async" alt={t('พรีเซนเตอร์กับกล่อง BetaOil', 'The BetaOil presenter with a box of BetaOil')} />
+      </picture>
       <ul>
         {rows.map((r) => <li><i aria-hidden="true"><Icon name="check" size={22} stroke={3.4} /></i><p><b>{r.h}</b><span>{r.k} <span class="num">{r.v}</span></span></p></li>)}
       </ul>
@@ -76,7 +77,7 @@ const rows = [
     const io = new IntersectionObserver((es) => {
       stop();
       if (!es[es.length - 1].isIntersecting || !wide.matches) return;
-      dlg.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); // โหลดรูปบัตรระหว่างรอ
+      dlg.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); // โหลดรูประหว่างรอ
       wait();
     }, { rootMargin: '-45% 0px -54% 0px' });
     io.observe(spot);
@@ -107,14 +108,13 @@ const rows = [
   .rsp { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: hidden; overflow: clip; }
   .rsp::backdrop { background: rgb(28 18 10 / 0); transition: background .24s ease; }
   .rsp.in::backdrop { background: rgb(28 18 10 / .55); }
-  /* 2 ฝั่ง: บัตรตัวแทนบนพื้นทองด้านซ้าย ข้อมูลและปุ่มด้านขวา */
+  /* 2 ฝั่ง: ภาพถ่ายเต็มฝั่งซ้าย ข้อมูลและปุ่มด้านขวา */
   .panel {
     position: absolute; inset: 0; margin: auto; display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: auto minmax(0, 1fr) auto;
     width: 900px; height: fit-content; max-height: 96vh; background: #fffdf8; border-radius: 28px; overflow: hidden; box-shadow: 0 24px 70px rgb(28 18 10 / .35);
     opacity: 0; transform: translate3d(0, 24px, 0) scale(.97); transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .24s ease;
   }
   .rsp.in .panel { opacity: 1; transform: none; }
-  .panel::before { content: ''; grid-area: 1 / 1 / 4 / 2; background: radial-gradient(circle at 50% 40%, #f8edcf, #e8d29a); }
   .bar { grid-area: 1 / 2; display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 4px 34px; }
   .bar img { display: block; width: 128px; height: auto; margin-left: -4px; }
   .x { display: inline-flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 20px 0 14px; border: 0; border-radius: 999px; background: #efe8d8; color: var(--color-ink); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
@@ -122,9 +122,8 @@ const rows = [
   .body { grid-area: 2 / 2; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 34px 6px; }
   h2 { margin: 0 0 10px; font-size: 34px; line-height: 1.35; outline: none; }
   h2 span { display: block; }
-  .art { position: absolute; inset: 0 auto 0 0; width: calc(100% * 5 / 11); display: grid; place-items: center; padding: 28px; }
-  .dcard { display: block; width: 100%; max-width: 360px; rotate: -3deg; }
-  .dcard :global(img) { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 12px 26px rgb(90 60 10 / .32); }
+  .art { position: absolute; inset: 0 auto 0 0; width: calc(100% * 5 / 11); background: #efe9df; }
+  .art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 38% 50%; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
   li + li { border-top: 1px solid #ece4d2; }
