@@ -1,8 +1,9 @@
 // หน้าแรกยาวมาก: ถ้าจัดวางทั้งหน้าพร้อมกัน หน้าเว็บจะค้างช่วงเปิด (มือถือช้าเห็นชัด)
 // ตอนเปิดหน้า CSS ใน global.css ข้ามส่วนที่ยังไม่เห็น (html.lay) แล้วไฟล์นี้จัดวางทีละส่วนตอนเครื่องว่าง จบแล้วทุกอย่างเหมือนปกติ
-let finish = () => {};
+let settle = () => {};
+const finish = () => { document.documentElement.classList.remove('hold'); settle(); };
 /** หน้าจัดวางครบทุกส่วนแล้ว: ฉากที่ต้องวัดตำแหน่งบนหน้าให้รออันนี้ */
-export const laid = new Promise<void>((r) => { finish = r; });
+export const laid = new Promise<void>((r) => { settle = r; });
 
 /** ส่วนที่กำลังทยอยเปิดอยู่ ความสูงยังไม่จริง */
 export let laying: HTMLElement | null = null;
@@ -18,16 +19,20 @@ const chunks = (el: Element): HTMLElement[] =>
 
 export function layLater() {
   if (!document.documentElement.classList.contains('lay')) return finish();
-  const skipped = (sel: string, v: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => getComputedStyle(el).contentVisibility === v);
+  const skipped = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((el) => getComputedStyle(el).contentVisibility !== 'visible');
   const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 30));
   // ปล่อยค่า visible ค้างไว้ที่แต่ละส่วน ไม่ถอด html.lay ออก: ถอดแล้วเบราว์เซอร์ต้องคำนวณทั้งหน้าใหม่อีกรอบ
+  // visibility: html.hold ซ่อนไว้ด้วย ไม่อย่างนั้นเบราว์เซอร์นับการเปิดแต่ละส่วนเป็นหน้าขยับ (CLS) จัดครบแล้วค่อยถอดออก
+  const shown: HTMLElement[] = [];
   const show = (el: HTMLElement) => { el.style.contentVisibility = 'visible'; };
+  const reveal = (el: HTMLElement) => { show(el); el.style.visibility = 'visible'; shown.push(el); };
+  const end = () => { finish(); shown.splice(0).forEach((el) => el.style.removeProperty('visibility')); };
   const open = (el: HTMLElement) => { el.style.removeProperty('content-visibility'); el.style.removeProperty('visibility'); };
-  const scene = skipped('.opening #stage > *', 'hidden');              // ข้อความช่วงหลังของฉากเปิดตัว
-  const todo = skipped('main > *, .opening-info, footer.site', 'auto');
+  const scene = skipped('.opening #stage > *');              // ข้อความช่วงหลังของฉากเปิดตัว
+  const todo = skipped('main > *, .opening-info, footer.site');
   let parts: HTMLElement[] = [];
   const done = () => { if (laying) onDone.forEach((f) => f(laying!)); laying = null; };
-  const all = () => { scene.splice(0).forEach(show); todo.splice(0).forEach(show); parts.splice(0).forEach(open); finish(); };
+  const all = () => { scene.splice(0).forEach(show); todo.splice(0).forEach(reveal); parts.splice(0).forEach(open); end(); };
   // กำลังเลื่อนอยู่: ไม่จัดวางส่วนที่ยังไกลแทรกกลางการเลื่อน (ส่วนที่เลื่อนไปถึงเบราว์เซอร์จัดให้เอง) หยุดเลื่อนเมื่อไรค่อยทำต่อ
   let moved = -1e9;
   addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
@@ -42,8 +47,8 @@ export function layLater() {
     else if ((el = todo.shift())) {
       laying = el; parts = size(el) > BIG && !(near.has(el) && scrollY > 40) ? chunks(el) : [];
       parts.forEach((p) => { p.style.contentVisibility = 'hidden'; p.style.visibility = 'hidden'; });
-      show(el);
-    } else return finish();
+      reveal(el);
+    } else return end();
     void el.offsetHeight;
     idle(step);
   };

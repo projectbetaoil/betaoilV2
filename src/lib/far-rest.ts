@@ -10,7 +10,7 @@ export function farRest(els: HTMLElement[]) {
   const wake = (el: HTMLElement) => { if (resting.delete(el)) { el.style.contentVisibility = 'visible'; el.style.containIntrinsicSize = ''; } };
   const rest = (el: HTMLElement, height: number) => {
     const s = getComputedStyle(el);
-    if (s.contentVisibility === 'auto') return;      // ยังไม่ถึงคิวจัดวาง (lay-later.ts) เบราว์เซอร์ข้ามให้อยู่แล้ว
+    if (s.contentVisibility !== 'visible') return;      // ยังไม่ถึงคิวจัดวาง (lay-later.ts) เบราว์เซอร์ข้ามให้อยู่แล้ว
     const px = [s.paddingTop, s.paddingBottom, s.borderTopWidth, s.borderBottomWidth].reduce((n, v) => n + parseFloat(v), 0);
     el.style.containIntrinsicSize = `auto ${height - px}px`; el.style.contentVisibility = 'auto'; resting.add(el);
   };
