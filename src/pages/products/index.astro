@@ -68,11 +68,10 @@ const tiles = cats.map((c) => {
           </span>
           {hero.isBeta ? (
             <span class="hb-im">
-              <img class="hb-bin" src="/images/product/bin-shop-800.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes="(min-width: 720px) 640px, 52vw" alt={t('พี่บินถือกล่อง BetaOil', 'Presenter holding a BetaOil box')} width="1200" height="1098" decoding="async" fetchpriority="high" />
-              <img class="hb-prop p1" src="/images/design/props/olives.webp" alt="" aria-hidden="true" loading="lazy" />
-              <img class="hb-prop p2" src="/images/design/props/canolabloom.webp" alt="" aria-hidden="true" loading="lazy" />
-              <img class="hb-prop p3" src="/images/design/props/drop.webp" alt="" aria-hidden="true" loading="lazy" />
-              <img class="hb-prop p4" src="/images/design/props/paddy.webp" alt="" aria-hidden="true" loading="lazy" />
+              <img class="hb-bin" src="/images/product/bin-shop-800.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes="(min-width: 720px) 640px, 80vw" alt={t('พี่บินถือกล่อง BetaOil', 'Presenter holding a BetaOil box')} width="1200" height="1098" decoding="async" fetchpriority="high" />
+              <img class="hb-prop p1" src="/images/scene/bub-olive.webp" alt="" aria-hidden="true" width="388" height="382" loading="lazy" />
+              <img class="hb-prop p2" src="/images/scene/bub-canola.webp" alt="" aria-hidden="true" width="374" height="376" loading="lazy" />
+              <img class="hb-prop p3" src="/images/scene/bub-rice.webp" alt="" aria-hidden="true" width="424" height="406" loading="lazy" />
             </span>
           ) : (
             <span class="hb-im"><img src={hero.heroImage ?? hero.image} alt="" width="800" height="800" decoding="async" fetchpriority="high" /></span>
@@ -231,14 +230,19 @@ const tiles = cats.map((c) => {
   .hb-ban--scene .hb-go { background: #1d1d1d; color: #fff; }
   .hb-ban--scene .hb-im { position: relative; }
   .hb-ban--scene .hb-im .hb-bin { position: relative; z-index: 1; filter: none; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-  .hb-im .hb-prop { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(0 10px 14px rgb(60 40 0 / .25)); }
-  .hb-im .hb-prop.p1 { left: -14%; top: 62%; width: 14%; filter: blur(1px) drop-shadow(0 10px 14px rgb(60 40 0 / .25)); }
-  .hb-im .hb-prop.p2 { right: -10%; top: 4%; width: 15%; }
-  .hb-im .hb-prop.p3 { left: -4%; top: 12%; width: 5%; filter: blur(2px); }
-  .hb-im .hb-prop.p4 { right: -12%; top: 56%; width: 14%; }
+  .hb-im .hb-prop { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(0 14px 18px rgb(60 40 0 / .22)); }
+  .hb-im .hb-prop.p1 { left: -12%; top: 50%; width: 21%; }
+  .hb-im .hb-prop.p2 { right: -8%; top: 6%; width: 17%; }
+  .hb-im .hb-prop.p3 { right: -10%; top: 52%; width: 19%; }
   @media (max-width: 719px) {
     .hb-ban--scene { background: linear-gradient(rgb(255 251 236 / .9) 0%, rgb(255 251 236 / .6) 45%, rgb(255 251 236 / 0) 70%), url(/images/scene/garden-800.webp) 40% 45% / cover; }
-    .hb-im .hb-prop.p1 { left: -30%; top: 66%; width: 20%; } .hb-im .hb-prop.p2 { right: -8%; top: 0; width: 16%; } .hb-im .hb-prop.p3 { left: -2%; top: 4%; width: 7%; } .hb-im .hb-prop.p4 { right: -8%; top: 60%; width: 16%; }
+    /* มือถือ: ขยายพี่บินให้เต็มฝั่งขวา ล้นเข้าหาข้อความได้เล็กน้อย */
+    .hb-ban--scene { grid-template-columns: minmax(0, 1fr) 50%; }
+    .hb-ban--scene .hb-tx { position: relative; z-index: 3; }
+    .hb-ban--scene .hb-tg { -webkit-line-clamp: 3; }
+    .hb-ban--scene .hb-im { padding: 0; align-self: end; }
+    .hb-ban--scene .hb-im .hb-bin { width: 158%; max-width: none; max-height: none; margin: 0 -24% 0 -34%; }
+    .hb-im .hb-prop.p1 { left: -30%; top: 62%; width: 30%; } .hb-im .hb-prop.p2 { right: -6%; top: 2%; width: 26%; } .hb-im .hb-prop.p3 { right: -8%; top: 58%; width: 28%; }
   }
   @media (min-width: 720px) { .hb-ban--scene .hb-im .hb-bin { width: min(100%, 640px); } }
   @media (prefers-reduced-motion: reduce) { .hb-im img, .tile, .tile-im img, .hb-go { transition: none; } }
