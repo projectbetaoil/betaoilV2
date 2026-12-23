@@ -103,6 +103,9 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <slot name="head" />
   {/* โหลดหน้าถัดไปล่วงหน้าตอนผู้ใช้แตะ/ชี้ลิงก์ (Chrome/Edge/Android) กดแล้วขึ้นทันที ไม่ต้องใช้ JS */}
   <script type="speculationrules" is:inline set:html={speculationRules} />
+  {/* แตะ/ชี้ลิงก์ไปหน้าสำรวจร่างกาย 3D (เมนู ส่วนร่างกายหน้าแรก ฯลฯ): เริ่มโหลดไฟล์หุ่นเก็บในแคชทันที เปิดหน้าแล้วไม่ต้องรอนาน
+      ข้ามเมื่อเปิดประหยัดดาต้า */}
+  <script is:inline>(function(){var d=0;function w(e){if(d)return;var a=e.target&&e.target.closest&&e.target.closest('a[href^="/body/3d/"]');if(!a)return;var c=navigator.connection;if(c&&c.saveData)return;d=1;var l=document.createElement('link');l.rel='prefetch';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);}document.addEventListener('pointerdown',w,{passive:true});document.addEventListener('pointerover',function(e){if(e.pointerType==='mouse')w(e);},{passive:true});})();</script>
 </head>
 <body id="top" class={bodyClass}>
   <header class="site">

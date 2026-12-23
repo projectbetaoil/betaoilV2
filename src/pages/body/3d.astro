@@ -1,7 +1,7 @@
 ---
 // หน้า "สำรวจร่างกาย 3D" แยกจากหน้าแรก (ตามที่ลูกค้าขอ 21 ธ.ค. 2569: หน้าแรกต้องไม่กระตุก กดแล้วค่อยเปิดหน้านี้)
 // แบบอ้างอิงจากทีม: vibrant.noomoagency.com (หุ่นแก้ว จุดกระพริบ กดแล้วกล้องบินเข้าอวัยวะ ‹ › สลับส่วน)
-// ฉาก 3D: src/scenes/bodyLite.ts (หุ่นที่เตรียมล่วงหน้าจากต้นแบบ "Inner Body" ของทีม ไฟล์เดียว ~1.4 MB)
+// ฉาก 3D: src/scenes/bodyLite.ts (หุ่นที่เตรียมล่วงหน้าจากต้นแบบ "Inner Body" ของทีม ไฟล์เดียว ~0.76 MB)
 // ประหยัดทรัพยากร:
 //  - หน้าแรกไม่โหลด 3D เลย (มีแค่ปุ่มเปิดหน้านี้) · หน้านี้เริ่มโหลด 3D เอง ระหว่างนั้นเห็นภาพนิ่ง
 //  - ไม่มีเงา/เอฟเฟกต์ วาดเฉพาะตอนมีอะไรขยับ · สลับแท็บแล้วหยุดวาด
@@ -24,6 +24,9 @@ const groupsOf: Record<string, string[]> = { brain: ['สโตรก', 'เว�
 const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH_STORIES && c.after)));
 ---
 <Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page">
+  <!-- เริ่มโหลดหุ่น 3D ทันทีที่เบราว์เซอร์อ่านหัวหน้า (ขอ 23 ธ.ค. 2569 "โหลดเร็วกว่านี้"): ไม่ต้องรอโค้ด three.js โหลดเสร็จก่อนแล้วค่อยขอไฟล์หุ่น
+       โหลดคู่ขนานกันแทนต่อคิว · ข้ามเมื่อเปิดประหยัดดาต้า (หน้านี้จะถามก่อนโหลดเอง) · ต้องเป็น crossorigin=anonymous ให้ตรงกับคำขอของ GLTFLoader -->
+  <script is:inline slot="head">(function(){var c=navigator.connection;if(c&&c.saveData)return;var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);})();</script>
   <main class="ib" id="ib" data-state="idle" data-sel="all">
     <div class="ib-stage" id="ib-stage"></div>
 
@@ -42,7 +45,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
       <h1 id="ib-h">มองเข้าไป<br />ในร่างกาย</h1>
       <p class="ib-sub">หมุนดูหุ่นโปร่งแสง แตะจุดเพื่อซูมเข้าไปดูอวัยวะ แล้วอ่านเรื่องที่ควรรู้</p>
       <button type="button" class="ib-start" id="ib-start">เริ่มสำรวจ 3D</button>
-      <p class="ib-size" id="ib-size">ใช้เน็ตราว 1.5 MB</p>
+      <p class="ib-size" id="ib-size">ใช้เน็ตราว 0.8 MB</p>
       <p class="ib-status" id="ib-status" role="status" aria-live="polite"></p>
     </section>
 
@@ -141,7 +144,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
   const lowData = !!conn?.saveData;
   if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
-  else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 1.5 MB)';
+  else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 0.8 MB)';
 
   let api: { select(k: any, instant?: boolean): void; release(): void; resume(): void; setInset(x: number, y: number): void; home(): void } | null = null;
   const sheet = $('ib-sheet');
