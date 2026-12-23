@@ -16,11 +16,11 @@ const T = {
   boxOut: [.15, 2.1],              // กล่องลอยออกจากมือพี่บิน
   man1:   [.7, 1.8],               // ภาพพี่บินจางลง
   lid:    [1.15, 2.35],            // เปิดฝา
-  rise:   [1.9, 3.3],              // ซองลอยขึ้นจากปากกล่อง
-  boxOff: [2.75, 3.95],            // กล่องเลื่อนลงพ้นจอ
-  turn:   [2.7, 4.0],              // ซองหมุนตั้งตรงหันหน้าเข้าหาเรา
-  tear:   [3.95, 4.65, 5.3],      // เริ่มฉีกซอง, ขาด, แถบปลิวพ้นไป
-  up:     [4.4, 5.75],              // แผงเลื่อนขึ้นจากซอง
+  rise:   [1.85, 3.15],              // ซองลอยขึ้นจากปากกล่อง
+  boxOff: [2.45, 3.7],            // กล่องเลื่อนลงพ้นจอ
+  turn:   [3.0, 4.2],              // ซองหมุนตั้งตรงหันหน้าเข้าหาเรา
+  tear:   [4.1, 4.8, 5.4],      // เริ่มฉีกซอง, ขาด, แถบปลิวพ้นไป
+  up:     [4.55, 5.85],              // แผงเลื่อนขึ้นจากซอง
   pouchOff: [4.9, 6.1],            // ซองเลื่อนลง
   center: [5.0, 6.4],              // แผงเข้ากลางจอ
   pop:    [6.45, 7.3],             // เม็ดดันฟอยล์หลุดออกมาหาเรา
@@ -250,11 +250,12 @@ function blisterPose(t) {
 }
 function unbox(t) {
   const f = io(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), fl = f * sway(t), up = Math.sin(live * 1.1) * .022 * fl, turn = Math.sin(live * .8) * .05 * fl;
-  const rest = mix(L.b0[1], -.62 * S, f), r = io(ramp(t, ...T.rise)), tn = io(ramp(t, ...T.turn)), out = .02 + r * 1.36 * S;
-  const box = t < T.boxOff[1] && { x: L.b0[0] * (1 - f), y: rest + up - ramp(t, ...T.boxOff) ** 2 * (L.half + 1.6), z: 0, s: mix(L.b0[2], S, f), ry: Math.sin(f * Math.PI) * -.55 + .22 * f + turn, rx: .3 * f };
-  // ซองเลื่อนออกตามแนวเอียงของกล่อง จึงอยู่หน้าฝาที่พับไปข้างหลังเสมอ ไม่ทะลุฝา
-  const pouch = t > T.lid[0] && f > .6 && t < T.pouchOff[1] && { x: L.b0[0] * (1 - f), y: mix(rest + out, pouchY(t), tn) + up, z: mix(out * Math.tan(.3 * f), .1, tn), s: mix(1.84 * S, L.pouchH, tn),
-    rz: Math.PI / 2 * (1 - tn), ry: mix(.22, .1, tn) + Math.sin(tn * Math.PI) * .45 + turn, rx: .3 * (1 - tn) };
+  const tn = io(ramp(t, ...T.turn)), s = mix(L.b0[2], S, f), rx = .3 * f, ry = Math.sin(f * Math.PI) * -.55 + .22 * f + turn, x = L.b0[0] * (1 - f), y = mix(L.b0[1], -.62 * S, f) + up;
+  // กล่องกับซองเอียงเท่ากันและเลื่อนผ่านกันตามแนวตั้งของกล่องเท่านั้น ซองจึงออกทางปากกล่องพอดี ไม่ทะลุผนัง · พ้นปากกล่องแล้วจึงหมุน (T.turn)
+  const along = d => ({ x, y: y + d * Math.cos(rx), z: d * Math.sin(rx) });
+  const box = t < T.boxOff[1] && { ...along(-(ramp(t, ...T.boxOff) ** 2) * (L.half + 1.9)), s, ry, rx };
+  const p = along(io(ramp(t, ...T.rise)) * 1.4 * s), pouch = t > T.lid[0] && t < T.pouchOff[1] && { x: p.x, y: mix(p.y, pouchY(t) + up, tn), z: mix(p.z, .1, tn), s: mix(1.84 * s, L.pouchH, tn),
+    rz: Math.PI / 2 * (1 - tn), ry: mix(ry, .1 + turn, tn) + Math.sin(tn * Math.PI) * .45, rx: rx * (1 - tn) };
   const [a, b, c] = T.tear;
   return { box, pouch, blister: t > a && t < T.blOff[1] && blisterPose(t), capsule: t >= T.pop[0] && capsulePose(t), popped: t >= T.pop[0], lid: io(ramp(t, ...T.lid)), tear: io(ramp(t, a, b)) + ramp(t, b, c), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.blOff)) };
 }
@@ -485,7 +486,7 @@ $('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => 
    ระหว่างเล่นเองรอบแรก เลื่อนไม่ได้ (กะพริบปุ่มข้ามให้รู้ว่าข้ามได้) · เล่นจบ พัก หรือกดปุ่มลูกศรแล้ว จึงเลื่อนได้
    เลื่อนลงหนึ่งครั้ง = ไปฉากถัดไป · เลื่อนขึ้นหนึ่งครั้ง = ย้อนฉากก่อนหน้า
    ฉากสุดท้ายแล้วเลื่อนลง = หน้าเว็บเลื่อนต่อตามปกติ (ค้างภาพจบไว้ REST ms แรงเลื่อนที่เหลือจะได้ไม่พาข้ามกล่องที่เพิ่งประกอบเสร็จ) */
-const STOPS = [0, 3.95, 6.35, 7.55, 10.6, 13.15, END], REST = 900;
+const STOPS = [0, 4.12, 6.35, 7.55, 10.6, 13.15, END], REST = 900;
 let stepped = 0;
 const atTop = () => Math.abs(root.scrollTop - start) < 24;
 const movie = () => auto === 1 && aim === null;                                                     // กำลังเล่นเองอยู่
@@ -548,7 +549,7 @@ cv.onpointerup = cv.onpointercancel = () => { drag = null; };
    - ทุกเครื่องเริ่มที่โหมดนี้ กดได้ทันทีไม่ต้องรอ 3D โหลดเสร็จ พอ 3D พร้อมและผู้ใช้หยุดนิ่ง จึงสลับให้
    - ไม่ใช้จำนวนคอร์ตัดสิน เพราะ iPhone อาจรายงานน้อยกว่าจริง ใช้การจับเวลาวาดจริงแทน
    - อยู่โหมดนี้ตลอด (locked): เปิดประหยัดเน็ต, เน็ตช้า, แรมไม่เกิน 2 GB, ครั้งก่อนโหลดแล้วค้าง, วาด 3D ไม่ได้, วัดแล้วเครื่องไม่ไหว */
-const FLIP = [0, 2.3, 3.9, 4.8, 6.2, 7.5, 8.9, 10.1, 11.3, 12.9, 13.7, 15.9, 17.2, END], pics = {};
+const FLIP = [0, 2.4, 4.1, 4.8, 6.2, 7.5, 8.9, 10.1, 11.3, 12.9, 13.7, 15.9, 17.2, END], pics = {};
 const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build', SLOW = 'bo-opening-slow';      // SLOW = เคยวัดแล้วเครื่องนี้วาดไม่ไหว จำไว้ 3 วัน ครั้งหน้าใช้แบบเบาทันที ไม่ต้องโหลด 3D มาลองใหม่
 let tries = 0;                                    // โหลดค้างติดกันกี่ครั้ง สองครั้งขึ้นไปจึงใช้ภาพนิ่ง
 function weak() {
