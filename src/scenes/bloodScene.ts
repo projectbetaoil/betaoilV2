@@ -433,6 +433,18 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     ready,
     setMode,
     pick,
+    /** รับช่วงต่อจากฉากสำรอง (2D): คราบหนาเท่าเดิม สีชนิดที่เลือกสว่างเท่าเดิม LDL ที่ควรเกาะผนังก็เกาะอยู่แล้ว
+     *  ไม่งั้นตอนสลับมา 3D คราบจะหายแล้วค่อยๆ พอกใหม่ ดูเหมือนฉากเริ่มเล่นซ้ำ */
+    adopt(st: { pq: number; level: Record<string, number> }) {
+      pq = st.pq; pqE = ease(pq); lastPq = -1;
+      for (const k of Object.keys(level) as (keyof typeof level)[]) if (typeof st.level[k] === 'number') level[k] = st.level[k];
+      if (mode === 'ldl' && pq > 0.05) groups.ldl.ps.forEach((p) => {
+        if (p.stick === undefined) return;
+        p.stick = 1; p.x = p.tx ?? p.x;
+        const side = Math.sign(p.ty ?? 1); p.y = side * (Math.abs(p.ty ?? 1) - bulge(p.x, side, pqE, sites()));
+      });
+      if (still) draw(0);
+    },
     points,
     kick() { boost = 1; },
     start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
