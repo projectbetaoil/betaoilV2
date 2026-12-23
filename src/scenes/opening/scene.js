@@ -205,8 +205,8 @@ const ACTS = [[-1, 1.7], [T.center[0], T.hand[0] + 2.5], [T.copy, 99]], HD = [..
 const rnd = i => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); };
 const BEANS = Array.from({ length: 10 }, (_, i) => {
   const d = rnd(i + 3), [f, k] = d < .3 ? ['gel-b2', 598 / 380] : d < .55 ? ['gel-b1', 452 / 380] : ['gel', 1], el = new Image();
-  el.src = still(f); el.alt = ''; el.className = 'bean'; el.decoding = 'async'; $('beans').append(el);
-  return { el, d, k, x: i % 2 ? rnd(i + 20) * .05 - .03 : .76 + rnd(i + 20) * .16, y: (i + rnd(i)) / 10, r: rnd(i + 9) * 360 };
+  el.alt = ''; el.className = 'bean'; el.decoding = 'async';
+  return { el, f, d, k, x: i % 2 ? rnd(i + 20) * .05 - .03 : .76 + rnd(i + 20) * .16, y: (i + rnd(i)) / 10, r: rnd(i + 9) * 360 };
 });
 function layout() {
   W = stage.clientWidth; H = stage.clientHeight;
@@ -435,7 +435,7 @@ function frame(now) {
       yaw = (yaw - Math.round(yaw / 6.2832) * 6.2832) * Math.exp(-9 * dt); pitch *= Math.exp(-9 * dt); vy = 0;
     } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * (aim === null ? easy(pos) : 1); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
-    if (pos >= END && !(aim < END && aim !== null)) { playing = false; auto = 3; aim = null; }
+    if (pos >= END && !(aim < END && aim !== null)) { playing = false; auto = 3; aim = null; if (!lite) try { localStorage.removeItem(SLOW); } catch { /* โหมดส่วนตัว */ } }
     else if (pos === aim && Math.abs(t - pos) < .02) { playing = false; auto = 2; aim = null; arrived = now; $('next').classList.remove('wait'); }
   }
   let goal = pos;
@@ -553,17 +553,24 @@ cv.onpointerup = cv.onpointercancel = () => { drag = null; };
    - ไม่ใช้จำนวนคอร์ตัดสิน เพราะ iPhone อาจรายงานน้อยกว่าจริง ใช้การจับเวลาวาดจริงแทน
    - อยู่โหมดนี้ตลอด (locked): เปิดประหยัดเน็ต, เน็ตช้า, แรมไม่เกิน 2 GB, ครั้งก่อนโหลดแล้วค้าง, วาด 3D ไม่ได้, วัดแล้วเครื่องไม่ไหว */
 const FLIP = [0, 2.4, 4.1, 4.8, 6.2, 7.5, 8.9, 10.1, 11.3, 12.9, 13.7, 15.9, 17.2, END], pics = {};
-const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build', SLOW = 'bo-opening-slow';      // SLOW = เคยวัดแล้วเครื่องนี้วาดไม่ไหว จำไว้ 3 วัน ครั้งหน้าใช้แบบเบาทันที ไม่ต้องโหลด 3D มาลองใหม่
+const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build', SLOW = 'bo-opening-slow2';      // SLOW = "ครั้ง,เวลา" ที่เครื่องนี้วาดไม่ทัน ครบ 2 ครั้งใน 1 วันจึงใช้แบบเบาทันที (ครั้งเดียวอาจแค่เปิดหลายแท็บหรืออัดจอ)
+const strong = document.documentElement.dataset.qs === '1';                                          // เครื่องแรง (ดู qualityScript): ไม่จำว่าช้า ลอง 3D ใหม่ทุกครั้ง
+const slowed = () => { try { const [k, at] = (localStorage.getItem(SLOW) || '').split(','); return Date.now() - at < 864e5 ? +k : 0; } catch { return 0; } };
+// เว็บตั้งระดับ low เพราะเบราว์เซอร์รายงาน 2g อย่างเดียว (4G สัญญาณอ่อนก็รายงานแบบนี้) ตัวเครื่องยังไหว จึงแสดง 3D ได้
+function onlyNet() {
+  const n = navigator, c = n.connection || {}; if (c.effectiveType !== '2g' || c.saveData || n.deviceMemory <= 2 || n.hardwareConcurrency <= 2) return false;
+  try { return JSON.parse(localStorage.getItem('bo-q2') || 'null')?.q !== 'low'; } catch { return true; }
+}
 let tries = 0;                                    // โหลดค้างติดกันกี่ครั้ง สองครั้งขึ้นไปจึงใช้ภาพนิ่ง
 function weak() {
   const n = navigator, c = n.connection || {}; let crashed = false;
   try { const [at, k = 0] = (localStorage.getItem(FLAG) || '').split(','); tries = at > 0 && Date.now() - at < 18e5 ? +k + 1 : 0; crashed = tries > 1; if (crashed) localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ }
   if (calm.matches) return 'ลดการเคลื่อนไหว';
   if (Q) return Q === 'low' && 'q=low';
-  if (document.documentElement.dataset.q === 'low') return 'เว็บตั้งระดับ low';
-  if (c.saveData || /2g$/.test(c.effectiveType || '')) return 'เน็ตช้าหรือประหยัดเน็ต';           // ไม่นับ 3g เพราะเบราว์เซอร์รายงาน 3g บ่อยทั้งที่ใช้ wifi
+  if (document.documentElement.dataset.q === 'low' && !onlyNet()) return 'เว็บตั้งระดับ low';
+  if (c.saveData || c.effectiveType === 'slow-2g') return 'เน็ตช้าหรือประหยัดเน็ต';           // ไม่นับ 2g กับ 3g เพราะเบราว์เซอร์รายงานแบบนั้นบ่อยทั้งที่ใช้ 4G สัญญาณอ่อน
   if (n.deviceMemory <= 1) return 'เครื่องสเปกต่ำ';
-  try { if (Date.now() - localStorage.getItem(SLOW) < 2592e5) return 'ครั้งก่อนวาดไม่ทัน'; } catch { /* โหมดส่วนตัว */ }
+  if (!strong && slowed() > 1) return 'สองครั้งก่อนวาดไม่ทัน';
   return crashed && 'ครั้งก่อนโหลดค้าง';
 }
 const flag = on => { try { on ? localStorage.setItem(FLAG, `${Date.now()},${tries}`) : localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ } };
@@ -592,7 +599,7 @@ function toStill() { stage.classList.remove('cut'); lite = true; stage.classList
 function to3D() { stage.classList.toggle('cut', Math.abs(vel) > .05); lite = false; bad = slow = 0; stage.classList.remove('lite'); gaps(); }
 function toLite(reason) {
   if (locked) return; locked = true; why = reason;
-  if (/^(เฟรมตก|วาดหนึ่งเฟรม)/.test(reason)) try { localStorage.setItem(SLOW, Date.now()); } catch { /* โหมดส่วนตัว */ }
+  if (/^(เฟรมตก|วาดหนึ่งเฟรม)/.test(reason)) try { localStorage.setItem(SLOW, `${slowed() + 1},${Date.now()}`); } catch { /* โหมดส่วนตัว */ }
   info(); ready = false; fences = []; flag(false); sleep(); console.info('ฉากเปิดตัว: โหมดเบา', reason);
   lite = true; render(t); later();
   const swap = () => { stage.classList.add('lite'); gaps(); for (const g of [gl, un?.renderer.getContext()]) g?.getExtension('WEBGL_lose_context')?.loseContext(); un = flow = press = null; };
@@ -689,7 +696,10 @@ async function build() {
 }
 var ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
 // ภาพที่ใช้ช่วงหลัง โหลดหลังภาพแรกขึ้นแล้ว ไม่แย่งเน็ตกัน
-const later = () => document.querySelectorAll('#stage img[data-src]').forEach(el => { el.src = el.dataset.src; el.removeAttribute('data-src'); });
+const later = () => {
+  document.querySelectorAll('#stage img[data-src]').forEach(el => { el.src = el.dataset.src; el.removeAttribute('data-src'); });
+  BEANS.forEach(({ el, f }) => { if (!el.src) { el.src = still(f); $('beans').append(el); } });              // เม็ดลอยมีเฉพาะฉากจบ จึงโหลดหลังไฟล์ 3D
+};
 await new Promise(r => setTimeout(r));                       // แบ่งงานตอนเปิดหน้าเป็นสองก้อน
 start = top0(); layout(); stage.classList.add('lite');
 why = weak() || ''; locked = !!why; info(); if (locked || calm.matches) later();

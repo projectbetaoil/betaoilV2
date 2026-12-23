@@ -80,8 +80,11 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
     // เครื่องที่ฉากจะใช้แบบเบา ไม่ต้องดึงโค้ด 3D มาก่อน (เงื่อนไขเดียวกับ weak() ใน scene.js)
     const light = () => {
       const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
-      let slow = 0; try { slow = Number(localStorage.getItem('bo-opening-slow')); } catch { /* โหมดส่วนตัว */ }
-      return document.documentElement.dataset.q === 'low' || !!n.connection?.saveData || /2g$/.test(n.connection?.effectiveType || '') || (n.deviceMemory ?? 8) <= 1 || Date.now() - slow < 2592e5;
+      const root = document.documentElement.dataset, c = n.connection ?? {}, mem = n.deviceMemory ?? 8;
+      let slow = 0, low = false;
+      try { const [k, at] = (localStorage.getItem('bo-opening-slow2') ?? '').split(','); slow = Date.now() - Number(at) < 864e5 ? Number(k) : 0; low = JSON.parse(localStorage.getItem('bo-q2') ?? 'null')?.q === 'low'; } catch { /* โหมดส่วนตัว */ }
+      const onlyNet = c.effectiveType === '2g' && mem > 2 && n.hardwareConcurrency > 2 && !low;
+      return root.q === 'low' && !onlyNet || !!c.saveData || c.effectiveType === 'slow-2g' || mem <= 1 || root.qs !== '1' && slow > 1;
     };
     const fetchCode = () => light() || sec.dataset.code?.split(' ').forEach((href, k) => setTimeout(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href })), k * 5));
     const m1 = sec.querySelector<HTMLImageElement>('#m1')!;
