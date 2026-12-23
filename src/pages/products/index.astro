@@ -11,7 +11,7 @@ import Icon from '@/components/ui/Icon.astro';
 import { activeProducts, priceSummary } from '@/data/products';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-const { lang, t, u, locale } = useLang(Astro);
+const { lang, t, u, en, locale } = useLang(Astro);
 const site = siteFor(lang);
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 const items = activeProducts.map((p) => {
@@ -21,6 +21,7 @@ const items = activeProducts.map((p) => {
     ...priceSummary(p),
     name: isBeta ? site.product.shortName : p.shortName,
     tagline: isBeta ? t(p.tagline, 'Softgels with 3 plant oils and rice extract') : p.tagline,
+    points: isBeta ? (en ? ['Rice bran oil', 'Olive oil', 'Canola oil'] : p.points ?? []) : p.points ?? [],
     category: isBeta ? t(p.category, 'Dietary supplements') : p.category,
     href: isBeta ? u(p.url) : p.url,
     isBeta,
@@ -109,7 +110,7 @@ const tiles = cats.map((c) => {
             <span class="bd">
               <span class="ct">{p.category}</span>
               <b class="nm">{p.name}</b>
-              <span class="tg">{p.tagline}</span>
+              {p.points.length ? <span class="pts">{p.points.map((x) => <i>{x}</i>)}</span> : <span class="tg">{p.tagline}</span>}
               <span class="pr">{p.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<b>{baht(p.from)}</b>{p.compare && <s>{baht(p.compare)}</s>}</span>
               {p.count > 1 && <span class="mt"><i class="opt">{t(`${p.count} ตัวเลือก`, `${p.count} options`)}</i></span>}
               <span class="go" aria-hidden="true"><Icon name="chevron-right" size={18} /></span>
@@ -273,7 +274,8 @@ const tiles = cats.map((c) => {
     .pc:is(:hover, :focus-visible) .im { background: radial-gradient(70% 58% at 50% 40%, rgb(255 255 255 / .22), transparent 70%); }
     .pc:is(:hover, :focus-visible) .im::after { opacity: .45; }
     .pc:is(:hover, :focus-visible) .im img { transform: translateY(-6px) scale(1.06); filter: drop-shadow(0 16px 16px rgba(0,0,0,.3)); }
-    .pc:is(:hover, :focus-visible) :is(.ct, .tg, .pr) { color: #fff; }
+    .pc:is(:hover, :focus-visible) :is(.ct, .tg, .pr, .pts i) { color: #fff; }
+    .pc:is(:hover, :focus-visible) .pts i::before { background: #fff; }
     .pc:is(:hover, :focus-visible) .pr s { color: rgb(255 255 255 / .65); }
     .pc:is(:hover, :focus-visible) .opt { background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .35); color: #fff; }
     .pc:is(:hover, :focus-visible) .off { background: #fff; color: var(--t); }
@@ -283,7 +285,8 @@ const tiles = cats.map((c) => {
     .pc .im { background: radial-gradient(70% 58% at 50% 40%, #fff 0%, color-mix(in srgb, var(--t) 16%, #fff) 100%); box-shadow: inset 0 -3px 0 var(--t); }
     .pc .ct { color: var(--t); }
     .pc:active { background: var(--t); border-color: var(--t); color: #fff; }
-    .pc:active :is(.ct, .tg, .pr) { color: #fff; }
+    .pc:active :is(.ct, .tg, .pr, .pts i) { color: #fff; }
+    .pc:active .pts i::before { background: #fff; }
   }
   @media (prefers-reduced-motion: reduce) { .pc, .pc .im img { transition: none; } .pc:hover, .pc:focus-visible { transform: none; } .pc:is(:hover, :focus-visible) .im img { transform: none; } }
   /* พื้นหลังรูป: สตูดิโอขาวเหมือนกันทุกการ์ด (กล่องแต่ละตัวสีต่างกันมาก) + เงาพื้นใต้กล่อง กล่องจึงดูตั้งอยู่ ไม่ลอยแปะ */
@@ -295,6 +298,10 @@ const tiles = cats.map((c) => {
   .bd { display: flex; flex-direction: column; gap: 3px; padding: 10px 11px 11px; flex: 1; }
   .ct { color: var(--gold-d); font-size: 15px; font-weight: 700; }
   .nm { font-size: 18px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* จุดเด่น 3 ข้อ (points ใน products.ts) บรรทัดละข้อ จุดสีตามโทนสินค้า */
+  .pts { display: grid; gap: 1px; margin: 2px 0 4px; }
+  .pts i { font-style: normal; font-size: 15px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 13px; position: relative; transition: color .3s ease; }
+  .pts i::before { content: ''; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--t); transition: background-color .3s ease; }
   .tg { font-size: 16px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .pr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: auto; padding-top: 6px; color: var(--sale); }
   .pr small { font-size: 15px; }
