@@ -4,7 +4,7 @@
 // พิกัด: หน่วยโลก ระนาบ z=0 ตรงกับจอ ทุกส่วนใช้พิกัดเดียวกัน จึงส่งต่อกันได้พอดี
 import { img } from './assets.js';
 import { LIGHT, PILL, BURST, NOZZLE, GRAVITY, BOX, SMALL, pick, grab, bitmap, wake, rest as sleep, away, quiet } from './base.js';
-import { TALL } from './coil.js';
+import { swirl, glide as along3 } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
@@ -32,7 +32,7 @@ const T = {
   hand:   [7.66, 8.9],             // มือพี่บินเข้ามาจับเม็ด
   press:  [8.6, 11.8],              // บีบเม็ดจนน้ำมันพุ่ง
   pan:    [10.7, 13.5],              // กล้องไหลลงตามน้ำมัน
-  head:   [12.3, 14.2, 14.75],      // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
+  head:   [12.0, 14.2, 14.75],      // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
   tail:   [14.3, 15.7],            // ปลายสายไหลตามลงมา
   title:  [11.15, 11.7, 13.4, 13.95],  // ข้อความ 3 ไขมันดี
   pan2:   [12.8, 15.9],             // กล้องไหลลงต่อ (เริ่มก่อน pan จบ กล้องจึงไม่หยุด)
@@ -223,7 +223,7 @@ function layout() {
   const pu = H / 2 / half, bot = H - 110, u = wide ? Math.min(.00318 * half / 2.2, 2 * hw * .95 / 850) : Math.min(2 * hw * .86, 5) / 820, top = 62 + 2.15 * clamp(W * .1, 38, 66) + 50 * u * pu, sy0 = wide ? -.02 : (H / 2 - (top + bot) / 2) / pu, D = wide ? 2 * half + 1.2 : 1.14 * half, D2 = wide ? D : 1.3 * half + .75;
   // ฉากจบ: กล่องกลาง ลูกแก้วสามลูก แผงยา ตามภาพหน้าเว็บ
   const e0 = Math.min(1.12, hw / 2.35), e1 = wide ? Math.min(e0, .84 * half / 2.2) : Math.min(hw / 1.22, half * .55 - .5);
-  L = { pouchH: Math.min(3.05, half * 1.45, hw * 1.95), half, hw, wide, D2, coil: wide ? undefined : TALL(clamp(((bot - top) / pu / u - 90) / 2.25, 195, 340)), man1, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0] };
+  L = { pouchH: Math.min(3.05, half * 1.45, hw * 1.95), half, hw, wide, D2, coil: wide ? swirl(1120, 235, 2) : swirl(clamp((bot - top) / pu / u - 20, 520, 900), 185, 1.75), man1, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0] };
   L.px = H / 2 / half; unKey = ''; gaps();
 }
 // ช่องว่างกลางหัวเรื่องเท่าขนาดสินค้าที่เห็นจริง
@@ -278,15 +278,16 @@ function pour(t) {
   const shift = (886 - 520) * u - (X + (NOZZLE[0] - 38) * h);
   // พิกัดของสาย: หน่วยเดียวกับภาพเกลียว จุดเริ่ม = รอยแตกของเม็ด โค้งพ้นปลายนิ้วแล้วตกตรง
   const toPx = (x, y) => [x / u + 520, 690 - y / u], at = (x, y, w) => [...toPx(X + shift + (NOZZLE[0] + x) * h, Y + lift + (NOZZLE[1] + y) * h + L.D - L.sy0), w * c];
-  const a1 = at(-38, -130, 10), y0 = a1[1], top = L.coil?.[0] ?? [886, 118, 33], mid = f => [886 + (tall ? Math.min(20, (top[1] - y0) * .035) * Math.sin(f * Math.PI * 1.5) : 0), mix(y0, top[1], f), mix(a1[2], top[2], f * f)], end = toPx(L.c0[0], L.c0[1] - L.D2 - L.sy0), last = L.coil?.at(-1);
-  flow.build([at(4, 1, 6), at(-6, 0, 9.5), at(-17, -5, 12), at(-27, -18, 12.5), at(-34, -42, 12), at(-37.4, -80, 11), a1, mid(.4), mid(.75)], tall ? [[mix(last[0], end[0], .5) - 40, mix(last[1], end[1], .3), 33], [end[0] - 34, mix(last[1], end[1], .55), 32], [end[0] + 12, mix(last[1], end[1], .8), 31], [end[0], end[1], 31]] : [[660, 1285, 32], [630, 1345, 31], [mix(630, end[0], .75), mix(1345, end[1], .22), 31], [end[0] - 26, mix(1345, end[1], .50), 31], [end[0] + 8, mix(1345, end[1], .78), 30], [end[0], end[1], 30]], L.coil);
+  const a1 = at(-38, -130, 10), y0 = a1[1], top = L.coil[0], mid = f => [886 + (tall ? Math.min(9, (top[1] - y0) * .016) * Math.sin(f * Math.PI * 1.5) : 0), mix(y0, top[1], f), mix(a1[2], top[2], f * f)], end = toPx(L.c0[0], L.c0[1] - L.D2 - L.sy0), last = L.coil.at(-1);
+  flow.build([at(4, 1, 6), at(-6, 0, 9.5), at(-17, -5, 12), at(-27, -18, 12.5), at(-34, -42, 12), at(-37.4, -80, 11), a1, mid(.4), mid(.75)], [.3, .55, .8, 1].map((f, i) => [mix(last[0], end[0], f) + [-16, -20, 10, 0][i], mix(last[1], end[1], f), 32 - f]), L.coil, tall ? .8 : 1.2);
   const [a, b, len] = flow.span, [h1, h2, h3] = T.head;
   // หัวสายตกตามแรงโน้มถ่วงจนพ้นจอ แล้วกล้องค่อยไหลตามลงไปทันกันที่หัวเกลียว
-  const e = Math.max(0, t - TB - .5), below = (H - L.py0) / L.sc + 90, fell = Math.min((14 * e + .5 * GRAVITY * e * e) * c, below * c) / len;
-  // จอตั้ง: น้ำมันม้วนเป็นห่วงอยู่ใต้นิ้วตั้งแต่ก่อนกล้องไหลลง จึงไม่มีจังหวะที่จอเห็นแค่เส้นตรง
-  const s0 = TB + .35, s1 = T.pan[0] - .75, full = mix(a, b, .62);
-  const head = tall && t < h2 ? (t < s1 ? a * ramp(t, s0, s1) ** 1.6 : t < T.pan[0] ? mix(a, full, 1 - (1 - ramp(t, s1, T.pan[0])) ** 1.6) : mix(full, b, io(ramp(t, T.pan[0], h2 - .6)))) : t < h1 ? mix(Math.min(fell, a), a, io(ramp(t, T.pan[0], h1))) : t < h2 ? mix(a, b, ramp(t, h1, h2)) : mix(b, 1, ramp(t, h2, h3) ** 1.2);
-  flow.pose({ u, x: -(1 - p1) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D2 + (rise - lift) * (1 - p1), head, tail: ramp(t, ...T.tail) ** 1.4, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .5) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .16 + live * .05 });
+  // ออกมาเป็นหยดห้อยก่อน (ooze) หนักพอแล้วจึงตกเร่งขึ้นเรื่อยๆ เป็นสายเดียว
+  const T0 = t - TB, e = Math.max(0, T0 - .4), below = (H - L.py0) / L.sc + 90, ooze = 34 * io(ramp(T0, .05, .62)) * c;
+  // ตกจนถึงหัวเกลียว (จอตั้ง) หรือพ้นขอบล่างของจอ (จอกว้าง) แล้วไหลต่อด้วยความเร็วเดิม ไม่หยุดแล้วเริ่มใหม่
+  const goal = tall ? a * len - 34 * c : (below - 34) * c, G = tall ? 2 * goal / .95 ** 2 : GRAVITY * 1.7 * c, land = Math.sqrt(2 * goal / G), t1 = TB + .4 + land, s1 = (34 * c + goal) / len;
+  const head = t < t1 ? Math.max(0, ooze + .5 * G * e * e) / len : along3(t, tall ? [[t1, s1], [h2 - .1, b], [h3, 1]] : [[t1, s1], [h1, a], [h2 - .55, b], [h3, 1]], G * land / len);
+  flow.pose({ u, x: -(1 - p1) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D2 + (rise - lift) * (1 - p1), head, bead: 1 - io(ramp(T0, .9, 1.7)), tail: ramp(t, ...T.tail) ** 1.4, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .35) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .16 + live * .05 });
   press.pose({ show: t < T.pan[1], x: X + p1 * shift, y: Y + rise + p1 * L.D + (tall ? io(ramp(p1, .7, 1)) * L.half * .9 : 0), u: h, q: ramp(t, ...T.press), t, tb: TB, into: io(ramp(t, ...T.hand)) * .6 + out(ramp(t, ...T.hand)) * .4, off: wx(W) - X + .3, pill: capsulePose(t), live });
 }
 
@@ -319,13 +320,13 @@ function render(t) {
   });
 
   /* ข้อความช่วงเกลียว */
-  const ti = out(ramp(t, T.title[0], T.title[1])), to = io(ramp(t, T.title[2], T.title[3]));
+  const ti = out(ramp(t, T.title[0] + (L.wide ? 0 : .3), T.title[1] + (L.wide ? 0 : .3))), to = io(ramp(t, T.title[2], T.title[3]));
   $('fat').style.opacity = ti * (1 - to); $('fat').style.visibility = ti > 0 && to < 1 ? '' : 'hidden';
   $('fat').style.setProperty('--y', `${(1 - ti) * 26 - to * 60}px`);
 
   $('copy').classList.toggle('off', t < T.copy);
   [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + 1.2 + i * .14)).toFixed(3), '--o'));
-  HD.forEach((el, i) => { const [a, b] = ACTS[i], o = io(ramp(t, a, a + 1.1)) * (1 - io(ramp(t, b, b + 1.1))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
+  HD.forEach((el, i) => { const a = ACTS[i][0], b = ACTS[i][1] - (i === 1 ? L.wide ? .35 : .55 : 0), o = io(ramp(t, a, a + 1.1)) * (1 - io(ramp(t, b, b + 1.1))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
   const float = ramp(t, T.move[0], T.move[1]);   // เม็ดลอยเฉพาะฉากจบ ฉากอื่นให้แสงกับเงาใบไม้เป็นพื้นหลังพอ
   put($('beans'), float.toFixed(3)); put($('beans'), float > 0 ? 'visible' : 'hidden', 'visibility');
   if (float > 0) BEANS.forEach(({ el, d, k, x, y, r }, i) => {

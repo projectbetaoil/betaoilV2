@@ -2,25 +2,12 @@
 // ช่วงบีบเม็ด: มือพี่บิน (ภาพนิ่งความละเอียดสูงบนผิวนูน 3 มิติ) + เม็ดซอฟต์เจล 3D + น้ำมันพุ่ง 3D
 // พิกัดในไฟล์นี้: พิกเซลของภาพมือต้นฉบับ จุดศูนย์กลาง = กลางเม็ด แกน y ชี้ขึ้น แล้วคูณ u เป็นหน่วยโลก
 import * as THREE from 'three';
-import { LIGHT, PILL, BURST, GRAVITY, NOZZLE, grab, bitmap, pick } from './base.js';
+import { LIGHT, PILL, BURST, NOZZLE, grab, bitmap, pick } from './base.js';
 import { createMerge } from './oil.js';
 
 const PIECES = [{ n: 'index', box: [176, 60, 480, 345], pivot: [185, 150] }, { n: 'thumb', box: [164, 372, 480, 792], pivot: [200, -230] }];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ramp = (t, a, b) => clamp((t - a) / (b - a)), io = x => x * x * (3 - 2 * x), mix = (a, b, k) => a + (b - a) * k, out = x => 1 - (1 - x) ** 3;
 const rnd = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };       // สุ่มแบบคงที่ เลื่อนกลับแล้วได้ภาพเดิม
-
-/* น้ำมันจากรอยแตก: แรงดันดันออกไปทางซ้ายก่อน แล้วอ่อนลงจนไหลลงอย่างเดียว
-   ทุกจุดในสายคือน้ำมันที่ออกจากปากรอยแตกคนละเวลา ความหนาคิดจากปริมาณที่คงที่ (ไหลเร็ว = บาง) สายจึงต่อเนื่องและเรียวเอง */
-const SEG = 64, DRAG = .9, V0 = 24;
-const JETS = [
-  // มุม, ความเร็วแรก, รัศมี, เริ่ม, นาน, ลึก
-  { a: 176, v: 165, r: 14, d: .13, dur: 1.6, z: 10 },
-].map(j => ({ ...j, a: j.a * Math.PI / 180 }));
-const at = (vx, vy, vz, age) => { const d = (1 - Math.exp(-DRAG * age)) / DRAG; return [vx * d, vy * d - .5 * GRAVITY * age * age, vz * d]; };
-const drops = Array.from({ length: 6 }, (_, i) => {
-  const a = mix(140, 205, rnd(i, 11)) * Math.PI / 180, v = 215 + 120 * rnd(i, 12);
-  return { v: [Math.cos(a) * v, Math.sin(a) * v, (rnd(i, 13) - .4) * 120], d: .02 + rnd(i, 14) * .22, r: 1.6 + 2.6 * rnd(i, 15) ** 2 };
-});
 
 export async function createPress(getRope) {
   // แตกไฟล์ภาพนอกเธรดหลัก หน้าเว็บจึงไม่สะดุดตอนส่งภาพเข้าการ์ดจอ
@@ -93,7 +80,7 @@ export async function createPress(getRope) {
   Object.assign(lip.material, { uniforms: { ...pu, uLip: { value: 1 } }, transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth });
 
   const rope = await getRope;                       // โหลดภาพมือไปพร้อมกับเกลียว ไม่ต้องรอกัน
-  const ROPE = 200, merge = createMerge(JETS.length * SEG + drops.length + ROPE + 60); merge.mesh.renderOrder = 7;
+  const ROPE = 200, merge = createMerge(ROPE + 8); merge.mesh.renderOrder = 7;
   group.add(hand, merge.mesh);
   const v3 = new THREE.Vector3();
   return {
@@ -121,25 +108,9 @@ export async function createPress(getRope) {
       const T = o.t - o.tb, on = T > 0; group.userData.on = on; if (!on) return;
       const cx = hand.position.x, cy = hand.position.y, ox = cx + (px - half + 4) * u, oy = cy + NOZZLE[1] * u;
       merge.start();
-      // หยดที่ปูดตรงปากรอยแตก: โตขึ้น หย่อนลง แล้วเลี้ยงสายที่ไหล
-      const sw = io(ramp(T, 0, .42)), sag = io(ramp(T, .12, .9)), br = 1 + .04 * Math.sin(o.live * 2.3);
+      // น้ำมันซึมออกมาปูดตรงปากรอยแตก โตขึ้น หย่อนลงตามน้ำหนัก แล้วเลี้ยงสายเดียวที่ไหลลง (สายอยู่ใน flow.js)
+      const sw = io(ramp(T, 0, .5)), sag = io(ramp(T, .15, .8)), br = 1 + .04 * Math.sin(o.live * 2.3);
       merge.add(ox + 1 * u, oy, .1, 7.5 * sw * u, 1, 0, 0); merge.add(ox - (5 + 3 * sag) * u, oy - (1 + 3 * sag) * u, .1, 9.5 * sw * br * u, 1, 0, 0); merge.add(ox - (9 + 8 * sag) * u, oy - (3 + 11 * sag) * u, .1, 10.5 * sw * u, 0, 1, 0);
-      const X = new Float32Array(SEG), Y = new Float32Array(SEG), Z = new Float32Array(SEG);
-      const strand = (n, radius) => { for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = X[b] - X[a], dy = Y[b] - Y[a], d = Math.hypot(dx, dy) || 1e-6, g = d / (b - a); merge.add(X[i], Y[i], Z[i], radius(i, g), dx / d, dy / d, Math.max(1e-5, g)); } };
-      for (const l of JETS) {
-        const e = T - l.d; if (e <= 0) continue;
-        const t1 = Math.min(e, l.dur), dt = t1 / (SEG - 1), cut = io(ramp(e, l.dur - .1, l.dur + .45)), grow = io(ramp(e, 0, .16)) * (1 - io(ramp(T, 1.9, 2.4)));      // ตอนท้ายกลืนเข้าสายหลัก
-        for (let i = 0; i < SEG; i++) { const tau = i * dt, k = Math.exp(-tau / .27), p = at(Math.cos(l.a) * l.v * k - V0, Math.sin(l.a) * l.v * k, l.z * k, e - tau); const join = (1 - k) ** 2 * ramp(e, .3, 1.1); X[i] = mix(ox + p[0] * u, cx + (NOZZLE[0] - 38 * (1 - Math.exp(Math.min(0, p[1]) / 26))) * u, join); Y[i] = oy + p[1] * u; Z[i] = p[2] * u; }
-        strand(SEG, (i, g) => {
-          const f = i / (SEG - 1), v = g / u / Math.max(dt, 1e-5), thin = Math.sqrt(clamp(85 / Math.max(v, 1), .10, 1)), neck = 1 - .35 * Math.exp(-(((X[i] - ox) / u) ** 2 + ((Y[i] - oy) / u) ** 2) / 200), tip = 1 + .75 * Math.exp(-(((f - .015) / .05) ** 2));
-          return l.r * u * io(ramp(thin, .36, .55)) * grow * thin * neck * tip * mix(1, clamp((1 - f) * 2.6), cut);
-        });
-      }
-      for (const l of drops) {
-        const e = T - l.d; if (e <= 0) continue;
-        const p = at(...l.v, e), k = Math.exp(-DRAG * e), vx = l.v[0] * k, vy = l.v[1] * k - GRAVITY * e, v = Math.hypot(vx, vy) || 1;
-        merge.add(ox + p[0] * u, oy + p[1] * u, p[2] * u, l.r * u * io(ramp(e, 0, .25)), vx / v, vy / v, 0, Math.min(.35, v / 1500));
-      }
       // สายหลัก (ท่อ 3D ใน flow.js) ร่วมผิวเดียวกันด้วย จุดต่อจึงเนียน
       const D = rope.data, step = (rope.N - 1) / (ROPE - 1), g = i => Math.round(i * step) * 4;
       if (rope.mesh.visible) for (let i = 0; i < ROPE; i++) { const a = g(Math.max(0, i - 1)), b = g(Math.min(ROPE - 1, i + 1)), c = g(i), dx = D[b] - D[a], dy = D[b + 1] - D[a + 1], d = Math.hypot(dx, dy) || 1e-6; merge.add(D[c], D[c + 1], D[c + 2], D[c + 3], dx / d, dy / d, Math.max(1e-5, d / (i && i < ROPE - 1 ? 2 : 1))); }
