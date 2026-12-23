@@ -151,15 +151,17 @@ async function setup(files, after) {
   await new Promise(r => setTimeout(r));
   gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');      // เปิดตั้งแต่ต้น: ถ้ารอจนการ์ดจอมีงานค้าง หน้าเว็บจะค้างรอ
+  // สั่งคอมไพล์ตั้งแต่ต้น ไดรเวอร์ทำเบื้องหลังขนานกับการเตรียมกล่อง (บน Windows shader นี้คอมไพล์นานหลายวินาทีได้)
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const pr = gl.createProgram(), v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS);
+  gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+  gl.flush();
   await files;
   const bmps = await Promise.all(TEX.map(async n => {
     const r = await grab(img(`${n}.webp`));
     return bitmap(await r.blob());
   }));
   await after;                                                     // โหลดภาพรอไว้ก่อน ส่วนงานหนักของการ์ดจอให้ช่วงแกะกล่องได้ใช้ก่อน
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const pr = gl.createProgram(), v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS);
-  gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
   const px = gl.getExtension('KHR_parallel_shader_compile');       // รอคอมไพล์โดยไม่ค้างหน้าเว็บ
   if (px) while (!gl.getProgramParameter(pr, px.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 16));
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) || gl.getProgramInfoLog(pr));
@@ -238,7 +240,7 @@ function capsulePose(t) {
   const b = boxAt(t), a = out(ramp(t, ...T.pop)) * .75 + io(ramp(t, ...T.pop)) * .25, n = io(ramp(t, ...T.near)), h = mix(.3, 1.2, a) * b.s;
   const R = mix(.155, .25, io(ramp(a, .62, 1))) * b.s, long = PILL.long * L.sc / L.px, thick = PILL.thick * L.sc / L.px;
   return { p: [mix(b.x, wx(L.px0), n), mix(b.y + h * Math.cos(b.rx), wy(L.py0), n), h * Math.sin(b.rx) * (1 - n) + Math.sin(n * Math.PI) * .5],
-    r: [mix(R, long, n), mix(R * .64, thick, n), mix(R * .66, thick, n)], a: mix(.3, Math.PI * 1.5, io(ramp(t, T.pop[0] + .3, T.near[1]))) };
+    r: [mix(R, long, n), mix(R * .64, thick, n), mix(R * .66, thick, n)], a: mix(.3, Math.PI * 1.5, io(ramp(t, T.pop[0] + .3, T.near[1]))) + Math.sin(live * 1.8) * .12 * n * (1 - ramp(t, ...T.hand)) };
 }
 /* มือบีบเม็ด > น้ำมันพุ่ง > สายเดียวกันไหลเป็นเกลียว > แยกสามสายถักลงมารวมเป็นก้อน */
 const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
@@ -379,20 +381,21 @@ function render(t) {
 const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
 let t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, idle = 0, rested = false, bad = 0;
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
-let start = 0, held = false;
+let start = 0, held = false, dirty = false;           // dirty = เพิ่งวาดล่วงหน้าทับผ้าใบ เฟรมถัดไปต้องวาดคืน ห้ามข้าม
 // เปิดหน้ามาเล่นเองรวดเดียวจนจบ ระหว่างเล่นหน้าไม่เลื่อน จบแล้วเลื่อนต่อได้ตามปกติ (ผู้ใช้ตั้งลดการเคลื่อนไหวไว้: ขึ้นภาพจบเลย)
 function frame(now) {
   raf = requestAnimationFrame(frame);
   // ให้การ์ดจอมีงานค้างได้ไม่เกิน 2 เฟรม (ถ้ารอทีละเฟรม เครื่องที่วาดทันก็ยังโดนข้ามเฟรมจนไม่สม่ำเสมอ)
   while (fences.length && fences[0][0].clientWaitSync(fences[0][1], 0, 0) !== fences[0][0].TIMEOUT_EXPIRED) { const [g, f] = fences.shift(); g.deleteSync(f); }
-  if (fences.length > 1) { late = true; return; }
+  if (fences.length > 1 && !dirty) { late = true; return; }
+  dirty = false;
   if (sent && !lite) {
     const gap = now - sent;
     // ลดความละเอียดสุดแล้วยังต่ำกว่าราว 11 เฟรมต่อวินาทีต่อเนื่อง = เครื่องไม่ไหว สลับเป็นโหมดเบา
     if (Q !== 'high' && scale <= .42 && gap > 90) { if (++bad > 40) return toLite('เฟรมตก'); } else bad = Math.max(0, bad - 2);
     slow = late && gap > 20 ? slow + 1 : Math.max(0, slow - .1);
     // ปรับความละเอียดตอนภาพหยุดนิ่ง จะได้ไม่สะดุดระหว่างเล่น ยกเว้นช้ามากจริงๆ
-    if (slow > (playing || vel ? (TOUCH ? 24 : 40) : 6)) { if (t < T.hand[0] || t > T.blIn[0]) sharp = Math.max(.7, sharp * .92); if (scale > .4) scale = Math.max(.4, scale * .8); slow = 0; }
+    if (slow > (playing || vel ? (TOUCH ? 14 : 20) : 6)) { if (t < T.hand[0] || t > T.blIn[0]) sharp = Math.max(.7, sharp * .92); if (scale > .4) scale = Math.max(.4, scale * .8); slow = 0; }
   }
   late = false;
   if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
@@ -406,7 +409,7 @@ function frame(now) {
   if (lite && ready && !locked && goal <= upto && t <= upto) to3D();                             // 3D พร้อมเมื่อไรสลับทันที แม้กำลังเลื่อนอยู่
   if (!lite && upto < END) {                                                                    // เลยช่วงที่ 3D พร้อม: ต่อด้วยภาพนิ่งไปก่อน รอที่ขอบจนภาพนิ่งโหลดเสร็จ
     const next = t > 1 && [3, 4, 5].map(pic);
-    if (goal > upto) { stall += t > upto - .1 ? dt : 0; if (stall > .8 && next && next[0].ok) toStill(); else goal = upto; } else stall = 0;
+    if (goal > upto) { stall += t > upto - .1 ? dt : 0; if (stall > 2.5 && next && next[0].ok) toStill(); else goal = upto; } else stall = 0;
   }
   const gap = goal - t, far = Math.abs(gap), cap = hurry ? 99 : (lite ? 4 : SPEED * 1.08) + Math.max(0, far - 2.5) * .45;
   vel += (clamp(gap * 3.75, -cap, cap) - vel) * (1 - Math.exp(-15 * dt));                       // ออกตัวและหยุดแบบนุ่ม
@@ -433,9 +436,11 @@ function resume() { if (auto === 2) return show(); if (auto === 0) asked = true;
 function autoplay() {
   const from = performance.now(), id = setInterval(() => {
     if (auto) return clearInterval(id);
-    const s = (performance.now() - from) / 1000;      // รอ 3D พร้อมครบทั้งเรื่อง ไม่เตรียมการ์ดจอแทรกตอนเล่น (ต้นเหตุหลักของการสะดุด) · รอนานสุด 10 วินาที ผู้ใช้กดเองรอ 4
-    if (document.hidden || root.scrollTop > start + stage.offsetHeight * .6 || !(s > .9 && whole3() || s > (asked ? 4 : 10))) return;
-    clearInterval(id); $('next').classList.remove('wait'); show();
+    const s = (performance.now() - from) / 1000, box = ready && upto > T.near[0];
+    // เปิดหน้ามา ภาพพี่บินกับหัวเรื่องเคลื่อนเข้าก่อน (CSS) แล้วเริ่มเล่นทันทีที่กล่อง 3D พร้อม ช่วงหลังเตรียมต่อระหว่างเล่น
+    // ถ้าทั้งเรื่องใกล้เสร็จแล้ว รอให้ครบได้ถึง 1.4 วินาทีหลังเปิดหน้า จะได้ไม่มีงานเตรียมแทรกตอนเล่น · เน็ตช้าจนกล่องยังไม่มา 5 วินาที เล่นด้วยภาพนิ่งไปก่อน
+    if (document.hidden || root.scrollTop > start + stage.offsetHeight * .6 || !(s > .8 && (whole3() || box && performance.now() > 1400) || s > (asked ? 2.5 : 5))) return;
+    clearInterval(id); show();
   }, 100);
 }
 function skip() {
@@ -543,9 +548,12 @@ async function build() {
   const u = code(() => import('./unbox.js')).then(m => m.createUnbox(cu, got, early)), f = mine.then(() => code(() => import('./flow.js'))).then(m => m.createFlow());
   const p = mine.then(() => code(() => import('./press.js'))).then(m => m.createPress(f.then(x => x.rope), SMALL)), g = setup(mine, first), all = Promise.all([f, p, g, mine.then(later)]);
   all.catch(() => {});                              // ข้อผิดพลาดไปจัดการตอน await ด้านล่าง
-  const rest = async () => { const end = performance.now() + (lite ? 0 : auto === 1 ? 250 : 1200); do await new Promise(r => setTimeout(r, 4)); while (!locked && performance.now() < end && (playing || Math.abs(vel) > .01)); await quiet(); return !locked; };       // รอจังหวะผู้ใช้หยุดเลื่อน แต่รอไม่นาน ไม่อย่างนั้นคนที่เลื่อนต่อเนื่องจะไม่ได้เห็น 3D
-  const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
-  const back = () => { if (!lite) { if (!keep) unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
+  const rest = async () => { const end = performance.now() + (lite ? 0 : auto === 1 ? 24 : 1200); do await new Promise(r => setTimeout(r, 4)); while (!locked && performance.now() < end && (playing || Math.abs(vel) > .01)); await quiet(); return !locked; };       // รอจังหวะผู้ใช้หยุดเลื่อน แต่รอไม่นาน ไม่อย่างนั้นคนที่เลื่อนต่อเนื่องจะไม่ได้เห็น 3D
+  // tiny: วาดล่วงหน้าแค่มุมจอ 2 จุด การ์ดจอเตรียม shader ครบเหมือนวาดเต็มแต่แทบไม่กินเวลา ใช้ตอนเรื่องกำลังเล่นอยู่
+  let tiny = false;
+  const clip = on => { const r = un.renderer; r.setScissorTest(on); if (on) r.setScissor(0, 0, 2, 2); if (on) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 2, 2); } else gl.disable(gl.SCISSOR_TEST); };
+  const draw = v => { warming = true; if (tiny) clip(true); try { render(v); } finally { warming = false; if (tiny) clip(false); } };
+  const back = () => { if (!lite && playing) dirty = true; else if (!lite) { if (!keep) unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
   // วัดความแรงของเครื่อง: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
   // จับเวลาด้วย fence: ถามการ์ดจอเป็นระยะว่าวาดเสร็จหรือยัง หน้าเว็บจึงไม่ค้างระหว่างรอ (readPixels ทำให้ค้างจนกว่าการ์ดจอจะว่าง)
   let js = 0;                                       // เวลาที่ซีพียูใช้สั่งวาดหนึ่งเฟรม
@@ -556,23 +564,22 @@ async function build() {
   // เวลาของการ์ดจอล้วนๆ: วาด 3 เฟรมลบด้วยวาดเฟรมเดียว เวลารอคิวและเวลาซีพียูจึงหักกันไป (ไม่อย่างนั้นเครื่องที่ซีพียูยุ่งจะโดนลดความคมทั้งที่การ์ดจอไหว)
   const cost = async v => {
     await paint(v); let ms = 1e9;
-    for (let k = 0; k < 3 && ms > 16 && !locked; k++) { const one = await paint(v), three = await paint(v, 3); ms = Math.min(ms, Math.max(0, (three - one) / 2 - js)); }
+    for (let k = 0; k < (auto === 1 ? 1 : 2) && ms > 16 && !locked; k++) { const one = await paint(v), three = await paint(v, 3); ms = Math.min(ms, Math.max(0, (three - one) / 2 - js)); }
     return ms;
   };
   // ลดความละเอียดทีละขั้นจนวาดทัน ใช้ภาพนิ่งเฉพาะเครื่องที่ลดสุดแล้วยังวาดไม่ไหวจริงๆ
   const again = async (v, ms) => { if (ms <= 100 || Q === 'high') return ms; await new Promise(r => setTimeout(r, 1500)); return locked ? ms : cost(v); };      // ช้าเกินเกณฑ์: พักแล้ววัดซ้ำก่อนตัดสิน
+  let c = 99;                                       // เวลาวาดช่วงกล่องหนึ่งเฟรม (ms)
+  // วัดครั้งเดียวแล้วคำนวณความละเอียดที่วาดทันเลย ไม่วัดวนซ้ำ (เรื่องกำลังเล่นอยู่) ถ้ายังหนักไป frame() ลดให้อีกระหว่างเล่น
   const fit = async v => {
-    let ms = 0;
-    for (let k = 0; k < 3; k++) {
-      if (!await rest()) return false;
-      ms = await cost(v); if (ms <= 20 || scale <= .4) break;
-      scale = Math.max(.4, scale * clamp(Math.sqrt(16 / ms), .4, .9));
-    }
-    ms = await again(v, ms); if (locked) return false;
+    if (!await rest()) return false;
+    if (c < 5 || playing) return warm([v]);                                                       // การ์ดจอแรงพอ หรือเรื่องกำลังเล่นอยู่: ไม่วัด ให้ frame() ปรับเองตามจริง
+    let ms = await again(v, await cost(v)); if (locked) return false;
+    if (ms > 20 && scale > .4) { const k = Math.max(.4 / scale, clamp(Math.sqrt(16 / ms), .4, .9)); scale *= k; ms *= k * k; }
     ready3 = Math.max(ready3, ms); if (ms > 100 && Q !== 'high') { toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(ms)} ms`); return false; }
     return true;
   };
-  const warm = async list => { for (const v of list) { if (!await rest()) return false; keep = true; try { await paint(v); } finally { keep = false; } } return rest(); };
+  const warm = async list => { for (const v of list) { if (!await rest()) return false; keep = true; tiny = playing; try { await paint(v); } finally { keep = tiny = false; } } return rest(); };
 
   un = await u; if (locked) return; un.size(W, H, L.half, DPR() * sharp); await new Promise(r => setTimeout(r));      // จองผ้าใบแยกจากการวาดครั้งแรก
   if (!await rest()) return;
@@ -581,7 +588,8 @@ async function build() {
   const live3 = v => { if (locked || !quick) return; upto = v; if (!ready) { ready = true; when = performance.now(); } info(); };
   live3(T.lid[0] - .05);
   if (!await rest()) return;
-  let c = await cost(2.5); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(2.5, await cost(2.5)); if (locked) return; }
+  c = await cost(2.5); if (c > 16) { sharp = clamp(Math.sqrt(16 / c), .6, 1); c = await again(2.5, await cost(2.5)); if (locked) return; }
+  if (c > 16) scale = clamp(Math.sqrt(16 / c) * 1.2, .5, 1);                                       // เดาความละเอียดช่วงน้ำมันจากช่วงกล่องไว้ก่อน
   if (c > 100 && Q !== 'high') return toLite(`วาดหนึ่งเฟรมใช้ ${Math.round(c)} ms`);
   if (!await warm([3])) return;
   if (c < 60 || Q === 'high') { upto = T.hand[0] - .02; if (!ready) when = performance.now(); ready = true; info(); }                                // เครื่องช้า: อยู่ภาพนิ่งต่อจนวัดครบทั้งเรื่อง
@@ -592,13 +600,15 @@ async function build() {
   for (const x of [...Object.values(flow.tex), ...press.textures]) { if (!await rest()) return; un.renderer.initTexture(x); await un.settle(); }
   for (const s of [flow.scene, press.merge.scene]) { if (locked) return; await un.prime(s); }
   if (locked) return;
-  await un.prepare(1); if (locked) return;
-  glOK = true;
   if (!await rest()) return; layoutPour();
   if (!await warm([T.hand[1] - .1, TB + .2])) return;
-  for (const v of [TB + 1.4, T.crash + .5]) if (!await fit(v)) return;
+  if (ready) { upto = T.pan[0]; info(); }                                                         // พร้อมช่วงไหน เล่นต่อถึงช่วงนั้นได้เลย
+  if (!await fit(TB + 1.4) || !await warm([T.head[1] - .5])) return;
+  if (ready) { upto = T.pool[0] - .05; info(); }
+  await un.prepare(1); if (locked) return; glOK = true;
+  if (!await fit(T.crash + .5)) return;
   // วาดล่วงหน้าทุกช่วง ให้การ์ดจอเตรียม shader ครบ จะได้ไม่สะดุดตอนเลื่อนถึง
-  if (!await warm([T.head[1] - .5, T.pan2[1] - .3, T.morph[1], END])) return;
+  if (!await warm([T.pan2[1] - .3, T.morph[1], END])) return;
   flag(false); upto = END; ready = true; whole = performance.now(); info(); sleep();
 }
 var ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
