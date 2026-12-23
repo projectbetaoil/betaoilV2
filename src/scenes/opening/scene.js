@@ -9,7 +9,10 @@ const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
 let pace = 1;                      // ช่วงถัดไปยังไม่พร้อม: ค่อยๆ ผ่อนความเร็วแล้วค่อยๆ เร่งกลับ ไม่หยุดกึก
-const SPEED = 2.9;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง: 19.6 / 2.9 = ราว 7 วินาที
+const SPEED = 2.9;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง
+// ช่วงที่มีข้อความให้อ่าน เดินช้าลงนุ่มๆ เผื่อผู้สูงอายุอ่านทัน: [เริ่มช้า, ช้าสุด, เริ่มเร่ง, เร็วเท่าเดิม, สัดส่วนความเร็ว]
+const READ = [[5.8, 6.6, 8.2, 9, .6], [11.1, 11.7, 13.4, 14.2, .42]];
+const easy = t => READ.reduce((v, [a, b, c, d, k]) => v * (1 - (1 - k) * io(ramp(t, a, b)) * (1 - io(ramp(t, c, d)))), 1);
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 // ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
 const T = {
@@ -31,7 +34,7 @@ const T = {
   pan:    [10.7, 13.5],              // กล้องไหลลงตามน้ำมัน
   head:   [12.3, 14.2, 14.75],      // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
   tail:   [14.3, 15.7],            // ปลายสายไหลตามลงมา
-  title:  [11.6, 12.4, 13.15, 13.75],  // ข้อความ 3 ไขมันดี
+  title:  [11.15, 11.7, 13.4, 13.95],  // ข้อความ 3 ไขมันดี
   pan2:   [12.8, 15.9],             // กล้องไหลลงต่อ (เริ่มก่อน pan จบ กล้องจึงไม่หยุด)
   pool:   [14.7, 15.75],           // น้ำมันรวมเป็นก้อน
   crash:  15.6,                    // น้ำมันแตกกระจาย
@@ -430,7 +433,7 @@ function frame(now) {
     if (aim !== null) {                                                                           // เลื่อนเอง: วิ่งไปหยุดที่ฉากที่เลือก เดินหน้าหรือย้อนก็ได้
       const d = aim - pos, step = dt * (d > 0 ? 3.6 : 5); pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
       yaw = (yaw - Math.round(yaw / 6.2832) * 6.2832) * Math.exp(-9 * dt); pitch *= Math.exp(-9 * dt); vy = 0;
-    } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace; }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
+    } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * (aim === null ? easy(pos) : 1); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     if (pos >= END && !(aim < END && aim !== null)) { playing = false; auto = 3; aim = null; }
     else if (pos === aim && Math.abs(t - pos) < .02) { playing = false; auto = 2; aim = null; arrived = now; $('next').classList.remove('wait'); }
