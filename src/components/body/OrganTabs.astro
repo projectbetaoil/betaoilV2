@@ -101,13 +101,14 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
 
 <style>
   /* แท็บ 3 ปุ่มแถวเดียวเต็มความกว้าง (wireframe) */
-  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
-  .tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 0 6px; border-radius: 14px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 17px; font-weight: 700; color: #2b2114; cursor: pointer; white-space: nowrap; }
+  /* กว้างตามข้อความ (สรรพคุณยาวกว่า) แล้วแบ่งที่เหลือเท่าๆ กัน: ตัวหนังสือไม่ชิดขอบปุ่ม */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 12px; border-radius: 14px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 17px; font-weight: 700; color: #2b2114; cursor: pointer; white-space: nowrap; }
   .tabs button b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #f6e7c8; font-size: 15px; }
   .tabs button[aria-selected="true"] { background: #2b2114; border-color: #2b2114; color: #fff; }
   .tabs button[aria-selected="true"] b { background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; }
   .tabs button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
-  @media (max-width: 379px) { .tabs button { font-size: 16px; gap: 4px; } .tabs button b { width: 22px; height: 22px; font-size: 14px; } }
+  @media (max-width: 379px) { .tabs { gap: 4px; } .tabs button { font-size: 16px; gap: 5px; padding: 0 8px; } .tabs button b { width: 22px; height: 22px; font-size: 14px; } }
 
   .panel { background: #fff; border: 1px solid #eeddb8; border-radius: 22px; padding: 20px; margin-bottom: 14px; }
   .panel h2 { margin: 0 0 10px; font-size: 22px; }

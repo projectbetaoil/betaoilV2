@@ -31,10 +31,13 @@ await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 await doc.transform(
   dedup(), weld(),
   simplify({ simplifier: MeshoptSimplifier, ratio: .45, error: .0006 }),
+  // รอบสอง (23 ธ.ค. 2569 ให้หน้า 3D โหลดเร็วขึ้น): ไฟล์ 1.40 → 0.76 MB ภาพแทบไม่ต่าง
+  // ไฟล์ที่ใช้อยู่ทำด้วย CLI: gltf-transform simplify --ratio 0.5 --error 0.0005 แล้ว gltf-transform meshopt (ระดับ high)
+  simplify({ simplifier: MeshoptSimplifier, ratio: .5, error: .0005 }),
   prune(),
   textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 80 }),
   quantize(),
-  meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+  meshopt({ encoder: MeshoptEncoder, level: 'high' }),
 );
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 await io.write(out, doc);

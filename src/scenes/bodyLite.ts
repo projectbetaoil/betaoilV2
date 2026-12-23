@@ -1,5 +1,5 @@
 // หุ่นแก้ว 3D แบบเบา (หน้า /body/3d/)
-// รูปทรงทั้งหมดถูกจัดเตรียมไว้ล่วงหน้าเป็นไฟล์เดียว public/models/body/body-lite.glb (~1.4 MB, meshopt)
+// รูปทรงทั้งหมดถูกจัดเตรียมไว้ล่วงหน้าเป็นไฟล์เดียว public/models/body/body-lite.glb (~0.76 MB, meshopt · ลดรายละเอียดด้วย gltf-transform simplify --ratio 0.5 --error 0.0005 แล้ว meshopt ใหม่ 23 ธ.ค. 2569)
 // ด้วย scripts/bake-body.cjs + scripts/bake-body-pack.mjs จากฉากต้นแบบตัวเต็ม (src/scenes/innerBody.js)
 // ทำให้ลื่น:
 //  - ไม่คำนวณรูปทรงตอนเปิด ไม่มีเงา ไม่มี post-processing ไม่มี environment map
