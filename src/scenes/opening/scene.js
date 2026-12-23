@@ -9,10 +9,10 @@ const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
 let pace = 1;                      // ช่วงถัดไปยังไม่พร้อม: ค่อยๆ ผ่อนความเร็วแล้วค่อยๆ เร่งกลับ ไม่หยุดกึก
-const SPEED = 2.9;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง
+const SPEED = 3.35;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง
 // ความเร็วของเรื่อง [เวลา, เท่าของ SPEED]: ไล่ต่อกันเป็นเส้นโค้งเดียว ไม่เร่งแล้วเบรก
 // ช้าลงตรงข้อความ (เผื่อผู้สูงอายุอ่านทัน) และตอนน้ำมันกลายเป็นกล่องซึ่งรูปทรงเปลี่ยนมากที่สุด
-const RATE = [[0, .86], [3.6, .84], [7.4, .64], [9.8, .95], [12.4, .47], [14.6, .68], [17, .7], [18.6, .9], [19.6, .9]];
+const RATE = [[0, .88], [3.6, .88], [7.2, .58], [9.8, 1], [12.4, .41], [14.6, .7], [17, .74], [18.6, .95], [19.6, .95]];
 const rate = t => { const i = clamp(RATE.findLastIndex(([a]) => t >= a), 0, RATE.length - 2), [a, x] = RATE[i], [b, y] = RATE[i + 1]; return mix(x, y, io(ramp(t, a, b))); };
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 // ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
@@ -444,7 +444,7 @@ function frame(now) {
   if (auto === 1 && aim === null && root.scrollTop !== start && atTop()) root.scrollTop = start;       // กำลังเล่นเอง: หน้าไม่ขยับแม้เล็กน้อย
   if (playing) {
     if (aim !== null) {                                                                           // เลื่อนเอง: วิ่งไปหยุดที่ฉากที่เลือก เดินหน้าหรือย้อนก็ได้
-      go += (1 - go) * (1 - Math.exp(-5 * dt)); const d = aim - pos, step = dt * (d > 0 ? 3.9 : 5.2) * rate(pos) * go; pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
+      go += (1 - go) * (1 - Math.exp(-5 * dt)); const d = aim - pos, step = dt * (d > 0 ? 4.4 : 5.8) * rate(pos) * go; pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
       yaw = (yaw - Math.round(yaw / 6.2832) * 6.2832) * Math.exp(-9 * dt); pitch *= Math.exp(-9 * dt); vy = 0;
     } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * rate(pos); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
