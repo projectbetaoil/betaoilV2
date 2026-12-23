@@ -1,8 +1,9 @@
 ---
 // ป๊อปอัป "นี่คือเว็บจริงของรีไลฟ์": เด้งเมื่อเลื่อนมาหยุดที่ภาพบริษัท HOPEFUL x RELIFE (.co ใน DealerTrust)
 // - ขึ้นครั้งเดียวต่อการเข้าเว็บ 1 ครั้ง (sessionStorage) รอให้หยุดเลื่อนก่อน และไม่ขึ้นทับตะกร้า/เมนู/แบนเนอร์คุกกี้/ช่องที่กำลังพิมพ์
-// - ปิดได้ 4 ทาง: ปุ่ม X · ปุ่ม "ปิด" · แตะพื้นหลัง · Esc หรือปุ่มย้อนกลับบน Android
+// - ปิดได้ 4 ทาง: ปุ่ม "ปิด" มุมบน · ปุ่ม "ดูเว็บต่อ" · แตะพื้นหลัง · Esc หรือปุ่มย้อนกลับบน Android
 // - มือถือเลื่อนขึ้นจากล่าง · แท็บเล็ต/คอมเป็นการ์ดกลางจอ · ไม่มี JS = ไม่ขึ้น (ข้อมูลเดียวกันอยู่ในหน้าอยู่แล้ว)
+// ออกแบบให้ผู้สูงอายุ: ตัวอักษร 19px ขึ้นไป ข้อความสั้น 3 ข้อ ปุ่มสูง 58px ขึ้นไป ปุ่มปิดมีคำว่า "ปิด" ไม่ใช้กากบาทอย่างเดียว
 // ⚠ บอกเฉพาะเรื่องที่ตรวจได้จริง: บริษัท เลขทะเบียน รหัสตัวแทน เลข อย. ไม่มีคำอ้างสรรพคุณ และไม่บอกว่าเป็นเว็บของเจ้าของแบรนด์
 import Icon from '@/components/ui/Icon.astro';
 import Pic from '@/components/ui/Pic.astro';
@@ -10,27 +11,32 @@ import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
 const { store, product } = siteFor(lang);
+// 3 เรื่องที่ผู้สูงอายุอยากรู้ก่อนสั่ง: ขายโดยใคร · เป็นบริษัทจริงไหม · สินค้ามี อย. ไหม
 const rows = [
-  [t('บริษัท', 'Company'), store.legalName],
-  [t('เลขทะเบียนนิติบุคคล', 'Company registration'), store.registrationNo],
-  [t('รหัสตัวแทน', 'Dealer ID'), store.dealerId],
-  [t('เลข อย. ของ BetaOil', 'BetaOil Thai FDA no.'), product.fdaNumber],
+  { h: t('ตัวแทนของ HOPEFUL', 'Authorized HOPEFUL dealer'), k: t('รหัสตัวแทน', 'Dealer ID'), v: store.dealerId },
+  { h: store.legalName, k: t('เลขทะเบียน', 'Reg. no.'), v: store.registrationNo },
+  { h: t('BetaOil มีเลข อย.', 'BetaOil is Thai FDA registered'), k: t('เลข อย.', 'No.'), v: product.fdaNumber },
 ];
 ---
 <dialog class="rsp" data-real-site aria-labelledby="rsp-h">
   <div class="panel">
-    <button type="button" class="x" data-rsp-close aria-label={t('ปิดหน้าต่างนี้', 'Close this window')}><Icon name="x" size={26} stroke={2.4} /></button>
+    <div class="bar">
+      <img src={store.logo} alt={store.name} width="120" height="31" loading="lazy" decoding="async" />
+      <button type="button" class="x" data-rsp-close><Icon name="x" size={24} stroke={2.6} />{t('ปิด', 'Close')}</button>
+    </div>
     <div class="body">
-      <h2 id="rsp-h" tabindex="-1"><span>{t('นี่คือเว็บจริงของรีไลฟ์', 'This is Relife’s real website')}</span> <span class="sub">{t('ตัวแทนจำหน่าย BetaOil', 'Authorized BetaOil dealer')}</span></h2>
-      <Pic class="dcard" name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 80vw, 420px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} />
-      <dl>
-        {rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-      </dl>
-      <a class="verify" href={store.hopeful.agentUrl + store.dealerId} target="_blank" rel="noopener" data-rsp-act="verify"><Icon name="shield-check" size={22} /><span>{t('ตรวจรหัสตัวแทนกับ HOPEFUL', 'Check our dealer ID with HOPEFUL')} ↗</span></a>
+      <h2 id="rsp-h" tabindex="-1">{t(<><span>เว็บนี้คือ</span><span>เว็บจริงของรีไลฟ์</span></>, <><span>This is Relife’s</span> <span>real website</span></>)}</h2>
+      <div class="art">
+        <Pic class="dcard" name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 86vw, 380px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} />
+      </div>
+      <ul>
+        {rows.map((r) => <li><i aria-hidden="true"><Icon name="check" size={22} stroke={3.4} /></i><p><b>{r.h}</b><span>{r.k} <span class="num">{r.v}</span></span></p></li>)}
+      </ul>
+      <a class="verify" href={store.hopeful.agentUrl + store.dealerId} target="_blank" rel="noopener" data-rsp-act="verify"><Icon name="shield-check" size={24} /><span>{t('ตรวจสอบกับ HOPEFUL', 'Check with HOPEFUL')} ↗</span></a>
     </div>
     <div class="acts">
-      <button type="button" class="btn ghost" data-rsp-close>{t('ปิด', 'Close')}</button>
-      <a class="btn buy" href="#order" data-rsp-act="order">{t('เลือกซื้อ BetaOil', 'Shop BetaOil')}</a>
+      <a class="btn buy" href="#order" data-rsp-act="order">{t('ดูราคาและสั่งซื้อ', 'See prices and order')}</a>
+      <button type="button" class="btn ghost" data-rsp-close>{t('ดูเว็บต่อ', 'Keep browsing')}</button>
     </div>
   </div>
 </dialog>
@@ -98,40 +104,77 @@ const rows = [
   .rsp::backdrop { background: rgb(28 18 10 / 0); transition: background .24s ease; }
   .rsp.in::backdrop { background: rgb(28 18 10 / .55); }
   .panel {
-    position: absolute; inset: auto 0 0; display: flex; flex-direction: column; max-height: 92vh; max-height: 92dvh;
-    background: var(--gradient-cream); border-top: 5px solid var(--color-accent); border-radius: 24px 24px 0 0; overflow: hidden;
+    position: absolute; inset: auto 0 0; display: flex; flex-direction: column; max-height: 96vh; max-height: 96dvh;
+    background: #fffdf8; border-radius: 28px 28px 0 0; overflow: hidden;
     transform: translate3d(0, 100%, 0); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
   }
   .rsp.in .panel { transform: none; }
-  .x { position: absolute; z-index: 1; top: 10px; right: 10px; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: #1d1d1d; color: #fff; cursor: pointer; }
-  .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 14px; }
-  h2 { margin: 0 60px 14px 0; font-size: 25px; line-height: 1.4; outline: none; }
+  .bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 4px 22px; }
+  .bar img { display: block; margin-left: -4px; width: 112px; height: auto; }
+  .x { display: inline-flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 20px 0 14px; border: 0; border-radius: 999px; background: #efe8d8; color: var(--color-ink); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+  .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 22px 10px; }
+  h2 { margin: 0 0 14px; font-size: 31px; line-height: 1.35; outline: none; }
   h2 span { display: block; }
-  h2 .sub { font-family: var(--font-body); font-size: 18px; font-weight: 600; color: var(--color-oil); }
-  .dcard { display: block; width: min(100%, 300px); margin: 0 auto 10px; }
-  .dcard :global(img) { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 22px rgb(60 36 12 / .2); }
-  dl { margin: 0; }
-  dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 7px 0; border-bottom: 1px solid #e6dcc6; font-size: 18px; line-height: 1.5; }
-  dt { color: var(--color-muted); }
-  dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .verify { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 6px; color: #1f6b40; font-size: 18px; font-weight: 600; text-underline-offset: 4px; }
+  /* บัตรตัวแทนวางบนพื้นทองอ่อน */
+  .art { display: grid; place-items: center; margin: 0 -22px 8px; padding: 14px 22px 18px; background: radial-gradient(circle at 50% 35%, #f8edcf, #ecd9a8); }
+  .dcard { display: block; width: min(100%, 236px); }
+  .dcard :global(img) { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 12px 26px rgb(90 60 10 / .32); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+  li + li { border-top: 1px solid #ece4d2; }
+  li i { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #23794a; color: #fff; }
+  li p { margin: 0; min-width: 0; line-height: 1.45; }
+  li b { display: block; font-size: 20px; }
+  li p > span { font-size: 19px; color: #4a463e; }
+  .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .verify { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; color: #1f6b40; font-size: 19px; font-weight: 600; text-underline-offset: 5px; }
   .verify :global(svg) { flex: none; }
-  .acts { flex: none; display: flex; gap: 10px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-line); }
-  .acts .btn { min-height: 54px; font-size: 18px; white-space: nowrap; }
-  .acts .ghost { flex: 0 0 auto; }
-  .acts .buy { flex: 1; padding-inline: 12px; }
+  .acts { flex: none; display: grid; gap: 10px; padding: 10px 22px calc(16px + env(safe-area-inset-bottom)); }
+  .acts .btn { min-height: 58px; padding-inline: 14px; font-size: 21px; font-weight: 700; white-space: nowrap; }
+  .acts .buy { min-height: 62px; }
   .rsp :is(.x, .btn, .verify):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
-  /* จอเตี้ย: ย่อรูปบัตร ให้ข้อมูลครบในจอเดียว */
-  @media (max-height: 700px) { .dcard { width: min(100%, 210px); } dl div { padding: 4px 0; } }
-  @media (min-width: 720px) {
-    .panel { inset: 0; margin: auto; width: 520px; height: fit-content; border-radius: 24px; opacity: 0; transform: translate3d(0, 24px, 0) scale(.97); transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .24s ease; box-shadow: 0 24px 70px rgb(28 18 10 / .35); }
-    .rsp.in .panel { opacity: 1; }
-    .body { padding: 26px 32px 16px; }
-    h2 { font-size: 29px; }
-    .acts { padding: 16px 32px 20px; }
-    .acts .ghost { min-width: 120px; }
+  /* มือถือจอเตี้ย: หัวข้อ บัตร และปุ่มกะทัดรัดขึ้น แต่ไม่ลดขนาดตัวอักษรของข้อมูล */
+  @media (max-width: 719px) and (max-height: 800px) {
+    .bar { padding-top: 8px; }
+    h2 { margin-bottom: 8px; font-size: 26px; }
+    .art { padding-block: 10px 14px; margin-bottom: 2px; }
+    .dcard { width: 200px; }
+    li { padding: 6px 0; }
+    .acts { padding-top: 6px; gap: 8px; }
   }
-  @media (min-width: 720px) and (min-height: 820px) { .dcard { width: 340px; } }
-  @media (hover: hover) { .x:hover { background: #453c2c; } }
+  @media (max-width: 719px) and (max-height: 700px) {
+    .bar { padding-bottom: 0; }
+    h2 span { display: inline; }
+    h2 { font-size: 23px; }
+    .art { padding-block: 8px 10px; }
+    .dcard { width: 136px; }
+    li { padding: 4px 0; gap: 12px; }
+    li i { width: 36px; height: 36px; }
+    .verify { min-height: 48px; }
+    .acts { grid-template-columns: 1fr auto; }
+    .acts .btn { min-height: 58px; font-size: 19px; }
+  }
+  /* แท็บเล็ต/คอม: 2 ฝั่ง บัตรตัวแทนด้านซ้าย ข้อมูลและปุ่มด้านขวา */
+  @media (min-width: 720px) {
+    .panel { inset: 0; margin: auto; display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: auto minmax(0, 1fr) auto; width: min(900px, calc(100% - 40px)); height: fit-content; border-radius: 28px; opacity: 0; transform: translate3d(0, 24px, 0) scale(.97); transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .24s ease; box-shadow: 0 24px 70px rgb(28 18 10 / .35); }
+    .rsp.in .panel { opacity: 1; }
+    .panel::before { content: ''; grid-area: 1 / 1 / 4 / 2; background: radial-gradient(circle at 50% 40%, #f8edcf, #e8d29a); }
+    .bar { grid-area: 1 / 2; padding: 18px 20px 4px 34px; }
+    .bar img { width: 128px; }
+    .body { grid-area: 2 / 2; padding: 8px 34px 6px; }
+    h2 { margin-bottom: 10px; font-size: 34px; }
+    .art { position: absolute; inset: 0 auto 0 0; width: calc(100% * 5 / 11); margin: 0; padding: 28px; background: none; }
+    .dcard { width: 100%; max-width: 360px; rotate: -3deg; }
+    .acts { grid-area: 3 / 2; padding: 6px 34px 26px; }
+  }
+  @media (min-width: 720px) and (max-height: 700px) {
+    .bar { padding-top: 12px; }
+    h2 { font-size: 27px; }
+    h2 span { display: inline; }
+    li { padding: 7px 0; }
+    .acts { grid-template-columns: 1fr auto; padding-bottom: 20px; }
+    .acts .btn { font-size: 19px; }
+  }
+  @media (hover: hover) { .x:hover { background: #e3d8bf; } }
   @media (prefers-reduced-motion: reduce) { .panel, .rsp::backdrop { transition: none; } }
 </style>
