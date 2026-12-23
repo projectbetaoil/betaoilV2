@@ -45,7 +45,7 @@ src/
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
 │  │   OpeningScene (ฉากเปิดตัว V2) · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
-│  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · Articles · Faq
+│  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · RealSitePopup (ป๊อปอัปยืนยันเว็บจริง) · Articles · Faq
 │  │   Hero · UnboxScene (ฉากเปิดตัวของเว็บเดิม ใช้ในหน้าทดสอบ) · BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
 │  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)
 │  ├─ layout/             โครงหน้า: Page (หน้าเนื้อหาทั่วไป) · Breadcrumbs · ChatSlot (ปุ่มแชต)
