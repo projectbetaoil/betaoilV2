@@ -10,7 +10,7 @@ import thai600 from '@fontsource/athiti/files/athiti-thai-600-normal.woff2?url';
 import latin500 from '@fontsource/athiti/files/athiti-latin-500-normal.woff2?url';
 import latin600 from '@fontsource/athiti/files/athiti-latin-600-normal.woff2?url';
 import mark from '@fontsource/jost/files/jost-latin-300-normal.woff2?url';
-const { t, lang, locale } = useLang(Astro);
+const { t, lang, locale, u } = useLang(Astro);
 const { product, store } = siteFor(lang);
 const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
@@ -42,7 +42,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
   <p id="fat" style="visibility:hidden"><b class="mark gilt">3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
 
   <section id="copy">
-    <div class="cta"><a class="go" href="#order">{t('เลือกสินค้า', 'Shop')}</a></div>
+    <div class="cta"><a class="go" href={u('/products/')}>{t('เลือกสินค้า', 'Shop')}</a></div>
     <small>{t('ผลิตภัณฑ์เสริมอาหาร ไม่มีผลในการป้องกันหรือรักษาโรค', 'Dietary supplement. Not intended to prevent or treat any disease.')}</small>
   </section>
 
@@ -61,7 +61,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
   <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
   {from != null && <p class="from">{t('ราคาเริ่มต้น', 'From')} <b>฿{from.toLocaleString(locale)}</b></p>}
   <div class="ctas">
-    <a class="btn buy" href="#order" data-hero-cta="order">{t('ดูราคาและเลือกชุด', 'See prices and sets')}</a>
+    <a class="btn buy" href={u('/products/beta-oil/')} data-hero-cta="order">{t('ดูราคาและเลือกชุด', 'See prices and sets')}</a>
     <a class="btn ghost" href="#real" data-hero-cta="genuine">{t('ตรวจสอบสินค้าแท้', 'Check it is genuine')}</a>
   </div>
   <p class="meta">{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · {t(`จำหน่ายโดย ${store.legalName} · ตัวแทน ${store.dealerId}`, `Sold by ${store.legalName} · dealer ${store.dealerId}`)}</p>
@@ -224,7 +224,7 @@ html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;point
 .opening-info p{margin:4px 0 0;font-size:16px;color:#4d483f;line-height:1.5}
 .opening-info .from{margin-top:8px;color:#3a372f}.opening-info .from b{font-size:24px;color:#1d1d1d;font-variant-numeric:tabular-nums}
 .opening-info .ctas{display:flex;gap:10px;justify-content:center;margin:12px auto 10px;max-width:520px}
-.opening-info .ctas .btn{flex:1;min-height:54px;padding:0 10px;font-size:17px}
+.opening-info .ctas .btn{flex:1;min-height:54px;padding:0 10px;font-size:17px;white-space:nowrap}
 .opening-info .ctas .ghost{color:#1d1d1d;border-color:#c5a059;background:#fff}
 @media (max-width:359px){.opening-info .ctas{flex-direction:column}}
 @media (min-width:720px){.opening-info{padding:34px 24px 40px}.opening-info h1{font-size:28px}.opening-info h1 span{font-size:18px}.opening-info .from b{font-size:28px}.opening-info .ctas .btn{flex:0 1 240px;font-size:16px}}
