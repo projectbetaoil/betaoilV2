@@ -128,14 +128,19 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     if (root.hasAttribute('data-full')) { mount(); return; }
     // เครื่องระดับ low (src/lib/quality.ts) ได้ตารางรูปแทนแผนที่: ไม่ต้องโหลดไฟล์ไว้ล่วงหน้า สร้างเมื่อใกล้ถึงพอ
     const low = document.documentElement.dataset.q === 'low';
+    const rest = document.documentElement.dataset.q === 'high' ? 200 : 600;      // มือถือทั่วไป: รอหยุดเลื่อนจริง ไม่ใช่จังหวะยกนิ้วระหว่างปัด
+    let near = false, waiting = false;
     const pre = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
-      pre.disconnect(); void scrollIdle(200, 1000).then(load).catch(() => {});      // ไฟล์แผนที่ใหญ่ เปิดไฟล์กลางการเลื่อนทำให้สะดุด
+      pre.disconnect(); void scrollIdle(rest, 1000).then(load).catch(() => {});      // ไฟล์แผนที่ใหญ่ เปิดไฟล์กลางการเลื่อนทำให้สะดุด
     }, { rootMargin: '150% 0px' });
     if (!low) pre.observe(root);
     const io = new IntersectionObserver((es) => {
-      if (!es.some((e) => e.isIntersecting)) return;
-      io.disconnect(); scrollIdle(200, 1000).then(mount);
+      near = es[es.length - 1]!.isIntersecting;
+      if (!near || waiting) return;
+      waiting = true;
+      // เลื่อนผ่านไปแล้วไม่ต้องสร้าง รอจนกลับมาใกล้อีกที: สร้างแผนที่ใช้เวลานานบนมือถือช้า ถ้าทำตอนกำลังดูส่วนถัดไปจะสะดุด
+      scrollIdle(rest, 1000).then(() => { waiting = false; if (near) { io.disconnect(); mount(); } });
     }, { rootMargin: '40% 0px' });
     io.observe(root);
   });

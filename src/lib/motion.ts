@@ -23,7 +23,14 @@ export function loadGsap() {
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** ใช้แบบภาพนิ่ง: ผู้ใช้ตั้งลดการเคลื่อนไหว หรือเครื่องอยู่ระดับ low (ดู src/lib/quality.ts) · ฉากเลื่อนยาวใช้ตัวนี้แทน reduceMotion */
 export const calm = () => reduceMotion() || document.documentElement.dataset.q === 'low';
-export const headerH = () => document.querySelector<HTMLElement>('header.site')?.offsetHeight ?? 0;
+// จำความสูงหัวเว็บไว้ 1 วินาที: หลายฉากถามทุกเฟรมตอนเลื่อน การวัดแต่ละครั้งบังคับให้เบราว์เซอร์จัดวางหน้า
+let hdrH = 0, hdrAt = -1e9;
+addEventListener('resize', () => { hdrAt = -1e9; }, { passive: true });
+export const headerH = () => {
+  const now = performance.now();
+  if (now - hdrAt > 1000) { hdrAt = now; hdrH = document.querySelector<HTMLElement>('header.site')?.offsetHeight ?? 0; }
+  return hdrH;
+};
 
 /** ตั้ง --hdr (ความสูงหัวเว็บ) ให้ฉากที่ค้างจออยู่ใต้หัวเว็บพอดี */
 export function syncHeaderVar() {

@@ -13,7 +13,7 @@ function addMapCss() {
   const st = document.createElement('style'); st.id = 'maplibre-css'; st.textContent = mapCss;
   document.head.prepend(st);
 }
-import { isLow } from '@/lib/quality';
+import { dprCap, isHigh, isLow } from '@/lib/quality';
 import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
@@ -82,7 +82,7 @@ export function mountReviewGlobe(root: HTMLElement) {
     cooperativeGestures: !full,
     renderWorldCopies: false,
     fadeDuration: 0,
-    pixelRatio: Math.min(devicePixelRatio || 1, 2),
+    pixelRatio: dprCap(2),
     canvasContextAttributes: { antialias: false, powerPreference: 'low-power' },
     locale: {
       'CooperativeGesturesHandler.WindowsHelpText': 'กด Ctrl ค้างไว้แล้วเลื่อนลูกกลิ้ง เพื่อซูมแผนที่',
@@ -295,6 +295,7 @@ export function mountReviewGlobe(root: HTMLElement) {
   const startIntro = () => {
     if (intro) return;
     intro = true;
+    if (!isHigh()) { map.jumpTo(home()); return; }      // มือถือทั่วไป: ไปที่ไทยเลย ไม่หมุนโลก 3.8 วิ ซึ่งวาดทุกเฟรมและชนกับการเลื่อนต่อ
     map.flyTo({ ...home(), duration: still ? 0 : 3800, essential: true });
     // ถ้าเลื่อนผ่านไปก่อนหมุนเสร็จ: ข้ามไปท่าจบเลย ไม่หมุนวาดทุกเฟรมต่อทั้งที่มองไม่เห็น (เดิมวาดต่อจนครบ 3.8 วิ ทำให้ส่วนอื่นกระตุก)
     const away = new IntersectionObserver((es) => {

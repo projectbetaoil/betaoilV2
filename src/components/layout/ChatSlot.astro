@@ -57,14 +57,15 @@ const greet = bot ? chat.greet : chat.greetLine;
     let lastY = scrollY, ticking = false;
     const onScroll = () => {
       if (ticking) return; ticking = true;
-      requestAnimationFrame(() => {
+      // ดูตำแหน่งราว 6 ครั้งต่อวินาทีพอ: อ่าน scrollY ทุกเฟรมบังคับให้มือถือช้าจัดวางหน้าใหม่ทุกเฟรม
+      setTimeout(() => {
         const y = scrollY, dy = y - lastY;
         if (small.matches || document.body.classList.contains('rg-page')) { if (dy > 24) fab.classList.add('mini'); }
         else if (y < 120 || dy < -24) fab.classList.remove('mini');
         else if (dy > 24) fab.classList.add('mini');
         if (Math.abs(dy) > 24) lastY = y;
         ticking = false;
-      });
+      }, 160);
     };
     addEventListener('scroll', onScroll, { passive: true });
 

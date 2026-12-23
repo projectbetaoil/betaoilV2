@@ -194,7 +194,9 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     for (const p of ps) if (p.g === mode) { const d = Math.abs(p.x - aim) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = p; } } }
     if (best?.sx !== undefined) opt.onFocus(best.sx, best.sy!, best.sr! * 1.25, true);
   }
-  const loop = (ms: number) => { if (!running) return; draw(ms); raf = requestAnimationFrame(loop); };
+  // มือถือทั่วไป (ไม่ใช่ระดับ high) วาดเฟรมเว้นเฟรม: เลือดไหลช้า 30 เฟรมต่อวินาทีดูไม่ต่าง เหลือแรงเครื่องให้การเลื่อนหน้า
+  let odd = false;
+  const loop = (ms: number) => { if (!running) return; if (opt.strong || (odd = !odd)) draw(ms); raf = requestAnimationFrame(loop); };
   // แตะ: ดูทุกตัวบนจอ ซ้อนกันเลือกตัวหน้าสุด · ตัวเล็ก/ไกลได้ระยะแตะขั้นต่ำ 22px (มือถือ 26px)
   const pick = (cx: number, cy: number): { mode: Mode; idx: number } | null => {
     const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, minR = mobile ? 26 : 22;

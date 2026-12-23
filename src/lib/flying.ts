@@ -2,7 +2,7 @@
 let y = 0, t = 0, v = 0;
 addEventListener('scroll', () => {
   const now = performance.now(), dt = now - t;
-  if (dt < 12) return;
+  if (dt < 48) return;      // อ่านตำแหน่งทุกเฟรมบังคับให้มือถือช้าจัดวางหน้าใหม่ วัดราว 20 ครั้งต่อวินาทีพอ
   v = dt > 200 ? 0 : Math.abs(scrollY - y) / dt; y = scrollY; t = now;
 }, { passive: true });
 export const flying = () => performance.now() - t < 200 && v > innerHeight * 0.0025;
