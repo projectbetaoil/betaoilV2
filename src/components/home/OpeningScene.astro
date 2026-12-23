@@ -47,6 +47,8 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
   </section>
 
   <button id="skip" type="button"><span class="a">{t('ข้าม', 'Skip')}</span><span class="b"><i>{t('เลื่อนลงดูต่อ', 'Scroll for more')}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></span></button>
+  {/* ราคา + ทางไปสั่งซื้อ ค้างไว้มุมซ้ายล่างตลอดที่ฉากเล่นเอง (ปุ่ม "ดูราคา" เดิมหายไปตอนฉากเริ่ม มือถือจึงไม่เห็นราคาเลยระหว่างดู) */}
+  <a id="price" href="#order" data-hero-cta="opening-price">{from != null ? <>{t('ดูราคา', 'Prices')} <b>฿{from.toLocaleString(locale)}</b></> : t('ดูราคา', 'Prices')}</a>
   <div id="steps">
     <button id="prev" type="button" aria-label={t('ฉากก่อนหน้า', 'Previous scene')} title={t('ฉากก่อนหน้า', 'Previous scene')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
     <button id="fwd" type="button" aria-label={t('ฉากถัดไป', 'Next scene')} title={t('ฉากถัดไป', 'Next scene')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
@@ -203,6 +205,9 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 
 /* ปุ่มข้ามระหว่างเล่นเอง · จบแล้วกลายเป็นปุ่มเลื่อนลง */
 .opening #skip{position:absolute;right:14px;bottom:calc(16px + var(--b,0px));min-height:48px;padding:4px 20px 0;border:2px solid #2B2114;border-radius:99px;background:rgba(255,252,242,.92);color:#2B2114;font-weight:700;font-size:21px;line-height:1.2;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s,background .2s}
+.opening #price{position:absolute;left:14px;bottom:calc(16px + var(--b,0px));z-index:5;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:4px 18px 0;border:2px solid #2B2114;border-radius:99px;background:rgba(255,252,242,.92);color:#2B2114;font-weight:700;font-size:19px;line-height:1.2;text-decoration:none;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.opening #price b{font-size:21px}
+.opening #skip.on:not(.more)+#price{opacity:1;visibility:visible;transition:opacity .4s}
 .opening #skip.on{opacity:1;visibility:visible;transition:opacity .4s,background .2s}
 .opening #skip.hey{background:#2B2114;color:#FFE9A6}
 .opening #skip .b,.opening #skip.more .a{display:none}.opening #skip.more .b{display:flex;align-items:center;gap:8px}

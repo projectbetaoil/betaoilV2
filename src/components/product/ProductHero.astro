@@ -404,12 +404,18 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     const barCta = $<HTMLButtonElement>('[data-bar-cta]');
     const toast = $('[data-ph-toast]');
     let tt = 0;
+    let pendingSave: (() => void) | null = null;
+    addEventListener('pagehide', () => pendingSave?.());
     const addNow = () => {
       if (cta.dataset.state !== 'idle') return;
       const b = packs[cur]; const n = qty;
       cta.dataset.state = reduce ? 'done' : 'busy'; barCta.dataset.state = 'busy';
+      // บันทึกลงตะกร้าตอนจบแอนิเมชันหมุน (550ms) แต่ถ้าลูกค้าเปลี่ยนหน้าก่อนนั้น (เช่น รีบกดไอคอนตะกร้า) บันทึกทันทีตอน pagehide สินค้าจะไม่หาย
+      let saved = false;
+      const save = () => { if (saved) return; saved = true; pendingSave = null; add(b.dataset.sku!, n); };
+      pendingSave = save;
       setTimeout(() => {
-        add(b.dataset.sku!, n);
+        save();
         cta.dataset.state = 'done'; barCta.dataset.state = 'done';
         $('[data-toast-text]').innerHTML = '';
         $('[data-toast-text]').append(tx('อัปเดตตะกร้าแล้ว ', 'Cart updated '), Object.assign(document.createElement('small'), { textContent: `${b.dataset.label} × ${n}` }));
