@@ -196,7 +196,7 @@ const rnd = i => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor
 const BEANS = Array.from({ length: 10 }, (_, i) => {
   const d = rnd(i + 3), [f, k] = d < .3 ? ['gel-b2', 598 / 380] : d < .55 ? ['gel-b1', 452 / 380] : ['gel', 1], el = new Image();
   el.src = still(f); el.alt = ''; el.className = 'bean'; el.decoding = 'async'; $('beans').append(el);
-  return { el, d, k, x: (i % 2 ? .03 : .76) + rnd(i + 20) * .16, y: (i + rnd(i)) / 10, r: rnd(i + 9) * 360 };
+  return { el, d, k, x: i % 2 ? rnd(i + 20) * .05 - .03 : .76 + rnd(i + 20) * .16, y: (i + rnd(i)) / 10, r: rnd(i + 9) * 360 };
 });
 function layout() {
   W = stage.clientWidth; H = stage.clientHeight;
@@ -205,7 +205,8 @@ function layout() {
   const k = Math.min(1, hw / 1.55);
   // man = [กึ่งกลาง x, ขอบบน y, กว้าง]
   const held = m => [m[0] + (HELD[0] - .5) * m[2], m[1] - HELD[1] * m[2] * PH, HELD[2] * m[2] / 2];
-  const w1 = wide ? 3.35 : 3.05 * k, man1 = [-(HELD[0] - .5) * w1, wide ? 1.98 : Math.min(half * .22 + 1.5 * k, half - (H * .03 + 38 + W * .185) * 2 * half / H), w1];
+  const w1 = wide ? Math.min(4.7, hw * .92) : 3.05 * k, man1 = [wide ? hw * .455 : -(HELD[0] - .5) * w1, wide ? 2.04 : Math.min(half * .22 + 1.5 * k, half - (W * .43 + 12) * 2 * half / H), w1];      // จอกว้าง: พี่บินอยู่ขวา คอลัมน์ข้อความอยู่ซ้าย
+  if (!wide) stage.style.setProperty('--m', `${clamp((H - 150 - (half - man1[1]) * H / 2 / half) / (w1 * PH * H / 2 / half), .45, .84) * 100}%`);      // ภาพจางหายก่อนถึงแถวปุ่ม
   // มือ: เม็ดอยู่ที่ (px,py) ของจอ ขอบขวาของภาพต้องพ้นขอบจอเสมอ
   const px = wide ? .6 : .5, py = wide ? .44 : .42, sc = Math.max(W * (1 - px) / 224 * 1.06, H * .6 / 480);      // sc = จุดจอต่อพิกเซลของภาพมือ (224 = ระยะจากกลางเม็ดถึงขอบขวาของภาพ)
   // เกลียว: พอดีจอ, D = ระยะที่กล้องไหลลงแต่ละช่วง

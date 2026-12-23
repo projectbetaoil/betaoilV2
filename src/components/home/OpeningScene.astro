@@ -5,29 +5,31 @@
 import { img } from '@/scenes/opening/assets.js';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-import sansThai from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-thai-400-normal.woff2?url';
-import sansLatin from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-latin-400-normal.woff2?url';
-import boldThai from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-thai-700-normal.woff2?url';
-import boldLatin from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-latin-700-normal.woff2?url';
-import headThai from '@fontsource/noto-serif-thai/files/noto-serif-thai-thai-700-normal.woff2?url';
-import headLatin from '@fontsource/noto-serif-thai/files/noto-serif-thai-latin-700-normal.woff2?url';
+import thai500 from '@fontsource/athiti/files/athiti-thai-500-normal.woff2?url';
+import thai600 from '@fontsource/athiti/files/athiti-thai-600-normal.woff2?url';
+import latin500 from '@fontsource/athiti/files/athiti-latin-500-normal.woff2?url';
+import latin600 from '@fontsource/athiti/files/athiti-latin-600-normal.woff2?url';
+import mark from '@fontsource/jost/files/jost-latin-300-normal.woff2?url';
 const { t, lang, locale } = useLang(Astro);
 const { product, store } = siteFor(lang);
 const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
-// ย่อฟอนต์ของเว็บให้ขนาดเท่าที่ออกแบบฉากไว้
-const face = (family: string, weight: string, thai: string, latin: string) => [[thai, 'U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC'], [latin, 'U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122']].map(([url, range]) => `@font-face{font-family:${family};src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;size-adjust:76%;ascent-override:118%;descent-override:42%;unicode-range:${range}}`).join('');
-const fonts = face('Opening', '400', sansThai, sansLatin) + face('Opening', '500 700', boldThai, boldLatin) + face('OpeningHead', '500 800', headThai, headLatin);
+// Athiti = ข้อความไทยในฉาก · Jost ตัวบาง = ชื่อ BETA OIL ทรงเดียวกับบนกล่อง
+const THAI = 'U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC', LATIN = 'U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122';
+const face = (family: string, weight: string, url: string, range: string, size = 84) => `@font-face{font-family:${family};src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;size-adjust:${size}%;unicode-range:${range}}`;
+const fonts = face('Opening', '400', thai500, THAI) + face('Opening', '400', latin500, LATIN) + face('Opening', '500 700', thai600, THAI) + face('Opening', '500 700', latin600, LATIN) + face('OpeningMark', '300', mark, LATIN, 100);
+const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 ---
+{first.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 <style is:inline set:html={fonts}></style>
 <section class="hero">
 <div class="opening" data-opening>
 <div id="track"><div id="stage" class="lite">
   <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
   <div id="beans" aria-hidden="true"></div>
-  <div class="hd split first" style="opacity:1"><span>{t('มาแกะดูข้างในกัน', 'Let’s look inside')}</span><b><i>BETA</i> <i>OIL</i></b></div>
+  <div class="hd first" style="opacity:1"><b class="mark"><i>BETA</i> <i class="gilt">OIL</i></b><span>{t('น้ำมันพืช 3 ชนิด\nในซอฟเจลเม็ดเดียว', '3 plant oils\nin one softgel')}</span></div>
   <div class="hd side"><span>{t('1 กล่องมี 10 แคปซูล', '10 softgels in every box')}</span><b>{t(<>ซอฟเจล<br />สีทอง</>, <>Golden<br />softgel</>)}</b></div>
-  <div class="hd last"><span>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span><b>BETA OIL</b></div>
+  <div class="hd last"><span>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span><b class="mark">BETA <i class="gilt">OIL</i></b></div>
   <img class="bub" id="b0" data-src={img('bub-rice.webp')} alt={t('รวงข้าว', 'Rice')}>
   <picture><source media="(max-aspect-ratio:128/100)" srcset={`${img('bin-s.webp')} 720w, ${img('bin-m.webp')} 1000w`} sizes="98vw"><img class="man" id="m1" src={img('bin.webp')} alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} fetchpriority="high"></picture>
   <canvas id="un" aria-hidden="true"></canvas>
@@ -36,7 +38,7 @@ const fonts = face('Opening', '400', sansThai, sansLatin) + face('Opening', '500
   <img class="bub" id="b1" data-src={img('bub-canola.webp')} alt={t('ดอกคาโนลา', 'Canola flowers')}>
   <img class="bub" id="b2" data-src={img('bub-olive.webp')} alt={t('ผลมะกอก', 'Olives')}>
 
-  <p id="fat" style="visibility:hidden"><b>3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
+  <p id="fat" style="visibility:hidden"><b class="mark gilt">3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
 
   <section id="copy">
     <div class="cta"><a class="go" href="#order">{t('เลือกสินค้า', 'Shop')}</a></div>
@@ -115,21 +117,19 @@ const fonts = face('Opening', '400', sansThai, sansLatin) + face('Opening', '500
 .opening .man{will-change:transform,opacity;position:absolute;left:0;top:0;z-index:-2;height:auto;max-width:none;transform-origin:54% 40%;pointer-events:none;user-select:none}
 /* เปิดหน้ามาเคลื่อนไหวทันทีระหว่างที่ 3D กำลังเตรียม: พี่บินยื่นกล่องเข้ามา หัวเรื่องตามขึ้นมา จบก่อนฉากเริ่มเล่น */
 .opening #m1{animation:come 1.1s cubic-bezier(.2,.7,.2,1)}@keyframes come{from{scale:.9}}
-.opening .hd.first i{display:inline-block;animation:up .9s cubic-bezier(.2,.7,.2,1) backwards}.opening .hd.first i+i{animation-delay:.12s}@keyframes up{from{translate:0 .35em}}
+.opening .hd.first i{animation:up .9s cubic-bezier(.2,.7,.2,1) backwards}.opening .hd.first i+i{animation-delay:.12s}@keyframes up{from{translate:0 .35em}}
 @media (prefers-reduced-motion:reduce){.opening #m1,.opening .hd.first i{animation:none}}
-.tall .opening #m1{-webkit-mask-image:linear-gradient(#000 80%,transparent 98%);mask-image:linear-gradient(#000 80%,transparent 98%)}
+.tall .opening #m1{-webkit-mask-image:linear-gradient(#000 var(--m,80%),transparent calc(var(--m,80%) + 14%));mask-image:linear-gradient(#000 var(--m,80%),transparent calc(var(--m,80%) + 14%))}
 .opening #un{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .opening #gl{position:absolute;inset:0;width:100%;height:100%;z-index:-1;touch-action:pan-y}
 .opening #gl.grab{cursor:grab}.opening #gl.grab:active{cursor:grabbing}
 
 /* ช่วงเกลียว: หัวเรื่องซ้าย รายการน้ำมันขวา เกลียวอยู่ตรงกลาง */
-.opening #fat{position:absolute;top:50%;margin:0;pointer-events:none;translate:0 calc(-50% + var(--y,0px))}
-.opening #fat{left:max(18px,4vw);font-weight:700;font-size:clamp(40px,5.2vw,96px);line-height:1.1}
-.opening #fat b{display:block;font-size:3em;line-height:.62;padding-top:.08em;color:#B9802A}
-.opening #fat span{display:block;margin-top:.1em;font-weight:500;font-size:.5em;line-height:1.3}
-.tall .opening #fat{left:0;right:12vw;top:62px;text-align:center;font-size:clamp(38px,10vw,66px);translate:0 var(--y,0px)}
-.tall .opening #fat b{display:inline;padding:0;font-size:1.4em;line-height:1}.tall .opening #fat span{margin-top:-.2em;font-size:.62em}
-
+.opening #fat{position:absolute;left:var(--x);bottom:calc(var(--k)*58 + 58px + max(20px,var(--k)*34));margin:0;color:#33230A;font-weight:600;font-size:calc(var(--k)*92);line-height:1.18;pointer-events:none;translate:0 var(--y,0px)}
+.opening #fat b{display:block;width:fit-content;font-weight:300;font-size:calc(var(--k)*262);line-height:.86;margin-left:-.04em}
+.opening #fat span{display:block;font-weight:500;font-size:max(24px,var(--k)*36);line-height:1.4}
+.tall .opening #fat{left:22px;top:18px;bottom:auto;font-size:13vw}
+.tall .opening #fat b{display:inline-block;font-size:27vw;line-height:.8;vertical-align:-.06em;margin-right:.06em}.tall .opening #fat span{font-size:max(23px,6.4vw)}
 
 /* ฉากจบ: ชื่ออยู่บน กล่องอยู่กลาง ปุ่มอยู่ล่าง */
 .opening #copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(58px,8.5vh,92px) 20px 20px;pointer-events:none}
@@ -154,26 +154,35 @@ const fonts = face('Opening', '400', sansThai, sansLatin) + face('Opening', '500
 .opening #next i{width:20px;height:20px;margin-top:-4px;border:3px solid rgba(255,233,166,.3);border-top-color:#FFE9A6;border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{rotate:1turn}}
 .opening [hidden]{display:none!important}
-/* หัวเรื่องตัวใหญ่ · จอกว้าง: แยกสองข้างของสินค้า ไม่มีคำไหนถูกบัง (ผู้สูงอายุอ่านคำที่ขาดไม่ออก) · จอตั้ง: อยู่เหนือสินค้า */
-.opening .hd{position:absolute;z-index:-3;top:6%;left:0;right:0;padding:0 2vw;text-align:center;color:#3D2806;opacity:0;pointer-events:none;will-change:opacity,translate}
-.opening .hd b{display:block;font-weight:700;font-size:min(14vw,26vh);line-height:1;white-space:nowrap}
-.opening .hd i{font-style:normal}
-.opening .hd span{display:block;font-weight:500;font-size:clamp(27px,2.6vw,38px);line-height:1.35}
-html:not(.tall) .opening .hd.split{--g:calc(var(--u,170px)*1.5);top:9%;display:flex;flex-direction:column-reverse}
-html:not(.tall) .opening .hd.last{top:3%}html:not(.tall) .opening .hd.last b{font-size:min(11vw,17vh)}
-html:not(.tall) .opening .hd.split b{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
-html:not(.tall) .opening .hd.split i:first-child{text-align:right}html:not(.tall) .opening .hd.split i:last-child{text-align:left}
-html:not(.tall) .opening .hd.split span{width:calc(50% - var(--g)/2);text-align:right}html:not(.tall) .opening .hd.first span{width:calc(50% - var(--u,170px)*1.8)}
-.opening .hd.side{right:auto;top:26%;padding-left:max(18px,6vw);text-align:left}.opening .hd.side b{font-size:min(8.4vw,17vh);line-height:1.15}
-.tall .opening .hd{top:3%}.tall .opening .hd b{font-size:19.5vw}.tall .opening .hd.side b{font-size:15vw;line-height:1.05}
+/* หัวเรื่อง: ชื่อ BETA OIL ใช้ตัวบางทรงเดียวกับบนกล่อง (BETA เล็ก OIL ใหญ่สีทอง) ข้อความไทยใช้ตัวเดียวกันทุกฉาก
+   จอกว้าง: ทุกฉากวางเป็นคอลัมน์เดียวชิดซ้าย ตรงแนวโลโก้หัวเว็บ ข้อความนั่งบนแถวปุ่มเสมอ · จอตั้ง: ข้อความอยู่บน ปุ่มอยู่ล่าง
+   --k = หนึ่งหน่วยของแบบ (วาดไว้ที่ฉาก 1520 x 622) ย่อขยายตามจอทั้งชุด · --x = ขอบซ้ายของคอลัมน์ */
+.opening #stage{--k:min(100vw/1520,(100vh - var(--hdr,115px))/622);--x:max(24px,(100vw - 1200px)/2)}
+.opening .mark{font-family:OpeningMark,Jost,'Century Gothic',sans-serif;font-weight:300}
+.opening .gilt{background:linear-gradient(115deg,#8A5A12,#B27A24 38%,#8A5912 64%,#6E4509);-webkit-background-clip:text;background-clip:text;color:transparent}
+.opening .hd{position:absolute;z-index:-3;left:var(--x);bottom:calc(var(--k)*58 + 58px + max(20px,var(--k)*34));color:#33230A;opacity:0;pointer-events:none;will-change:opacity,translate}
+.opening .hd b,.opening .hd i,.opening .hd span{display:block;font-style:normal;white-space:nowrap}
+.opening .hd b{font-weight:600;font-size:calc(var(--k)*112);line-height:1.18}
+.opening .hd span{font-weight:500;font-size:max(24px,var(--k)*36);line-height:1.4}
+.opening .hd.first i{font-size:calc(var(--k)*112);line-height:.86;letter-spacing:.045em;margin-left:-.07em}
+.opening .hd.first .gilt{font-size:calc(var(--k)*262);line-height:.8;letter-spacing:0;margin:.02em 0 0 -.055em;padding-right:.05em}
+.opening .hd.first span{margin-top:calc(var(--k)*30)}
+.opening .hd.last{left:0;right:0;top:3.5%;bottom:auto;text-align:center}
+.opening .hd.last b,.tall .opening .hd.last b{font-weight:300;font-size:calc(var(--k)*104);line-height:1.1;letter-spacing:.03em}.opening .hd.last .gilt{display:inline}
+.tall .opening .hd{left:22px;top:18px;bottom:auto}.tall .opening .hd b{font-size:15.5vw}.tall .opening .hd span{font-size:max(23px,6.4vw)}
+.tall .opening .hd.first i{font-size:12.8vw}.tall .opening .hd.first .gilt{font-size:29.7vw}
+.tall .opening .hd.first span{position:absolute;width:max-content;left:46vw;bottom:-.2em;margin:0;line-height:1.3;white-space:pre-line}
+.tall .opening .hd.last{left:0;right:0;top:16px}.tall .opening .hd.last b{font-size:17vw;letter-spacing:.01em}
 .opening #beans{position:absolute;inset:0;z-index:-3;pointer-events:none}.opening .bean{position:absolute;left:0;top:0;height:auto;will-change:transform}
 .opening .lite #m1{transition:opacity .4s}
 /* แถวล่าง: ปุ่มใหญ่บอกตรงๆ ว่าต้องทำอะไร ขึ้นเฉพาะตอนฉากหยุดนิ่ง · ลูกศรขยับไม่กี่ครั้งแล้วหยุด */
-.opening #cue{position:absolute;left:0;right:0;bottom:calc(16px + var(--b,0px));display:flex;justify-content:center;gap:10px;padding:0 12px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.opening #cue{position:absolute;left:var(--x);bottom:calc(var(--k)*58);display:flex;gap:12px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .opening #cue.on{opacity:1;visibility:visible;transition:opacity .5s .25s}
 .opening #cue>*{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:58px;padding:5px 22px 0;border-radius:99px;font-weight:700;font-size:25px;line-height:1.2;white-space:nowrap;text-decoration:none;cursor:pointer}
+/* จอตั้ง: ปุ่มกลางล่าง พื้นไล่สีรองไว้ ไม่ทับกางเกงพี่บิน */
+.tall .opening #cue{left:0;right:0;bottom:0;justify-content:center;gap:10px;padding:70px 12px calc(18px + var(--b,0px))}
 .opening #next{border:0;background:#2B2114;color:#FFE9A6}
-.opening #buy{border:2px solid #2B2114;background:rgba(255,252,242,.92);color:#2B2114}
+.opening #buy{border:2px solid #2B2114;color:#2B2114}
 .opening #next svg{flex:none;width:20px;height:20px;margin-top:-4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* ปุ่มข้ามระหว่างเล่นเอง · จบแล้วกลายเป็นปุ่มเลื่อนลง */
@@ -192,7 +201,6 @@ html:not(.tall) .opening .hd.split span{width:calc(50% - var(--g)/2);text-align:
 .opening #steps svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:380px){.opening #cue>*{font-size:22px;padding-inline:16px}}
 
-.opening :is(.hd b,#fat){font-family:OpeningHead,'Noto Serif Thai',serif}
 .opening img{max-width:none}
 /* ปุ่มแชตลอยหลบให้ปุ่มของฉาก กลับมาเมื่อเลื่อนพ้นฉาก */
 html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;pointer-events:none}
