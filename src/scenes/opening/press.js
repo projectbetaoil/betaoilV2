@@ -103,7 +103,7 @@ export async function createPress(getRope, small) {
     // o: x,y ตำแหน่งกลางเม็ดในโลก · u หน่วยโลกต่อพิกเซล · q ความคืบหน้าการบีบ 0..1 · t เวลา · tb เวลาที่น้ำมันพุ่ง · into มือเข้ามา 0..1 · pill ท่าของเม็ด
     pose(o) {
       group.visible = o.show; if (!o.show) return;
-      const q = o.q, press = io(ramp(q, 0, BURST * .92)), pop = io(ramp(q, BURST, BURST + .55)), h = mix(mix(62, 25, press), 15, pop), i = 1 - o.into, u = o.u;
+      const q = o.q, press = io(ramp(q, 0, BURST * 1.2)), pop = io(ramp(q, BURST, BURST + .55)), h = mix(mix(62, 25, press), 15, pop), i = 1 - o.into, u = o.u;
       hand.position.set(o.x, o.y, 0); hand.scale.setScalar(u);
       const yaw = mix(-.07, .05, io(q)) + Math.sin(o.live * .55) * .018 + i * .35; hand.rotation.set(Math.sin(o.live * .4) * .012, yaw, 0);
       const dent = mix(7, 22, press), m0 = 44 - h + dent, m1 = 34 - h + dent, sx = i * o.off / u + 26 * press, shake = Math.sin(o.t * 70) * .5 * ramp(q, BURST * .5, BURST) * (1 - ramp(q, BURST, BURST + .04));

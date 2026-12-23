@@ -7,41 +7,43 @@ import { LIGHT, PILL, BURST, NOZZLE, GRAVITY, BOX, grab, bitmap, wake, rest as s
 import { TALL } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
-const END = 14.9;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
-const SPEED = 2.6;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง: 14.9 / 2.6 = ราว 6 วินาที
+const END = 15.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
+const SPEED = 2.6;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง: 15.6 / 2.6 = 6 วินาที
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
+// ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
 const T = {
-  boxOut: [.4, 1.7],               // กล่องลอยออกจากมือพี่บิน
-  man1:   [1, 1.75],               // ภาพพี่บินจางลง
-  lid:    [1.5, 2.3],              // เปิดฝา
-  pop:    [2.05, 3.3],             // เม็ดลอยขึ้นจากปากกล่อง
-  boxOff: [2.95, 3.75],            // กล่องเลื่อนลงพ้นจอ
-  near:   [2.95, 4.2],             // เม็ดลอยเข้าหากล้อง
-  hand:   [3.78, 4.4],             // มือพี่บินเข้ามาจับเม็ด
-  press:  [4.42, 7.4],             // บีบเม็ดจนน้ำมันพุ่ง
-  pan:    [7.1, 8.8],              // กล้องไหลลงตามน้ำมัน
-  head:   [8.2, 9.7, 10.25],       // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
-  tail:   [10, 10.97],             // ปลายสายไหลตามลงมา
-  title:  [8.3, 8.8, 9.75, 10.1],  // ข้อความ 3 ไขมันดี
-  pan2:   [10.05, 11.05],          // กล้องไหลลงต่อ
-  pool:   [10.3, 11.05],           // น้ำมันรวมเป็นก้อน
-  crash:  11.05,                   // น้ำมันแตกกระจาย
-  morph:  [11.93, 13],             // ก้อนกลายเป็นทรงกล่อง
-  print:  [12.2, 13.2],            // ลายกล่องขึ้นจากล่างขึ้นบน
-  cream:  [7.2, 8.6],              // พื้นหลังเปลี่ยนเป็นครีม
-  tan:    [11.9, 13.1],            // พื้นหลังฉากจบ
-  bubble: [11.95, 12.1, 12.25],    // ลูกแก้ว: รวงข้าว คาโนลา มะกอก
-  blIn:   [12.4, 13.3],            // แผงยาเลื่อนออกมาข้างกล่อง
-  move:   [13.1, 14.1],            // ย่อเข้ากลางจอ เว้นที่ให้ชื่อด้านบนกับปุ่มด้านล่าง
-  copy:   13.6,                    // ข้อความขึ้น
+  boxOut: [.15, 2.3],              // กล่องลอยออกจากมือพี่บิน
+  man1:   [.75, 2.0],              // ภาพพี่บินจางลง
+  lid:    [1.3, 2.7],              // เปิดฝา
+  pop:    [1.95, 3.9],             // เม็ดลอยขึ้นจากปากกล่อง
+  boxOff: [2.35, 3.65],             // กล่องเลื่อนลงพ้นจอ
+  near:   [2.6, 4.75],             // เม็ดลอยเข้าหากล้อง
+  hand:   [3.66, 4.9],             // มือพี่บินเข้ามาจับเม็ด
+  press:  [4.6, 7.8],              // บีบเม็ดจนน้ำมันพุ่ง
+  pan:    [6.7, 9.5],              // กล้องไหลลงตามน้ำมัน
+  head:   [8.3, 10.2, 10.75],      // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
+  tail:   [10.3, 11.7],            // ปลายสายไหลตามลงมา
+  title:  [7.6, 8.4, 9.15, 9.75],  // ข้อความ 3 ไขมันดี
+  pan2:   [8.8, 11.9],             // กล้องไหลลงต่อ (เริ่มก่อน pan จบ กล้องจึงไม่หยุด)
+  pool:   [10.7, 11.75],           // น้ำมันรวมเป็นก้อน
+  crash:  11.6,                    // น้ำมันแตกกระจาย
+  morph:  [12.1, 13.7],            // ก้อนกลายเป็นทรงกล่อง
+  print:  [12.5, 13.9],            // ลายกล่องขึ้นจากล่างขึ้นบน
+  cream:  [6.9, 9.2],              // พื้นหลังเปลี่ยนเป็นครีม
+  tan:    [11.7, 14],              // พื้นหลังฉากจบ
+  bubble: [12.3, 12.5, 12.7],      // ลูกแก้ว: รวงข้าว คาโนลา มะกอก
+  blIn:   [12.7, 14.3],            // แผงยาเลื่อนออกมาข้างกล่อง
+  move:   [12.9, 15.2],            // ย่อเข้ากลางจอ เว้นที่ให้ชื่อด้านบนกับปุ่มด้านล่าง
+  copy:   14.1,                    // ข้อความขึ้น
 };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ramp = (t, a, b) => clamp((t - a) / (b - a));
 const io = x => x * x * (3 - 2 * x);
 const out = x => 1 - (1 - x) ** 3;
+const glide = x => x * x * x * (x * (6 * x - 15) + 10);          // ออกตัวและจอดนุ่มสุด ใช้กับกล้อง
 const inOut = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
 const mix = (a, b, k) => a + (b - a) * k;
-const spring = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-5.5 * x) * Math.cos(9.5 * x) * (1 - x);
+const spring = x => { if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1; x = x ** 1.5; return 1 - Math.exp(-5 * x) * Math.cos(7.5 * x) * (1 - x); };      // เด้งเบาๆ ออกตัวนุ่ม
 
 /* ---------- shader ---------- */
 const VS = `#version 300 es
@@ -186,7 +188,7 @@ const PH = 4651 / 3184;
 const HELD = [.5305, .3835, .1975];              // กล่องในภาพ: กึ่งกลาง x, y และความกว้าง (สัดส่วนของภาพ)
 let W = 0, H = 0, L = null;
 /* หัวเรื่องตัวใหญ่หลังสินค้า: [เริ่มขึ้น, เริ่มหาย] ข้อความอยู่ใน HTML (.hd) */
-const ACTS = [[-1, 2.5], [3.8, 6.3], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
+const ACTS = [[-1, 2], [3.9, 6.2], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
 /* ซอฟต์เจลลอยอยู่หลังฉาก: ใกล้ = ใหญ่ ชัด เลื่อนเร็ว */
 const rnd = i => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); };
 const BEANS = Array.from({ length: 10 }, (_, i) => {
@@ -229,12 +231,12 @@ const rot = (y, p) => {                                       // โลก -> �
 /* กล่องกับเม็ด: เม็ดลอยขึ้นตามแนวกล่อง พ้นปากกล่องแล้วโตขึ้นและลอยเข้าหากล้อง ให้พอดีกับเม็ดในมือ */
 const wx = x => (x - W / 2) / L.px, wy = y => (H / 2 - y) / L.px;
 function boxAt(t) {
-  const f = inOut(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), fl = f * (1 - ramp(t, T.boxOff[0], T.boxOff[1]));
+  const f = io(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), fl = f * (1 - ramp(t, T.boxOff[0], T.boxOff[1]));
   return { x: L.b0[0] * (1 - f), y: mix(L.b0[1], -.62 * S, f) + Math.sin(live * 1.1) * .022 * fl, z: 0, s: mix(L.b0[2], S, f), ry: Math.sin(f * Math.PI) * -.55 + .22 * f + Math.sin(live * .8) * .05 * fl, rx: .3 * f };
 }
 function unbox(t) {
   const b = boxAt(t), c = capsulePose(t), box = t < T.boxOff[1] && { ...b, y: b.y - ramp(t, ...T.boxOff) ** 2 * (L.half + 1.6) };
-  return { box, capsule: t > T.lid[0] && c, blister: null, lid: inOut(ramp(t, ...T.lid)), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.boxOff)) };
+  return { box, capsule: t > T.lid[0] && c, blister: null, lid: io(ramp(t, ...T.lid)), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.boxOff)) };
 }
 function capsulePose(t) {
   const b = boxAt(t), a = out(ramp(t, ...T.pop)) * .75 + io(ramp(t, ...T.pop)) * .25, n = io(ramp(t, ...T.near)), h = mix(.3, 1.2, a) * b.s;
@@ -246,7 +248,7 @@ function capsulePose(t) {
 const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
 const layoutPour = () => { L.px0 = W * L.fx; L.py0 = H * L.fy; pour(T.press[0]); };      // คำนวณแนวสายน้ำมันไว้ก่อน
 function pour(t) {
-  const tall = !L.wide, p0 = tall ? .3 * io(ramp(t, T.pan[0] - 1.3, T.pan[0])) : 0, p1 = p0 + (1 - (tall ? .3 : 0)) * io(ramp(t, ...T.pan)), p2 = inOut(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
+  const tall = !L.wide, p0 = tall ? .3 * io(ramp(t, T.pan[0] - 1.3, T.pan[0])) : 0, p1 = p0 + (1 - (tall ? .3 : 0)) * io(ramp(t, ...T.pan)), p2 = io(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
   // กล้องเลื่อนเฉียงตามสายน้ำมัน: แนวที่น้ำมันตกจากนิ้วกลายเป็นหัวเกลียวพอดี จึงเป็นสายเดียวตลอด
   const shift = (886 - 520) * u - (X + (NOZZLE[0] - 38) * h);
   // พิกัดของสาย: หน่วยเดียวกับภาพเกลียว จุดเริ่ม = รอยแตกของเม็ด โค้งพ้นปลายนิ้วแล้วตกตรง
@@ -260,7 +262,7 @@ function pour(t) {
   const s0 = TB + .35, s1 = T.pan[0] - .75, full = mix(a, b, .62);
   const head = tall && t < h2 ? (t < s1 ? a * ramp(t, s0, s1) ** 1.6 : t < T.pan[0] ? mix(a, full, 1 - (1 - ramp(t, s1, T.pan[0])) ** 1.6) : mix(full, b, io(ramp(t, T.pan[0], h2 - .6)))) : t < h1 ? mix(Math.min(fell, a), a, io(ramp(t, T.pan[0], h1))) : t < h2 ? mix(a, b, ramp(t, h1, h2)) : mix(b, 1, ramp(t, h2, h3) ** 1.2);
   flow.pose({ u, x: -(1 - p1) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D2 + (rise - lift) * (1 - p1), head, tail: ramp(t, ...T.tail) ** 1.4, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .5) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .16 + live * .05 });
-  press.pose({ show: t < T.pan[1], x: X + p1 * shift, y: Y + rise + p1 * L.D + (tall ? io(ramp(p1, .7, 1)) * L.half * .9 : 0), u: h, q: ramp(t, ...T.press), t, tb: TB, into: out(ramp(t, ...T.hand)), off: wx(W) - X + .3, pill: capsulePose(t), live });
+  press.pose({ show: t < T.pan[1], x: X + p1 * shift, y: Y + rise + p1 * L.D + (tall ? io(ramp(p1, .7, 1)) * L.half * .9 : 0), u: h, q: ramp(t, ...T.press), t, tb: TB, into: io(ramp(t, ...T.hand)) * .6 + out(ramp(t, ...T.hand)) * .4, off: wx(W) - X + .3, pill: capsulePose(t), live });
 }
 
 // เขียน style เฉพาะตอนค่าเปลี่ยน เบราว์เซอร์จะได้ไม่ต้องคำนวณหน้าใหม่ทุกเฟรม
@@ -270,9 +272,9 @@ let lite = true;                                  // true = แสดงภา�
 let keep = false;                                 // วาดล่วงหน้าเพื่อเตรียม shader อย่างเดียว: ใช้ผ้าใบขนาดเดิม (เปลี่ยนขนาดผ้าใบแต่ละครั้งหน้าเว็บค้างหลายสิบ ms)
 let warming = false;                              // กำลังวาดล่วงหน้าอยู่หลังภาพนิ่ง ห้ามแตะข้อความและภาพบนหน้า
 function render(t) {
-  const mv = inOut(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
+  const mv = glide(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
   const settle = ramp(t, T.morph[1], T.morph[1] + .8);
-  const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - inOut(ramp(t, ...T.pan2))) * L.D2 * (t < T.pan2[1] ? 1 : 0);
+  const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - io(ramp(t, ...T.pan2))) * L.D2 * (t < T.pan2[1] ? 1 : 0);
   L.px0 = W * L.fx; L.py0 = H * L.fy;
   if (!warming) {
   put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3));
@@ -285,7 +287,7 @@ function render(t) {
   // จอตั้ง: ตอนจบขยายกล่องให้เด่น แล้วเรียงส่วนผสมไว้บนกับล่างแทนด้านข้าง
   const E = L.wide ? 0 : mv, big = Math.max(L.e0, L.e1), at = [[-1.42, .72, 1.34], [-1.3, -.86, .9], [1.22, -.9, 1.3]], up = [[-.66, .98, .98], [-.66, -1.0, .74], [.62, -.98, 1.02]];
   at.map((a, i) => a.map((v, j) => mix(v, up[i][j], E))).forEach(([x, y, d], i) => {
-    const r = ramp(t, T.bubble[i], T.bubble[i] + 1.1), k = out(r), el = BUB[i], w = d * S * L.px, f = .02 * Math.sin(live * .9 + i * 2.1) * settle;
+    const r = ramp(t, T.bubble[i], T.bubble[i] + 1.7), k = out(io(r) * .5 + r * .5), el = BUB[i], w = d * S * L.px, f = .02 * Math.sin(live * .9 + i * 2.1) * settle;
     el.style.visibility = r > 0 ? '' : 'hidden'; if (r <= 0) return;
     put(el, `${1.34 * big * L.px}px`, 'width'); el.style.opacity = Math.min(1, r * 4);
     el.style.transform = `translate(${sx(cx + x * S * k)}px,${sy(cy + y * S * k + Math.sin(k * Math.PI) * .25 + f)}px) translate(-50%,-50%) scale(${Math.max(.01, spring(r) * S * d / big / 1.34)}) rotate(${(1 - k) * 40 + Math.sin(live * .7 + i) * 1.5}deg)`;
@@ -297,8 +299,8 @@ function render(t) {
   $('fat').style.setProperty('--y', `${(1 - ti) * 26 - to * 60}px`);
 
   $('copy').classList.toggle('off', t < T.copy);
-  [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + .7 + i * .14)).toFixed(3), '--o'));
-  HD.forEach((el, i) => { const [a, b] = ACTS[i], o = io(ramp(t, a, a + .55)) * (1 - io(ramp(t, b, b + .5))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 60).toFixed(1)}px`, 'translate'); });
+  [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + 1.2 + i * .14)).toFixed(3), '--o'));
+  HD.forEach((el, i) => { const [a, b] = ACTS[i], o = io(ramp(t, a, a + 1.1)) * (1 - io(ramp(t, b, b + 1.1))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
   const float = Math.max(1 - ramp(t, T.near[0], T.near[1]), ramp(t, T.move[0], T.move[1]));
   put($('beans'), float.toFixed(3)); put($('beans'), float > 0 ? 'visible' : 'hidden', 'visibility');
   if (float > 0) BEANS.forEach(({ el, d, k, x, y, r }, i) => {
@@ -324,7 +326,7 @@ function render(t) {
     if (ub) un.render(unbox(t));
     else if (sp) { const cut = L.wide ? T.pan[1] - .3 : T.pan[1] - 1.15; pour(t); press.before(un.renderer, un.camera, L.half, 1 - io(ramp(t, cut, cut + .3)), live); if (press.merge.mesh.visible && t < cut) flow.rope.mesh.visible = false; un.renderer.render(flow.scene, un.camera); }
     else {
-      const e = L.wide ? 0 : mv, k = out(ramp(t, ...T.blIn)), b = Math.sin(live * .8) * .02 * settle;
+      const e = L.wide ? 0 : mv, k = io(ramp(t, ...T.blIn)), b = Math.sin(live * .8) * .02 * settle;
       un.render({ box: null, capsule: null, lid: 0, shade: k * .8,
         blister: { x: cx + mix(mix(.5, 1.66, k), .56, e) * S, y: cy + (mix(.1, .86, e) + b) * S, z: -.35, s: mix(1.62, 1.3, e) * S, rz: -.16 * k + Math.sin(live * .6) * .01, ry: -.25 + (1 - k) * -1 + Math.sin(live * .5) * .06, rx: -.05 } });
     }
@@ -343,7 +345,7 @@ function render(t) {
   if ((cv.width !== w || cv.height !== h) && !(keep && cv.width > 300)) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
 
   const g = ramp(t, ...T.pool), m0 = ramp(t, ...T.morph), m = spring(m0);
-  const burst = Math.sin(Math.PI * io(ramp(t, T.crash, T.crash + 1.05)));       // ตอนแตก เนื้อน้ำมันในก้อนหายไปอยู่ในหยด แล้วค่อยกลับมารวม
+  const burst = Math.sin(Math.PI * io(ramp(t, T.crash, T.crash + 1.4)));       // ตอนแตก เนื้อน้ำมันในก้อนหายไปอยู่ในหยด แล้วค่อยกลับมารวม
   const r0 = g <= 0 ? -.6 : mix(.02, .6, 1 - (1 - g) ** 2) * (1 - .5 * burst) * L.e0;
   const hs = [1 * S, .714 * S, .1149 * S], rEnd = .012 * S, rad = m0 > 0 ? Math.max(rEnd, mix(r0, rEnd, m)) : r0;
   // น้ำมันแตกกระจายรอบก้อน: ก่อนกลายเป็นกล่อง
@@ -351,12 +353,12 @@ function render(t) {
     const e = Math.max(0, t - t0);
     return Array.from({ length: 18 }, (_, i) => {
       const h = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };        // สุ่มแบบคงที่ เลื่อนกลับแล้วได้ภาพเดิม
-      const a = i * 2.399 + h(1) * .9, sp = pow * (.55 + .75 * h(2)), up = pow * (-.15 + 1.25 * h(3)), k = Math.min(1, L.hw / 2.2), back = ramp(e, .55 + h(4) * .12, 1.0);
+      const a = i * 2.399 + h(1) * .9, sp = pow * (.55 + .75 * h(2)), up = pow * (-.15 + 1.25 * h(3)), k = Math.min(1, L.hw / 2.2), back = io(ramp(e, .5 + h(4) * .2, 1.4));
       const fx = Math.cos(a) * sp * e * k, fy = up * e - 1.5 * e * e, fz = Math.sin(a) * sp * e * .5;
-      return [cx + fx * (1 - back), cy + fy * (1 - back), fz * (1 - back), (.035 + .15 * h(5) ** 2.2) * Math.min(1, e * 8) * (1 - back * .5) * (1 - ramp(e, .95, 1.02))];
+      return [cx + fx * (1 - back), cy + fy * (1 - back), fz * (1 - back), (.035 + .15 * h(5) ** 2.2) * Math.min(1, e * 8) * (1 - back * .5) * (1 - ramp(e, 1.3, 1.42))];
     }).flat();
   };
-  const drops = crown(T.crash, 2.5);
+  const drops = crown(T.crash, 1.9);
   const sway = settle * Math.sin(live * .7) * .05;
   const turn = mix(-1.15, 0, out(ramp(t, T.morph[0], T.morph[1] + .6)));       // หมุนเข้าที่ระหว่างแปลงร่าง
   gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uHalf, L.half); gl.uniform1f(U.uT, live);           // ผิวน้ำมันไหวต่อเนื่องแม้หยุดเลื่อน
@@ -401,7 +403,7 @@ function frame(now) {
   if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (playing) {
-    if (hurry) pos += dt * 32; else pos += dt * SPEED;                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
+    if (hurry) pos += dt * 32; else pos += dt * SPEED * (lite || upto >= END ? 1 : clamp((upto - pos) / 1.6, .12, 1));                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     if (pos >= END) { playing = false; auto = 3; }
   }
@@ -483,7 +485,7 @@ cv.onpointerup = cv.onpointercancel = () => { drag = null; };
    - ทุกเครื่องเริ่มที่โหมดนี้ กดได้ทันทีไม่ต้องรอ 3D โหลดเสร็จ พอ 3D พร้อมและผู้ใช้หยุดนิ่ง จึงสลับให้
    - ไม่ใช้จำนวนคอร์ตัดสิน เพราะ iPhone อาจรายงานน้อยกว่าจริง ใช้การจับเวลาวาดจริงแทน
    - อยู่โหมดนี้ตลอด (locked): เปิดประหยัดเน็ต, เน็ตช้า, แรมไม่เกิน 2 GB, ครั้งก่อนโหลดแล้วค้าง, วาด 3D ไม่ได้, วัดแล้วเครื่องไม่ไหว */
-const FLIP = [0, 2.35, 3.2, 4.4, 5.7, 7, 8.5, 9.6, 11.45, 12.7, END], pics = {};
+const FLIP = [0, 2.35, 3.2, 4.8, 6, 7.2, 8.8, 9.7, 11.9, 13.2, END], pics = {};
 const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build';
 let tries = 0;                                    // โหลดค้างติดกันกี่ครั้ง สองครั้งขึ้นไปจึงใช้ภาพนิ่ง
 function weak() {
