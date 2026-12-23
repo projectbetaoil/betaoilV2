@@ -72,7 +72,7 @@ export async function createUnbox(canvas, loaded, early, late) {
       for (const m of new Set([mat].flat())) { o.material = m; try { jobs.push(renderer.compileAsync(o, camera, s).catch(() => {})); } finally { o.material = mat; } await tick(); }
       o.children = kids;
     }
-    await Promise.all(jobs);
+    await Promise.all(jobs); await settle();                              // คอมไพล์เสร็จแล้วแต่คิวการ์ดจออาจยังมีงานอื่น ถามทันทีหน้าเว็บจะค้างรอ
     for (const p of [...renderer.info.programs]) if (!known.has(p)) { known.add(p); p.getUniforms(); p.getAttributes(); await settle(); }
   };
   scene.environmentIntensity = .95;
@@ -227,6 +227,7 @@ export async function createUnbox(canvas, loaded, early, late) {
   camera.updateMatrixWorld();
   // เตรียมการ์ดจอทีละชิ้นตามลำดับเรื่อง: 0 กล่อง, 1 ซอง แผงยา และเม็ด, 2 หลังกล่อง (ใช้ตอนหมุนกล่องในฉากจบ)
   const parts = [[box, [sh.box], printed], [pouch, [sh.pouch, blister, sh.blister, capsule], [pouchTex, blTex, blOpen]], [null, [], [back]]];
+  let stocked = false;                                      // ซองกับแผงยาพร้อมหรือยัง: ก่อนนั้นไม่วาด ไม่อย่างนั้นการ์ดจอต้องคอมไพล์ผิวฟอยล์กลางเฟรมแรก
   const prepare = async k => {
     const [o, extra, maps] = parts[k];
     if (!k) { scene.environment = await light; for (const t of [scene.environment, paper, dot]) { renderer.initTexture(t); await settle(); } }
@@ -239,6 +240,7 @@ export async function createUnbox(canvas, loaded, early, late) {
     }
     if (o) await prime(scene, [o, ...extra]);
     for (const t of maps) { await got.get(t); renderer.initTexture(t); await settle(); }
+    if (k === 1) stocked = true;
   };
   await prepare(0);
 
@@ -251,7 +253,7 @@ export async function createUnbox(canvas, loaded, early, late) {
     // ตำแหน่งเม็ดที่จะหลุดในโลกจริง เมื่อแผงอยู่ในท่า p
     capAt(p) { put(blister, p); blister.updateMatrixWorld(); v.copy(capC); blister.localToWorld(v); return [v.x, v.y, v.z]; },
     render(s) {
-      put(box, s.box); put(pouch, s.pouch); put(blister, s.blister); openLid(s.lid);
+      put(box, s.box); put(pouch, stocked && s.pouch); put(blister, stocked && s.blister); openLid(s.lid);
       if (s.pouch) {
         const q = s.tear, fly = Math.max(0, q - 1);          // 0..1 ฉีกจากซ้ายไปขวา, 1..2 แถบหลุดปลิวออก
         peel.rotation.set(0, -Math.min(1, q) * .5 - fly * 1.2, -Math.min(1, q) * .42 - fly * 1.1);

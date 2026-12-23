@@ -36,7 +36,7 @@ export const acctBtnScript = "try{if(localStorage.getItem('betaoil-session')||lo
 
 // หน้าแรก: เปิดใหม่จากบนสุด ให้เบราว์เซอร์จัดวางเฉพาะส่วนที่เห็นก่อน ส่วนที่เหลือค่อยจัดทีละส่วน (ดู src/lib/lay-later.ts)
 // ไม่ใช้ตอนย้อนกลับ รีเฟรช หรือมี #หัวข้อ เพราะต้องรู้ความสูงจริงเพื่อไปตำแหน่งเดิมทันที
-export const layLaterScript = "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='navigate'&&!location.hash&&!sessionStorage.getItem('scroll-mem-back')){var c=document.documentElement.classList,f=function(){c.remove('hold')};c.add('lay','hold');['scroll','wheel','touchstart','keydown'].forEach(function(t){addEventListener(t,f,{once:true,passive:true,capture:true})});setTimeout(f,6e3)}}catch(e){}";
+export const layLaterScript = "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='navigate'&&!location.hash&&!sessionStorage.getItem('scroll-mem-back')){var c=document.documentElement.classList,f=function(){c.remove('hold')};c.add('lay','hold');['scroll','wheel','touchstart','keydown'].forEach(function(t){addEventListener(t,f,{once:true,passive:true,capture:true})});setTimeout(f,15e3)}}catch(e){}";
 
 // หน้าแรก: จอตั้งหรือจอกว้าง (html.tall) ให้ CSS จัดภาพแรกของฉากเปิดตัวได้เลยโดยไม่ต้องรอไฟล์ของฉาก
 // รันในหัวเอกสาร ตอนที่ยังไม่มีอะไรให้จัดวาง จึงไม่ทำให้หน้าค้าง · 56/103/115 = ความสูงหัวเว็บ (ค่าเดียวกับ --hdr ใน OpeningScene.astro)

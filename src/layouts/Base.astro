@@ -111,7 +111,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <header class="site">
     <div class="wrap top">
       <a href="/" class="home"><img src={store.logo} alt={t(`${store.name} ตัวแทนจำหน่าย BetaOil`, `${store.name}, BetaOil dealer`)} width="132" height="34" /></a>
-      <a class="hbtn dealer" href={lang === "en" ? "/en/#dealer-check" : "/#dealer-check"}>✓ <span>{t(<>ตรวจ<span class="long">สอบ</span>ตัวแทน</>, <>Verify<span class="long"> dealer</span></>)}</span></a>
+      <a class="hbtn dealer" href={lang === "en" ? "/en/#dealer-check" : "/#dealer-check"}><Icon name="check" size={16} /> <span>{t(<>ตรวจ<span class="long">สอบ</span>ตัวแทน</>, <>Verify<span class="long"> dealer</span></>)}</span></a>
       <a class="hbtn lang" href={switchHref} data-lang-switch hreflang={other} lang={other} aria-label={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย')}><Icon name="languages" size={16} />{t('EN', 'ไทย')}</a>
       <a class="hbtn ord" href="/orders/" data-orders-link hidden aria-label={t('คำสั่งซื้อของฉัน', 'My orders')} title={t('คำสั่งซื้อของฉัน', 'My orders')}><Icon name="package" size={18} /><span class="lbl" aria-hidden="true">{t('คำสั่งซื้อ', 'Orders')}</span></a>
       <a class="hbtn acct" href="/login/" data-acct data-in={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /><span class="lbl" data-acct-l>{t('เข้าสู่ระบบ', 'Sign in')}</span></a>

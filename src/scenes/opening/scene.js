@@ -783,6 +783,8 @@ why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (locked || c
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = pos = END; auto = 3; layout(); render(END); }
 else {
   render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
+  // บอกหน้าเว็บว่าเรื่องหยุดเล่นแล้ว: งานจัดวางส่วนใต้จอรออันนี้ ไม่แทรกระหว่างเล่น (src/lib/lay-later.ts)
+  const tell = setInterval(() => { if (auto > 1 && !playing) { clearInterval(tell); dispatchEvent(new Event('opening:rest')); } }, 200);
   // เลื่อนพ้นฉากแล้วหยุดลูปทั้งหมด ส่วนอื่นของหน้าได้ใช้เครื่องเต็มที่ · เผื่อระยะไว้เล็กน้อย กลับมาถึงฉากก็วาดต่อทันที
   let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; away.on = !on; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   addEventListener('scroll', () => { away.at = performance.now(); }, { passive: true });

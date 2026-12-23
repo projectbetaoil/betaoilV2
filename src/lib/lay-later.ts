@@ -28,11 +28,12 @@ export function layLater() {
   const reveal = (el: HTMLElement) => { show(el); el.style.visibility = 'visible'; shown.push(el); };
   const end = () => { finish(); shown.splice(0).forEach((el) => el.style.removeProperty('visibility')); };
   const open = (el: HTMLElement) => { el.style.removeProperty('content-visibility'); el.style.removeProperty('visibility'); };
-  const scene = skipped('.opening #stage > *');              // ข้อความช่วงหลังของฉากเปิดตัว
-  const todo = skipped('main > *, .opening-info, footer.site');
+  let scene: HTMLElement[] = [], todo: HTMLElement[] = [], found = false;
+  // หาส่วนที่ยังข้ามอยู่ ตอนจะใช้จริง: การถามสไตล์ทำให้เบราว์เซอร์คำนวณทั้งหน้า จึงไม่ทำระหว่างเปิดหน้า
+  const find = () => { if (!found) { found = true; scene = skipped('.opening #stage > *'); todo = skipped('main > *, .opening-info, footer.site'); } };      // scene = ข้อความช่วงหลังของฉากเปิดตัว
   let parts: HTMLElement[] = [];
   const done = () => { if (laying) onDone.forEach((f) => f(laying!)); laying = null; };
-  const all = () => { scene.splice(0).forEach(show); todo.splice(0).forEach(reveal); parts.splice(0).forEach(open); end(); };
+  const all = () => { find(); scene.splice(0).forEach(show); todo.splice(0).forEach(reveal); parts.splice(0).forEach(open); end(); };
   // กำลังเลื่อนอยู่: ไม่จัดวางส่วนที่ยังไกลแทรกกลางการเลื่อน (ส่วนที่เลื่อนไปถึงเบราว์เซอร์จัดให้เอง) หยุดเลื่อนเมื่อไรค่อยทำต่อ
   let moved = -1e9;
   addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
@@ -43,7 +44,6 @@ export function layLater() {
     if (!parts.length) done();
     let el = parts.shift();
     if (el) { let n = size(el); open(el); while (parts.length && (n += size(parts[0])) < 20) open((el = parts.shift()!)); }      // ชิ้นเล็กเปิดพร้อมกันหลายชิ้น
-    else if ((el = scene.shift())) show(el);
     else if ((el = todo.shift())) {
       laying = el; parts = size(el) > BIG && !(near.has(el) && scrollY > 40) ? chunks(el) : [];
       parts.forEach((p) => { p.style.contentVisibility = 'hidden'; p.style.visibility = 'hidden'; });
@@ -53,11 +53,20 @@ export function layLater() {
     idle(step);
   };
   // เริ่มเลื่อนหรือแตะก่อนจัดครบ: ข้อความของฉากต้องพร้อมทันที
-  for (const n of ['scroll', 'touchstart', 'pointerdown']) addEventListener(n, () => scene.splice(0).forEach(show), { once: true, passive: true });
+  for (const n of ['scroll', 'touchstart', 'pointerdown']) addEventListener(n, () => { find(); scene.splice(0).forEach(show); }, { once: true, passive: true });
   // กดลิงก์ไปหัวข้อในหน้า: ต้องรู้ความสูงจริงก่อนเลื่อน จึงจัดให้ครบทันที
-  addEventListener('click', (e) => { if ((todo.length || parts.length) && (e.target as Element).closest?.('a[href*="#"]')) all(); }, { capture: true });
+  addEventListener('click', (e) => { if ((!found || todo.length || parts.length) && (e.target as Element).closest?.('a[href*="#"]')) all(); }, { capture: true });
   // เริ่มเมื่อฟอนต์มาครบ (วัดครั้งเดียวจบ) ไม่รอภาพ: เน็ตช้าช่วงนั้นเครื่องว่างอยู่ จัดเสร็จก่อนฉาก 3D เริ่มเตรียมการ์ดจอ
-  const go = () => idle(step);
+  // หน้าที่มีฉากเปิดตัวเล่นอยู่: รอเล่นจบ (หรือผู้ใช้เลื่อนลง) ฉากจึงไม่สะดุดเพราะงานของส่วนที่ยังไม่เห็น · 14 วิ = เผื่อฉากโหลดไม่สำเร็จ
+  const played = new Promise<void>((r) => {
+    if (!document.querySelector('[data-opening]')) return r();
+    addEventListener('opening:rest', () => r(), { once: true });
+    addEventListener('scroll', () => { if (scrollY > 40) r(); }, { passive: true });
+    setTimeout(r, 14e3);
+  });
+  // ข้อความของฉากต้องพร้อมก่อนเรื่องเดินไปถึง จึงเปิดก่อนทีละชิ้น ส่วนใต้จอรอฉากเล่นจบ
+  const texts = () => { find(); const el = scene.shift(); if (el) { show(el); void el.offsetHeight; idle(texts); } else void played.then(() => idle(step)); };
+  const go = () => idle(texts);
   if (document.readyState === 'complete') go();
   else {
     let once = false; const first = () => { if (!once) { once = true; go(); } };
