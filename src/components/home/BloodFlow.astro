@@ -8,6 +8,7 @@
 // - ข้อความ: bloodInfo / bloodIntro ใน src/data/design.ts
 // ⚠ อย.: ฉากนี้ผูกสินค้ากับหลอดเลือด คงไว้ตามที่เจ้าของงานสั่ง ให้ทีมตรวจก่อนเปิดเว็บจริง
 import Pic from '@/components/ui/Pic.astro';
+import { bodyImage } from '@/data/body';
 import { designFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
@@ -100,6 +101,14 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       </div>
     </div>
   </div>
+  {/* ชวนไปหน้าร่างกาย 3D (ขอ 23 ธ.ค. 2569: ให้ลูกค้ารู้ว่ามีหน้านี้ โดยไม่ย้ายส่วนร่างกายและไม่ให้เว็บรก)
+      รูปนิ่งเล็ก + ข้อความบรรทัดเดียว ไม่โหลด 3D ในหน้าแรก (แตะแล้วค่อยโหลด ดู src/layouts/Base.astro) · ภาษาไทยอย่างเดียว (หน้า 3D ยังไม่มีภาษาอังกฤษ) */}
+  {lang === 'th' && (
+    <a class="to3d" href="/body/3d/">
+      <Pic name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="48px" alt="" class="to3d-img" />
+      <span><b>อยากรู้ว่าไขมันเกี่ยวกับอวัยวะไหนบ้าง?</b><em>แตะดูร่างกาย 3D <span aria-hidden="true">→</span></em></span>
+    </a>
+  )}
   {flow.notes.map((n) => <p class="fnote">{n}</p>)}
 </section>
 
@@ -462,6 +471,14 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .src a { color: #c9c9c9; text-decoration: underline; text-underline-offset: 2px; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 16px; }
   .links a { color: #ffe28a; text-underline-offset: 3px; }
+  .to3d { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: calc(100% - 32px); margin: 22px auto 4px; padding: 8px 20px 8px 10px; border-radius: 18px; border: 1px solid #ffffff33; background: #ffffff10; color: #fff; text-decoration: none; text-align: left; }
+  .to3d:hover { background: #ffffff1c; }
+  .to3d:focus-visible { outline: 3px solid #ffe2a8; outline-offset: 3px; }
+  .to3d :global(.to3d-img) { flex: none; display: block; width: 44px; }
+  .to3d :global(.to3d-img img) { display: block; width: 44px; height: auto; border-radius: 8px; background: #fff; }
+  .to3d b { display: block; font-size: 17px; font-weight: 600; line-height: 1.35; }
+  @media (max-width: 420px) { .to3d b { font-size: 16px; } .to3d { padding-right: 14px; } }
+  .to3d em { display: block; margin-top: 2px; font-style: normal; font-size: 16px; font-weight: 700; color: #ffe2a8; }
   .fnote { font-size: 15px; opacity: .55; margin: 0; padding: 8px 20px 0; }
   .flow .fnote:first-of-type { padding-top: 16px; }
 
