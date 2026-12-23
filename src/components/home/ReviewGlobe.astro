@@ -57,6 +57,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
 </section>
 
 <script>
+  import { showAhead } from '@/lib/flying';
   import { scrollIdle } from '@/lib/scroll-idle';
   import { markBack } from '@/lib/scroll-memory';
   // หน้า /reviews/ (เต็มจอ): ปุ่ม "กลับไปหน้าเดิม" มุมซ้ายบนของแผนที่ แสดงเมื่อมาจากหน้าอื่นในเว็บเรา
@@ -82,7 +83,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   // ส่วนหัว (หน้าแรก): เล่นแอนิเมชันเข้าจอครั้งเดียวเมื่อเห็น 25% (สไตล์ .is-in ด้านล่าง)
   document.querySelectorAll<HTMLElement>('.rg-intro').forEach((el) => {
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { el.classList.add('is-in'); io.disconnect(); } }, { threshold: 0.25 });
-    io.observe(el);
+    io.observe(el); showAhead([el], 'is-in');
   });
   // โหลดแผนที่เมื่อเลื่อนเข้าใกล้เท่านั้น (ดูจังหวะด้านล่าง) ไม่โหลดตอนเครื่องว่าง เพราะไฟล์ใหญ่ (~280 KB) และอยู่ท้ายหน้า
   // เมนูเลือกกลุ่ม (แบบ 2): เปิด/ปิด เลือกด้วยนิ้ว เมาส์ หรือคีย์บอร์ด · เลือกแล้วส่งต่อให้ปุ่มกลุ่มเดิม (ที่ซ่อนไว้) ทำงาน

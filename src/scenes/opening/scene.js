@@ -351,6 +351,7 @@ function render(t) {
     const yy = (((y - p * (.5 + d * 1.6) - live * .012 * (1 + d)) % 1.3) + 1.3) % 1.3 - .15;
     put(el, `${w.toFixed(1)}px`, 'width'); el.style.transform = `translate(${x * W}px,${yy * H}px) rotate(${r + p * 260 * (i % 2 ? 1 : -1) + Math.sin(live * .5 + i) * 6}deg)`;
   });
+  const sk = $('skip').classList, over = t >= END - .05; sk.toggle('on', auto === 1 && t < END - .5 || over && !vel); sk.toggle('more', over);
   $('cue').classList.toggle('on', !playing && Math.abs(vel) < .05 && t < T.morph[0]);
   cv.classList.toggle('grab', t >= T.morph[1]);
   if (lite) flip(t);
@@ -453,11 +454,11 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   if (playing) {
     // rush = แตะข้ามช่วง: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
-    if (rush === null) pos += dt * (lite ? 2 : until < END || step ? STEP_SPEED * (SWIPE && until - pos > 5.7 ? 1.8 : 1) : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
+    if (rush === null) pos += dt * (auto === 1 ? (pos > LIST[0] && pos < LIST[1] ? 1 : 2.05) : SWIPE ? (until - pos > 5.7 ? 1.35 : 1) : lite ? 2 : until < END || step ? STEP_SPEED : 1); else { const d = rush - pos, s = dt * (d < 0 ? 9 : hurry ? 32 : 6); if (Math.abs(d) <= s) { pos = rush; rush = null; } else pos += Math.sign(d) * s; }
     pos = clamp(pos, 0, until); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     // ตอนเล่นเองไม่ขยับหน้าเว็บทุกเฟรม (เปลืองแรงมือถือและจอสั่นได้) ตั้งตำแหน่งเลื่อนให้ตรงตอนผู้ใช้กลับมาคุมเอง
     const moved = SWIPE ? 0 : root.scrollTop - parked; if (Math.abs(moved) > 2 && rush === null) { sync(); root.scrollTop += moved; parked = root.scrollTop; playing = false; }
-    else if (pos >= until && rush === null) { sync(); playing = false; }
+    else if (pos >= until && rush === null) { sync(); playing = false; if (until >= END) auto = 3; }
   }
   // ตามตำแหน่งเลื่อนแบบนุ่ม ล้อเมาส์ที่ขยับทีละขั้นจึงไม่กระตุก
   let goal = playing ? pos : fromScroll();
@@ -476,6 +477,7 @@ function frame(now) {
 
   if (t < T.morph[1]) yaw = pitch = vy = 0;
   if (!drag) { yaw += vy * dt; vy *= Math.exp(-3 * dt); if (Math.abs(vy) < .05) { yaw += (Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - yaw) * (1 - Math.exp(-1.1 * dt)); pitch *= Math.exp(-1.6 * dt); } }
+  if (t < END - .02 && !hurry) ended = now;
   crisp = !playing && !vel;
   render(t);
   const g = !ready || lite ? null : cv.style.visibility !== 'hidden' ? gl : un && cu.style.visibility !== 'hidden' ? un.renderer.getContext() : null;
@@ -484,7 +486,7 @@ function frame(now) {
 function jump(v) { root.scrollTop = toScroll(v); }
 let parked = 0;                                   // ตำแหน่งเลื่อนที่พักไว้ระหว่างฉากเล่นเอง
 function sync() { root.scrollTop = toScroll(pos); parked = root.scrollTop; }
-function stop() { rush = null; if (playing) { sync(); playing = false; } }
+function stop() { if (auto === 1) auto = 3; rush = null; if (playing) { sync(); playing = false; } }
 /* ---------- กดดำเนินเรื่อง (ไม่ต้องเลื่อน) ----------
    ป้าย "เลื่อนลง" หรือแตะที่ฉาก = เดินไปหนึ่งช่วง · กดซ้ำระหว่างเล่น = กรอไปจบช่วงนั้นเลย · แตะริมซ้าย (มือถือ) = ย้อนหนึ่งช่วง · เลื่อนเองได้ตลอด */
 const STEP_SPEED = 1.25;
@@ -499,7 +501,28 @@ function whenReady(go) {
   const end = performance.now() + (TOUCH ? 1500 : 3000); $('next').classList.add('wait');
   queued = setInterval(() => { if (!able() && !locked && !playing && performance.now() < end) return; clearInterval(queued); queued = 0; $('next').classList.remove('wait'); if (able() && lite) to3D(); if (!playing) go(); }, 50);
 }
-function next() { whenReady(advance); }
+/* ---------- เล่นเองเมื่อเปิดหน้า ----------
+   เล่นครบทั้งเรื่องราว 12 วินาที (ช่วงบอกน้ำมัน 3 ชนิดช้าลงให้อ่านทัน) จบแล้วจึงเลื่อนหน้าต่อ มีปุ่มข้ามตลอด แตะที่ภาพ = พัก/เล่นต่อ
+   0 = ยังไม่เริ่ม · 1 = กำลังเล่น · 2 = พัก · 3 = จบหรือผู้ใช้คุมเอง (ปัด แตะ เลื่อน เดินทีละช่วงแบบเดิม) */
+let auto = 0, asked = false;
+const whole3 = () => locked || ready && upto >= END;
+const start1 = () => { if (auto === 2) return show(); asked = true; $('next').classList.add('wait'); };      // กดหรือปัดก่อนพร้อม: จำไว้ พร้อมเมื่อไรเล่นทันที
+const LIST = [14.8, 16.8];
+function show() { if (auto === 3 || calm.matches) return; if (lite && ready && t <= upto) to3D(); auto = 1; rush = null; play(END); }
+function autoplay() {
+  const from = performance.now(), id = setInterval(() => {
+    if (auto || t > .1 || Math.abs(root.scrollTop - start) > 24) { clearInterval(id); if (!auto) auto = 3; return; }
+    const s = (performance.now() - from) / 1000;      // ให้เวลาอ่านหัวข้อแรกก่อน และรอ 3D พร้อมครบทั้งเรื่อง ไม่เตรียมการ์ดจอแทรกตอนเล่น (ต้นเหตุหลักของการสะดุด) · รอนานสุด 10 วินาที ผู้ใช้กดเองรอ 4
+    if (document.hidden || !(s > 1.6 && whole3() || s > (asked ? 4 : 10))) return;
+    clearInterval(id); $('next').classList.remove('wait'); show();
+  }, 100);
+}
+function skip() { if (t >= END - .05) { document.querySelector('.opening-info,#after')?.scrollIntoView({ behavior: 'smooth' }); return; } auto = 3; ended = -1e9; hurry = true; play(END); rush = END; free = true; }
+let hurry = false;                                // กดข้าม: ไม่ต้องค้างภาพจบ
+let nudge = 0;
+function hint() { clearTimeout(nudge); $('skip').classList.add('hey'); nudge = setTimeout(() => $('skip').classList.remove('hey'), 700); }      // ปัดระหว่างเล่น: กะพริบปุ่มข้ามให้รู้ว่าข้ามได้
+$('skip').onclick = skip;
+function next() { if (auto === 0 || auto === 2) return start1(); whenReady(advance); }
 function advance() {
   if (playing && step) { if (rush === null) rush = until; return; }
   play(CH.find(v => v > (playing ? pos : fromScroll()) + .15) ?? END, true);
@@ -507,22 +530,26 @@ function advance() {
 function prev() { const from = playing ? pos : fromScroll(), to = [...CH].reverse().find(v => v < from - .5) ?? 0; play(to, true); rush = to; }
 $('next').onclick = next;
 // ปัดบนฉาก (มือถือ): y0/p0 = จุดเริ่มของนิ้วและของเรื่อง · own = นิ้วนี้คุมเรื่อง (null = ยังไม่รู้ทิศ)
-let grip = null;
+let grip = null, ended = 0;                       // ended = เวลาที่ภาพจบขึ้นครบ
+const REST = 900;                                 // ค้างภาพจบไว้เท่านี้ (ms) ก่อนยอมให้ปัดเลื่อนไปส่วนถัดไป คนที่ปัดรัวจะได้เห็นกล่องประกอบเสร็จ
 if (SWIPE) {
   stage.addEventListener('touchstart', e => {
-    grip = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, at: playing ? until : pos, p: pos, own: null, dy: 0 };
+    grip = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, at: playing ? until : pos, p: pos, own: null, dy: 0, wait: pos >= END - .02 && performance.now() - ended < REST };
   }, { passive: true });
   stage.addEventListener('touchmove', e => {
     if (!grip || e.touches.length > 1) { grip = null; return; }
     const { clientX: x, clientY: y } = e.touches[0], dy = grip.y - y;
+    // เล่นเองอยู่: ปัดลงไม่ข้ามเรื่อง (ปัดขึ้นยังย้อนดูเองได้) · ยังไม่เริ่มหรือพักอยู่: ปัดลง = เล่น
+    if (auto < 3 && grip.y > y - 4 && Math.abs(root.scrollTop - start) < 24) { if (e.cancelable) e.preventDefault(); if (dy > 24 && !grip.told) { grip.told = true; if (auto === 1) hint(); else start1(); } return; }
+    if (grip.wait && grip.y > y && Math.abs(root.scrollTop - start) < 24) { if (e.cancelable) e.preventDefault(); return; }
     if (grip.own === null) {
       if (Math.abs(dy) < 4 && Math.abs(grip.x - x) < 4) { if (e.cancelable && (dy > 0 ? pos < END : pos > 0) && Math.abs(root.scrollTop - start) < 24) e.preventDefault(); return; }
       grip.own = e.cancelable && Math.abs(dy) >= Math.abs(grip.x - x) && Math.abs(root.scrollTop - start) < 24 && (dy > 0 ? pos < END - .02 : pos > .02);
-      if (grip.own) { playing = false; rush = null; grip.p = pos; grip.y = y; }
+      if (grip.own) { auto = 3; playing = false; rush = null; grip.p = pos; grip.y = y; }
     }
     if (!grip.own) return;
     e.preventDefault(); grip.dy = grip.y - y;
-    pos = clamp(grip.p + grip.dy / H * 3, 0, END);                 // ลากช้าๆ ภาพเดินตามนิ้ว ลากกลับก็ย้อน
+    pos = clamp(grip.p + grip.dy / H * 1.5, 0, END);                 // ลากช้าๆ ภาพเดินตามนิ้ว ลากกลับก็ย้อน
   }, { passive: false });
   const lift = e => {
     const g = grip; grip = null; if (!g?.own || e.touches.length) return;
@@ -537,7 +564,8 @@ stage.addEventListener('pointercancel', () => { press0 = null; });
 stage.addEventListener('pointerup', e => {
   const p = press0; press0 = null; if (!p || calm.matches || !raf || t >= T.morph[0]) return;
   if (Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 10 || performance.now() - p[2] > 400) return;
-  if (!L.wide && e.clientX < W * .25 && t > .5) prev(); else next();
+  if (auto === 1) { auto = 2; playing = false; if (!SWIPE) sync(); return; }
+  if (!L.wide && e.clientX < W * .25 && t > .5) { auto = 3; prev(); } else next();
 });
 if (!SWIPE) for (const n of ['wheel', 'touchmove']) addEventListener(n, stop, { passive: true });
 cv.onpointerdown = e => { if (t < T.morph[1]) return; drag = [e.clientX, e.clientY]; vy = 0; cv.setPointerCapture(e.pointerId); };
@@ -619,7 +647,7 @@ async function build() {
   const u = code(() => import('./unbox.js')).then(m => m.createUnbox(cu, got, early)), f = mine.then(() => code(() => import('./flow.js'))).then(m => m.createFlow());
   const p = mine.then(() => code(() => import('./press.js'))).then(m => m.createPress(f.then(x => x.rope), SMALL)), g = setup(mine, first), all = Promise.all([f, p, g, mine.then(later)]);
   all.catch(() => {});                              // ข้อผิดพลาดไปจัดการตอน await ด้านล่าง
-  const rest = async () => { const end = performance.now() + (lite ? 0 : 1200); do await new Promise(r => setTimeout(r, 4)); while (!locked && performance.now() < end && (playing || Math.abs(vel) > .01)); await quiet(); return !locked; };       // รอจังหวะผู้ใช้หยุดเลื่อน แต่รอไม่นาน ไม่อย่างนั้นคนที่เลื่อนต่อเนื่องจะไม่ได้เห็น 3D
+  const rest = async () => { const end = performance.now() + (lite ? 0 : auto === 1 ? 250 : 1200); do await new Promise(r => setTimeout(r, 4)); while (!locked && performance.now() < end && (playing || Math.abs(vel) > .01)); await quiet(); return !locked; };       // รอจังหวะผู้ใช้หยุดเลื่อน แต่รอไม่นาน ไม่อย่างนั้นคนที่เลื่อนต่อเนื่องจะไม่ได้เห็น 3D
   const draw = v => { warming = true; try { render(v); } finally { warming = false; } };
   const back = () => { if (!lite) { if (!keep) unKey = ''; render(t); } };                                    // วาดช่วงที่กำลังดูทับคืนก่อนขึ้นจอ
   // วัดความแรงของเครื่อง: ไม่ไหวแน่ = อยู่โหมดเบา ไหวบ้าง = ลดความละเอียดตั้งแต่ต้น ไม่ต้องปรับกลางทางให้สะดุด
@@ -690,6 +718,7 @@ else {
   // เลื่อนพ้นฉากแล้วหยุดลูปทั้งหมด ส่วนอื่นของหน้าได้ใช้เครื่องเต็มที่ · เผื่อระยะไว้เล็กน้อย กลับมาถึงฉากก็วาดต่อทันที
   let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; away.on = !on; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   addEventListener('scroll', () => { away.at = performance.now(); }, { passive: true });
+  $('m1').decode().catch(() => {}).then(autoplay);
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
   if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });

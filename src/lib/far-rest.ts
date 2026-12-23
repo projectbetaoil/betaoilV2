@@ -1,5 +1,5 @@
 // หน้าแรกยาวหลายสิบจอ: ส่วนที่อยู่ไกลจอให้เบราว์เซอร์พักไว้ทั้งส่วน (ไม่คำนวณ ไม่วาด ไม่กินหน่วยความจำการ์ดจอ แอนิเมชันหยุดเอง)
-// ใกล้เข้ามา 1.5 จอค่อยคืนให้เหมือนเดิมทุกอย่าง ก่อนที่ผู้ใช้จะเลื่อนมาถึง · ความสูงตรึงไว้เท่าของจริง หน้าจึงไม่ขยับ
+// ใกล้เข้ามา 1.5 จอ (มือถือ 4 จอ เพราะปัดแรงๆ หน้าวิ่งได้หลายจอในเสี้ยววินาที) ค่อยคืนให้เหมือนเดิมทุกอย่าง ก่อนที่ผู้ใช้จะเลื่อนมาถึง · ความสูงตรึงไว้เท่าของจริง หน้าจึงไม่ขยับ
 // ค้นหาคำในหน้า กดลิงก์ไปหัวข้อ และโปรแกรมอ่านหน้าจอยังใช้ได้ปกติ (content-visibility: auto) · เบราว์เซอร์รุ่นเก่าที่ไม่รู้จัก: ใช้ [data-offscreen] แบบเดิม
 import { laying, near, onDone } from './lay-later';
 
@@ -19,7 +19,7 @@ export function farRest(els: HTMLElement[]) {
       const el = e.target as HTMLElement;
       if (e.isIntersecting) { near.add(el); wake(el); } else { near.delete(el); if (el !== laying) rest(el, e.boundingClientRect.height); }
     }
-  }, { rootMargin: '150% 0px' });
+  }, { rootMargin: matchMedia('(pointer: coarse)').matches ? '400% 0px' : '150% 0px' });
   onDone.push((el) => { if (!near.has(el) && els.includes(el)) rest(el, el.getBoundingClientRect().height); });
   void document.fonts.ready.then(() => els.forEach((el) => io.observe(el)));      // ฟอนต์มาครบก่อน ความสูงจึงเป็นค่าสุดท้าย
 

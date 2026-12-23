@@ -184,13 +184,15 @@ const ext = { target: '_blank', rel: 'noopener' };
 
 <script>
   import { tx } from '@/i18n/client';
+  import { showAhead } from '@/lib/flying';
   // ลูกเล่นตอนเลื่อนถึง: ชิ้นที่มี data-rv ค่อยๆ เข้าฉากเมื่อโผล่ในจอ (เล่นครั้งเดียว เห็นชัดกว่าแบบผูกกับระยะเลื่อน)
   // ลดการเคลื่อนไหว / ไม่มี JS = แสดงทันที ไม่มีอะไรซ่อน
   const trust = document.querySelector<HTMLElement>('[data-trust]');
   if (trust && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
     trust.classList.add('rv-on');
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
-    trust.querySelectorAll('[data-rv]').forEach((el) => io.observe(el));
+    const rv = trust.querySelectorAll('[data-rv]');
+    rv.forEach((el) => io.observe(el)); showAhead(rv, 'in');
     // ฉากบริษัทขยับตามเมาส์ (เฉพาะจอที่มีเมาส์): คนอยู่ใกล้กว่าฉากหลังจึงขยับมากกว่า
     const stage = trust.querySelector<HTMLElement>('.co-stage');
     if (stage && matchMedia('(hover: hover) and (pointer: fine)').matches) {

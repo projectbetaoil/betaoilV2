@@ -21,7 +21,7 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 <div id="track"><div id="stage" class="lite">
   <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
   <div id="beans" aria-hidden="true"></div>
-  <div class="hd split first" style="opacity:1"><span>{t('เลื่อนเพื่อแกะดูข้างใน', 'Scroll to look inside')}</span><b><i>BETA</i> <i>OIL</i></b></div>
+  <div class="hd split first" style="opacity:1"><span>{t('มาแกะดูข้างในกัน', 'Let’s look inside')}</span><b><i>BETA</i> <i>OIL</i></b></div>
   <div class="hd split mid"><span>{t('ฉีกเปิดแล้วเจอแผงแคปซูล', 'Tear it open to find the blister')}</span><b><i>{t('ซอง', 'Foil')}</i>{t('', ' ')}<i>{t('ฟอยล์', 'sachet')}</i></b></div>
   <div class="hd split mid"><span>{t('1 กล่อง · แผงฟอยล์ปั๊มวันหมดอายุ', '1 box · foil blister with stamped expiry date')}</span><b><i>10</i> <i>{t('แคปซูล', 'capsules')}</i></b></div>
   <div class="hd side"><span>{t('แกะออกมาจากแผง', 'Popped out of the blister')}</span><b>{t(<>ซอฟเจล<br />สีทอง</>, <>Golden<br />softgels</>)}</b></div>
@@ -48,8 +48,9 @@ const fonts = face(regular, '400') + face(bold, '500 700');
     <small>{t('ผลิตภัณฑ์เสริมอาหาร ไม่มีผลในการป้องกันหรือรักษาโรค', 'Dietary supplement. Not intended to prevent or treat any disease.')}</small>
   </section>
 
+  <button id="skip" type="button"><span class="a">{t('ข้าม', 'Skip')}</span><span class="b"><i>{t('เลื่อนลงดูต่อ', 'Scroll for more')}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></span></button>
   <div id="cue" class="on">
-    <button id="next" type="button">{t('แตะที่นี่ หรือเลื่อนลง', 'Tap here or scroll')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
+    <button id="next" type="button">{t('แตะเพื่อเล่น', 'Tap to play')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
     <a id="buy" href="#order">{t('ดูราคา', 'Prices')}</a>
   </div>
 </div></div>
@@ -177,7 +178,15 @@ html:not(.tall) .opening .hd.split span{width:calc(50% - var(--g)/2);text-align:
 .opening #next{border:0;background:#2B2114;color:#FFE9A6}
 .opening #buy{border:2px solid #2B2114;background:rgba(255,252,242,.92);color:#2B2114}
 .opening #next svg{flex:none;width:20px;height:20px;margin-top:-4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.opening #cue.on #next svg{animation:nod 1.4s ease-in-out 3}
+
+/* ปุ่มข้ามระหว่างเล่นเอง · จบแล้วกลายเป็นปุ่มเลื่อนลง */
+.opening #skip{position:absolute;right:14px;bottom:calc(16px + var(--b,0px));min-height:48px;padding:4px 20px 0;border:2px solid #2B2114;border-radius:99px;background:rgba(255,252,242,.92);color:#2B2114;font-weight:700;font-size:21px;line-height:1.2;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s,background .2s}
+.opening #skip.on{opacity:1;visibility:visible;transition:opacity .4s,background .2s}
+.opening #skip.hey{background:#2B2114;color:#FFE9A6}
+.opening #skip .b,.opening #skip.more .a{display:none}.opening #skip.more .b{display:flex;align-items:center;gap:8px}
+/* จบเรื่อง: เหลือปุ่มวงกลมลูกศรลง ไม่ทับข้อความคำเตือนด้านล่าง */
+.opening #skip.more{width:48px;padding:0}.opening #skip.more .b{justify-content:center}.opening #skip .b i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.opening #skip.more svg{margin:0;width:22px;height:22px}
+.opening #skip svg{flex:none;width:18px;height:18px;margin-top:-4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:380px){.opening #cue>*{font-size:22px;padding-inline:16px}}
 
 .opening img{max-width:none}
