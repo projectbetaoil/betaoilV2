@@ -211,6 +211,8 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   draw(0);
   return {
     setMode, pick,
+    /** สถานะตอนนี้ (ความหนาคราบ + ความสว่างแต่ละชนิด) ให้ฉาก 3D รับช่วงต่อได้โดยไม่เริ่มใหม่ */
+    state: () => ({ pq, level: { ...level } }),
     points: () => ps.filter((p) => p.sx !== undefined).map((p) => ({ mode: p.g as Mode, idx: p.i, x: p.sx!, y: p.sy!, r: p.sr! })),
     kick() { boost = 1; },
     start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
