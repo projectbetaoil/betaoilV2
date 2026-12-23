@@ -3,8 +3,8 @@
 // unbox.js = กล่อง เม็ด แผง · press.js = มือบีบเม็ด · flow.js = เกลียวน้ำมันกับส่วนผสม · oil.js = เนื้อน้ำมัน · ไฟล์นี้ = จังหวะ และก้อนน้ำมันที่กลายเป็นกล่อง (shader)
 // พิกัด: หน่วยโลก ระนาบ z=0 ตรงกับจอ ทุกส่วนใช้พิกัดเดียวกัน จึงส่งต่อกันได้พอดี
 import { img } from './assets.js';
-import { LIGHT, PILL, BURST, NOZZLE, GRAVITY, BOX, SMALL, pick, grab, bitmap, wake, rest as sleep, away, quiet } from './base.js';
-import { swirl, glide as along3 } from './coil.js';
+import { LIGHT, PILL, BURST, NOZZLE, BOX, SMALL, pick, grab, bitmap, wake, rest as sleep, away, quiet } from './base.js';
+import { swirl } from './coil.js';
 const still = n => img(`${n}.webp`);
 const $ = id => document.getElementById(id);
 const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
@@ -34,7 +34,7 @@ const T = {
   press:  [8.6, 11.8],              // บีบเม็ดจนน้ำมันพุ่ง
   pan:    [10.7, 13.5],              // กล้องไหลลงตามน้ำมัน
   head:   [12.0, 14.2, 14.75],      // น้ำมันไหลเป็นเกลียว: หัวสายถึงต้นเกลียว, สุดเกลียว, ถึงก้อน
-  tail:   [14.3, 15.7],            // ปลายสายไหลตามลงมา
+  tail:   [13.5, 15.7],            // ปลายสายไหลตามลงมา
   title:  [11.15, 11.7, 13.4, 13.95],  // ข้อความ 3 ไขมันดี
   pan2:   [12.8, 15.9],             // กล้องไหลลงต่อ (เริ่มก่อน pan จบ กล้องจึงไม่หยุด)
   pool:   [14.7, 15.75],           // น้ำมันรวมเป็นก้อน
@@ -278,23 +278,26 @@ function capsulePose(t) {
 /* มือบีบเม็ด > น้ำมันพุ่ง > สายเดียวกันไหลเป็นเกลียว > แยกสามสายถักลงมารวมเป็นก้อน */
 const TB = mix(T.press[0], T.press[1], BURST);                 // วินาทีที่น้ำมันพุ่ง
 const layoutPour = () => { L.px0 = W * L.fx; L.py0 = H * L.fy; pour(T.press[0]); };      // คำนวณแนวสายน้ำมันไว้ก่อน
+// เวลาจริงเป็นวินาทีของแต่ละจังหวะในเรื่อง: น้ำมันกับกล้องคิดจากเวลาจริง สายจึงไหลด้วยความเร็วต่อเนื่อง แม้เรื่องเดินช้าลงให้อ่านข้อความ
+const SEC = [0]; for (let i = 1; i <= END * 50 + 1; i++) SEC.push(SEC[i - 1] + .02 / (SPEED * rate((i - .5) * .02)));
+const sec = t => { const q = clamp(t, 0, END) * 50, i = Math.floor(q); return mix(SEC[i], SEC[i + 1], q - i); }, during = (t, a, b) => clamp((sec(t) - sec(a)) / (sec(b) - sec(a)));
+// ระยะที่ไหลไปแล้ว 0..1: ออกตัวนุ่มในช่วง a แล้วไหลเร็วคงที่ ผ่อนลงในช่วง b ท้าย
+const cruise = (x, a, b) => { const v = 1 / (1 - a / 2 - b / 2); return x < a ? v * x * x * x / (a * a) * (1 - x / (2 * a)) : x > 1 - b ? 1 - v * (1 - x) ** 3 / (b * b) * (1 - (1 - x) / (2 * b)) : v * (x - a / 2); };
+// กล้องไหลตามน้ำมันเป็นการเคลื่อนไหวเดียว ตั้งแต่มือจนถึงกล่อง: p1 = ระยะช่วงแรก p2 = ช่วงสอง px = เลื่อนข้าง
+const FOLLOW = [TB + .5, T.pan2[1]];
+function follow(t) { const y = cruise(during(t, ...FOLLOW), .66, .32) * (L.D + L.D2); return { p1: clamp(y / L.D), p2: clamp((y - L.D) / L.D2), px: glide(during(t, FOLLOW[0], T.pan[1] + .2)) }; }
 function pour(t) {
-  const tall = !L.wide, p0 = tall ? .3 * io(ramp(t, T.pan[0] - 1.3, T.pan[0])) : 0, p1 = p0 + (1 - (tall ? .3 : 0)) * io(ramp(t, ...T.pan)), p2 = io(ramp(t, ...T.pan2)), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
+  const tall = !L.wide, { p1, p2, px } = follow(t), u = L.u, h = L.sc / L.px, X = wx(L.px0), Y = wy(L.py0), lift = L.half * .16, rise = io(ramp(t, TB, TB + 1.6)) * lift, c = h / u;
   // กล้องเลื่อนเฉียงตามสายน้ำมัน: แนวที่น้ำมันตกจากนิ้วกลายเป็นหัวเกลียวพอดี จึงเป็นสายเดียวตลอด
   const shift = (886 - 520) * u - (X + (NOZZLE[0] - 38) * h);
   // พิกัดของสาย: หน่วยเดียวกับภาพเกลียว จุดเริ่ม = รอยแตกของเม็ด โค้งพ้นปลายนิ้วแล้วตกตรง
   const toPx = (x, y) => [x / u + 520, 690 - y / u], at = (x, y, w) => [...toPx(X + shift + (NOZZLE[0] + x) * h, Y + lift + (NOZZLE[1] + y) * h + L.D - L.sy0), w * c];
   const a1 = at(-38, -130, 10), y0 = a1[1], top = L.coil[0], mid = f => [886 + (tall ? Math.min(9, (top[1] - y0) * .016) * Math.sin(f * Math.PI * 1.5) : 0), mix(y0, top[1], f), mix(a1[2], top[2], f * f)], end = toPx(L.c0[0], L.c0[1] - L.D2 - L.sy0), last = L.coil.at(-1);
   flow.build([at(4, 1, 6), at(-6, 0, 9.5), at(-17, -5, 12), at(-27, -18, 12.5), at(-34, -42, 12), at(-37.4, -80, 11), a1, mid(.4), mid(.75)], [.3, .55, .8, 1].map((f, i) => [mix(last[0], end[0], f) + [-16, -20, 10, 0][i], mix(last[1], end[1], f), 32 - f]), L.coil, tall ? .8 : 1.2);
-  const [a, b, len] = flow.span, [h1, h2, h3] = T.head;
-  // หัวสายตกตามแรงโน้มถ่วงจนพ้นจอ แล้วกล้องค่อยไหลตามลงไปทันกันที่หัวเกลียว
-  // ออกมาเป็นหยดห้อยก่อน (ooze) หนักพอแล้วจึงตกเร่งขึ้นเรื่อยๆ เป็นสายเดียว
-  const T0 = t - TB, e = Math.max(0, T0 - .4), below = (H - L.py0) / L.sc + 90, ooze = 34 * io(ramp(T0, .05, .62)) * c;
-  // ตกจนถึงหัวเกลียว (จอตั้ง) หรือพ้นขอบล่างของจอ (จอกว้าง) แล้วไหลต่อด้วยความเร็วเดิม ไม่หยุดแล้วเริ่มใหม่
-  const goal = tall ? a * len - 34 * c : (below - 34) * c, G = tall ? 2 * goal / .95 ** 2 : GRAVITY * 1.7 * c, land = Math.sqrt(2 * goal / G), t1 = TB + .4 + land, s1 = (34 * c + goal) / len;
-  const head = t < t1 ? Math.max(0, ooze + .5 * G * e * e) / len : along3(t, tall ? [[t1, s1], [h2 - .1, b], [h3, 1]] : [[t1, s1], [h1, a], [h2 - .55, b], [h3, 1]], G * land / len);
-  flow.pose({ u, x: -(1 - p1) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D2 + (rise - lift) * (1 - p1), head, bead: 1 - io(ramp(T0, .9, 1.7)), tail: ramp(t, ...T.tail) ** 1.4, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .35) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .16 + live * .05 });
-  press.pose({ show: t < T.pan[1], x: X + p1 * shift, y: Y + rise + p1 * L.D + (tall ? io(ramp(p1, .7, 1)) * L.half * .9 : 0), u: h, q: ramp(t, ...T.press), t, tb: TB, into: io(ramp(t, ...T.hand)) * .6 + out(ramp(t, ...T.hand)) * .4, off: wx(W) - X + .3, pill: capsulePose(t), live });
+  // ออกมาเป็นหยดห้อยก่อน (ooze) หนักพอแล้วจึงไหลเร็วขึ้นนุ่มๆ จนเร็วคงที่ยาวไปถึงก้อน ไม่พุ่งแล้วหยุด
+  const len = flow.span[2], T0 = t - TB, ooze = 34 * io(ramp(T0, .05, .62)) * c / len, head = ooze + (1 - ooze) * cruise(during(t, TB + .15, T.head[2]), .22, .05);
+  flow.pose({ u, x: -(1 - px) * shift, y: L.sy0 - (1 - p1) * L.D + p2 * L.D2 + (rise - lift) * (1 - p1), head, bead: 1 - io(ramp(T0, .9, 1.7)), tail: during(t, ...T.tail) ** 1.35, spin: t * 1.2, turn: (.12 + .05 * Math.sin(live * .6) + p2 * .35) * io(ramp(t, T.pan[1], T.pan[1] + 1.4)), out: ramp(t, T.pan2[0] - .1, T.pan2[1]), live, flow: t * .08 + live * .32 });
+  press.pose({ show: t < T.pan[1], x: X + px * shift, y: Y + rise + p1 * L.D + (tall ? io(ramp(p1, .7, 1)) * L.half * .9 : 0), u: h, q: ramp(t, ...T.press), t, tb: TB, into: io(ramp(t, ...T.hand)) * .6 + out(ramp(t, ...T.hand)) * .4, off: wx(W) - X + .3, pill: capsulePose(t), live });
 }
 
 // เขียน style เฉพาะตอนค่าเปลี่ยน เบราว์เซอร์จะได้ไม่ต้องคำนวณหน้าใหม่ทุกเฟรม
@@ -311,7 +314,7 @@ function part(c, k, set) {
 function render(t) {
   const mv = glide(ramp(t, ...T.move)), cx = mix(L.c0[0], L.c1[0], mv), S = mix(L.e0, L.e1, mv), cream = io(ramp(t, ...T.cream)), tan = io(ramp(t, ...T.tan));
   const settle = ramp(t, T.morph[1], T.morph[1] + .8);
-  const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - io(ramp(t, ...T.pan2))) * L.D2 * (t < T.pan2[1] ? 1 : 0);
+  const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (t < T.pan2[1] ? (1 - follow(t).p2) * L.D2 : 0);
   L.px0 = W * L.fx; L.py0 = H * L.fy;
   if (!warming) {
   put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3)); put(BG[2], (1 - .25 * io(ramp(t, ...T.man1)) - .3 * cream - .15 * tan).toFixed(3));
@@ -331,7 +334,7 @@ function render(t) {
   });
 
   /* ข้อความช่วงเกลียว */
-  const ti = out(ramp(t, T.title[0] + (L.wide ? 0 : .3), T.title[1] + (L.wide ? 0 : .3))), to = io(ramp(t, T.title[2], T.title[3]));
+  const ti = out(ramp(t, T.title[0] + (L.wide ? 0 : .3), T.title[1] + (L.wide ? 0 : .3))), to = io(ramp(t, T.title[2] - (L.wide ? 0 : .25), T.title[3] - (L.wide ? 0 : .25)));
   $('fat').style.opacity = ti * (1 - to); $('fat').style.visibility = ti > 0 && to < 1 ? '' : 'hidden';
   $('fat').style.setProperty('--y', `${(1 - ti) * 26 - to * 60}px`);
 

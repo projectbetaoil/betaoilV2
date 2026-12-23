@@ -62,7 +62,8 @@ export async function createFlow() {
           // หัวกับท้ายสาย: กระจายจุดเฉพาะช่วงที่มีน้ำมัน หัวหยดจึงกลมเสมอ
           const l = tp + (hp - tp) * i / (N - 1), q = l / step, j = Math.min(N - 2, Math.floor(q)), f = q - j, a = S.pts[j], b = S.pts[j + 1];
           const X = mixn(a.x, b.x, f), Z = mixn(S.z[j], S.z[j + 1], f); let w = mixn(a.z, b.z, f) * .86;
-          const fall = clamp((S.a * S.len - l) / 260) * clamp(l / 200); w *= 1 + fall * (.035 * Math.sin(l * .011 - s.live * 3.1) + .02 * Math.sin(l * .026 - s.live * 5.3));     // น้ำมันที่ตกลงมาหนาบางเป็นจังหวะ ไหลลงเรื่อยๆ
+          const fall = clamp((S.a * S.len - l) / 260) * clamp(l / 200); w *= 1 + fall * (.035 * Math.sin(l * .011 - s.live * 5) + .02 * Math.sin(l * .026 - s.live * 7)); w *= 1 + .05 * Math.sin(l * .0125 - s.live * 5.5) * clamp((hp - l) / 300);      // คลื่นหนาบางวิ่งตามสายลงไป ให้เห็นว่ากำลังไหล
+              // น้ำมันที่ตกลงมาหนาบางเป็นจังหวะ ไหลลงเรื่อยๆ
           const lob = io(clamp((l - bl + 260) / 620)); w *= 1 + .12 * lob + .55 * Math.exp((l - S.len) / 70);     // บานออกตรงที่รวมเข้าก้อน
           const e = hp - l, h = l - tp, R = w * 1.3;
           if (s.head < 1) { if (e < R) w *= Math.sqrt(Math.max(0, 1 - (1 - e / R) ** 2)); w *= 1 + (.3 + .55 * s.bead) * Math.exp(-(((e - R) / (R * 1.1)) ** 2)); }   // หัวหยดอวบกลม
