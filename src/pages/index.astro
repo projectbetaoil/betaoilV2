@@ -19,6 +19,7 @@ import HowToTake from '@/components/home/HowToTake.astro';           // 10 ว�
 import BodyMap from '@/components/home/BodyMap.astro';                 // 11 ร่างกาย 6 จุด → หน้า 3D /body/3d/?p=<id> (ภาษาไทยอย่างเดียว)
 import Shop from '@/components/home/Shop.astro';                       // 3 เลือกชุด ใส่ตะกร้า (ย้ายขึ้นมาจากลำดับ 10)
 import DealerTrust from '@/components/home/DealerTrust.astro';         // 3 ก่อนสั่งกับเรา + เช็กรหัสตัวแทนในเว็บ: HOPEFUL x RELIFE · บัตรตัวแทน VIP0083 · สินค้ามี อย.
+import RealSitePopup from '@/components/home/RealSitePopup.astro';     // 3 ป๊อปอัป "นี่คือเว็บจริง" เด้งเมื่อเลื่อนมาถึงภาพบริษัทใน DealerTrust
 import ProductSlider from '@/components/home/ProductSlider.astro';     // 11.5 สไลด์สินค้าทั้งหมด (ภาษาไทยอย่างเดียว)
 import Articles from '@/components/home/Articles.astro';               // 11 บทความล่าสุด 3 เรื่อง
 import Faq from '@/components/home/Faq.astro';                         // 12 คำถามที่พบบ่อย
@@ -52,4 +53,5 @@ const { t, en } = useLang(Astro);
   {!en && <ProductSlider />}
   <Faq />
   <Articles />
+  <RealSitePopup slot="overlay" />
 </Base>

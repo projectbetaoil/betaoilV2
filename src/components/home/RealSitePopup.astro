@@ -1,0 +1,137 @@
+---
+// ป๊อปอัป "นี่คือเว็บจริงของรีไลฟ์": เด้งเมื่อเลื่อนมาหยุดที่ภาพบริษัท HOPEFUL x RELIFE (.co ใน DealerTrust)
+// - ขึ้นครั้งเดียวต่อการเข้าเว็บ 1 ครั้ง (sessionStorage) รอให้หยุดเลื่อนก่อน และไม่ขึ้นทับตะกร้า/เมนู/แบนเนอร์คุกกี้/ช่องที่กำลังพิมพ์
+// - ปิดได้ 4 ทาง: ปุ่ม X · ปุ่ม "ปิด" · แตะพื้นหลัง · Esc หรือปุ่มย้อนกลับบน Android
+// - มือถือเลื่อนขึ้นจากล่าง · แท็บเล็ต/คอมเป็นการ์ดกลางจอ · ไม่มี JS = ไม่ขึ้น (ข้อมูลเดียวกันอยู่ในหน้าอยู่แล้ว)
+// ⚠ บอกเฉพาะเรื่องที่ตรวจได้จริง: บริษัท เลขทะเบียน รหัสตัวแทน เลข อย. ไม่มีคำอ้างสรรพคุณ และไม่บอกว่าเป็นเว็บของเจ้าของแบรนด์
+import Icon from '@/components/ui/Icon.astro';
+import Pic from '@/components/ui/Pic.astro';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { store, product } = siteFor(lang);
+const rows = [
+  [t('บริษัท', 'Company'), store.legalName],
+  [t('เลขทะเบียนนิติบุคคล', 'Company registration'), store.registrationNo],
+  [t('รหัสตัวแทน', 'Dealer ID'), store.dealerId],
+  [t('เลข อย. ของ BetaOil', 'BetaOil Thai FDA no.'), product.fdaNumber],
+];
+---
+<dialog class="rsp" data-real-site aria-labelledby="rsp-h">
+  <div class="panel">
+    <button type="button" class="x" data-rsp-close aria-label={t('ปิดหน้าต่างนี้', 'Close this window')}><Icon name="x" size={26} stroke={2.4} /></button>
+    <div class="body">
+      <h2 id="rsp-h" tabindex="-1"><span>{t('นี่คือเว็บจริงของรีไลฟ์', 'This is Relife’s real website')}</span> <span class="sub">{t('ตัวแทนจำหน่าย BetaOil', 'Authorized BetaOil dealer')}</span></h2>
+      <Pic class="dcard" name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 80vw, 420px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} />
+      <dl>
+        {rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      <a class="verify" href={store.hopeful.agentUrl + store.dealerId} target="_blank" rel="noopener" data-rsp-act="verify"><Icon name="shield-check" size={22} /><span>{t('ตรวจรหัสตัวแทนกับ HOPEFUL', 'Check our dealer ID with HOPEFUL')} ↗</span></a>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn ghost" data-rsp-close>{t('ปิด', 'Close')}</button>
+      <a class="btn buy" href="#order" data-rsp-act="order">{t('เลือกซื้อ BetaOil', 'Shop BetaOil')}</a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { track } from '@/lib/track';
+  const KEY = 'real-site-seen';
+  const dlg = document.querySelector<HTMLDialogElement>('[data-real-site]');
+  const spot = document.querySelector<HTMLElement>('[data-trust] .co');
+  let seen = false;
+  try { seen = sessionStorage.getItem(KEY) === '1'; } catch { /* เก็บไม่ได้ก็ขึ้นครั้งเดียวต่อการเปิดหน้า */ }
+  // มาจากลิงก์ตรวจตัวแทน/ตรวจ อย. โดยตรง: กำลังตรวจอยู่แล้ว ไม่ต้องขวาง
+  const checking = /^#(dealer|fda)/.test(location.hash) || new URLSearchParams(location.search).has('dealer');
+  if (dlg && spot && !seen && !checking && 'IntersectionObserver' in window) {
+    const root = document.documentElement;
+    const REST_MS = 600; // หยุดเลื่อนนานเท่านี้จึงขึ้น
+    let timer = 0, closing = false;
+
+    const busy = () => root.classList.contains('consent-open') || !!document.querySelector('dialog[open], header.site.menu-open') || !!document.activeElement?.matches('input, textarea, select');
+    const open = () => {
+      if (busy()) { wait(); return; }
+      stop(); io.disconnect();
+      try { sessionStorage.setItem(KEY, '1'); } catch { /* ไม่เป็นไร */ }
+      dlg.showModal();
+      root.classList.add('rsp-lock');
+      dlg.querySelector<HTMLElement>('#rsp-h')!.focus({ preventScroll: true });
+      requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('in')));
+      track('trust_popup_shown', { location: 'home_company' });
+    };
+    const wait = () => { clearTimeout(timer); timer = window.setTimeout(open, REST_MS); };
+    const stop = () => { clearTimeout(timer); removeEventListener('scroll', wait); };
+    // ภาพบริษัทผ่านกลางจอ = มาถึงแล้ว · เลื่อนผ่านไปเลยโดยไม่หยุด = ไม่ขึ้น
+    const io = new IntersectionObserver(([e]) => {
+      stop();
+      if (!e.isIntersecting) return;
+      dlg.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); // โหลดรูปบัตรระหว่างรอ
+      addEventListener('scroll', wait, { passive: true });
+      wait();
+    }, { rootMargin: '-50% 0px -49% 0px' });
+    io.observe(spot);
+
+    const done = () => { dlg.close(); };
+    const close = () => {
+      if (closing) return;
+      closing = true;
+      dlg.classList.remove('in');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else setTimeout(done, 240);
+    };
+    dlg.addEventListener('close', () => root.classList.remove('rsp-lock'));
+    dlg.addEventListener('cancel', (e) => { if (e.cancelable) { e.preventDefault(); close(); } });
+    dlg.addEventListener('click', (e) => {
+      const el = e.target as Element;
+      const act = el.closest<HTMLElement>('[data-rsp-act]')?.dataset.rspAct;
+      if (act) track('trust_popup_action', { location: act });
+      if (act === 'order') done(); // ปิดทันที แล้วเบราว์เซอร์พาไปส่วนเลือกชุดตามลิงก์
+      else if (el === dlg || el.closest('[data-rsp-close]')) close();
+    });
+  }
+</script>
+
+<style>
+  /* จองที่ของแถบเลื่อนไว้ หน้าเว็บด้านหลังจึงไม่ขยับตอนล็อก */
+  :global(html.rsp-lock) { overflow: hidden; scrollbar-gutter: stable; }
+  .rsp { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: hidden; overflow: clip; }
+  .rsp::backdrop { background: rgb(28 18 10 / 0); transition: background .24s ease; }
+  .rsp.in::backdrop { background: rgb(28 18 10 / .55); }
+  .panel {
+    position: absolute; inset: auto 0 0; display: flex; flex-direction: column; max-height: 92vh; max-height: 92dvh;
+    background: var(--gradient-cream); border-top: 5px solid var(--color-accent); border-radius: 24px 24px 0 0; overflow: hidden;
+    transform: translate3d(0, 100%, 0); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+  }
+  .rsp.in .panel { transform: none; }
+  .x { position: absolute; z-index: 1; top: 10px; right: 10px; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: #1d1d1d; color: #fff; cursor: pointer; }
+  .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 14px; }
+  h2 { margin: 0 60px 14px 0; font-size: 25px; line-height: 1.4; outline: none; }
+  h2 span { display: block; }
+  h2 .sub { font-family: var(--font-body); font-size: 18px; font-weight: 600; color: var(--color-oil); }
+  .dcard { display: block; width: min(100%, 300px); margin: 0 auto 10px; }
+  .dcard :global(img) { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 22px rgb(60 36 12 / .2); }
+  dl { margin: 0; }
+  dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 7px 0; border-bottom: 1px solid #e6dcc6; font-size: 18px; line-height: 1.5; }
+  dt { color: var(--color-muted); }
+  dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .verify { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 6px; color: #1f6b40; font-size: 18px; font-weight: 600; text-underline-offset: 4px; }
+  .verify :global(svg) { flex: none; }
+  .acts { flex: none; display: flex; gap: 10px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-line); }
+  .acts .btn { min-height: 54px; font-size: 18px; white-space: nowrap; }
+  .acts .ghost { flex: 0 0 auto; }
+  .acts .buy { flex: 1; padding-inline: 12px; }
+  .rsp :is(.x, .btn, .verify):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+  /* จอเตี้ย: ย่อรูปบัตร ให้ข้อมูลครบในจอเดียว */
+  @media (max-height: 700px) { .dcard { width: min(100%, 210px); } dl div { padding: 4px 0; } }
+  @media (min-width: 720px) {
+    .panel { inset: 0; margin: auto; width: 520px; height: fit-content; border-radius: 24px; opacity: 0; transform: translate3d(0, 24px, 0) scale(.97); transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .24s ease; box-shadow: 0 24px 70px rgb(28 18 10 / .35); }
+    .rsp.in .panel { opacity: 1; }
+    .body { padding: 26px 32px 16px; }
+    h2 { font-size: 29px; }
+    .acts { padding: 16px 32px 20px; }
+    .acts .ghost { min-width: 120px; }
+  }
+  @media (min-width: 720px) and (min-height: 820px) { .dcard { width: 340px; } }
+  @media (hover: hover) { .x:hover { background: #453c2c; } }
+  @media (prefers-reduced-motion: reduce) { .panel, .rsp::backdrop { transition: none; } }
+</style>
