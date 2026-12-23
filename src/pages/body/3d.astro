@@ -114,7 +114,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
       </div>
       <p class="ib-rv-note">{reviewNote}</p>
       <div class="ib-rv-cta">
-        <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="body_reviews">ปรึกษาทีมงาน</a>
+        <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="body_reviews">ปรึกษาทาง LINE</a>
         <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
       </div>
     </section>
@@ -412,6 +412,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   .ib-rv-note { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: #6f5f45; }
   .ib-rv-cta { display: flex; gap: 10px; margin-top: 12px; position: sticky; bottom: -18px; padding: 10px 0 4px; background: #fffdf6; }
   .ib-rv-cta .btn { flex: 1 1 0; white-space: nowrap; padding-inline: 10px; }
+  @media (max-width: 359px) { .ib-rv-cta .btn { font-size: 16px; padding-inline: 8px; } }
   .ib-sheet :global(.panel) { padding: 16px; }
   .ib-sheet :global(.panel h2) { font-size: 20px; }
 
