@@ -312,6 +312,7 @@ function render(t) {
     put(el, `${w.toFixed(1)}px`, 'width'); el.style.transform = `translate(${x * W}px,${yy * H}px) rotate(${r + p * 260 * (i % 2 ? 1 : -1) + Math.sin(live * .5 + i) * 6}deg)`;
   });
   const sk = $('skip').classList, over = t >= END - .05; sk.toggle('on', auto === 1 && t < END - .5 || over && !vel); sk.toggle('more', over);
+  $('steps').classList.toggle('on', auto > 0 && !(hurry && playing) && !calm.matches); $('prev').disabled = t < .6; $('fwd').disabled = (aim ?? t) > END - .4;
   $('cue').classList.toggle('on', !playing && Math.abs(vel) < .05 && t < T.morph[0]);
   cv.classList.toggle('grab', t >= T.morph[1]);
   if (lite) flip(t);
@@ -459,7 +460,7 @@ function skip() {
   if (t >= END - .05) { document.querySelector('.opening-info,#after')?.scrollIntoView({ behavior: 'smooth' }); return; }
   skipped = performance.now(); if (lite && ready && t <= upto) to3D(); auto = 1; aim = null; hurry = playing = true;
 }
-$('skip').onclick = skip; $('next').onclick = resume;
+$('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => step(-1); $('fwd').onclick = () => step(1);
 
 /* ---------- เลื่อนดูทีละฉาก ----------
    เลื่อนลงหนึ่งครั้ง = ไปฉากถัดไป · เลื่อนขึ้นหนึ่งครั้ง = ย้อนฉากก่อนหน้า ใช้ได้ทั้งระหว่างเล่นและหลังเล่นจบ

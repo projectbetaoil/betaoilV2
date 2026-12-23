@@ -44,6 +44,10 @@ const fonts = face('Opening', '400', sansThai, sansLatin) + face('Opening', '500
   </section>
 
   <button id="skip" type="button"><span class="a">{t('ข้าม', 'Skip')}</span><span class="b"><i>{t('เลื่อนลงดูต่อ', 'Scroll for more')}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></span></button>
+  <div id="steps">
+    <button id="prev" type="button" aria-label={t('ฉากก่อนหน้า', 'Previous scene')} title={t('ฉากก่อนหน้า', 'Previous scene')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button id="fwd" type="button" aria-label={t('ฉากถัดไป', 'Next scene')} title={t('ฉากถัดไป', 'Next scene')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
   <div id="cue" class="on">
     <button id="next" type="button" class="wait"><span class="w"><i></i>{t('กำลังเริ่ม', 'Starting')}</span><span class="p">{t('เล่นต่อ', 'Resume')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></span></button>
     <a id="buy" href="#order">{t('ดูราคา', 'Prices')}</a>
@@ -179,6 +183,13 @@ html:not(.tall) .opening .hd.split span{width:calc(50% - var(--g)/2);text-align:
 /* จบเรื่อง: เหลือปุ่มวงกลมลูกศรลง ไม่ทับข้อความคำเตือนด้านล่าง */
 .opening #skip.more{width:48px;padding:0}.opening #skip.more .b{justify-content:center}.opening #skip .b i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.opening #skip.more svg{margin:0;width:22px;height:22px}
 .opening #skip svg{flex:none;width:18px;height:18px;margin-top:-4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* ปุ่มเล่นทีละฉาก: ย้อน / ไปต่อ อยู่เหนือปุ่มข้าม ขึ้นเมื่อเรื่องเริ่มเล่น */
+.opening #steps{position:absolute;right:14px;bottom:calc(88px + var(--b,0px));display:grid;gap:10px;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.opening #steps.on{opacity:1;visibility:visible;transition:opacity .4s}
+.opening #steps button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid #2B2114;border-radius:50%;background:rgba(255,252,242,.92);color:#2B2114;cursor:pointer;transition:opacity .2s}
+.opening #steps button:active{transform:scale(.94)}.opening #steps button:disabled{opacity:.35;cursor:default}
+.opening #fwd:disabled{visibility:hidden}
+.opening #steps svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:380px){.opening #cue>*{font-size:22px;padding-inline:16px}}
 
 .opening :is(.hd b,#fat){font-family:OpeningHead,'Noto Serif Thai',serif}
