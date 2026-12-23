@@ -1,19 +1,23 @@
 ---
-// ฉากเปิดตัวแบบเล่าเรื่อง (แทน Hero + UnboxScene ของเว็บเดิม): พี่บินถือกล่อง > เม็ดลอยออกจากกล่อง > บีบน้ำมัน > น้ำมันรวมเป็นกล่อง · เล่นเองราว 8 วินาที
+// ฉากเปิดตัวแบบเล่าเรื่อง (แทน Hero + UnboxScene ของเว็บเดิม): พี่บินถือกล่อง > เม็ดลอยออกจากกล่อง > บีบน้ำมัน > น้ำมันรวมเป็นกล่อง · เล่นเองราว 6 วินาที
 // เปิดหน้ามาเล่นรวดเดียวจนจบ (แตะ = พัก/เล่นต่อ มีปุ่มข้าม) หัวเรื่องตัวใหญ่อยู่หลังสินค้าแบบฉากของเว็บเดิม · จังหวะแก้ที่ src/scenes/opening/scene.js (ตาราง T, ACTS) · เครื่องสเปกต่ำเห็นเป็นภาพนิ่งเปลี่ยนตามเรื่อง
 // ใต้ฉาก: ชื่อสินค้า (h1) ราคาเริ่มต้น ปุ่ม และเลข อย. ข้อความเดียวกับ Hero
 import { img } from '@/scenes/opening/assets.js';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-import regular from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
-import bold from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
+import sansThai from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-thai-400-normal.woff2?url';
+import sansLatin from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-latin-400-normal.woff2?url';
+import boldThai from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-thai-700-normal.woff2?url';
+import boldLatin from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-latin-700-normal.woff2?url';
+import headThai from '@fontsource/noto-serif-thai/files/noto-serif-thai-thai-700-normal.woff2?url';
+import headLatin from '@fontsource/noto-serif-thai/files/noto-serif-thai-latin-700-normal.woff2?url';
 const { t, lang, locale } = useLang(Astro);
 const { product, store } = siteFor(lang);
 const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
 // ย่อฟอนต์ของเว็บให้ขนาดเท่าที่ออกแบบฉากไว้
-const face = (url: string, weight: string) => `@font-face{font-family:Opening;src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;size-adjust:76%;ascent-override:118%;descent-override:42%}`;
-const fonts = face(regular, '400') + face(bold, '500 700');
+const face = (family: string, weight: string, thai: string, latin: string) => [[thai, 'U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC'], [latin, 'U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122']].map(([url, range]) => `@font-face{font-family:${family};src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;size-adjust:76%;ascent-override:118%;descent-override:42%;unicode-range:${range}}`).join('');
+const fonts = face('Opening', '400', sansThai, sansLatin) + face('Opening', '500 700', boldThai, boldLatin) + face('OpeningHead', '500 800', headThai, headLatin);
 ---
 <style is:inline set:html={fonts}></style>
 <section class="hero">
@@ -76,7 +80,7 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 <style is:global>
 .opening{--ink:#2B2114}
 .opening,.opening *{box-sizing:border-box;min-width:0}
-.opening{margin:0;background:#F6CF6B;color:var(--ink);font:400 21px/1.4 Opening,'LINE Seed Sans TH','Leelawadee UI',Thonburi,system-ui,sans-serif;}
+.opening{margin:0;background:#F6CF6B;color:var(--ink);font:400 21px/1.4 Opening,'IBM Plex Sans Thai Looped','Leelawadee UI',Thonburi,system-ui,sans-serif;}
 .opening button,.opening input{font:inherit;color:inherit}
 .opening :focus-visible{outline:3px solid #2B4FB0;outline-offset:3px;border-radius:8px}
 
@@ -168,6 +172,7 @@ html:not(.tall) .opening .hd.split span{width:calc(50% - var(--g)/2);text-align:
 .opening #skip svg{flex:none;width:18px;height:18px;margin-top:-4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:380px){.opening #cue>*{font-size:22px;padding-inline:16px}}
 
+.opening :is(.hd b,#fat){font-family:OpeningHead,'Noto Serif Thai',serif}
 .opening img{max-width:none}
 /* ปุ่มแชตลอยหลบให้ปุ่มของฉาก กลับมาเมื่อเลื่อนพ้นฉาก */
 html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;pointer-events:none}
