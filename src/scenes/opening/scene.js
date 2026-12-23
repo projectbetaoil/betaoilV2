@@ -212,7 +212,7 @@ function layout() {
   const k = Math.min(1, hw / 1.55);
   // man = [กึ่งกลาง x, ขอบบน y, กว้าง]
   const held = m => [m[0] + (HELD[0] - .5) * m[2], m[1] - HELD[1] * m[2] * PH, HELD[2] * m[2] / 2];
-  const w1 = wide ? Math.min(4.7, hw * .92) : 3.05 * k, man1 = [wide ? hw * .455 : -(HELD[0] - .5) * w1, wide ? 2.04 : Math.min(half * .22 + 1.5 * k, half - (W * .43 + 12) * 2 * half / H), w1];      // จอกว้าง: พี่บินอยู่ขวา คอลัมน์ข้อความอยู่ซ้าย
+  const w1 = wide ? Math.min(4.7, hw * .92) : 3.05 * k, man1 = [wide ? hw * .455 : -(HELD[0] - .5) * w1, wide ? 2.04 : Math.min(half * .22 + 1.5 * k, half - (W * .355 + 12) * 2 * half / H), w1];      // จอกว้าง: พี่บินอยู่ขวา คอลัมน์ข้อความอยู่ซ้าย
   if (!wide) stage.style.setProperty('--m', `${clamp((H - 150 - (half - man1[1]) * H / 2 / half) / (w1 * PH * H / 2 / half), .45, .84) * 100}%`);      // ภาพจางหายก่อนถึงแถวปุ่ม
   // มือ: เม็ดอยู่ที่ (px,py) ของจอ ขอบขวาของภาพต้องพ้นขอบจอเสมอ
   const px = wide ? .6 : .5, py = wide ? .44 : .42, sc = Math.max(W * (1 - px) / 224 * 1.06, H * .6 / 480);      // sc = จุดจอต่อพิกเซลของภาพมือ (224 = ระยะจากกลางเม็ดถึงขอบขวาของภาพ)
@@ -327,7 +327,7 @@ function render(t) {
   if (float > 0) BEANS.forEach(({ el, d, k, x, y, r }, i) => {
     const w = (L.wide ? .03 + d * d * .055 : .06 + d * d * .1) * W * k, p = t / END * 1.2;
     const yy = (((y - p * (.5 + d * 1.6) - live * .012 * (1 + d)) % 1.3) + 1.3) % 1.3 - .15;
-    put(el, `${w.toFixed(1)}px`, 'width'); el.style.transform = `translate(${x * W}px,${yy * H}px) rotate(${r + p * 260 * (i % 2 ? 1 : -1) + Math.sin(live * .5 + i) * 6}deg)`;
+    put(el, `${w.toFixed(1)}px`, 'width'); el.style.transform = `translate(${(x + (L.wide || i % 2 ? 0 : .09)) * W}px,${yy * H}px) rotate(${r + p * 260 * (i % 2 ? 1 : -1) + Math.sin(live * .5 + i) * 6}deg)`;
   });
   const sk = $('skip').classList, over = t >= END - .05; sk.toggle('on', auto === 1 && t < END - .5 || over && !vel); sk.toggle('more', over);
   $('steps').classList.toggle('on', auto > 0 && !(hurry && playing) && !calm.matches); $('prev').disabled = t < .6; $('fwd').disabled = (aim ?? t) > END - .4;
@@ -424,6 +424,7 @@ function frame(now) {
   late = false;
   if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (auto === 1 && aim === null && root.scrollTop !== start && atTop()) root.scrollTop = start;       // กำลังเล่นเอง: หน้าไม่ขยับแม้เล็กน้อย
   if (playing) {
     if (aim !== null) {                                                                           // เลื่อนเอง: วิ่งไปหยุดที่ฉากที่เลือก เดินหน้าหรือย้อนก็ได้
       const d = aim - pos, step = dt * (d > 0 ? 3.6 : 5); pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
