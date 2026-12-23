@@ -1,6 +1,6 @@
 ---
-// ป๊อปอัป "นี่คือเว็บจริงของรีไลฟ์": เด้งเมื่อเลื่อนมาหยุดที่ภาพบริษัท HOPEFUL x RELIFE (.co ใน DealerTrust)
-// - ขึ้นครั้งเดียวต่อการเข้าเว็บ 1 ครั้ง (sessionStorage) รอให้หยุดเลื่อนก่อน และไม่ขึ้นทับตะกร้า/เมนู/แบนเนอร์คุกกี้/ช่องที่กำลังพิมพ์
+// ป๊อปอัป "นี่คือเว็บจริงของรีไลฟ์": เด้งเมื่อเลื่อนมาถึงภาพบริษัท HOPEFUL x RELIFE (.co ใน DealerTrust)
+// - ขึ้นครั้งเดียวต่อการเข้าเว็บ 1 ครั้ง (sessionStorage) กดรีเฟรชหน้าแล้วขึ้นใหม่ได้ · ไม่รอให้หยุดเลื่อนสนิท (ลูกกลิ้งไหลต่อเองอีกพัก ลูกค้าจะนึกว่าไม่ขึ้น) และไม่ขึ้นทับตะกร้า/เมนู/แบนเนอร์คุกกี้/ช่องที่กำลังพิมพ์
 // - ปิดได้ 4 ทาง: ปุ่ม "ปิด" มุมบน · ปุ่ม "ดูเว็บต่อ" · แตะพื้นหลัง · Esc หรือปุ่มย้อนกลับบน Android
 // - เฉพาะคอม (จอกว้าง ≥ 1024px): บนมือถือบังเกือบเต็มจอ ลูกค้าไม่อยากเลื่อนต่อ (ขอ 23 ธ.ค. 2569) ข้อมูลเดียวกันอยู่ในส่วน "ก่อนสั่งกับเรา" ถัดลงไป
 // - ไม่มี JS = ไม่ขึ้น (ข้อมูลเดียวกันอยู่ในหน้าอยู่แล้ว)
@@ -48,13 +48,14 @@ const rows = [
   const dlg = document.querySelector<HTMLDialogElement>('[data-real-site]');
   const spot = document.querySelector<HTMLElement>('[data-trust] .co');
   let seen = false;
-  try { seen = sessionStorage.getItem(KEY) === '1'; } catch { /* เก็บไม่ได้ก็ขึ้นครั้งเดียวต่อการเปิดหน้า */ }
+  const reloaded = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
+  try { seen = !reloaded && sessionStorage.getItem(KEY) === '1'; } catch { /* เก็บไม่ได้ก็ขึ้นครั้งเดียวต่อการเปิดหน้า */ }
   // มาจากลิงก์ตรวจตัวแทน/ตรวจ อย. โดยตรง: กำลังตรวจอยู่แล้ว ไม่ต้องขวาง
   const checking = /^#(dealer|fda)/.test(location.hash) || new URLSearchParams(location.search).has('dealer');
   if (dlg && spot && !seen && !checking && 'IntersectionObserver' in window) {
     const root = document.documentElement;
     const wide = matchMedia('(min-width: 1024px)');
-    const REST_MS = 600; // หยุดเลื่อนนานเท่านี้จึงขึ้น
+    const STAY_MS = 300; // ภาพบริษัทอยู่กลางจอนานเท่านี้จึงขึ้น (กดลิงก์ข้ามไปส่วนอื่น = ผ่านไปเร็วกว่านี้ ไม่ขึ้น)
     let timer = 0, closing = false;
 
     const busy = () => root.classList.contains('consent-open') || !!document.querySelector('dialog[open], header.site.menu-open') || !!document.activeElement?.matches('input, textarea, select');
@@ -69,16 +70,15 @@ const rows = [
       requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('in')));
       track('trust_popup_shown', { location: 'home_company' });
     };
-    const wait = () => { clearTimeout(timer); timer = window.setTimeout(open, REST_MS); };
-    const stop = () => { clearTimeout(timer); removeEventListener('scroll', wait); };
-    // ภาพบริษัทผ่านกลางจอ = มาถึงแล้ว · เลื่อนผ่านไปเลยโดยไม่หยุด = ไม่ขึ้น
-    const io = new IntersectionObserver(([e]) => {
+    const wait = () => { clearTimeout(timer); timer = window.setTimeout(open, STAY_MS); };
+    const stop = () => clearTimeout(timer);
+    // ขอบบนภาพบริษัทขึ้นมาพ้นกลางจอ = มาถึงแล้ว
+    const io = new IntersectionObserver((es) => {
       stop();
-      if (!e.isIntersecting || !wide.matches) return;
+      if (!es[es.length - 1].isIntersecting || !wide.matches) return;
       dlg.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); // โหลดรูปบัตรระหว่างรอ
-      addEventListener('scroll', wait, { passive: true });
       wait();
-    }, { rootMargin: '-50% 0px -49% 0px' });
+    }, { rootMargin: '-45% 0px -54% 0px' });
     io.observe(spot);
 
     const done = () => { dlg.close(); };
