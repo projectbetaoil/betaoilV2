@@ -23,6 +23,7 @@ const items = activeProducts.map((p) => {
     tagline: isBeta ? t(p.tagline, 'Softgels with 3 plant oils and rice extract') : p.tagline,
     category: isBeta ? t(p.category, 'Dietary supplements') : p.category,
     href: isBeta ? u(p.url) : p.url,
+    isBeta,
   };
 });
 const cats = [...new Set(items.map((p) => p.category))];
@@ -31,51 +32,64 @@ const hero = items.find((p) => p.featured) ?? items[0] ?? null;
 const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100) : 0;
 // การ์ดข้างแบนเนอร์: สินค้าอื่นในร้าน เรียงกล่อง 3 ใบ (ไม่นับตัวในแบนเนอร์)
 const others = items.filter((p) => p !== hero);
-const lineup = others.slice(0, 3);
+// การ์ดหมวด (ซ้อนขอบล่างแบนเนอร์): กดแล้วกรองตารางสินค้าตามหมวด · สีการ์ด = สีของสินค้าตัวแรกในหมวด
+const tiles = cats.map((c) => {
+  const inCat = items.filter((p) => p.category === c);
+  const show = inCat.filter((p) => p !== hero);
+  const pick = (show.length ? show : inCat).slice(0, 3);
+  return { name: c, count: inCat.length, tone: pick[0]?.tone ?? '#7a5010', boxes: pick };
+});
 ---
 <Base hideBuyBar title={t('เลือกสินค้า', 'Shop all products')} description={t('สินค้าทั้งหมดของร้าน ของแท้จากตัวแทนจำหน่าย ทุกชิ้นมีเลข อย. เก็บเงินปลายทางได้', 'All products in our store, genuine from an authorized dealer, each with a Thai FDA number. Cash on delivery available.')}>
   <div class="wrap pl">
     <Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }]} />
     <header class="pl-head">
       <h1>{t('เลือกสินค้า', 'Shop')}</h1>
-      <ul class="pl-perks">
-        <li><Icon name="shield-check" size={15} />{t('ของแท้จากตัวแทน', 'Genuine, authorized dealer')}</li>
-        <li><Icon name="badge-check" size={15} />{t('ทุกชิ้นมีเลข อย.', 'Thai FDA listed')}</li>
-        <li><Icon name="hand-coins" size={15} />{t('เก็บเงินปลายทาง', 'Cash on delivery')}</li>
-      </ul>
     </header>
 
     {hero && (
-      <div class="pl-top">
-      <a class="ft" href={hero.href}>
-        <span class="ft-tx">
-          <span class="ft-lb">{t('สินค้าแนะนำ', 'Featured')}</span>
-          <b class="ft-nm">{hero.name}</b>
-          <span class="ft-tg">{hero.tagline}</span>
-          <span class="ft-pr">
-            {hero.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<b>{baht(hero.from)}</b>
-            {hero.compare && <s>{baht(hero.compare)}</s>}
-            {heroOff > 0 && <em>-{heroOff}%</em>}
+      <section class="hb" style={`--t:${hero.tone ?? '#7a5010'}`} aria-label={t('สินค้าแนะนำและหมวดสินค้า', 'Featured product and categories')}>
+        <a class:list={['hb-ban', hero.isBeta && 'hb-ban--scene']} href={hero.href}>
+          <span class="hb-tx">
+            <span class="hb-lb">{t('สินค้าแนะนำ', 'Featured')}</span>
+            {hero.isBeta
+              ? <b class="hb-nm hb-mark" aria-label="BetaOil"><i>BETA</i><i class="gilt">OIL</i></b>
+              : <b class="hb-nm">{hero.name}</b>}
+            <span class="hb-tg">{hero.tagline}</span>
+            <span class="hb-pr">
+              {hero.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<b>{baht(hero.from)}</b>
+              {hero.compare && <s>{baht(hero.compare)}</s>}
+              {heroOff > 0 && <em>-{heroOff}%</em>}
+            </span>
+            <span class="hb-go">{t('ดูสินค้า', 'View product')}<Icon name="chevron-right" size={18} /></span>
           </span>
-          <span class="ft-go">{t('ดูสินค้า', 'View product')}<Icon name="chevron-right" size={16} /></span>
-        </span>
-        <span class="ft-im"><img src={hero.heroImage ?? hero.image} alt="" width="800" height="800" decoding="async" fetchpriority="high" /></span>
-      </a>
-      {lineup.length > 0 && (
-        <a class="nw" href="#all">
-          <span class="nw-stack" aria-hidden="true">
-            {lineup.map((p, i) => <span class="nw-bx" style={`--i:${i}`}><img src={p.image} alt="" width="240" height="180" decoding="async" /></span>)}
-          </span>
-          <span class="nw-tx">
-            <span class="ft-lb">{t('สินค้าในเครือโฮปฟูล', 'More from Hopeful')}</span>
-            <b>{t(`อีก ${others.length} รายการ`, `${others.length} more products`)}</b>
-            <span class="nw-go">{t('ดูทั้งหมด', 'See all')}<Icon name="chevron-down" size={16} /></span>
-          </span>
+          {hero.isBeta ? (
+            <span class="hb-im">
+              <img class="hb-bin" src="/images/product/bin-shop-800.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes="(min-width: 720px) 820px, 100vw" alt={t('พี่บินถือกล่อง BetaOil', 'Presenter holding a BetaOil box')} width="1200" height="1098" decoding="async" fetchpriority="high" />
+              <img class="hb-prop p1" src="/images/scene/bub-olive.webp" alt="" aria-hidden="true" width="388" height="382" loading="lazy" />
+              <img class="hb-prop p2" src="/images/scene/bub-canola.webp" alt="" aria-hidden="true" width="374" height="376" loading="lazy" />
+              <img class="hb-prop p3" src="/images/scene/bub-rice.webp" alt="" aria-hidden="true" width="424" height="406" loading="lazy" />
+            </span>
+          ) : (
+            <span class="hb-im"><img src={hero.heroImage ?? hero.image} alt="" width="800" height="800" decoding="async" fetchpriority="high" /></span>
+          )}
         </a>
-      )}
-      </div>
+        {tiles.length > 1 && (
+          <ul class="hb-tiles" style={`--cols:${tiles.length}`}>
+            {tiles.map((c) => (
+              <li>
+                <button type="button" class="tile" data-tile={c.name} style={`--t:${c.tone}`}>
+                  <span class="tile-tx"><small>{t('หมวดสินค้า', 'Category')}</small><b>{c.name}</b><i>{t(`${c.count} รายการ`, `${c.count} items`)}<Icon name="chevron-right" size={16} /></i></span>
+                  <span class="tile-im" aria-hidden="true">{c.boxes.map((p, i) => <img src={p.image} alt="" width="240" height="180" loading="lazy" decoding="async" style={`--i:${i};--n:${c.boxes.length}`} />)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     )}
 
+    <h2 class="pl-h2" id="all-h">{t('สินค้าทั้งหมด', 'All products')}</h2>
     {cats.length > 1 && (
       <div class="pl-cats" role="group" aria-label={t('หมวดสินค้า', 'Categories')} data-cats>
         <button type="button" aria-pressed="true" data-cat="">{t('ทั้งหมด', 'All')} <small>{items.length}</small></button>
@@ -98,6 +112,7 @@ const lineup = others.slice(0, 3);
               <span class="tg">{p.tagline}</span>
               <span class="pr">{p.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<b>{baht(p.from)}</b>{p.compare && <s>{baht(p.compare)}</s>}</span>
               {p.count > 1 && <span class="mt"><i class="opt">{t(`${p.count} ตัวเลือก`, `${p.count} options`)}</i></span>}
+              <span class="go" aria-hidden="true"><Icon name="chevron-right" size={18} /></span>
             </span>
           </a>
         </li>
@@ -125,6 +140,11 @@ const lineup = others.slice(0, 3);
     btns.forEach((b) => b.addEventListener('click', () => apply(b.dataset.cat ?? '')));
     const restore = () => apply(new URLSearchParams(location.search).get('cat') ?? '', false);
     restore();
+    // การ์ดหมวดบนแบนเนอร์: กรองหมวดนั้น แล้วเลื่อนลงไปที่ตารางสินค้า
+    document.querySelectorAll<HTMLButtonElement>('[data-tile]').forEach((tile) => tile.addEventListener('click', () => {
+      apply(tile.dataset.tile ?? '');
+      document.getElementById('all-h')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }));
     addEventListener('pageshow', (e) => { if (e.persisted) restore(); });
   }
 
@@ -134,69 +154,102 @@ const lineup = others.slice(0, 3);
   .pl { --sale: #d9302f; --gold: #c5a059; --gold-d: #8a6a2c; --cream: #f8f5ed; padding-bottom: 56px; }
   .pl-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin: 6px 0 18px; }
   .pl-head h1 { margin: 0; font-size: clamp(24px, 5vw, 40px); }
-  .pl-perks { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
-  .pl-perks li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 4px; border: 1px solid #ede4cf; background: var(--cream); color: #3b352b; font-size: 16px; font-weight: 700; }
-  .pl-perks :global(svg) { color: var(--gold-d); }
-  @media (max-width: 719px) { .pl-head { margin: 2px 0 12px; gap: 8px; } .pl-perks { gap: 4px; } .pl-perks li { padding: 3px 7px; font-size: 15px; white-space: nowrap; } }
-  @media (max-width: 429px) { .pl-perks li { padding: 3px 5px; } .pl-perks :global(svg) { display: none; } } /* จอแคบ: ป้ายครบ 3 อันในแถวเดียว */
+  @media (max-width: 719px) { .pl-head { margin: 2px 0 12px; } }
 
-  /* แบนเนอร์สินค้าแนะนำ: โทนเดียวกับการ์ดด้านล่าง (พื้นครีม ตัวหนังสือดำ ป้ายทอง ราคาแดง) ไม่มีกล่องสีซ้อนกัน */
-  .ft { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40%; align-items: center; margin: 0 0 20px; border-radius: 14px; overflow: hidden; color: var(--ink); text-decoration: none;
-    background: radial-gradient(60% 90% at 80% 50%, #fffaf0 0%, rgba(255,250,240,0) 70%), linear-gradient(115deg, #fbf8f1 0%, #f5ecda 60%, #efe0c0 100%); }
-  .ft::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #ece0c6; pointer-events: none; }
-  .ft:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .ft-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 0 16px 18px; min-width: 0; }
-  .ft-lb { color: var(--gold-d); font-size: 15px; font-weight: 700; }
-  .ft-nm { font-size: 24px; line-height: 1.15; letter-spacing: -.01em; }
-  .ft-tg { color: #6b6457; font-size: 16px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .ft-pr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: 8px; color: var(--sale); }
-  .ft-pr small { font-size: 15px; }
-  .ft-pr b { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .ft-pr s { color: #9a948a; font-size: 16px; font-variant-numeric: tabular-nums; }
-  .ft-pr em { align-self: center; padding: 0 6px; border-radius: 4px; background: var(--sale); color: #fff; font-style: normal; font-size: 15px; font-weight: 700; line-height: 19px; }
-  .ft-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 10px; padding: 7px 12px 7px 16px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; }
-  .ft-im { display: grid; place-items: center; align-self: stretch; padding: 10px 10px 10px 0; }
-  .ft-im img { width: 100%; height: auto; max-height: 100%; object-fit: contain; }
+  /* แบนเนอร์ใหญ่สีของสินค้าแนะนำ + การ์ดหมวดสีซ้อนขอบล่าง (แนวร้านค้าออนไลน์ไทย) */
+  .hb { margin: 0 0 8px; }
+  .hb-ban::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .18), transparent 55%); z-index: -1; pointer-events: none; }
+  /* เต็มความกว้างจอ (ทะลุขอบ .wrap) แต่ตัวหนังสือยังตรงแนวกับเนื้อหาหน้า */
+  .hb-ban { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; min-height: 260px; margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); border-radius: 0; overflow: hidden; isolation: isolate; color: #fff; text-decoration: none;
+    background: radial-gradient(70% 90% at 78% 45%, color-mix(in srgb, var(--t) 45%, #f3d27a) 0%, transparent 70%), linear-gradient(120deg, color-mix(in srgb, var(--t) 80%, #000) 0%, var(--t) 55%, color-mix(in srgb, var(--t) 70%, #d9a441) 100%); }
+  .hb-ban::before { content: ''; position: absolute; inset: auto -10% -60% 35%; height: 120%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .18), transparent); z-index: -1; }
+  .hb-ban:focus-visible { outline: 3px solid var(--t); outline-offset: 3px; }
+  .hb-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 26px 0 54px; min-width: 0; }
+  .hb-lb { padding: 1px 10px; border-radius: 999px; background: rgb(255 255 255 / .16); color: #fbe7b4; font-size: 14px; font-weight: 700; }
+  .hb-nm { margin-top: 6px; font-size: clamp(32px, 8vw, 64px); line-height: 1; letter-spacing: -.02em; }
+  .hb-tg { margin-top: 4px; color: rgb(255 255 255 / .85); font-size: 16px; line-height: 1.45; max-width: 30ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .hb-pr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 10px; }
+  .hb-pr small { font-size: 15px; color: rgb(255 255 255 / .8); }
+  .hb-pr b { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hb-pr s { color: rgb(255 255 255 / .6); font-size: 16px; font-variant-numeric: tabular-nums; }
+  .hb-pr em { align-self: center; padding: 0 8px; border-radius: 6px; background: var(--sale); color: #fff; font-style: normal; font-size: 15px; font-weight: 700; line-height: 22px; }
+  .hb-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 14px; padding: 9px 14px 9px 20px; border-radius: 999px; background: #fff; color: color-mix(in srgb, var(--t) 85%, #000); font-size: 16px; font-weight: 700; transition: transform .2s ease, box-shadow .2s ease; }
+  .hb-im { align-self: stretch; display: grid; place-items: center; padding: 6px 0 30px; }
+  .hb-im img { width: 100%; height: auto; max-height: 100%; object-fit: contain; filter: drop-shadow(0 18px 24px rgba(0,0,0,.28)); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .hb-tiles { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); gap: 10px; margin: -26px -20px 0; padding: 0 20px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; position: relative; z-index: 1; }
+  .hb-tiles::-webkit-scrollbar { display: none; }
+  .hb-tiles li { scroll-snap-align: start; }
+  .tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; width: 100%; min-height: 112px; padding: 14px 8px 14px 16px; border: 0; border-radius: 16px; overflow: hidden; isolation: isolate; color: #fff; font: inherit; text-align: left; cursor: pointer;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--t) 78%, #000) 0%, var(--t) 60%, color-mix(in srgb, var(--t) 65%, #fff) 100%); box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--t) 80%, #000); transition: transform .25s ease, box-shadow .25s ease; }
+  .tile::after { content: ''; position: absolute; right: -18%; top: -40%; width: 70%; aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / .12); z-index: -1; }
+  .tile:focus-visible { outline: 3px solid var(--t); outline-offset: 3px; }
+  .tile-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .tile-tx small { color: rgb(255 255 255 / .75); font-size: 13px; font-weight: 700; }
+  .tile-tx b { font-size: 18px; line-height: 1.25; }
+  .tile-tx i { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; font-style: normal; font-size: 14px; font-weight: 700; color: rgb(255 255 255 / .9); }
+  .tile-im { position: relative; height: 84px; }
+  .tile-im img { position: absolute; top: 50%; left: calc(var(--i) * 18%); width: 70%; height: auto; transform: translateY(-50%) rotate(calc((var(--i) - 1) * 7deg)); filter: drop-shadow(0 8px 10px rgba(0,0,0,.3)); z-index: calc(3 - var(--i)); transition: transform .3s ease; }
   @media (min-width: 720px) {
-    .ft { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 24px; }
-    .ft-tx { gap: 4px; padding: 32px 0 32px 44px; }
-    .ft-lb { font-size: 16px; }
-    .ft-nm { font-size: clamp(34px, 3.6vw, 46px); }
-    .ft-tg { font-size: 18px; max-width: 30ch; -webkit-line-clamp: 3; }
-    .ft-pr { margin-top: 12px; }
-    .ft-pr b { font-size: 34px; }
-    .ft-pr s { font-size: 18px; }
-    .ft-pr em { font-size: 16px; line-height: 22px; padding: 0 8px; }
-    .ft-go { margin-top: 16px; padding: 10px 18px 10px 24px; font-size: 18px; }
-    .ft-im { padding: 16px 24px 16px 0; }
-    .ft-im img { width: min(100%, 320px); }
-    .ft:hover .ft-go { background: #3a3428; }
+    .hb-ban { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 480px; }
+    .hb-tx { padding: 48px 0 110px; }
+    .hb-lb { font-size: 15px; }
+    .hb-tg { font-size: 19px; }
+    .hb-pr b { font-size: 40px; }
+    .hb-pr s { font-size: 18px; }
+    .hb-go { font-size: 18px; padding: 11px 18px 11px 26px; }
+    .hb-im { padding: 10px 0 80px; }
+    .hb-im img { width: min(100%, 600px); }
+    .hb-tiles { grid-auto-flow: row; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); margin: -72px 0 0; padding: 0; overflow: visible; gap: 16px; }
+    .tile { min-height: 140px; padding: 18px 10px 18px 22px; }
+    .tile-tx b { font-size: 20px; }
+    .tile-im { height: 104px; }
+  }
+  @media (hover: hover) {
+    .hb-ban:hover .hb-im img { transform: translateY(-6px) scale(1.03); }
+    .hb-ban:hover .hb-go { transform: translateX(2px); box-shadow: 0 8px 18px -8px rgba(0,0,0,.5); }
+    .tile:hover { transform: translateY(-4px); box-shadow: 0 20px 34px -16px color-mix(in srgb, var(--t) 85%, #000); }
+    .tile:hover .tile-im img { transform: translateY(-56%) rotate(calc((var(--i) - 1) * 10deg)); }
   }
 
-  /* แบนเนอร์ + การ์ดสินค้าในเครือ: จอกว้างวางคู่กัน 2:1 มือถือซ้อนกัน */
-  .pl-top { display: grid; gap: 12px; margin: 0 0 20px; }
-  .pl-top > .ft { margin: 0; }
-  @media (min-width: 960px) { .pl-top { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; margin-bottom: 28px; } }
-  .nw { position: relative; display: grid; grid-template-columns: 46% minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 16px 12px 10px; border-radius: 14px; border: 1px solid #ece7dc; background: #fff; color: var(--ink); text-decoration: none; overflow: hidden; }
-  .nw:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .nw-stack { position: relative; height: 96px; margin-right: 8px; }
-  .nw-bx { position: absolute; top: 50%; left: calc(var(--i) * 24%); width: 52%; transform: translateY(-50%) rotate(calc((var(--i) - 1) * 6deg)); filter: drop-shadow(0 6px 8px rgba(0,0,0,.18)); z-index: calc(3 - var(--i)); }
-  .nw-bx img { display: block; width: 100%; height: auto; }
-  .nw-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-  .nw-tx b { font-size: 18px; line-height: 1.25; }
-  .nw-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; color: var(--gold-d); font-size: 16px; font-weight: 700; }
-  @media (min-width: 600px) and (max-width: 959px) { .nw { grid-template-columns: 240px minmax(0, 1fr); } } /* แท็บเล็ต: กล่องไม่ใหญ่เกินความสูงการ์ด */
-  @media (min-width: 960px) {
-    .nw { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; padding: 22px 24px 24px; gap: 8px;
-      background: radial-gradient(80% 70% at 50% 38%, #fff 0%, #f6f2ea 100%); }
-    .nw-stack { height: auto; min-height: 150px; }
-    .nw-bx { width: 52%; left: calc(4% + var(--i) * 22%); }
-    .nw-tx b { font-size: 24px; }
-    .nw-go { font-size: 18px; }
-    .nw:hover { border-color: var(--gold); }
-    .nw:hover .nw-bx { transform: translateY(-54%) rotate(calc((var(--i) - 1) * 8deg)); }
+  /* ชื่อ BETA OIL: ตัวบางทรงเดียวกับบนกล่องและฉากเปิด (BETA เล็กห่าง OIL ใหญ่สีทอง) */
+  @font-face { font-family: BetaMark; src: url(/fonts/jost-latin-300.woff2) format('woff2'); font-weight: 300; font-display: swap; }
+  .hb-mark { display: flex; flex-direction: column; margin-top: 10px; font-family: BetaMark, 'Jost', system-ui, sans-serif; font-weight: 300; line-height: .85; letter-spacing: 0; }
+  .hb-mark i { font-style: normal; }
+  .hb-mark i:first-child { font-size: clamp(26px, 5vw, 40px); letter-spacing: .32em; color: #2b2114; }
+  .hb-mark .gilt { font-size: clamp(72px, 16vw, 132px); letter-spacing: .02em; margin-left: -.05em; padding-right: .05em; background: linear-gradient(115deg, #8A5A12, #B27A24 38%, #8A5912 64%, #6E4509); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* BetaOil: พี่บินยืนในสวนกลางแจ้ง แสงแดด มีวัตถุดิบลอยรอบ ๆ (ฝั่งข้อความไล่เป็นครีมให้อ่านง่าย) */
+  .hb-ban--scene { color: #1d1d1d;
+    background: linear-gradient(rgb(255 251 236 / 0) 62%, rgb(255 251 236 / .9) 100%), radial-gradient(30% 60% at 72% 40%, rgb(255 246 214 / .75) 0%, rgb(255 246 214 / 0) 70%), linear-gradient(90deg, rgb(255 251 236 / .94) 0%, rgb(255 251 236 / .78) 30%, rgb(255 251 236 / 0) 58%), url(/images/scene/garden-1600.webp) center 45% / cover; }
+  .hb-ban--scene::before, .hb-ban--scene::after { display: none; }
+  .hb-ban--scene .hb-lb { background: #1d1d1d; color: #e3c88c; }
+  .hb-ban--scene .hb-tg { color: #4a4538; }
+  .hb-ban--scene .hb-pr b { color: var(--sale); }
+  .hb-ban--scene .hb-pr small { color: #5b5446; }
+  .hb-ban--scene .hb-pr s { color: #8a8478; }
+  .hb-ban--scene .hb-go { background: #1d1d1d; color: #fff; }
+  .hb-ban--scene .hb-im { position: relative; }
+  .hb-ban--scene .hb-im .hb-bin { position: relative; z-index: 1; filter: none; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .hb-im .hb-prop { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(0 14px 18px rgb(60 40 0 / .22)); }
+  .hb-im .hb-prop.p1 { left: -12%; top: 50%; width: 21%; }
+  .hb-im .hb-prop.p2 { right: -8%; top: 6%; width: 17%; }
+  .hb-im .hb-prop.p3 { right: -10%; top: 52%; width: 19%; }
+  @media (max-width: 719px) {
+    .hb-ban--scene { background: linear-gradient(rgb(255 251 236 / .9) 0%, rgb(255 251 236 / .6) 45%, rgb(255 251 236 / 0) 70%), url(/images/scene/garden-800.webp) 40% 45% / cover; }
+    /* มือถือ: ขยายพี่บินให้เต็มฝั่งขวา ล้นเข้าหาข้อความได้เล็กน้อย */
+    .hb-ban--scene { grid-template-columns: minmax(0, 1fr) 50%; }
+    .hb-ban--scene .hb-tx { position: relative; z-index: 3; }
+    .hb-ban--scene .hb-tg { -webkit-line-clamp: 3; }
+    .hb-ban--scene .hb-im { padding: 0; align-self: end; }
+    .hb-ban--scene .hb-im .hb-bin { width: 196%; max-width: none; max-height: none; margin: 0 -26% 0 -70%; }
+    .hb-im .hb-prop.p1 { left: -30%; top: 62%; width: 30%; } .hb-im .hb-prop.p2 { right: -6%; top: 2%; width: 26%; } .hb-im .hb-prop.p3 { right: -8%; top: 58%; width: 28%; }
   }
-  @media (prefers-reduced-motion: no-preference) { .nw-bx { transition: transform .3s ease; } }
+  @media (min-width: 720px) { .hb-ban--scene { min-height: 580px; } .hb-ban--scene .hb-im { padding: 0 0 60px; align-self: end; } .hb-ban--scene .hb-im .hb-bin { width: min(124%, 820px); max-width: none; max-height: none; margin: 0 -14% 0 -10%; } }
+  @media (prefers-reduced-motion: reduce) { .hb-im img, .tile, .tile-im img, .hb-go { transition: none; } }
+
+  /* หัวข้อตารางสินค้า: ตรงกลาง เส้นทองสั้นด้านล่าง */
+  .pl-h2 { margin: 30px 0 14px; text-align: center; font-size: clamp(22px, 4vw, 32px); }
+  .pl-h2::after { content: ''; display: block; width: 44px; height: 3px; margin: 8px auto 0; border-radius: 3px; background: var(--gold); }
+  @media (min-width: 720px) { .pl-h2 { margin: 48px 0 18px; } .pl-cats { justify-content: center; } }
 
   .pl-cats { display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px 16px; padding: 2px 20px; scrollbar-width: none; }
   .pl-cats::-webkit-scrollbar { display: none; }
@@ -251,4 +304,9 @@ const lineup = others.slice(0, 3);
   .mt i { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 15px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 3px; white-space: nowrap; }
   .opt { background: var(--cream); color: #3b352b; border: 1px solid #ede4cf; }
   @media (min-width: 720px) { .bd { padding: 14px 16px 16px; gap: 4px; } .nm { font-size: 18px; } .pr b { font-size: 24px; } .off { top: 12px; right: 12px; font-size: 16px; line-height: 22px; padding: 0 8px; } }
+  /* ปุ่มลูกศรมุมขวาล่างของการ์ด */
+  .bd { position: relative; }
+  .go { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; transition: background-color .3s ease, color .3s ease, transform .3s ease; }
+  @media (hover: hover) { .pc:is(:hover, :focus-visible) .go { background: #fff; color: var(--t); transform: translateX(2px); } }
+  @media (max-width: 719px) { .go { width: 28px; height: 28px; right: 8px; bottom: 8px; } }
 </style>
