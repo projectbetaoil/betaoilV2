@@ -70,6 +70,9 @@ type Shot = { avif?: string; webp?: string; src: string; w: number; h: number };
 const fileShot = (src: string): Shot => ({ src, w: 800, h: 800 });
 const shot = (name: string): Shot => betaShot(name);
 const packShot = (n: number): Shot => (isBeta ? betaShot(boxShot(n)) : fileShot(item.packImages?.[n] ?? item.image));
+// สินค้าอื่นที่ไม่มีภาพชุด: เรียงภาพกล่องจริงตามจำนวนให้นับได้ (แบบเดียวกับภาพชุดของ BetaOil)
+const GRID: Record<number, number> = { 2: 2, 3: 3, 4: 2, 6: 3, 8: 4, 9: 3, 15: 5, 24: 6, 25: 5 };
+const grid = (n: number) => (isBeta || n < 2 || item.packImages?.[n] ? 0 : GRID[n] ?? Math.ceil(Math.sqrt(n)));
 const packThumb = (n: number) => (isBeta ? v(`/images/product/${boxShot(n)}-trim-240.webp`) : item.packImages?.[n] ?? item.image);
 const betaViews = [
   { id: 'pouch', label: t('ซอง', 'pouch'), alt: en ? 'BetaOil pouch of 10 capsules' : models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
@@ -95,11 +98,17 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
                 {/* ภาพชุดแรกโหลดทันที (ภาพหลักของหน้า) · ภาพชุดอื่นซ่อนอยู่ จึงเก็บที่อยู่ไว้ใน data-* ก่อน
                     ไม่ให้แย่งเน็ตกับภาพหลักตอนเปิดหน้าบนมือถือ (เดิมโหลดพร้อมกัน 5 ภาพ ภาพหลักขึ้นช้าสุด)
                     สคริปต์ด้านล่างใส่ที่อยู่จริงเมื่อหน้าโหลดเสร็จ หรือทันทีที่แตะเลือกชุดนั้น */}
+                {grid(p.boxes) ? (
+                  <div class="ph-grid" style={`--c:${grid(p.boxes)}`} role="img" aria-label={`${item.shortName} ${p.label}`}>
+                    {Array.from({ length: p.boxes }, () => <img src={i === 0 ? sh.src : undefined} data-src={i === 0 ? undefined : sh.src} alt="" width={sh.w} height={sh.h} decoding="async" />)}
+                  </div>
+                ) : (
                 <picture>
                   {sh.avif && <source type="image/avif" srcset={i === 0 ? sh.avif : undefined} data-srcset={i === 0 ? undefined : sh.avif} sizes={SIZES} />}
                   <img src={i === 0 ? sh.src : undefined} srcset={i === 0 ? sh.webp : undefined} data-src={i === 0 ? undefined : sh.src} data-srcset={i === 0 ? undefined : sh.webp} sizes={SIZES} alt={!isBeta ? `${item.shortName} ${p.label}` : p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width={sh.w} height={sh.h} decoding="async"
                     loading="eager" fetchpriority={i === 0 ? 'high' : undefined} />
                 </picture>
+                )}
                 {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{boxesT(p.boxes)}</b>}
               </div>
             ); })}
@@ -235,8 +244,8 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     let qty = 1;
     const show = (el: HTMLElement, on: boolean) => { el.style.opacity = on ? '1' : '0'; el.style.visibility = on ? 'visible' : 'hidden'; };
     // ภาพชุดที่ยังไม่ได้โหลด: ย้ายที่อยู่จาก data-* ไปใส่จริง (ดูหมายเหตุที่ markup)
-    const wakeIn = (el?: Element) => el?.querySelectorAll<HTMLImageElement | HTMLSourceElement>('[data-srcset]').forEach((e) => {
-      e.srcset = e.dataset.srcset!; delete e.dataset.srcset;
+    const wakeIn = (el?: Element) => el?.querySelectorAll<HTMLImageElement | HTMLSourceElement>('[data-srcset],[data-src]').forEach((e) => {
+      if (e.dataset.srcset) { e.srcset = e.dataset.srcset; delete e.dataset.srcset; }
       if (e instanceof HTMLImageElement && e.dataset.src) { e.src = e.dataset.src; delete e.dataset.src; }
     });
     const wake = (i: number) => wakeIn(stacks[i]);
@@ -442,6 +451,8 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-track::-webkit-scrollbar { display: none; }
   .ph-track:focus-visible { box-shadow: inset 0 0 0 3px var(--color-link); }
   .ph-slide { position: relative; flex: 0 0 100%; margin: 0; aspect-ratio: 1; max-height: min(90cqw, 460px); scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; }
+  .ph-grid { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: clamp(4px, 1.4%, 10px); width: 86%; align-items: center; justify-items: center; }
+  .ph-grid img { width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .18)); }
   .ph-slide picture, .ph-stack { position: absolute; inset: 0; display: grid; place-items: center; }
   .ph-slide picture { display: block; width: 100%; height: 100%; padding: 8%; box-sizing: border-box; } /* ภาพตัดขอบแล้ว เว้นที่รอบภาพเอง */
   .ph-slide img { width: 100%; height: 100%; object-fit: contain; }
