@@ -11,10 +11,17 @@ import Base from '@/layouts/Base.astro';
 import Pic from '@/components/ui/Pic.astro';
 import { bodyPoints, bodyImage } from '@/data/body';
 import OrganTabs from '@/components/body/OrganTabs.astro';
+import { reviewCases, SHOW_HEALTH_STORIES, reviewNote } from '@/data/reviewGlobe';
+import { brand } from '@/data/site';
 
 // คีย์ในฉาก 3D → id หน้าอวัยวะ
 const sceneKey: Record<string, string> = { brain: 'brain', nape: 'neck', heart: 'heart', liver: 'liver', kidney: 'kidney', hand: 'hand' };
-const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1, name: p.name, intro: p.intro }));
+const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y }));
+// แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) ใช้ร่วมทุกจุด
+// SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่แยกตามอาการ
+// true → กรองตามกลุ่มอาการของจุดนั้น และโชว์ก่อน/หลังทาน
+const groupsOf: Record<string, string[]> = { brain: ['สโตรก', 'เวียนหัว'], nape: ['ไขมัน / ความดัน', 'เวียนหัว'], heart: ['ไขมัน / ความดัน'], liver: ['ไขมัน / ความดัน'], kidney: ['ไขมัน / ความดัน'], hand: ['มือเท้าชา', 'สโตรก'] };
+const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH_STORIES && c.after)));
 ---
 <Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page">
   <main class="ib" id="ib" data-state="idle" data-sel="all">
@@ -70,24 +77,60 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     <aside class="ib-sheet" id="ib-sheet" aria-label="ข้อมูลอวัยวะ">
       {bodyPoints.map((p, i) => (
         <section class="ib-org" data-k={items[i].k} hidden>
-          <header class="ib-org-h"><b>{i + 1}</b><h2>{p.name}</h2><button type="button" class="ib-x" data-home aria-label="ปิด กลับไปดูทั้งร่าง">✕</button></header>
-          <OrganTabs p={p} pre={`${p.id}-`} />
+          <header class="ib-org-h"><b>{i + 1}</b><h2>{p.name} <small lang="en">{p.en}</small></h2><span class="ib-of">จุด {i + 1} / {bodyPoints.length}</span><button type="button" class="ib-x" data-home aria-label="ปิด กลับไปดูทั้งร่าง">✕</button></header>
+          <OrganTabs p={p} pre={`${p.id}-`} next={{ n: (i + 1) % bodyPoints.length + 1, name: bodyPoints[(i + 1) % bodyPoints.length].name }} />
         </section>
       ))}
     </aside>
 
+
+    <!-- หุ่นจิ๋วมุมขวาบน บอกว่าตอนนี้ดูจุดไหนของร่างกาย (wireframe) -->
+    <div class="ib-mini" id="ib-mini" aria-hidden="true">
+      <span><Pic name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="70px" alt="" /><i></i></span>
+    </div>
+
+    <!-- แผ่นรีวิวเลื่อนขึ้นทับ ปัดซ้าย-ขวาดูคนถัดไป (wireframe 3.1c) -->
+    <section class="ib-rv" id="ib-rv" role="dialog" aria-modal="false" aria-labelledby="ib-rv-h" hidden>
+      <header class="ib-rv-h">
+        <h2 id="ib-rv-h">{SHOW_HEALTH_STORIES ? 'รีวิวจากผู้มีอาการ' : 'รีวิวจากลูกค้า'}<span id="ib-rv-org"></span></h2>
+        <span class="ib-rv-n" id="ib-rv-n" aria-live="polite"></span>
+        <button type="button" class="ib-x" id="ib-rv-x" aria-label="ปิดรีวิว">✕</button>
+      </header>
+      <div class="ib-rv-wrap">
+        <button type="button" class="ib-rv-arr" data-d="-1" aria-label="รีวิวก่อนหน้า">‹</button>
+        <ol class="ib-rv-track" id="ib-rv-track">
+          {reviews.map((c) => (
+            <li class="ib-rv-c" data-g={c.group || ''}>
+              <img src={`/images/reviews/${c.id}.webp`} width={c.w || 760} height={c.h || 507} alt={`รูปของ${c.name}`} loading="lazy" decoding="async" />
+              <h3>{c.name}</h3>
+              <p class="ib-rv-m">{[c.age && `${c.age} ปี`, `จ.${c.province}`].filter(Boolean).join(' · ')}</p>
+              {SHOW_HEALTH_STORIES && (c.before || c.after)
+                ? <dl class="ib-rv-ba">{c.before && <><dt>ก่อนกิน</dt><dd>{c.before}</dd></>}{c.after && <><dt>หลังกิน</dt><dd>{c.after}</dd></>}</dl>
+                : c.quote && <blockquote>“{c.quote}”</blockquote>}
+            </li>
+          ))}
+        </ol>
+        <button type="button" class="ib-rv-arr" data-d="1" aria-label="รีวิวถัดไป">›</button>
+      </div>
+      <p class="ib-rv-note">{reviewNote}</p>
+      <div class="ib-rv-cta">
+        <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="body_reviews">ปรึกษาทีมงาน</a>
+        <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
+      </div>
+    </section>
 
     <div class="ib-credit">
       <p>ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์</p>
       <details><summary>ที่มาของโมเดล 3 มิติ</summary><p>3D models (CC BY 4.0, modified): body “James” by StormierTunic16 · “Realistic Human Heart” by neshallads · “Human liver and gallbladder” by ElliotSS · “Human Kidney” by Liam_Pernell · “Human brain, Cerebrum &amp; Brainstem” by FrankJohansson, all via Sketchfab · Vessels: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 JP</p></details>
     </div>
   </main>
-  <script type="application/json" id="ib-data" set:html={JSON.stringify(items)} />
+  <script type="application/json" id="ib-data" set:html={JSON.stringify({ items, groupsOf: SHOW_HEALTH_STORIES ? groupsOf : null })} />
 </Base>
 
 <script>
-  type Item = { k: string; id: string; n: number; name: string; intro: string };
-  const items: Item[] = JSON.parse(document.getElementById('ib-data')!.textContent || '[]');
+  type Item = { k: string; id: string; n: number; name: string; x: number; y: number };
+  const data: { items: Item[]; groupsOf: Record<string, string[]> | null } = JSON.parse(document.getElementById('ib-data')!.textContent || '{}');
+  const items = data.items;
   const order = ['all', ...items.map((i) => i.k)];
   const byK = Object.fromEntries(items.map((i) => [i.k, i]));
   const $ = (id: string) => document.getElementById(id)!;
@@ -102,6 +145,34 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
 
   let api: { select(k: any, instant?: boolean): void; release(): void; resume(): void; setInset(x: number, y: number): void; home(): void } | null = null;
   const sheet = $('ib-sheet');
+  const mini = $('ib-mini');
+  // ---------- แผ่นรีวิว ----------
+  const rv = $('ib-rv'), track = $('ib-rv-track'), rvN = $('ib-rv-n');
+  const cards = [...track.querySelectorAll<HTMLElement>('.ib-rv-c')];
+  const vis = () => cards.filter((c) => !c.hidden);
+  const count = () => { const v = vis(); const i = Math.round(track.scrollLeft / (track.clientWidth || 1)); rvN.textContent = v.length ? `${Math.min(i + 1, v.length)} / ${v.length}` : ''; };
+  let rvFrom: HTMLElement | null = null;
+  const setReviews = (on: boolean) => {
+    if (on === !rv.hidden) return;
+    rv.hidden = !on;
+    if (on) {
+      const it = byK[cur];
+      $('ib-rv-org').textContent = it ? ` · ${it.name}` : '';
+      // เปิดเรื่องสุขภาพแล้ว: เฉพาะรีวิวของกลุ่มอาการที่ตรงกับจุดนี้ (ไม่มีเลยก็โชว์ทั้งหมด)
+      const gs = data.groupsOf && it ? data.groupsOf[it.id] : null;
+      const hit = gs ? cards.filter((c) => gs.includes(c.dataset.g || '')) : cards;
+      cards.forEach((c) => { c.hidden = gs && hit.length ? !hit.includes(c) : false; });
+      track.scrollLeft = 0; count();
+      rvFrom = document.activeElement as HTMLElement; $('ib-rv-x').focus({ preventScroll: true });
+    } else if (rvFrom && document.contains(rvFrom)) { rvFrom.focus({ preventScroll: true }); rvFrom = null; }
+  };
+  track.addEventListener('scroll', count, { passive: true });
+  rv.querySelectorAll<HTMLButtonElement>('.ib-rv-arr').forEach((b) => b.addEventListener('click', () => track.scrollBy({ left: Number(b.dataset.d) * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
+  $('ib-rv-x').addEventListener('click', () => setReviews(false));
+  // แท็บในแผงอวัยวะ: เปลี่ยนแท็บ = เลื่อนแผงกลับบนสุด · แท็บ 3 รีวิว = เปิดแผ่นรีวิว
+  sheet.addEventListener('ib-tab', (e) => { sheet.scrollTop = 0; if ((e as CustomEvent).detail === 'voice') setReviews(true); });
+  sheet.querySelectorAll<HTMLElement>('[data-reviews]').forEach((b) => b.addEventListener('click', () => setReviews(true)));
+  sheet.querySelectorAll<HTMLElement>('[data-next-point]').forEach((b) => b.addEventListener('click', () => go(items[(items.findIndex((i) => i.k === cur) + 1) % items.length].k)));
   const wide = matchMedia('(min-width: 900px)');
   let cur = 'all';
   // เปิดมาจากหน้าแรก /body/3d/?p=<id> (หรือหน้าอวัยวะเดิมที่ส่งต่อมา) → เลือกอวัยวะนั้นเลย
@@ -114,8 +185,14 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     history.replaceState(null, '', it ? `?p=${it.id}` : location.pathname);
     $('ib-home').hidden = !it;
     ib.dataset.sel = k;
-    sheet.querySelectorAll<HTMLElement>('.ib-org').forEach((s) => { s.hidden = s.dataset.k !== k; });
+    sheet.querySelectorAll<HTMLElement>('.ib-org').forEach((s) => {
+      const was = !s.hidden; s.hidden = s.dataset.k !== k;
+      // เปิดจุดใหม่ = เริ่มที่แท็บ 1 · อาการ
+      if (!s.hidden && !was) s.querySelector('[data-tabs]')?.dispatchEvent(new CustomEvent('ib-reset'));
+    });
     sheet.scrollTop = 0;
+    if (it) { mini.style.setProperty('--x', `${it.x}%`); mini.style.setProperty('--y', `${it.y}%`); }
+    setReviews(false);
   };
   // เลื่อนภาพ 3D ให้อวัยวะอยู่กลางพื้นที่ที่แผงไม่ได้บัง
   const ui = document.querySelector<HTMLElement>('.ib-ui')!;
@@ -150,7 +227,7 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   document.querySelectorAll<HTMLAnchorElement>('.ib-pick a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(a.dataset.k!); }));
   addEventListener('keydown', (e) => {
     if (ib.dataset.state !== 'ready') return;
-    if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') go('all');
+    if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') { if (!rv.hidden) setReviews(false); else go('all'); }
   });
 
   // ← กลับ: มาจากหน้าในเว็บเรา = ย้อนกลับไปตำแหน่งเดิม ไม่งั้นไปส่วนร่างกายบนหน้าแรก
@@ -299,7 +376,42 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
   .ib-org { padding: 16px 16px 20px; }
   .ib-org-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .ib-org-h b { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; }
-  .ib-org-h h2 { margin: 0; font-size: 24px; }
+  .ib-org-h h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+  .ib-org-h h2 small { font-size: 16px; font-weight: 600; color: #8a6a35; }
+  .ib-of { margin-left: auto; flex: none; padding: 4px 10px; border-radius: 99px; background: #f6e7c8; font-size: 15px; font-weight: 700; color: #6b4a10; }
+  .ib-org-h .ib-x { margin-left: 0; flex: none; }
+
+  /* หุ่นจิ๋วบอกจุด (มุมขวาบนของพื้นที่ภาพ) */
+  .ib-mini { position: absolute; top: 72px; right: 14px; width: 58px; z-index: 3; padding: 4px; border-radius: 14px; background: rgb(255 255 255 / .85); border: 1px solid #fff; display: none; pointer-events: none; }
+  .ib-mini :global(img) { display: block; width: 100%; height: auto; }
+  .ib-mini span { position: relative; display: block; }
+  .ib-mini i { position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #e0452b; box-shadow: 0 0 0 3px rgb(224 69 43 / .3); }
+  .ib[data-state="ready"]:not([data-sel="all"]) .ib-mini { display: block; }
+
+  /* แผ่นรีวิวเลื่อนขึ้นทับ */
+  .ib-rv { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; max-height: 88svh; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 18px; border-radius: 22px 22px 0 0; background: #fffdf6; box-shadow: 0 -18px 50px -16px rgb(80 60 20 / .45); color: #2b2114; }
+  .ib-rv[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) { .ib-rv:not([hidden]) { animation: ib-in .35s cubic-bezier(.2, .8, .2, 1) both; } }
+  .ib-rv-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .ib-rv-h h2 { margin: 0; font-size: 21px; line-height: 1.25; }
+  .ib-rv-n { margin-left: auto; flex: none; font-weight: 700; color: #6b4a10; }
+  .ib-rv-h .ib-x { margin-left: 0; flex: none; }
+  .ib-rv-wrap { position: relative; container-type: inline-size; }
+  .ib-rv-track { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .ib-rv-track::-webkit-scrollbar { display: none; }
+  .ib-rv-c { flex: 0 0 100%; scroll-snap-align: start; box-sizing: border-box; padding: 0 2px; }
+  .ib-rv-c[hidden] { display: none; }
+  .ib-rv-c img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 16px; background: #f3e6c8; }
+  .ib-rv-c h3 { margin: 10px 0 2px; font-size: 20px; }
+  .ib-rv-m { margin: 0; color: #6f5f45; font-size: 16px; }
+  .ib-rv-c blockquote { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: #fbf1dc; font-size: 18px; line-height: 1.55; font-weight: 500; }
+  .ib-rv-ba { margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ib-rv-ba dt { font-weight: 700; } .ib-rv-ba dd { margin: 0; font-size: 16px; line-height: 1.5; }
+  .ib-rv-arr { position: absolute; top: calc(100cqw / 3 - 22px); z-index: 1; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); box-shadow: 0 2px 10px rgb(60 40 0 / .25); color: #2b2114; font-size: 26px; line-height: 1; cursor: pointer; }
+  .ib-rv-arr[data-d="-1"] { left: 8px; } .ib-rv-arr[data-d="1"] { right: 8px; }
+  .ib-rv-note { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: #6f5f45; }
+  .ib-rv-cta { display: flex; gap: 10px; margin-top: 12px; position: sticky; bottom: -18px; padding: 10px 0 4px; background: #fffdf6; }
+  .ib-rv-cta .btn { flex: 1 1 0; white-space: nowrap; padding-inline: 10px; }
   .ib-sheet :global(.panel) { padding: 16px; }
   .ib-sheet :global(.panel h2) { font-size: 20px; }
 
@@ -336,8 +448,10 @@ const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1,
     .ib-intro { inset: 0 auto 0 6vw; width: 420px; align-content: center; justify-items: start; text-align: left; }
     .ib-ui { left: 28px; right: auto; bottom: 48px; justify-items: start; width: 500px; }
     .ib-sheet { top: 16px; right: 16px; bottom: 16px; width: min(460px, 42vw); border-radius: 24px; }
+    .ib-rv { top: 16px; right: 16px; bottom: 16px; left: auto; width: min(460px, 42vw); max-height: none; border-radius: 24px; box-sizing: border-box; }
+    .ib-mini { right: calc(min(460px, 42vw) + 32px); top: 20px; width: 70px; }
     .ib:not([data-sel="all"]) .ib-nav { left: calc((100% - min(460px, 42vw) - 16px) / 2); }
-    .ib:not([data-sel="all"]) .ib-nav { bottom: 74px; }
+    .ib:not([data-sel="all"]) .ib-nav { bottom: max(74px, calc(var(--ib-credit-h, 60px) + 6px)); } /* อยู่เหนือข้อความเตือน ไม่ทับกัน */
     .ib:not([data-sel="all"]) .ib-credit { left: 24px; right: calc(min(460px, 42vw) + 40px); width: auto; text-align: center; }
     .ib-nav { position: fixed; left: 50%; bottom: 48px; translate: -50% 0; }
     .ib-poster { justify-items: end; padding-right: 12vw; }

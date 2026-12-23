@@ -1,7 +1,9 @@
 ---
-// แท็บ 3 ส่วนของอวัยวะ: 1 เรื่องที่ควรรู้ / 2 ข้อมูลตามฉลาก / 3 เสียงจากลูกค้า
-// ใช้ในแผงข้างของหน้า 3D (/body/3d/) · pre = คำนำหน้า id กันซ้ำเมื่อมีหลายอวัยวะในหน้าเดียว
-// ⚠ กฎ อย.: แท็บ 1 เป็นความรู้ทั่วไป ไม่พูดถึงสินค้า · แท็บ 2 มีแต่ข้อมูลตามฉลาก · ดู src/data/body.ts
+// แท็บ 3 ส่วนของอวัยวะ ตาม wireframe ของทีม (23 ธ.ค. 2569): 1 · อาการ / 2 · สรรพคุณ / 3 · รีวิว
+// แท็บ 2 ชื่อ "สรรพคุณ" ตามแบบ แต่ข้างในใช้ข้อมูลตามฉลากไปก่อน · ได้ข้อความที่ได้รับอนุญาตโฆษณา (ฆอ.) แล้ว ใส่ที่ approved ของจุดนั้นใน src/data/body.ts จะแสดงแทนเอง
+// ใช้ในแผงข้อมูลของหน้า 3D (/body/3d/) · pre = คำนำหน้า id กันซ้ำเมื่อมีหลายอวัยวะในหน้าเดียว
+// ท้ายแต่ละส่วนมีปุ่ม "ต่อไป" พาไปส่วนถัดไป · แท็บ 3 เปิดแผ่นรีวิวเลื่อนขึ้นทับ (อยู่ในหน้า 3d.astro ใช้ร่วมทุกจุด)
+// ⚠ กฎ อย.: แท็บ 1 เป็นความรู้ทั่วไป ไม่พูดถึงสินค้า · แท็บ 2 มีแต่ข้อมูลตามฉลาก (ข้อความสรรพคุณใน wireframe ยังไม่มีเลข ฆอ. ดู src/data/body.ts)
 // ไม่มี JS = ทั้ง 3 ส่วนเรียงลงมาให้อ่านครบ
 import Disclaimer from '@/components/ui/Disclaimer.astro';
 import type { BodyPoint } from '@/data/body';
@@ -9,18 +11,21 @@ import { ingredients, others } from '@/data/ingredients';
 import { product, brand } from '@/data/site';
 import { allArticles } from '@/lib/articles';
 
-interface Props { p: BodyPoint; pre?: string }
-const { p, pre = '' } = Astro.props;
+interface Props { p: BodyPoint; pre?: string; next?: { n: number; name: string } }
+const { p, pre = '', next } = Astro.props;
 const arts = (await allArticles()).filter((a) => p.articles.includes(a.id));
-const tabs = [['learn', 'เรื่องที่ควรรู้'], ['label', 'ข้อมูลตามฉลาก'], ['voice', 'เสียงจากลูกค้า']];
+const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], ['voice', 'รีวิว']];
 ---
 <div class="tw" data-tabs>
   <div class="tabs" role="tablist" aria-label={`เรื่องของ${p.name}`} hidden>
-    {tabs.map(([k, l], j) => <button type="button" role="tab" id={`${pre}t-${k}`} aria-controls={`${pre}p-${k}`} aria-selected={j === 0 ? 'true' : 'false'} tabindex={j === 0 ? 0 : -1}><b>{j + 1}</b>{l}</button>)}
+    {tabs.map(([k, l], j) => <button type="button" role="tab" id={`${pre}t-${k}`} aria-controls={`${pre}p-${k}`} aria-selected={j === 0 ? 'true' : 'false'} tabindex={j === 0 ? 0 : -1} data-tab={k}><b>{j + 1}</b>{l}</button>)}
   </div>
 
   <section class="panel" id={`${pre}p-learn`} role="tabpanel" aria-labelledby={`${pre}t-learn`}>
-    <h2>เรื่องที่ควรรู้เกี่ยวกับ{p.name}</h2>
+    <h2>อาการที่พบ</h2>
+    <ul class="chips">{p.signs.map((s) => <li>{s}</li>)}</ul>
+    <p class="hint">อาการเหล่านี้เกิดได้จากหลายสาเหตุ เป็นความรู้ทั่วไป ไม่ใช่การวินิจฉัย</p>
+    <h3>เรื่องที่ควรรู้เกี่ยวกับ{p.name}</h3>
     <p>{p.intro}</p>
     <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>
     {p.doctor.map((d) => (
@@ -34,71 +39,84 @@ const tabs = [['learn', 'เรื่องที่ควรรู้'], ['labe
       <ul class="rel">{arts.map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.title}</a></li>)}</ul>
     </>}
     <p class="src">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำวินิจฉัยหรือคำแนะนำในการรักษา ถ้ามีอาการหรือสงสัย ควรปรึกษาแพทย์</p>
+    <button type="button" class="nx" data-go="label" hidden>เลื่อนต่อ: สรรพคุณ <span aria-hidden="true">⌄</span></button>
   </section>
 
   <section class="panel" id={`${pre}p-label`} role="tabpanel" aria-labelledby={`${pre}t-label`}>
-    <h2>ข้อมูลตามฉลาก BetaOil</h2>
+    <h2>สรรพคุณ <small class="sub">ข้อมูลตามฉลาก BetaOil</small></h2>
     {p.approved
       ? <p class="ok">{p.approved.copy} <small>(ฆอ. {p.approved.adNo})</small></p>
       : <p>ข้อมูลส่วนนี้เหมือนกันทุกจุด เป็นข้อมูลบนฉลากผลิตภัณฑ์ ไม่ได้บอกผลต่อ{p.name}หรืออวัยวะใด</p>}
-    <dl class="lab">
-      <dt>เลข อย.</dt><dd>{product.fdaNumber}</dd>
-      <dt>ขนาด</dt><dd>{product.packSize}</dd>
-      <dt>วิธีรับประทาน</dt><dd>{product.dosage}</dd>
-    </dl>
+    <ul class="chk">
+      <li><b>เลขสารบบอาหาร</b> {product.fdaNumber}</li>
+      <li><b>ขนาด</b> {product.packSize}</li>
+      <li><b>วิธีรับประทาน</b> {product.dosage}</li>
+    </ul>
     <h3>ส่วนประกอบใน 1 แคปซูล</h3>
     <ul class="ing">{ingredients.map((g) => <li><a href={`/ingredients/${g.slug}/`}>{g.name}</a><span>{g.mg} มก.</span></li>)}{others.map((g) => <li>{g.title}<span>{g.mg} มก.</span></li>)}</ul>
     <Disclaimer />
     <p class="more"><a href="/products/beta-oil/">ดูรายละเอียดสินค้าทั้งหมด →</a></p>
+    <button type="button" class="nx" data-go="voice" hidden>เลื่อนต่อ: รีวิวจากลูกค้า <span aria-hidden="true">⌄</span></button>
   </section>
 
   <section class="panel" id={`${pre}p-voice`} role="tabpanel" aria-labelledby={`${pre}t-voice`}>
-    <h2>เสียงจากลูกค้า</h2>
-    <p>รีวิวจากลูกค้าจริงที่ยินยอมให้เผยแพร่ เล่าเรื่องการสั่งซื้อ การทาน และการดูแลของทีมงาน รวมไว้ที่หน้าเสียงจากลูกค้า</p>
-    <p><a class="btn ghost" href="/reviews/">อ่านเสียงจากลูกค้า →</a></p>
+    <h2>รีวิวจากลูกค้า</h2>
+    <p>เสียงจากลูกค้าจริงที่ยินยอมให้เผยแพร่ ปัดซ้าย-ขวาเพื่อดูคนถัดไป</p>
+    <p><button type="button" class="btn ghost" data-reviews>เปิดดูรีวิว</button> <a class="all" href="/reviews/">ดูทั้งหมด →</a></p>
     <p class="src">ผลลัพธ์ของแต่ละคนแตกต่างกัน ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค</p>
+    {next && <button type="button" class="nx" data-next-point>ถัดไป: จุด {next.n} {next.name} <span aria-hidden="true">→</span></button>}
   </section>
 
   <div class="cta">
-    <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ถามทีมงานทาง LINE</a>
-    <a class="btn buy" href="/products/beta-oil/">ดูราคาและเลือกชุด</a>
+    <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ปรึกษาทีมงานทาง LINE</a>
+    <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
   </div>
 </div>
 
 <script>
-  // แท็บ 3 ส่วน (ตามแบบ WAI-ARIA tabs): คลิก/ลูกศรซ้ายขวาสลับ · ไม่มี JS = แสดงทุกส่วน
+  // แท็บ 3 ส่วน (ตามแบบ WAI-ARIA tabs): คลิก/ลูกศรซ้ายขวาสลับ · ปุ่ม "เลื่อนต่อ" ท้ายส่วน = ไปแท็บถัดไป · ไม่มี JS = แสดงทุกส่วน
+  // เปลี่ยนแท็บแล้วส่งเหตุการณ์ ib-tab ให้หน้าเลื่อนแผงขึ้นบนสุด / เปิดแผ่นรีวิวเมื่อเป็นแท็บ 3
   document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
     const list = root.querySelector<HTMLElement>('[role="tablist"]')!;
     const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    const show = (t: HTMLButtonElement, focus = false) => {
+    const show = (t: HTMLButtonElement, focus = false, user = false) => {
       tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')!)!.hidden = !on; });
       if (focus) t.focus();
+      if (user) root.dispatchEvent(new CustomEvent('ib-tab', { bubbles: true, detail: t.dataset.tab }));
     };
     list.hidden = false;
+    root.querySelectorAll<HTMLElement>('.nx[data-go]').forEach((b) => { b.hidden = false; b.addEventListener('click', () => show(tabs.find((t) => t.dataset.tab === b.dataset.go)!, false, true)); });
     show(tabs[0]);
     tabs.forEach((t, i) => {
-      t.addEventListener('click', () => show(t));
+      t.addEventListener('click', () => show(t, false, true));
       t.addEventListener('keydown', (e) => {
         const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); }
       });
     });
+    // กลับมาเปิดจุดนี้ใหม่ = เริ่มที่แท็บ 1
+    root.addEventListener('ib-reset', () => show(tabs[0]));
   });
 </script>
 
 <style>
-  .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
-  .tabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 12px 0 7px; border-radius: 99px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: #2b2114; cursor: pointer; }
-  @media (min-width: 720px) { .tabs button { font-size: 18px; padding-right: 16px; } }
-  .tabs button b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #f6e7c8; font-size: 16px; }
+  /* แท็บ 3 ปุ่มแถวเดียวเต็มความกว้าง (wireframe) */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+  .tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 0 6px; border-radius: 14px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 17px; font-weight: 700; color: #2b2114; cursor: pointer; white-space: nowrap; }
+  .tabs button b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #f6e7c8; font-size: 15px; }
   .tabs button[aria-selected="true"] { background: #2b2114; border-color: #2b2114; color: #fff; }
   .tabs button[aria-selected="true"] b { background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; }
   .tabs button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+  @media (max-width: 379px) { .tabs button { font-size: 16px; gap: 4px; } .tabs button b { width: 22px; height: 22px; font-size: 14px; } }
 
   .panel { background: #fff; border: 1px solid #eeddb8; border-radius: 22px; padding: 20px; margin-bottom: 14px; }
   .panel h2 { margin: 0 0 10px; font-size: 22px; }
   .panel h3 { margin: 18px 0 8px; font-size: 18px; }
   .panel p { margin: 0 0 10px; line-height: 1.65; }
+  .chips { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips li { padding: 8px 14px; border-radius: 99px; background: #fbf1dc; border: 1px solid #eeddb8; font-weight: 600; }
+  .panel h2 .sub { display: block; font-size: 16px; font-weight: 600; color: #6f5f45; }
+  .hint { font-size: 15px; color: #6f5f45; }
   .facts { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
   .doc { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: #fbf6ec; }
   .doc h3 { margin: 0 0 6px; }
@@ -106,15 +124,21 @@ const tabs = [['learn', 'เรื่องที่ควรรู้'], ['labe
   .doc.urgent { background: #fdecea; border: 1px solid #f3c1bc; }
   .doc.urgent h3 { color: #b3261e; }
   .rel { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-  .src { margin-top: 14px !important; font-size: 16px; color: #6f5f45; }
-  .lab { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; }
-  .lab dt { color: #6f5f45; }
-  .lab dd { margin: 0; font-weight: 600; }
+  .src { margin-top: 14px !important; font-size: 15px; color: #6f5f45; }
+  .chk { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .chk li { position: relative; padding-left: 32px; line-height: 1.55; }
+  .chk li::before { content: '✓'; position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #e7f3e4; color: #2d6a1f; font-weight: 700; font-size: 15px; }
+  .chk b { color: #6f5f45; font-weight: 600; margin-right: 4px; }
   .ing { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
   .ing li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #eeddb8; }
   .ing span { flex: none; font-weight: 600; }
   .ok small { color: #6f5f45; }
   .more { margin-top: 12px !important; }
+  .all { margin-left: 10px; font-weight: 600; }
+  /* ปุ่ม "เลื่อนต่อ" ท้ายส่วน (wireframe) */
+  .nx { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 16px; border: 1.5px dashed #d9bf86; border-radius: 14px; background: #fffaf0; color: #6b4a10; font: inherit; font-weight: 700; cursor: pointer; }
+  .nx[hidden] { display: none; }
+  .nx:hover { background: #fff3da; }
   .cta { display: flex; gap: 10px; flex-wrap: wrap; }
-  .cta .btn { flex: 1 1 200px; }
+  .cta .btn { flex: 1 1 160px; }
 </style>

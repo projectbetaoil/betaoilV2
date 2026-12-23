@@ -99,7 +99,13 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     if (changed && bodyBox.isEmpty() === false) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } if (reduced) { insetNow.x = x; insetNow.y = y; applyInset(); } kick(); }
   // snap: ข้ามการบินกล้องและการจาง (ใช้ตอนเปิดหน้ามาที่อวัยวะเลย จะได้ไม่เห็นทั้งร่างซ้อนกับอวัยวะระหว่างบิน)
   let snap = false;
+  // จุดหนึ่ง → อีกจุด: ซูมออกมาทั้งร่างก่อน แล้วค่อยซูมเข้าจุดใหม่ (wireframe 23 ธ.ค. 2569) · via = จุดที่รอซูมเข้า
+  let via: Exclude<BodyKey, 'all'> | null = null;
   function select(k: BodyKey, instant = false) {
+    via = null;
+    if (!instant && !reduced && k !== 'all' && cur !== 'all' && cur !== k) {
+      via = k; cur = 'all'; homeView(); flying = true; opts.onSelect?.(k); kick(); return;
+    }
     cur = k;
     if (instant) { insetNow.x = inset.x; insetNow.y = inset.y; applyInset(); snap = true; }
     if (k === 'all') homeView(); else focusView(k);
@@ -162,7 +168,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     if (flying) {
       const k = 1 - Math.pow(.004, dt);
       camera.position.lerp(goal.pos, k); controls.target.lerp(goal.tgt, k);
-      if (camera.position.distanceTo(goal.pos) < .002 && controls.target.distanceTo(goal.tgt) < .002) flying = false;
+      if (via && camera.position.distanceTo(goal.pos) < .25) { const n = via; cur = n; via = null; focusView(n); }
+      else if (camera.position.distanceTo(goal.pos) < .002 && controls.target.distanceTo(goal.tgt) < .002) flying = false;
       busy = true;
     }
     if (Math.abs(insetNow.x - inset.x) > .5 || Math.abs(insetNow.y - inset.y) > .5) {
@@ -204,7 +211,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const onResize = () => { sw = root.clientWidth || 1; sh0 = root.clientHeight || 1; camera.aspect = W() / H(); applyInset(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); if (!flying) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } kick(); };
   addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); kick(); } });
-  renderer.domElement.addEventListener('pointerdown', () => { flying = false; });
+  renderer.domElement.addEventListener('pointerdown', () => { flying = false; if (via) { cur = via; via = null; } });
 
   // ออกจากหน้า: หยุดวาดทันที ไม่แย่งเครื่องตอนเบราว์เซอร์สลับกลับหน้าเดิม
   let gone = false;
