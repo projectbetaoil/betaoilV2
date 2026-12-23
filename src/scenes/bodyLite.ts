@@ -50,7 +50,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
 
   const camera = new THREE.PerspectiveCamera(30, W() / H(), .05, 40);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = .3; controls.maxDistance = 7;
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = .3; controls.maxDistance = 14; // จอเตี้ยที่ต้องถอยกล้องไกลให้หุ่นพอดีพื้นที่ว่าง (เดิม 7 ทำให้หุ่นล้นแผง)
 
   // ---------- วาดเฉพาะตอนจำเป็น ----------
   let running = false, settleFrames = 0;
@@ -73,7 +73,10 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const homeView = () => {
     const tanV = Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
     const s = bodyBox.getSize(new THREE.Vector3()), c = bodyBox.getCenter(new THREE.Vector3());
-    const d = Math.max((s.y / 2 * 1.08) / tanV, (s.x * .92 / 2 * 1.06) / (tanV * a)) + .25;
+    // พื้นที่ที่แผงด้านล่าง/ด้านข้างไม่ได้บัง (มือถือ: แผงเลือกจุดอยู่ครึ่งล่าง หุ่นต้องพอดีครึ่งบน)
+    // inset.y > 0 (มือถือ): เว้นหัวจอ 64px ให้ปุ่มกลับ/ชื่อหน้า ด้วย (หน้าเลื่อนศูนย์กลางลงตามที่หน้าเว็บส่งมา)
+    const fh = Math.max(.3, (H() - 2 * inset.y - (inset.y ? 128 : 0)) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
+    const d = Math.max((s.y / 2 * 1.1) / (tanV * fh), (s.x * .92 / 2 * 1.06) / (tanV * a * fw)) + .25;
     const dir = new THREE.Vector3(-.5, 0, .866);
     goal.tgt.set(c.x, c.y, c.z); goal.pos.copy(dir).multiplyScalar(d).add(new THREE.Vector3(c.x, c.y + .05, c.z));
   };
@@ -89,7 +92,11 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     goal.tgt.copy(c); goal.pos.set(c.x, c.y + s.y * .08, c.z + d);
   };
 
-  function setInset(x: number, y: number) { inset.x = x; inset.y = y; if (reduced) { insetNow.x = x; insetNow.y = y; applyInset(); } kick(); }
+  function setInset(x: number, y: number) {
+    // แผงเปลี่ยนขนาด (ฟอนต์โหลดเสร็จ หมุนจอ): จัดมุมกล้องใหม่ให้พอดีพื้นที่ที่เหลือ
+    const changed = Math.abs(x - inset.x) > 1 || Math.abs(y - inset.y) > 1;
+    inset.x = x; inset.y = y;
+    if (changed && bodyBox.isEmpty() === false) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } if (reduced) { insetNow.x = x; insetNow.y = y; applyInset(); } kick(); }
   // snap: ข้ามการบินกล้องและการจาง (ใช้ตอนเปิดหน้ามาที่อวัยวะเลย จะได้ไม่เห็นทั้งร่างซ้อนกับอวัยวะระหว่างบิน)
   let snap = false;
   function select(k: BodyKey, instant = false) {
