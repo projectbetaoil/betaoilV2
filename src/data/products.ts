@@ -115,6 +115,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['ผู้ใหญ่ที่อยากเสริมโปรตีนไข่ขาวและวิตามินในแต่ละวัน', 'คนที่ชอบแบบแคปซูล ทานหลังอาหารเช้า พกง่าย'],
     image: '/images/products/beta-life/box.webp',
+    packImages: { 4: '/images/products/beta-life/pack-4.webp', 8: '/images/products/beta-life/pack-8.webp', 15: '/images/products/beta-life/pack-15.webp', 24: '/images/products/beta-life/pack-24.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 690, compareAt: 1290 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: null },
@@ -158,6 +159,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['คนที่ดื่มนมหรือกินอาหารแคลเซียมสูงได้น้อย', 'วัยทำงานและผู้สูงวัยที่ออกกำลังกายและเคลื่อนไหวเป็นประจำ'],
     image: '/images/products/beta-cal-pro-plus/box.webp',
+    packImages: { 4: '/images/products/beta-cal-pro-plus/pack-4.webp', 8: '/images/products/beta-cal-pro-plus/pack-8.webp', 15: '/images/products/beta-cal-pro-plus/pack-15.webp', 24: '/images/products/beta-cal-pro-plus/pack-24.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 690, compareAt: 1290 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: null },
@@ -201,6 +203,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['วัยทำงานที่ใช้ชีวิตเร่งรีบ อยากเสริมสารอาหารจากพืช', 'คนที่ใส่ใจการกินและการพักผ่อนในทุกวัน'],
     image: '/images/products/beta-liv-pro-plus/box.webp',
+    packImages: { 4: '/images/products/beta-liv-pro-plus/pack-4.webp' },
     packs: [
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: 5160 },
     ],
@@ -250,6 +253,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['ผู้ใหญ่ที่อยากได้สมุนไพรหลายชนิดในแคปซูลเดียว', 'คนที่ทานพร้อมมื้ออาหารได้สม่ำเสมอ'],
     image: '/images/products/beta-herb/box.webp',
+    packImages: { 4: '/images/products/beta-herb/pack-4.webp', 8: '/images/products/beta-herb/pack-8.webp', 15: '/images/products/beta-herb/pack-15.webp', 24: '/images/products/beta-herb/pack-24.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 690, compareAt: 1290 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: null },
@@ -303,6 +307,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['คนที่อยากเสริมสารอาหารจากพืชผักผลไม้ในแต่ละวัน', 'ทานง่าย วันละครั้ง ครั้งละ 2 แคปซูล'],
     image: '/images/products/beta-x-plus/box.webp',
+    packImages: { 4: '/images/products/beta-x-plus/pack-4.webp', 8: '/images/products/beta-x-plus/pack-8.webp', 15: '/images/products/beta-x-plus/pack-15.webp', 24: '/images/products/beta-x-plus/pack-24.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 690, compareAt: 1290 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: null },
@@ -359,6 +364,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['วัยทำงานและนักเรียนนักศึกษาที่ใช้ความคิดทั้งวัน', 'ผู้สูงวัยในบ้านที่อยากดูแลตัวเองผ่านอาหารและกิจวัตร'],
     image: '/images/products/memora/box.webp',
+    packImages: { 4: '/images/products/memora/pack-4.webp', 8: '/images/products/memora/pack-8.webp', 15: '/images/products/memora/pack-15.webp', 24: '/images/products/memora/pack-24.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 690, compareAt: 1290 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: null },
@@ -406,6 +412,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['คนที่อยากได้ขมิ้นชัน โปรไบโอติก และวิตามินในเม็ดเดียว', 'คนที่อยากดูแลผิวจากภายในควบคู่กับการทาครีม'],
     image: '/images/products/beta-care/box.webp',
+    packImages: { 4: '/images/products/beta-care/pack-4.webp', 8: '/images/products/beta-care/pack-8.webp', 15: '/images/products/beta-care/pack-15.webp', 25: '/images/products/beta-care/pack-25.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 890, compareAt: 1590 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 2490, compareAt: null },
@@ -449,6 +456,7 @@ export const products: ShopProduct[] = [
     forWhom: ['ผิวกายแห้ง ตึง หรือลอกเป็นขุย', 'คนที่อยากทาบำรุงผิวหลังอาบน้ำทุกวัน'],
     howTo: ['อาบน้ำแล้วซับผิวให้หมาด', 'บีบครีมทาบริเวณผิวกาย เช่น แขนและขา', 'ทาซ้ำได้วันละ 2–3 ครั้ง หรือเมื่อรู้สึกผิวแห้ง'],
     image: '/images/products/beta-care-cream/box.webp',
+    packImages: { 2: '/images/products/beta-care-cream/pack-2.webp', 4: '/images/products/beta-care-cream/pack-4.webp', 8: '/images/products/beta-care-cream/pack-8.webp', 15: '/images/products/beta-care-cream/pack-15.webp', 24: '/images/products/beta-care-cream/pack-24.webp' },
     packs: [
       { id: '1', label: '1 หลอด', boxes: 1, price: 690, compareAt: 1290 },
       { id: '2', label: 'ชุด 2 หลอด', boxes: 2, price: 1090, compareAt: null },
@@ -494,6 +502,7 @@ export const products: ShopProduct[] = [
     forWhom: ['วันที่กินมื้อหลักได้น้อย อยากเสริมพลังงานและโปรตีน', 'ผู้สูงวัยหรือคนในบ้านที่ชอบแบบชงดื่มมากกว่าแคปซูล'],
     howTo: ['ฉีกผง 1 ซองใส่แก้ว', 'เติมน้ำประมาณ 124 มล.', 'คนให้เข้ากัน 2–3 นาที แล้วดื่มทันที', 'ดื่มวันละ 1–2 ครั้ง ระหว่างมื้อหรือหลังมื้อที่กินได้น้อย'],
     image: '/images/products/beta-life-balance/box.webp',
+    packImages: { 2: '/images/products/beta-life-balance/pack-2.webp', 3: '/images/products/beta-life-balance/pack-3.webp', 6: '/images/products/beta-life-balance/pack-6.webp', 9: '/images/products/beta-life-balance/pack-9.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 1490, compareAt: null },
       { id: '2', label: 'ชุด 2 กล่อง', boxes: 2, price: 2490, compareAt: null },
@@ -551,6 +560,7 @@ export const products: ShopProduct[] = [
     ],
     forWhom: ['คนที่อยากได้เบต้ากลูแคนและสารสกัดจากธรรมชาติในเม็ดเดียว', 'ทานง่าย วันละ 1 แคปซูลหลังอาหารเช้า'],
     image: '/images/products/lab-farm/box.webp',
+    packImages: { 4: '/images/products/lab-farm/pack-4.webp', 8: '/images/products/lab-farm/pack-8.webp', 15: '/images/products/lab-farm/pack-15.webp', 25: '/images/products/lab-farm/pack-25.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 890, compareAt: 990 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 2490, compareAt: null },
@@ -595,6 +605,7 @@ export const products: ShopProduct[] = [
     forWhom: ['วันที่กินมื้อหลักได้น้อย อยากเสริมพลังงานและโปรตีน', 'คนที่ชอบแบบชงดื่ม ซองละ 60 กรัม'],
     howTo: ['ฉีกผง 1 ซองใส่แก้ว', 'เติมน้ำประมาณ 250 มล.', 'คนให้เข้ากัน 2–3 นาที แล้วดื่มทันที', 'ดื่มวันละ 1–2 ครั้ง ระหว่างมื้อหรือหลังมื้อที่กินได้น้อย'],
     image: '/images/products/lab-balance/box.webp',
+    packImages: { 2: '/images/products/lab-balance/pack-2.webp', 3: '/images/products/lab-balance/pack-3.webp', 6: '/images/products/lab-balance/pack-6.webp', 9: '/images/products/lab-balance/pack-9.webp' },
     packs: [
       { id: '1', label: '1 กล่อง', boxes: 1, price: 1490, compareAt: null },
       { id: '2', label: 'ชุด 2 กล่อง', boxes: 2, price: 2490, compareAt: null },
