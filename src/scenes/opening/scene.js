@@ -642,30 +642,39 @@ function film0() {
   const c = navigator.connection || {}, a = W / H, wide = L.wide;
   if (clip || calm.matches || c.saveData || /2g/.test(c.effectiveType) && !Q || (wide ? a < 1.5 || a > 3 : a < .4 || a > .74)) return;
   const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src: film('clip-' + (wide ? 'w' : 'p')) }); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-  const me = clip = { v, wide, on: false, jump: null, wait: 0, ready: s => v.readyState > 3 || v.readyState > 2 && s > 3,
+  const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1280 : 720, height: wide ? 620 : 1328 });
+  const me = clip = { v, snap, wide, on: false, jump: null, wait: 0, ready: s => v.readyState > 3 || v.readyState > 2 && s > 3,
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
-    show() { if (me.on) return; me.on = true; pos = t; v.currentTime = moment(t); v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); } };
-  v.addEventListener('error', drop); $('still').append(v); v.load();
+    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(v, t); v.currentTime = moment(t); v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); } };
+  v.addEventListener('error', drop); $('still').append(v, snap); v.load();
 }
-function drop() { if (!clip) return; const { v } = clip; clip = null; v.removeEventListener('error', drop); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); pos = t; info(); render(t); }
+// จอตั้งที่เตี้ยกว่าวิดีโอถูกตัดขอบบนล่าง: ช่วงพี่บินยึดขอบบน (หัวไม่ชนชื่อสินค้า) แล้วค่อยเลื่อนลงมาเกือบกลางตอนกล่องออกจากมือ
+const seat = (el, v) => put(el, clip.wide ? '50% 50%' : `50% ${(32 * io(ramp(v, 1.2, 4))).toFixed(1)}%`, 'object-position');
+function drop() { if (!clip) return; const { v, snap } = clip; clip = null; snap.remove(); stage.classList.remove('hop', 'reel'); v.removeEventListener('error', drop); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); pos = t; info(); render(t); }
 // หนึ่งเฟรมของโหมดวิดีโอ: คืน true = วิดีโอเป็นคนเดินเรื่อง
 function reel(dt) {
   const c = clip, v = c.v;
   if (c.wide !== L.wide) { drop(); return false; }                                                 // หมุนจอ: วิดีโอคนละสัดส่วน ใช้ภาพนิ่งต่อ
   if (!c.on) { if (auto === 0 || !c.ready(9)) return false; c.show(); }                              // วิดีโอมาทีหลัง: สลับกลางเรื่องได้
   const j = c.jump, stop = hurry ? END : aim ?? END;
-  if (j) {                                                                                       // ย้อนหรือข้าม: จางออก เปลี่ยนจังหวะ แล้วจางกลับ
-    j.s += dt; pos = mix(j.a, j.b, io(clamp(j.s / .4)));
-    if (j.s > .18 && !j.go) { j.go = true; v.currentTime = moment(j.b); }
-    if (j.s < .4 || (v.seeking || v.readyState < 2) && j.s < 5) return true;
-    pos = j.b; c.jump = null; v.className = 'on'; if (stop !== j.b) return true;
+  if (j) {                                                                                       // ย้อนหรือข้าม: ค้างภาพเดิมไว้ข้างบนจนภาพใหม่พร้อม แล้วจางภาพกับข้อความเข้าหากันพร้อมกัน จอจึงไม่ว่าง
+    j.s += dt;
+    if (!j.go) {
+      if (j.s < .05 || (v.seeking || v.readyState < 2) && j.s < 5) return true;
+      j.go = true; j.s = 0; pos = j.b; seat(v, pos); stage.classList.add('hop'); c.snap.className = '';
+    }
+    if (j.s < .4) return true;
+    c.jump = null; stage.classList.remove('hop'); if (stop !== j.b) return true;
   }
   if (!playing) { if (!v.paused) v.pause(); return true; }
-  if (Math.abs(stop - pos) > .02 && (hurry || stop < pos)) { v.pause(); v.className = ''; c.jump = { a: pos, b: stop, s: 0 }; return true; }
+  if (Math.abs(stop - pos) > .02 && (hurry || stop < pos)) {
+    v.pause(); if (v.readyState > 1) { c.snap.getContext('2d').drawImage(v, 0, 0, c.snap.width, c.snap.height); seat(c.snap, pos); c.snap.className = 'on'; }
+    v.currentTime = moment(stop); c.jump = { b: stop, s: 0 }; return true;
+  }
   if (pos < stop - .02) {
     v.playbackRate = aim !== null ? 1.2 : 1;
     if (v.paused && !v.ended && !c.ask) { c.ask = true; v.play().then(() => { c.ask = false; }, e => { c.ask = false; if (e.name !== 'AbortError') drop(); }); }
-    const was = pos; pos = v.ended ? END : Math.max(pos, story(v.currentTime));
+    const was = pos; pos = v.ended ? END : Math.max(pos, story(v.currentTime)); seat(v, pos);
     c.wait = pos > was + 1e-4 ? 0 : c.wait + dt; if (c.wait > 6) { drop(); return false; }             // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
   }
   if (pos >= stop - .02) {

@@ -15,7 +15,7 @@ import headLatin from '@fontsource/noto-serif-thai/files/noto-serif-thai-latin-7
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
-import { vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, blurScript } from '@/lib/inline-scripts.mjs';
+import { vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, blurScript, bodyPrefetchScript } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
@@ -105,7 +105,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <script type="speculationrules" is:inline set:html={speculationRules} />
   {/* แตะ/ชี้ลิงก์ไปหน้าสำรวจร่างกาย 3D (เมนู ส่วนร่างกายหน้าแรก ฯลฯ): เริ่มโหลดไฟล์หุ่นเก็บในแคชทันที เปิดหน้าแล้วไม่ต้องรอนาน
       ข้ามเมื่อเปิดประหยัดดาต้า */}
-  <script is:inline>(function(){var d=0;function w(e){if(d)return;var a=e.target&&e.target.closest&&e.target.closest('a[href^="/body/3d/"]');if(!a)return;var c=navigator.connection;if(c&&c.saveData)return;d=1;var l=document.createElement('link');l.rel='prefetch';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);}document.addEventListener('pointerdown',w,{passive:true});document.addEventListener('pointerover',function(e){if(e.pointerType==='mouse')w(e);},{passive:true});})();</script>
+  <script is:inline set:html={bodyPrefetchScript} />
 </head>
 <body id="top" class={bodyClass}>
   <header class="site">
