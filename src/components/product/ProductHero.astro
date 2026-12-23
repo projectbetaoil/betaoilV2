@@ -26,6 +26,7 @@ const isBeta = !Astro.props.item || Astro.props.item.slug === site.product.slug;
 const item = Astro.props.item ?? findProduct(site.product.slug)!;
 // BetaOil หน้าอังกฤษใช้ชื่อชุดภาษาอังกฤษจาก siteFor
 const product = isBeta ? { ...item, name: site.product.name, packs: site.product.packs } : item;
+const pts = isBeta ? (en ? ['Rice bran oil', 'Olive oil', 'Canola oil'] : item.points ?? []) : item.points ?? [];
 const unit = isBeta ? t('กล่อง', 'box') : item.unit;
 const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null; // ราคา 1 กล่อง ใช้คิดส่วนที่ประหยัด
@@ -148,6 +149,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
       <div class="ph-head">
         <h1 id="ph-title" class="ph-title"><span class="ph-mall">{t('ตัวแทนแท้', 'Authorized')}</span>{product.name.split(' ').map((w, i) => <>{i > 0 && ' '}<span class="nw">{w}</span></>)}</h1>
         <p class="ph-sub">{isBeta ? t('ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', 'Softgels with 3 plant oils and rice extract') : item.tagline}</p>
+        {pts.length > 0 && <ul class="ph-pts" style={`--pt:${item.tone ?? '#7a5010'}`} aria-label={t('ส่วนประกอบเด่น', 'Key ingredients')}>{pts.map((x) => <li>{x}</li>)}</ul>}
         <ul class="ph-perks">
           <li class="g"><Icon name="shield-check" size={15} />{t('ของแท้ มี อย.', 'Genuine, FDA listed')}</li>
           <li class="o"><Icon name="hand-coins" size={15} />{t('เก็บเงินปลายทาง', 'Cash on delivery')}</li>
@@ -492,6 +494,9 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-mall { display: inline-block; vertical-align: 2px; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: #1d1d1d; color: #e3c88e; font-size: 15px; line-height: 1.5; }
   .ph-title .nw { white-space: nowrap; } /* ไม่ตัดกลางคำ เช่น เบต้าออยล์ (ตัวตัดคำไทยของเบราว์เซอร์ไม่รู้จักชื่อแบรนด์) */
   .ph-sub { margin: 4px 0 0; font-size: 16px; color: var(--muted); }
+  /* จุดเด่น 3 ข้อ: ข้อความคั่นด้วยจุดกลาง สีตามโทนสินค้า */
+  .ph-pts { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 0; font-size: 16px; font-weight: 600; color: var(--pt, #7a5010); }
+  .ph-pts li:not(:last-child)::after { content: '•'; margin: 0 .5em; opacity: .55; }
 
   /* ----- ตัวเลือก: ช่องมีรูปกล่องจริง + ราคา (แบบตัวเลือกสินค้าบน Shopee) ----- */
   .ph-label { scroll-margin-top: 130px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
