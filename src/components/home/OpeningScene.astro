@@ -1,6 +1,6 @@
 ---
-// ฉากเปิดตัวแบบเล่าเรื่อง (แทน Hero + UnboxScene ของเว็บเดิม): พี่บินถือกล่อง > แกะเม็ด > บีบน้ำมัน > 3 ไขมันดี > รวมเป็นกล่อง
-// ฉากเดินตามการเลื่อน (แตะที่ฉากเพื่อไปช่วงถัดไปได้) หัวเรื่องตัวใหญ่อยู่หลังสินค้าแบบฉากของเว็บเดิม · จังหวะแก้ที่ src/scenes/opening/scene.js (ตาราง T, CH, ACTS) · เครื่องสเปกต่ำเห็นเป็นภาพนิ่งเปลี่ยนตามเรื่อง
+// ฉากเปิดตัวแบบเล่าเรื่อง (แทน Hero + UnboxScene ของเว็บเดิม): พี่บินถือกล่อง > เม็ดลอยออกจากกล่อง > บีบน้ำมัน > น้ำมันรวมเป็นกล่อง · เล่นเองราว 8 วินาที
+// เปิดหน้ามาเล่นรวดเดียวจนจบ (แตะ = พัก/เล่นต่อ มีปุ่มข้าม) หัวเรื่องตัวใหญ่อยู่หลังสินค้าแบบฉากของเว็บเดิม · จังหวะแก้ที่ src/scenes/opening/scene.js (ตาราง T, ACTS) · เครื่องสเปกต่ำเห็นเป็นภาพนิ่งเปลี่ยนตามเรื่อง
 // ใต้ฉาก: ชื่อสินค้า (h1) ราคาเริ่มต้น ปุ่ม และเลข อย. ข้อความเดียวกับ Hero
 import { img } from '@/scenes/opening/assets.js';
 import { siteFor } from '@/i18n/data';
@@ -22,13 +22,10 @@ const fonts = face(regular, '400') + face(bold, '500 700');
   <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
   <div id="beans" aria-hidden="true"></div>
   <div class="hd split first" style="opacity:1"><span>{t('มาแกะดูข้างในกัน', 'Let’s look inside')}</span><b><i>BETA</i> <i>OIL</i></b></div>
-  <div class="hd split mid"><span>{t('ฉีกเปิดแล้วเจอแผงแคปซูล', 'Tear it open to find the blister')}</span><b><i>{t('ซอง', 'Foil')}</i>{t('', ' ')}<i>{t('ฟอยล์', 'sachet')}</i></b></div>
-  <div class="hd split mid"><span>{t('1 กล่อง · แผงฟอยล์ปั๊มวันหมดอายุ', '1 box · foil blister with stamped expiry date')}</span><b><i>10</i> <i>{t('แคปซูล', 'capsules')}</i></b></div>
-  <div class="hd side"><span>{t('แกะออกมาจากแผง', 'Popped out of the blister')}</span><b>{t(<>ซอฟเจล<br />สีทอง</>, <>Golden<br />softgels</>)}</b></div>
+  <div class="hd side"><span>{t('1 กล่องมี 10 แคปซูล', '10 softgels in every box')}</span><b>{t(<>ซอฟเจล<br />สีทอง</>, <>Golden<br />softgel</>)}</b></div>
   <div class="hd last"><span>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span><b>BETA OIL</b></div>
   <img class="bub" id="b0" data-src={img('bub-rice.webp')} alt={t('รวงข้าว', 'Rice')}>
   <picture><source media="(max-aspect-ratio:128/100)" srcset={`${img('bin-s.webp')} 720w, ${img('bin-m.webp')} 1000w`} sizes="98vw"><img class="man" id="m1" src={img('bin.webp')} alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} fetchpriority="high"></picture>
-  <img class="man" id="m2" data-src={img('bin-face.webp')} alt="">
   <canvas id="un" aria-hidden="true"></canvas>
   <canvas id="gl" aria-hidden="true"></canvas>
   <div id="still" aria-hidden="true"></div>
@@ -36,12 +33,6 @@ const fonts = face(regular, '400') + face(bold, '500 700');
   <img class="bub" id="b2" data-src={img('bub-olive.webp')} alt={t('ผลมะกอก', 'Olives')}>
 
   <p id="fat" style="visibility:hidden"><b>3</b> {t('ไขมันดี', 'plant oils')}<span>{t('จากธรรมชาติ', 'from nature')}</span></p>
-  {/* ปริมาณตามฉลากหลังกล่อง ต่อ 1 แคปซูล 800 มก. */}
-  <ul id="list" style="visibility:hidden">
-    <li><img data-src={img('s-flower-a.webp')} alt=""><div><b>{t('น้ำมันคาโนลา', 'Canola oil')}</b><span>200<small>{t('มก.', 'mg')}</small></span></div></li>
-    <li><img data-src={img('s-rice-a.webp')} alt=""><div><b>{t('น้ำมันรำข้าว', 'Rice bran oil')}</b><span>109<small>{t('มก.', 'mg')}</small></span></div></li>
-    <li><img data-src={img('s-olive-a.webp')} alt=""><div><b>{t('น้ำมันมะกอก', 'Olive oil')}</b><span>200<small>{t('มก.', 'mg')}</small></span></div></li>
-  </ul>
 
   <section id="copy">
     <div class="cta"><a class="go" href="#order">{t('เลือกสินค้า', 'Shop')}</a></div>
@@ -50,7 +41,7 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 
   <button id="skip" type="button"><span class="a">{t('ข้าม', 'Skip')}</span><span class="b"><i>{t('เลื่อนลงดูต่อ', 'Scroll for more')}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></span></button>
   <div id="cue" class="on">
-    <button id="next" type="button">{t('แตะเพื่อเล่น', 'Tap to play')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button>
+    <button id="next" type="button" class="wait"><span class="w"><i></i>{t('กำลังเริ่ม', 'Starting')}</span><span class="p">{t('เล่นต่อ', 'Resume')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></span></button>
     <a id="buy" href="#order">{t('ดูราคา', 'Prices')}</a>
   </div>
 </div></div>
@@ -71,7 +62,9 @@ const fonts = face(regular, '400') + face(bold, '500 700');
   syncHeaderVar();                                        // ความสูงหัวเว็บ ต้องตั้งก่อนฉากวัดขนาดจอ
   const sec = document.querySelector<HTMLElement>('[data-opening]');
   if (sec) {
-    new IntersectionObserver(([e]) => document.documentElement.classList.toggle('opening-off', !e.isIntersecting)).observe(sec);
+    // ปุ่มแชตกลับมาหลังพ้นฉากครู่หนึ่ง คนที่กดปุ่มข้ามซ้ำจะได้ไม่กดโดนปุ่ม LINE ที่โผล่มาตรงที่เดิม
+    let away = 0;
+    new IntersectionObserver(([e]) => { clearTimeout(away); if (e.isIntersecting) document.documentElement.classList.remove('opening-off'); else away = window.setTimeout(() => document.documentElement.classList.add('opening-off'), 900); }).observe(sec);
     // ภาพแรกมาถึงแล้วค่อยดึงโค้ด 3D ทุกไฟล์พร้อมกัน (รายชื่อมาจาก src/lib/preload-scene.mjs)
     const fetchCode = () => sec.dataset.code?.split(' ').forEach((href, k) => setTimeout(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href })), k * 5));
     const m1 = sec.querySelector<HTMLImageElement>('#m1')!;
@@ -87,12 +80,10 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 .opening button,.opening input{font:inherit;color:inherit}
 .opening :focus-visible{outline:3px solid #2B4FB0;outline-offset:3px;border-radius:8px}
 
-/* รางเลื่อน: ฉากค้างอยู่กับจอ ส่วนความยาวรางคือระยะเลื่อนทั้งเรื่อง */
-.opening #track{position:relative;height:calc(100vh + var(--len,840)*1vh)}
+/* ฉากสูงหนึ่งจอ เล่นเองจนจบ แล้วเลื่อนต่อได้ */
+.opening #track{position:relative;height:auto}
 /* มือถือ: ความสูงฉากคงที่แม้แถบที่อยู่เว็บหดหรือโผล่ ภาพจึงไม่ขยับ · --b = ส่วนล่างที่แถบเว็บบังได้ */
 @supports (height:100lvh){.opening{--b:calc(100lvh - 100svh)}}
-.opening #track.still{height:auto}
-@media (pointer:coarse){.opening #track{height:auto}}                              /* มือถือ: ปัดบนฉากเดินเรื่อง ไม่ต้องมีรางเลื่อนยาว */
 .opening #stage{position:sticky;top:var(--hdr,57px);height:calc(100vh - var(--hdr,57px));height:calc(100lvh - var(--hdr,57px));min-height:440px;overflow:hidden;overflow:clip;isolation:isolate;contain:layout paint style}
 /* พื้นหลังไล่ต่อกันสามช่วง: ทองตอนแกะกล่อง ครีมตอนเกลียวน้ำมัน น้ำตาลทองตอนจบ */
 .opening .bg{position:absolute;inset:0;z-index:-3}
@@ -101,38 +92,25 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 .opening .bg.tan{background:linear-gradient(#FFFDF9 0%,#F9E6CC 30%,#EBC188 66%,#F3D9B4 88%,#F9EAD6 100%);opacity:0;will-change:opacity}
 .opening .bub{will-change:transform;position:absolute;left:0;top:0;z-index:0;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 18px 14px rgba(120,72,14,.20))}
 .opening #b0{z-index:-2}
-.opening #next.wait{animation:wait .9s ease-in-out infinite alternate}@keyframes wait{to{filter:brightness(1.7)}}
 /* โหมดเบา: ภาพนิ่งทับฉาก 3D */
 .opening #still{position:absolute;inset:0;z-index:-1;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .opening .lite #still{opacity:1;visibility:visible;transition:opacity .35s}
 .opening #still img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
 .opening #still .on{opacity:1}.opening #still .off{transition:none}
-.opening .lite #un,.opening .lite #gl{opacity:0;display:none;transition:opacity .3s .4s,display 0s .7s allow-discrete}.opening .cut #still{transition:none}.opening .lite .bub,.opening .lite #m2{display:none}
+.opening .lite #un,.opening .lite #gl{opacity:0;display:none;transition:opacity .3s .4s,display 0s .7s allow-discrete}.opening .cut #still{transition:none}.opening .lite .bub{display:none}
 .opening .man{will-change:transform,opacity;position:absolute;left:0;top:0;z-index:-2;height:auto;max-width:none;transform-origin:54% 40%;pointer-events:none;user-select:none}
 .tall .opening #m1{-webkit-mask-image:linear-gradient(#000 80%,transparent 98%);mask-image:linear-gradient(#000 80%,transparent 98%)}
-.tall .opening #m2{-webkit-mask-image:linear-gradient(#000 62%,transparent 94%);mask-image:linear-gradient(#000 62%,transparent 94%)}
 .opening #un{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .opening #gl{position:absolute;inset:0;width:100%;height:100%;z-index:-1;touch-action:pan-y}
 .opening #gl.grab{cursor:grab}.opening #gl.grab:active{cursor:grabbing}
 
 /* ช่วงเกลียว: หัวเรื่องซ้าย รายการน้ำมันขวา เกลียวอยู่ตรงกลาง */
-.opening #fat,.opening #list{position:absolute;top:50%;margin:0;pointer-events:none;translate:0 calc(-50% + var(--y,0px))}
+.opening #fat{position:absolute;top:50%;margin:0;pointer-events:none;translate:0 calc(-50% + var(--y,0px))}
 .opening #fat{left:max(18px,4vw);font-weight:700;font-size:clamp(40px,5.2vw,96px);line-height:1.1}
 .opening #fat b{display:block;font-size:3em;line-height:.62;padding-top:.08em;color:#B9802A}
 .opening #fat span{display:block;margin-top:.1em;font-weight:500;font-size:.5em;line-height:1.3}
-.opening #list{right:max(18px,4vw);width:clamp(210px,21vw,350px);padding:0;list-style:none}
-.opening #list li{display:grid;grid-template-columns:clamp(52px,5vw,84px) 1fr;column-gap:clamp(12px,1.2vw,20px);align-items:center;padding:clamp(12px,2.4vh,26px) 0;border-top:1.5px solid rgba(185,128,42,.38);opacity:var(--k,0);transform:translateY(calc((1 - var(--k,0))*18px))}
-.opening #list li:last-of-type{border-bottom:1.5px solid rgba(185,128,42,.38)}
-.opening #list img{width:100%;height:clamp(48px,4.8vw,80px);object-fit:contain}
-.opening #list b{display:block;font-weight:500;font-size:clamp(23px,1.95vw,33px);line-height:1.2;white-space:nowrap}
-.opening #list span{display:block;font-weight:700;font-size:clamp(34px,3vw,52px);line-height:1;white-space:nowrap;color:#8F5F17}
-.opening #list small{font-weight:500;font-size:.56em;margin-left:.25em;color:var(--ink)}
 .tall .opening #fat{left:0;right:12vw;top:62px;text-align:center;font-size:clamp(38px,10vw,66px);translate:0 var(--y,0px)}
 .tall .opening #fat b{display:inline;padding:0;font-size:1.4em;line-height:1}.tall .opening #fat span{margin-top:-.2em;font-size:.62em}
-.tall .opening #list{left:0;right:0;top:auto;bottom:0;width:auto;padding:44px 12px calc(96px + var(--b,0px));display:grid;grid-template-columns:repeat(3,1fr);translate:none;background:linear-gradient(rgba(250,238,217,0),rgba(250,238,217,.96) 34%);opacity:var(--a,1)}
-.tall .opening #list li,.tall .opening #list li:last-of-type{display:block;text-align:center;padding:0 4px;border:0}
-.tall .opening #list li+li{border-left:1.5px solid rgba(185,128,42,.38)}
-.tall .opening #list img{height:44px}.tall .opening #list b{font-size:min(24px,6.4vw);letter-spacing:-.01em}.tall .opening #list span{font-size:33px}
 
 
 /* ฉากจบ: ชื่ออยู่บน กล่องอยู่กลาง ปุ่มอยู่ล่าง */
@@ -153,6 +131,10 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 .tall .opening #copy small{font-size:22px}
 /* ปุ่มกดดำเนินเรื่อง */
 .opening #next:active{transform:scale(.96)}
+/* ระหว่างรอ 3D: บอกว่ากำลังเริ่มเอง ไม่ใช่ปุ่มให้กด · พักอยู่: ปุ่มเล่นต่อ */
+.opening #next span{display:flex;align-items:center;gap:8px}.opening #next.wait .p,.opening #next:not(.wait) .w{display:none}
+.opening #next i{width:20px;height:20px;margin-top:-4px;border:3px solid rgba(255,233,166,.3);border-top-color:#FFE9A6;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{rotate:1turn}}
 .opening [hidden]{display:none!important}
 /* หัวเรื่องตัวใหญ่ · จอกว้าง: แยกสองข้างของสินค้า ไม่มีคำไหนถูกบัง (ผู้สูงอายุอ่านคำที่ขาดไม่ออก) · จอตั้ง: อยู่เหนือสินค้า */
 .opening .hd{position:absolute;z-index:-3;top:6%;left:0;right:0;padding:0 2vw;text-align:center;color:#3D2806;opacity:0;pointer-events:none;will-change:opacity,translate}
@@ -160,13 +142,10 @@ const fonts = face(regular, '400') + face(bold, '500 700');
 .opening .hd i{font-style:normal}
 .opening .hd span{display:block;font-weight:500;font-size:clamp(27px,2.6vw,38px);line-height:1.35}
 html:not(.tall) .opening .hd.split{--g:calc(var(--u,170px)*1.5);top:9%;display:flex;flex-direction:column-reverse}
-html:not(.tall) .opening .hd.mid{--g:calc(var(--v,170px)*2.15);top:28%}
-html:not(.tall) .opening .hd.mid b{font-size:min(14vw,26vh,calc((100vw - var(--g))/var(--em,4.8)))}
-html[lang^=en] .opening .hd{--em:7.4}
 html:not(.tall) .opening .hd.last{top:3%}html:not(.tall) .opening .hd.last b{font-size:min(11vw,17vh)}
 html:not(.tall) .opening .hd.split b{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
 html:not(.tall) .opening .hd.split i:first-child{text-align:right}html:not(.tall) .opening .hd.split i:last-child{text-align:left}
-html:not(.tall) .opening .hd.split span{width:calc(50% - var(--g)/2);text-align:right}html:not(.tall) .opening .hd.first span{width:calc(50% - var(--u,170px)*1.35)}
+html:not(.tall) .opening .hd.split span{width:calc(50% - var(--g)/2);text-align:right}html:not(.tall) .opening .hd.first span{width:calc(50% - var(--u,170px)*1.8)}
 .opening .hd.side{right:auto;top:26%;padding-left:max(18px,6vw);text-align:left}.opening .hd.side b{font-size:min(11vw,22vh);line-height:.9}
 .tall .opening .hd{top:3%}.tall .opening .hd b{font-size:19.5vw}.tall .opening .hd.side b{font-size:15vw;line-height:1.05}
 .opening #beans{position:absolute;inset:0;z-index:-3;pointer-events:none}.opening .bean{position:absolute;left:0;top:0;height:auto;will-change:transform}

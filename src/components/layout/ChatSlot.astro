@@ -165,7 +165,6 @@ const greet = bot ? chat.greet : chat.greetLine;
   .cc-line b { color: #06a046; }
 
   /* ซ่อนแบบนุ่ม ๆ (ยังอยู่ในหน้า แต่แตะ/โฟกัสไม่ได้) */
-  .chat-btn { visibility: visible; }
   .chat-fab.off, :global(html.consent-open) .chat-fab, :global(html.chat-widget-own) .chat-fab { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
 
   /* แถบซื้อล่างจอโผล่: ปุ่มซ้ายของแถบเป็นจุดเข้าแชตแล้ว ปุ่มลอยหลบ (การ์ดทักทายยังเด้งได้ ลอยอยู่เหนือแถบ) */
