@@ -6,6 +6,7 @@ import { img } from './assets.js';
 import { LIGHT, PILL, BURST, NOZZLE, BOX, SMALL, pick, grab, bitmap, wake, rest as sleep, away, quiet } from './base.js';
 import { swirl } from './coil.js';
 const still = n => img(`${n}.webp`);
+const film = n => img(`${n}.mp4`);
 const $ = id => document.getElementById(id);
 const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
 let pace = 1;                      // ช่วงถัดไปยังไม่พร้อม: ค่อยๆ ผ่อนความเร็วแล้วค่อยๆ เร่งกลับ ไม่หยุดกึก
@@ -320,7 +321,7 @@ function render(t) {
   put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3)); put(BG[2], (1 - .25 * io(ramp(t, ...T.man1)) - .3 * cream - .15 * tan).toFixed(3));
 
   /* ภาพพี่บิน */
-  const m1 = lite ? (cur ? .98 : t > T.man1[1] && upto ? 1 : 0) : ramp(t, ...T.man1);
+  const m1 = lite && !clip?.on ? (cur ? .98 : t > T.man1[1] && upto ? 1 : 0) : ramp(t, ...T.man1);
   photo($('m1'), L.man1, 1 - io(m1), 1 + .05 * io(m1));
 
   /* ลูกแก้วส่วนผสม: ผุดจากก้อนน้ำมันออกไปล้อมกล่อง */
@@ -352,7 +353,7 @@ function render(t) {
   $('steps').classList.toggle('on', auto > 0 && !(hurry && playing) && !calm.matches); $('prev').disabled = t < .6; $('fwd').disabled = (aim ?? t) > END - .4;
   $('cue').classList.toggle('on', !playing && Math.abs(vel) < .05 && t < T.morph[0]);
   cv.classList.toggle('grab', t >= T.morph[1]);
-  if (lite) flip(t);
+  if (lite && !clip?.on) flip(t);
   }
   if (lite && !warming) return;
 
@@ -442,19 +443,22 @@ function frame(now) {
     }
   }
   late = false;
+  // กำลังเล่นเอง: หน้าไม่ขยับ · เครื่องหน่วงจนเบราว์เซอร์เลื่อนหน้าไปเองก่อนถามเรา (ล้อ นิ้ว คีย์บอร์ด) ดึงกลับ · กดลิงก์ไปหัวข้ออื่นไม่ถูกดึง
+  if (movie()) { pinned = atTop() || pinned && now - pushed < 900; if (pinned && root.scrollTop !== start) root.scrollTop = start; } else pinned = false;
   if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-  if (auto === 1 && aim === null && root.scrollTop !== start && atTop()) root.scrollTop = start;       // กำลังเล่นเอง: หน้าไม่ขยับแม้เล็กน้อย
-  if (playing) {
+  const reeled = clip && lite && reel(dt);
+  if (playing && !reeled) {
     if (aim !== null) {                                                                           // เลื่อนเอง: วิ่งไปหยุดที่ฉากที่เลือก เดินหน้าหรือย้อนก็ได้
       go += (1 - go) * (1 - Math.exp(-5 * dt)); const d = aim - pos, step = dt * (d > 0 ? 4.4 : 5.8) * rate(pos) * go; pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
       yaw = (yaw - Math.round(yaw / 6.2832) * 6.2832) * Math.exp(-9 * dt); pitch *= Math.exp(-9 * dt); vy = 0;
     } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * rate(pos); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
-    if (pos >= END && !(aim < END && aim !== null)) { playing = false; auto = 3; aim = null; if (!lite) try { localStorage.removeItem(SLOW); } catch { /* โหมดส่วนตัว */ } }
+    if (pos >= END && t > END - .04 && !(aim < END && aim !== null)) {      // ภาพถึงฉากจบจริงแล้วจึงปลดล็อกการเลื่อน
+      playing = false; auto = 3; aim = null; if (!lite) try { localStorage.removeItem(SLOW); } catch { /* โหมดส่วนตัว */ } }
     else if (pos === aim && Math.abs(t - pos) < .02) { playing = false; auto = 2; aim = null; arrived = now; $('next').classList.remove('wait'); }
   }
-  let goal = pos;
+  let goal = pos; if (reeled) { t = pos; vel = 0; }
   if (lite && ready && !locked && goal <= upto && t <= upto) to3D();                             // 3D พร้อมเมื่อไรสลับทันที แม้กำลังเลื่อนอยู่
   if (!lite && upto < END) {                                                                    // เลยช่วงที่ 3D พร้อม: ต่อด้วยภาพนิ่งไปก่อน รอที่ขอบจนภาพนิ่งโหลดเสร็จ
     // รอนานผิดปกติเท่านั้นจึงโหลดภาพนิ่ง ปกติภาพนิ่งจะแย่งเน็ตกับ 3D ช่วงถัดไป
@@ -487,7 +491,7 @@ function resume() { if (auto === 2) return show(); if (auto === 0) asked = true;
 function autoplay() {
   const from = performance.now(), id = setInterval(() => {
     if (auto) return clearInterval(id);
-    const s = (performance.now() - from) / 1000, box = ready && (upto > T.near[0] || upto > T.lid[0] && s > 1.8);
+    const s = (performance.now() - from) / 1000; if (clip && !clip.on && s < 6) { if (clip.ready(s)) clip.show(); else return; } const box = ready && (upto > T.near[0] || upto > T.lid[0] && s > 1.8);
     // เปิดหน้ามา ภาพพี่บินกับหัวเรื่องเคลื่อนเข้าก่อน (CSS) แล้วเริ่มเล่นทันทีที่กล่อง 3D พร้อม ช่วงหลังเตรียมต่อระหว่างเล่น
     // ถ้าทั้งเรื่องใกล้เสร็จแล้ว รอให้ครบได้ถึง 1.4 วินาทีหลังเปิดหน้า จะได้ไม่มีงานเตรียมแทรกตอนเล่น · เน็ตช้าจนกล่องยังไม่มา 12 วินาที เล่นด้วยภาพนิ่งไปก่อน
     if (document.hidden || root.scrollTop > start + stage.offsetHeight * .6 || !(s > .8 && (whole3() || box && performance.now() > 1400) || s > (asked ? 5 : 12))) return;
@@ -506,11 +510,11 @@ $('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => 
    เลื่อนลงหนึ่งครั้ง = ไปฉากถัดไป · เลื่อนขึ้นหนึ่งครั้ง = ย้อนฉากก่อนหน้า
    ฉากสุดท้ายแล้วเลื่อนลง = หน้าเว็บเลื่อนต่อตามปกติ (ค้างภาพจบไว้ REST ms แรงเลื่อนที่เหลือจะได้ไม่พาข้ามกล่องที่เพิ่งประกอบเสร็จ) */
 const STOPS = [0, 4.12, 6.35, 7.55, 10.6, 13.15, END], REST = 900;
-let stepped = 0;
+let stepped = 0, pinned = false, pushed = -1e9;           // pinned = หน้าถูกตรึงอยู่ที่ฉาก, pushed = ผู้ใช้พยายามเลื่อนล่าสุดเมื่อไร
 const atTop = () => Math.abs(root.scrollTop - start) < 24;
 const movie = () => auto === 1 && aim === null;                                                     // กำลังเล่นเองอยู่
 // ยังไม่เริ่มเล่น: ล็อกแค่ 4 วินาทีแรก เน็ตช้ามากลูกค้าเลื่อนไปดูส่วนอื่นได้ ไม่ติดอยู่หน้านี้
-const holding = () => atTop() && (auto === 0 ? performance.now() < 4000 : auto < 3 || !hurry && performance.now() - ended < REST);
+const holding = () => (atTop() || pinned) && (auto === 0 ? performance.now() < 4000 : auto < 3 || !hurry && performance.now() - ended < REST);
 let nudge = 0;
 function hint() { clearTimeout(nudge); $('skip').classList.add('hey'); nudge = setTimeout(() => $('skip').classList.remove('hey'), 700); }
 // เลื่อนอยู่ในตะกร้า เมนู หรือกล่องที่เลื่อนในตัวเอง ไม่ใช่เลื่อนฉาก
@@ -526,24 +530,25 @@ function step(dir) {
 let spin = 0, sum = 0, size = 0, used = false;
 function wheel(e) {
   if (e.ctrlKey || !e.deltaY || atTop() && inner(e.target)) return;
+  pushed = performance.now();
   if (e.deltaY > 0 && e.cancelable && holding()) e.preventDefault();                              // เรื่องยังไม่จบ หน้าเว็บไม่ไหลพ้นฉาก
   const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? H : 1), big = Math.abs(d), fresh = now - spin > (big < size ? 450 : 180);      // แรงเฉื่อยเบาลงเรื่อยๆ จึงไม่นับเป็นการปัดครั้งใหม่แม้เครื่องหน่วง
   if (fresh || d * sum < 0) { sum = 0; used = false; }
   spin = now; sum += d; const steady = big >= Math.max(20, size); size = big;
-  if (!atTop() || d > 0 && auto === 3) { used = true; arrived = now; return; }                    // เลื่อนหน้าเว็บอยู่ ไม่ใช่เลื่อนฉาก
+  if (!atTop() && !pinned || d > 0 && auto === 3) { used = true; arrived = now; return; }                    // เลื่อนหน้าเว็บอยู่ ไม่ใช่เลื่อนฉาก
   if (used && !(aim === null && now - arrived > 700 && steady) || Math.abs(sum) < 24 || now - stepped < 500) return;
   used = true; sum = 0; if (movie()) hint(); else step(Math.sign(d));
 }
 if (!calm.matches) {
   addEventListener('wheel', wheel, { passive: false, capture: true });                             // capture: ต้องได้สิทธิ์ก่อนตัวเลื่อนช้าของเว็บ (src/lib/slow-wheel.ts)
-  addEventListener('keydown', e => { if ((movie() || auto === 3) && holding() && [' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !e.target.closest?.('a,button,input,textarea,select,dialog,[role=dialog]')) { e.preventDefault(); hint(); } });
+  addEventListener('keydown', e => { if (/^( |Page|Arrow|End)/.test(e.key)) pushed = performance.now(); if ((movie() || auto === 3) && holding() && [' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !e.target.closest?.('a,button,input,textarea,select,dialog,[role=dialog]')) { e.preventDefault(); hint(); } });
   let p0 = null;
   stage.addEventListener('touchstart', e => { p0 = e.touches.length > 1 || !atTop() ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, did: false }; }, { passive: true });
   stage.addEventListener('touchmove', e => {
     if (!p0 || e.touches.length > 1) { p0 = null; return; }
     const dx = e.touches[0].clientX - p0.x, dy = p0.y - e.touches[0].clientY;
     if (Math.abs(dx) > Math.abs(dy) || !(dy > 0 ? p0.did || holding() : t > .6)) return;           // ปัดข้างหมุนกล่อง · จบแล้วปัดขึ้น = เลื่อนหน้า · ฉากแรกปัดลง = ดึงเพื่อโหลดใหม่ตามปกติ
-    if (e.cancelable) e.preventDefault();
+    pushed = performance.now(); if (e.cancelable) e.preventDefault();
     if (!p0.did && Math.abs(dy) > 32 && !(dy > 0 && auto === 3)) { p0.did = true; if (movie()) hint(); else step(Math.sign(dy)); }
   }, { passive: false });
 }
@@ -593,7 +598,7 @@ function weak() {
 const flag = on => { try { on ? localStorage.setItem(FLAG, `${Date.now()},${tries}`) : localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ } };
 let locked = false, why = '';
 // เปิดหน้าเว็บด้วย ?info เพื่อดูว่าเครื่องนี้ใช้โหมดไหน เพราะอะไร
-function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? 'ภาพนิ่ง: ' + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · เริ่ม 3D ${(when / 1000).toFixed(1)}s ครบ ${(whole / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
+function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? (clip?.on ? 'วิดีโอ: ' : 'ภาพนิ่ง: ') + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · เริ่ม 3D ${(when / 1000).toFixed(1)}s ครบ ${(whole / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
 function pic(i) {
   const k = (L.wide ? 'w' : 'p') + i; if (i < 1 || i >= FLIP.length) return null;
   if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p9' || k === 'p10') el.style.objectPosition = '50% 0'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
@@ -618,9 +623,55 @@ function toLite(reason) {
   if (locked) return; locked = true; why = reason;
   if (/^(เฟรมตก|วาดหนึ่งเฟรม)/.test(reason)) try { localStorage.setItem(SLOW, `${slowed() + 1},${Date.now()}`); } catch { /* โหมดส่วนตัว */ }
   info(); ready = false; fences = []; flag(false); sleep(); console.info('ฉากเปิดตัว: โหมดเบา', reason);
-  lite = true; render(t); later();
+  lite = true; render(t); later(); film0();
   const swap = () => { stage.classList.add('lite'); gaps(); for (const g of [gl, un?.renderer.getContext()]) g?.getExtension('WEBGL_lose_context')?.loseContext(); un = flow = press = null; };
   const first = pic(FLIP.findLastIndex((v, k) => t >= (k ? (FLIP[k - 1] + v) / 2 : -1))); if (first && !first.ok) first.decode().then(swap, swap); else swap();       // รอภาพพร้อมก่อนค่อยสลับ จอไม่วูบ
+}
+
+/* ---------- วิดีโอ ----------
+   เครื่องที่วาด 3D ไม่ไหวแต่เน็ตไม่ช้ามาก: เล่นวิดีโอที่อัดจากฉาก 3D (clip-p.mp4 จอตั้ง, clip-w.mp4 จอกว้าง ไม่มีตัวหนังสือ) แทนภาพนิ่ง
+   ข้อความกับปุ่มเป็นของหน้าเว็บจริง เดินตามเวลาของวิดีโอ จึงคมและแปลภาษาได้ · โหลดไม่ทันหรือเบราว์เซอร์ไม่ให้เล่น กลับไปใช้ภาพนิ่ง
+   แก้จังหวะ ท่า หรือพื้นหลังของฉากแล้วต้องอัดวิดีโอใหม่ */
+const REEL = [0];                                 // เวลาในเรื่องของแต่ละเฟรม (60 เฟรมต่อวินาที) ออกตัวและหยุดนุ่ม
+for (let v = 0, k = 1; v < END - .004; k++) { v = Math.min(END, v + SPEED * rate(v) / 60 * (.1 + .9 * io(ramp(k, 0, 27))) * Math.min(1, (END - v) / 1.1 + .03)); REEL.push(v); }
+REEL.push(END);
+const story = s => { const q = clamp(s * 60, 0, REEL.length - 1), i = Math.min(REEL.length - 2, Math.floor(q)); return mix(REEL[i], REEL[i + 1], q - i); };
+const moment = v => { const i = REEL.findIndex(x => x >= v); return i < 1 ? 0 : (i - (REEL[i] - v) / (REEL[i] - REEL[i - 1])) / 60; };
+var clip = null;
+function film0() {
+  const c = navigator.connection || {}, a = W / H, wide = L.wide;
+  if (clip || calm.matches || c.saveData || /2g/.test(c.effectiveType) && !Q || (wide ? a < 1.5 || a > 3 : a < .4 || a > .74)) return;
+  const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src: film('clip-' + (wide ? 'w' : 'p')) }); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  const me = clip = { v, wide, on: false, jump: null, wait: 0, ready: s => v.readyState > 3 || v.readyState > 2 && s > 3,
+    // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
+    show() { if (me.on) return; me.on = true; pos = t; v.currentTime = moment(t); v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); } };
+  v.addEventListener('error', drop); $('still').append(v); v.load();
+}
+function drop() { if (!clip) return; const { v } = clip; clip = null; v.removeEventListener('error', drop); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); pos = t; info(); render(t); }
+// หนึ่งเฟรมของโหมดวิดีโอ: คืน true = วิดีโอเป็นคนเดินเรื่อง
+function reel(dt) {
+  const c = clip, v = c.v;
+  if (c.wide !== L.wide) { drop(); return false; }                                                 // หมุนจอ: วิดีโอคนละสัดส่วน ใช้ภาพนิ่งต่อ
+  if (!c.on) { if (auto === 0 || !c.ready(9)) return false; c.show(); }                              // วิดีโอมาทีหลัง: สลับกลางเรื่องได้
+  const j = c.jump, stop = hurry ? END : aim ?? END;
+  if (j) {                                                                                       // ย้อนหรือข้าม: จางออก เปลี่ยนจังหวะ แล้วจางกลับ
+    j.s += dt; pos = mix(j.a, j.b, io(clamp(j.s / .4)));
+    if (j.s > .18 && !j.go) { j.go = true; v.currentTime = moment(j.b); }
+    if (j.s < .4 || (v.seeking || v.readyState < 2) && j.s < 5) return true;
+    pos = j.b; c.jump = null; v.className = 'on'; if (stop !== j.b) return true;
+  }
+  if (!playing) { if (!v.paused) v.pause(); return true; }
+  if (Math.abs(stop - pos) > .02 && (hurry || stop < pos)) { v.pause(); v.className = ''; c.jump = { a: pos, b: stop, s: 0 }; return true; }
+  if (pos < stop - .02) {
+    v.playbackRate = aim !== null ? 1.2 : 1;
+    if (v.paused && !v.ended && !c.ask) { c.ask = true; v.play().then(() => { c.ask = false; }, e => { c.ask = false; if (e.name !== 'AbortError') drop(); }); }
+    const was = pos; pos = v.ended ? END : Math.max(pos, story(v.currentTime));
+    c.wait = pos > was + 1e-4 ? 0 : c.wait + dt; if (c.wait > 6) { drop(); return false; }             // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
+  }
+  if (pos >= stop - .02) {
+    pos = stop; v.pause(); playing = false; hurry = false; aim = null; if (stop < END) { auto = 2; arrived = performance.now(); $('next').classList.remove('wait'); } else auto = 3;
+  }
+  return true;
 }
 for (const c of [cv, cu]) c.addEventListener('webglcontextlost', e => { e.preventDefault(); toLite('การ์ดจอหลุด'); });
 addEventListener('pagehide', () => flag(false));
@@ -719,7 +770,7 @@ const later = () => {
 };
 await new Promise(r => setTimeout(r));                       // แบ่งงานตอนเปิดหน้าเป็นสองก้อน
 start = top0(); layout(); stage.classList.add('lite');
-why = weak() || ''; locked = !!why; info(); if (locked || calm.matches) later();
+why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (locked || calm.matches) later();
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = pos = END; auto = 3; layout(); render(END); }
 else {
   render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
@@ -732,4 +783,4 @@ else {
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });
 }
 // ใช้ตรวจภาพทีละจังหวะ
-window.scene = { pose: v => unbox(v), rate, seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+window.scene = { reel: REEL, frame: v => { t = REEL[Math.min(v, REEL.length - 1)]; live = v / 60; render(t); }, pose: v => unbox(v), rate, seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? clip?.on ? 'video ' : 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
