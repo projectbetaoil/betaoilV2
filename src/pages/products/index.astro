@@ -23,6 +23,7 @@ const items = activeProducts.map((p) => {
     tagline: isBeta ? t(p.tagline, 'Softgels with 3 plant oils and rice extract') : p.tagline,
     category: isBeta ? t(p.category, 'Dietary supplements') : p.category,
     href: isBeta ? u(p.url) : p.url,
+    isBeta,
   };
 });
 const cats = [...new Set(items.map((p) => p.category))];
@@ -53,7 +54,7 @@ const tiles = cats.map((c) => {
 
     {hero && (
       <section class="hb" style={`--t:${hero.tone ?? '#7a5010'}`} aria-label={t('สินค้าแนะนำและหมวดสินค้า', 'Featured product and categories')}>
-        <a class="hb-ban" href={hero.href}>
+        <a class:list={['hb-ban', hero.isBeta && 'hb-ban--scene']} href={hero.href}>
           <span class="hb-tx">
             <span class="hb-lb">{t('สินค้าแนะนำ', 'Featured')}</span>
             <b class="hb-nm">{hero.name}</b>
@@ -65,7 +66,17 @@ const tiles = cats.map((c) => {
             </span>
             <span class="hb-go">{t('ดูสินค้า', 'View product')}<Icon name="chevron-right" size={18} /></span>
           </span>
-          <span class="hb-im"><img src={hero.heroImage ?? hero.image} alt="" width="800" height="800" decoding="async" fetchpriority="high" /></span>
+          {hero.isBeta ? (
+            <span class="hb-im">
+              <img class="hb-bin" src="/images/product/bin-shop-800.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes="(min-width: 720px) 640px, 52vw" alt={t('พี่บินถือกล่อง BetaOil', 'Presenter holding a BetaOil box')} width="1200" height="1098" decoding="async" fetchpriority="high" />
+              <img class="hb-prop p1" src="/images/design/props/olives.webp" alt="" aria-hidden="true" loading="lazy" />
+              <img class="hb-prop p2" src="/images/design/props/canolabloom.webp" alt="" aria-hidden="true" loading="lazy" />
+              <img class="hb-prop p3" src="/images/design/props/drop.webp" alt="" aria-hidden="true" loading="lazy" />
+              <img class="hb-prop p4" src="/images/design/props/paddy.webp" alt="" aria-hidden="true" loading="lazy" />
+            </span>
+          ) : (
+            <span class="hb-im"><img src={hero.heroImage ?? hero.image} alt="" width="800" height="800" decoding="async" fetchpriority="high" /></span>
+          )}
         </a>
         {tiles.length > 1 && (
           <ul class="hb-tiles" style={`--cols:${tiles.length}`}>
@@ -207,6 +218,29 @@ const tiles = cats.map((c) => {
     .tile:hover { transform: translateY(-4px); box-shadow: 0 20px 34px -16px color-mix(in srgb, var(--t) 85%, #000); }
     .tile:hover .tile-im img { transform: translateY(-56%) rotate(calc((var(--i) - 1) * 10deg)); }
   }
+
+  /* BetaOil: พี่บินยืนในสวนกลางแจ้ง แสงแดด มีวัตถุดิบลอยรอบ ๆ (ฝั่งข้อความไล่เป็นครีมให้อ่านง่าย) */
+  .hb-ban--scene { color: #1d1d1d;
+    background: linear-gradient(rgb(255 251 236 / 0) 62%, rgb(255 251 236 / .9) 100%), radial-gradient(30% 60% at 72% 40%, rgb(255 246 214 / .75) 0%, rgb(255 246 214 / 0) 70%), linear-gradient(90deg, rgb(255 251 236 / .94) 0%, rgb(255 251 236 / .78) 30%, rgb(255 251 236 / 0) 58%), url(/images/scene/garden-1600.webp) center 45% / cover; }
+  .hb-ban--scene::before, .hb-ban--scene::after { display: none; }
+  .hb-ban--scene .hb-lb { background: #1d1d1d; color: #e3c88c; }
+  .hb-ban--scene .hb-tg { color: #4a4538; }
+  .hb-ban--scene .hb-pr b { color: var(--sale); }
+  .hb-ban--scene .hb-pr small { color: #5b5446; }
+  .hb-ban--scene .hb-pr s { color: #8a8478; }
+  .hb-ban--scene .hb-go { background: #1d1d1d; color: #fff; }
+  .hb-ban--scene .hb-im { position: relative; }
+  .hb-ban--scene .hb-im .hb-bin { position: relative; z-index: 1; filter: none; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .hb-im .hb-prop { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(0 10px 14px rgb(60 40 0 / .25)); }
+  .hb-im .hb-prop.p1 { left: -14%; top: 62%; width: 14%; filter: blur(1px) drop-shadow(0 10px 14px rgb(60 40 0 / .25)); }
+  .hb-im .hb-prop.p2 { right: -10%; top: 4%; width: 15%; }
+  .hb-im .hb-prop.p3 { left: -4%; top: 12%; width: 5%; filter: blur(2px); }
+  .hb-im .hb-prop.p4 { right: -12%; top: 56%; width: 14%; }
+  @media (max-width: 719px) {
+    .hb-ban--scene { background: linear-gradient(rgb(255 251 236 / .9) 0%, rgb(255 251 236 / .6) 45%, rgb(255 251 236 / 0) 70%), url(/images/scene/garden-800.webp) 40% 45% / cover; }
+    .hb-im .hb-prop.p1 { left: -30%; top: 66%; width: 20%; } .hb-im .hb-prop.p2 { right: -8%; top: 0; width: 16%; } .hb-im .hb-prop.p3 { left: -2%; top: 4%; width: 7%; } .hb-im .hb-prop.p4 { right: -8%; top: 60%; width: 16%; }
+  }
+  @media (min-width: 720px) { .hb-ban--scene .hb-im .hb-bin { width: min(100%, 640px); } }
   @media (prefers-reduced-motion: reduce) { .hb-im img, .tile, .tile-im img, .hb-go { transition: none; } }
 
   /* หัวข้อตารางสินค้า: ตรงกลาง เส้นทองสั้นด้านล่าง */
