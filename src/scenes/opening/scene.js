@@ -10,11 +10,10 @@ const $ = id => document.getElementById(id);
 const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
 let pace = 1;                      // ช่วงถัดไปยังไม่พร้อม: ค่อยๆ ผ่อนความเร็วแล้วค่อยๆ เร่งกลับ ไม่หยุดกึก
 const SPEED = 2.9;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง
-// ช่วงที่มีข้อความให้อ่าน เดินช้าลงนุ่มๆ เผื่อผู้สูงอายุอ่านทัน: [เริ่มช้า, ช้าสุด, เริ่มเร่ง, เร็วเท่าเดิม, สัดส่วนความเร็ว]
-const READ = [[5.8, 6.6, 8.2, 9, .6], [11.1, 11.7, 13.4, 14.2, .42]];
-// ช่วงน้ำมันรวมเป็นก้อนแล้วกลายเป็นกล่อง รูปทรงเปลี่ยนมากที่สุดของเรื่อง เดินช้าลงให้ตามทัน ทั้งตอนเล่นเองและตอนเลื่อนทีละฉาก
-const FORM = [14, 14.8, 17.1, 18.1, .68], calmly = t => 1 - (1 - FORM[4]) * io(ramp(t, FORM[0], FORM[1])) * (1 - io(ramp(t, FORM[2], FORM[3])));
-const easy = t => READ.reduce((v, [a, b, c, d, k]) => v * (1 - (1 - k) * io(ramp(t, a, b)) * (1 - io(ramp(t, c, d)))), 1);
+// ความเร็วของเรื่อง [เวลา, เท่าของ SPEED]: ไล่ต่อกันเป็นเส้นโค้งเดียว ไม่เร่งแล้วเบรก
+// ช้าลงตรงข้อความ (เผื่อผู้สูงอายุอ่านทัน) และตอนน้ำมันกลายเป็นกล่องซึ่งรูปทรงเปลี่ยนมากที่สุด
+const RATE = [[0, .86], [3.6, .84], [7.4, .64], [9.8, .95], [12.4, .47], [14.6, .68], [17, .7], [18.6, .9], [19.6, .9]];
+const rate = t => { const i = clamp(RATE.findLastIndex(([a]) => t >= a), 0, RATE.length - 2), [a, x] = RATE[i], [b, y] = RATE[i + 1]; return mix(x, y, io(ramp(t, a, b))); };
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 // ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
 const T = {
@@ -245,21 +244,29 @@ const wx = x => (x - W / 2) / L.px, wy = y => (H / 2 - y) / L.px;
 const sway = t => 1 - io(ramp(t, T.pop[0] - .5, T.pop[0]));                    // ลอยเบาๆ ตามเวลาจริง หยุดก่อนเม็ดหลุด ให้เม็ดออกตรงช่อง
 const pouchY = t => -.24 * L.pouchH * io(ramp(t, T.up[0] - .3, T.up[1])) - ramp(t, ...T.pouchOff) ** 2 * (L.half + L.pouchH * .8);
 function blisterPose(t) {
-  const S = L.pouchH * .86, u = io(ramp(t, ...T.up)), c = io(ramp(t, ...T.center)), o = ramp(t, ...T.blOff) ** 2, y = pouchY(t) - .06 * L.pouchH, w = sway(t);
+  const S = L.pouchH * .86, c = io(ramp(t, ...T.center)), o = ramp(t, ...T.blOff) ** 2, w = sway(t), k = glide(ramp(t, T.up[0] - .3, T.center[1] - .2));
   const push = Math.sin(Math.PI * ramp(t, T.pop[0] - .2, T.pop[0] + .35));       // แผงงอรับแรงดันตอนเม็ดหลุด
-  return { x: o * (L.hw + 1.6), y: mix(y + u * L.pouchH * .62, L.wide ? 0 : -.3, c) + Math.sin(live * 1.1) * .022 * w, z: mix(-.16, 0, c) - push * .12, s: S * mix(1, 1.08, c),
+  return { x: o * (L.hw + 1.6), y: mix(-.06 * L.pouchH, L.wide ? 0 : -.5, k) + Math.sin(live * 1.1) * .022 * w, z: mix(-.16, 0, c) - push * .12, s: S * mix(1, L.wide ? 1.08 : .95, c),
     ry: -.12 + .34 * Math.sin(io(ramp(t, T.center[0], T.pop[0] + .1)) * Math.PI) - o * .7 + Math.sin(live * .8) * .05 * w, rx: -.05 - push * .08, rz: .02 - o * .25 };
 }
+// ท่าของแต่ละชิ้น = ค่าเฉลี่ยของช่วงเวลาสั้นๆ รอบเวลา t: ทุกท่ากลืนเข้าหากัน ไม่ขยับ หยุด แล้วขยับใหม่เป็นจังหวะๆ · ใกล้จังหวะเม็ดหลุดจากแผงใช้ค่าจริง เม็ดจึงตรงช่อง
+const TAP = [-1, -.6, -.25, 0, .25, .6, 1], HAT = TAP.map(x => (1 - x * x * .85));
 function unbox(t) {
+  const d = .42 * (1 - io(ramp(t, T.pop[0] - .75, T.pop[0] - .1))), now = raw(t); if (d <= 0) return now;
+  const P = TAP.map(x => raw(Math.max(0, t + x * d), true)), sum = HAT.reduce((a, b) => a + b);
+  for (const n of ['box', 'pouch', 'blister']) if (now[n]) for (const k in now[n]) now[n][k] = P.reduce((a, p, i) => a + p[n][k] * HAT[i], 0) / sum;
+  return now;
+}
+function raw(t, all = false) {
   const f = io(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), fl = f * sway(t), up = Math.sin(live * 1.1) * .022 * fl, turn = Math.sin(live * .8) * .05 * fl;
-  const tn = io(ramp(t, ...T.turn)), s = mix(L.b0[2], S, f), rx = .3 * f, ry = Math.sin(f * Math.PI) * -.55 + .22 * f + turn, x = L.b0[0] * (1 - f), y = mix(L.b0[1], -.62 * S, f) + up;
+  const tn = io(ramp(t, ...T.turn)), s = mix(L.b0[2], S, f), rx = .3 * f, ry = Math.sin(f * Math.PI) * -.3 + .22 * f + turn, x = L.b0[0] * (1 - f), y = mix(L.b0[1], -.62 * S, f) + up;
   // กล่องกับซองเอียงเท่ากันและเลื่อนผ่านกันตามแนวตั้งของกล่องเท่านั้น ซองจึงออกทางปากกล่องพอดี ไม่ทะลุผนัง · พ้นปากกล่องแล้วจึงหมุน (T.turn)
   const along = d => ({ x, y: y + d * Math.cos(rx), z: d * Math.sin(rx) });
-  const box = t < T.boxOff[1] && { ...along(-(ramp(t, ...T.boxOff) ** 2) * (L.half + 1.9)), s, ry, rx };
-  const p = along(io(ramp(t, ...T.rise)) * 1.4 * s), pouch = t > T.lid[0] && t < T.pouchOff[1] && { x: p.x, y: mix(p.y, pouchY(t) + up, tn), z: mix(p.z, .1, tn), s: mix(1.84 * s, L.pouchH, tn),
-    rz: Math.PI / 2 * (1 - tn), ry: mix(ry, .1 + turn, tn) + Math.sin(tn * Math.PI) * .45, rx: rx * (1 - tn) };
+  const box = (all || t < T.boxOff[1] + .3) && { ...along(-(ramp(t, ...T.boxOff) ** 2) * (L.half + 1.9)), s, ry, rx };
+  const p = along(io(ramp(t, ...T.rise)) * 1.4 * s), pouch = (all || t > T.lid[0] && t < T.pouchOff[1] + .3) && { x: p.x, y: mix(p.y, pouchY(t) + up, tn), z: mix(p.z, .1, tn), s: mix(1.84 * s, L.pouchH, tn),
+    rz: Math.PI / 2 * (1 - tn), ry: mix(ry, .1 + turn, tn) + Math.sin(tn * Math.PI) * .3, rx: rx * (1 - tn) };
   const [a, b, c] = T.tear;
-  return { box, pouch, blister: t > a && t < T.blOff[1] && blisterPose(t), capsule: t >= T.pop[0] && capsulePose(t), popped: t >= T.pop[0], lid: io(ramp(t, ...T.lid)), tear: io(ramp(t, a, b)) + ramp(t, b, c), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.blOff)) };
+  return { box, pouch, blister: (all || t > a && t < T.blOff[1]) && blisterPose(t), capsule: !all && t >= T.pop[0] && capsulePose(t), popped: t >= T.pop[0], lid: io(ramp(t, ...T.lid)), tear: io(ramp(t, a, b)) + ramp(t, b, c), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.blOff)) };
 }
 function capsulePose(t) {
   const P = blisterPose(Math.min(t, T.pop[0])), b = un ? un.capAt(P) : [.3, .8, .1], c = un ? un.capR : { x: .093, y: .06, z: .062 };
@@ -407,7 +414,7 @@ function render(t) {
 
 /* ---------- เดินเรื่อง ---------- */
 const track = $('track'), root = document.scrollingElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
-let t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, idle = 0, rested = false, bad = 0;
+let t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, idle = 0, rested = false, bad = 0, half = false, beat = false;
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
 let start = 0, held = false, dirty = false;           // dirty = เพิ่งวาดล่วงหน้าทับผ้าใบ เฟรมถัดไปต้องวาดคืน ห้ามข้าม
 // เปิดหน้ามาเล่นเองรวดเดียวจนจบ ระหว่างเล่นหน้าไม่เลื่อน จบแล้วเลื่อนต่อได้ตามปกติ (ผู้ใช้ตั้งลดการเคลื่อนไหวไว้: ขึ้นภาพจบเลย)
@@ -415,9 +422,10 @@ let start = 0, held = false, dirty = false;           // dirty = เพิ่ง
 const FITS = 'bo-opening-fit', remember = () => { try { localStorage.setItem(FITS, scale.toFixed(2)); } catch { /* โหมดส่วนตัว */ } };
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  // ให้การ์ดจอมีงานค้างได้ไม่เกิน 2 เฟรม (ถ้ารอทีละเฟรม เครื่องที่วาดทันก็ยังโดนข้ามเฟรมจนไม่สม่ำเสมอ)
+  // ให้การ์ดจอมีงานค้างได้ไม่เกิน 3 เฟรม: เบราว์เซอร์แจ้งว่าวาดเสร็จช้ากว่าจริง 1-2 เฟรม ถ้าให้ค้างแค่ 2 เครื่องที่วาดทันก็โดนข้ามเฟรมจนเดินไม่สม่ำเสมอ
   while (fences.length && fences[0][0].clientWaitSync(fences[0][1], 0, 0) !== fences[0][0].TIMEOUT_EXPIRED) { const [g, f] = fences.shift(); g.deleteSync(f); }
-  if (fences.length > 1 && !dirty) { late = true; return; }
+  if (fences.length > 2 && !dirty) { late = true; return; }
+  if (!playing && !vel) half = false; else if (half && !dirty && (beat = !beat)) return;             // เครื่องวาดไม่ทันทุกเฟรม: วาดเฟรมเว้นเฟรมให้เท่ากันตลอด ดีกว่าวาดบ้างข้ามบ้าง
   dirty = false;
   if (sent && !lite) {
     const gap = now - sent;
@@ -425,7 +433,10 @@ function frame(now) {
     if (Q !== 'high' && scale <= .42 && gap > 90) { if (++bad > 40) return toLite('เฟรมตก'); } else bad = Math.max(0, bad - 2);
     slow = late && gap > 20 ? slow + 1 : Math.max(0, slow - .1);
     // วาดไม่ทันจอติดกันราวหนึ่งในสี่วินาที ลดความละเอียดทันที (ไม่ต้องจองผ้าใบใหม่ จึงไม่สะดุด) ไม่ปล่อยให้เฟรมเดินไม่สม่ำเสมอค้างไว้ทั้งฉาก
-    if (slow > (playing || vel ? 7 : 6)) { if (t < T.hand[0] || t > T.blIn[0]) sharp = Math.max(.7, sharp * .92); if (scale > .4) scale = Math.max(.4, scale * .85); slow = 0; remember(); }
+    if (slow > 6) {                                 // ช่วงกล่องลดที่ sharp ช่วงน้ำมันลดที่ scale · ยังเตรียมช่วงถัดไปอยู่ เครื่องช้าเพราะงานเตรียม ไม่ลดจนเบลอ
+      const low = upto >= END ? .4 : .65, box = t < T.hand[0]; slow = 0;
+      if (box && sharp > .7) sharp = Math.max(.7, sharp * .88); else if (!box && scale > low) { scale = Math.max(low, scale * .85); if (t > T.blIn[0]) sharp = Math.max(.7, sharp * .92); remember(); } else if (playing || vel) half = true;
+    }
   }
   late = false;
   if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
@@ -433,9 +444,9 @@ function frame(now) {
   if (auto === 1 && aim === null && root.scrollTop !== start && atTop()) root.scrollTop = start;       // กำลังเล่นเอง: หน้าไม่ขยับแม้เล็กน้อย
   if (playing) {
     if (aim !== null) {                                                                           // เลื่อนเอง: วิ่งไปหยุดที่ฉากที่เลือก เดินหน้าหรือย้อนก็ได้
-      const d = aim - pos, step = dt * (d > 0 ? 3.3 : 4.4) * calmly(pos); pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
+      go += (1 - go) * (1 - Math.exp(-5 * dt)); const d = aim - pos, step = dt * (d > 0 ? 3.9 : 5.2) * rate(pos) * go; pos = Math.abs(d) <= step ? aim : pos + Math.sign(d) * step;
       yaw = (yaw - Math.round(yaw / 6.2832) * 6.2832) * Math.exp(-9 * dt); pitch *= Math.exp(-9 * dt); vy = 0;
-    } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * easy(pos) * calmly(pos); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
+    } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * rate(pos); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     if (pos >= END && !(aim < END && aim !== null)) { playing = false; auto = 3; aim = null; if (!lite) try { localStorage.removeItem(SLOW); } catch { /* โหมดส่วนตัว */ } }
     else if (pos === aim && Math.abs(t - pos) < .02) { playing = false; auto = 2; aim = null; arrived = now; $('next').classList.remove('wait'); }
@@ -465,10 +476,10 @@ function frame(now) {
 /* ---------- เล่นเองเมื่อเปิดหน้า ----------
    เล่นรวดเดียวทั้งเรื่องราว 6 วินาที ไม่ต้องแตะหรือเลื่อน มีปุ่มข้ามตลอด แตะที่ภาพ = พัก แตะอีกที = เล่นต่อจนจบ
    0 = รอ 3D พร้อม · 1 = กำลังเล่น · 2 = พัก · 3 = จบ */
-let aim = null, arrived = 0;                       // aim = จุดหยุดที่ผู้ใช้เลื่อนไป (null = เล่นเอง)
+let aim = null, arrived = 0, go = 1;                       // aim = จุดหยุดที่ผู้ใช้เลื่อนไป (null = เล่นเอง)
 let auto = 0, asked = false, hurry = false, ended = 0, skipped = -1e9;      // ended = เวลาที่ภาพจบขึ้นครบ
 const whole3 = () => locked || ready && upto >= END;
-function show() { if (auto === 3) return; if (lite && ready && t <= upto) to3D(); auto = 1; playing = true; aim = null; hurry = false; }
+function show() { if (auto === 3) return; if (lite && ready && t <= upto) to3D(); auto = 1; playing = true; aim = null; hurry = false; if (!vel) pace = .15; }
 function resume() { if (auto === 2) return show(); if (auto === 0) asked = true; }      // กดก่อนพร้อม: จำไว้ พร้อมเมื่อไรเล่นทันที
 function autoplay() {
   const from = performance.now(), id = setInterval(() => {
@@ -506,7 +517,7 @@ function step(dir) {
   const from = aim ?? t, to = dir > 0 ? STOPS.find(v => v > from + .4) : STOPS.findLast(v => v < from - .6);
   if (to === undefined) return;
   if (lite && ready && t <= upto) to3D();
-  pos = t; aim = to; hurry = false; auto = 1; playing = true; stepped = performance.now();
+  if (!playing && !vel) go = .1; pos = t; aim = to; hurry = false; auto = 1; playing = true; stepped = performance.now();
 }
 // หมุนหนึ่งครั้ง = หนึ่งฉาก: ทัชแพดส่งแรงเฉื่อยต่ออีกราวหนึ่งวินาทีหลังยกนิ้ว ไม่นับซ้ำ แต่ถ้าหมุนเมาส์ค้างไว้ก็ไปต่อทีละฉาก
 let spin = 0, sum = 0, size = 0, used = false;
@@ -718,4 +729,4 @@ else {
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });
 }
 // ใช้ตรวจภาพทีละจังหวะ
-window.scene = { seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+window.scene = { pose: v => unbox(v), rate, seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
