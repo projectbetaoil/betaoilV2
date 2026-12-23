@@ -1,9 +1,8 @@
 // @ts-nocheck
 // ช่วงบีบเม็ด: มือพี่บิน (ภาพนิ่งความละเอียดสูงบนผิวนูน 3 มิติ) + เม็ดซอฟต์เจล 3D + น้ำมันพุ่ง 3D
 // พิกัดในไฟล์นี้: พิกเซลของภาพมือต้นฉบับ จุดศูนย์กลาง = กลางเม็ด แกน y ชี้ขึ้น แล้วคูณ u เป็นหน่วยโลก
-import { img } from './assets.js';
 import * as THREE from 'three';
-import { LIGHT, PILL, BURST, GRAVITY, NOZZLE, grab, bitmap } from './base.js';
+import { LIGHT, PILL, BURST, GRAVITY, NOZZLE, grab, bitmap, pick } from './base.js';
 import { createMerge } from './oil.js';
 
 const PIECES = [{ n: 'index', box: [176, 60, 480, 345], pivot: [185, 150] }, { n: 'thumb', box: [164, 372, 480, 792], pivot: [200, -230] }];
@@ -23,10 +22,10 @@ const drops = Array.from({ length: 6 }, (_, i) => {
   return { v: [Math.cos(a) * v, Math.sin(a) * v, (rnd(i, 13) - .4) * 120], d: .02 + rnd(i, 14) * .22, r: 1.6 + 2.6 * rnd(i, 15) ** 2 };
 });
 
-export async function createPress(getRope, small) {
+export async function createPress(getRope) {
   // แตกไฟล์ภาพนอกเธรดหลัก หน้าเว็บจึงไม่สะดุดตอนส่งภาพเข้าการ์ดจอ
   const load = async (n, srgb) => {
-    const r = await grab(img(`${n}.webp`));
+    const r = await grab(pick(n));
     const t = new THREE.Texture(await bitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
     t.flipY = false; if (srgb) t.anisotropy = 8; t.needsUpdate = true; return t;
   };
@@ -36,7 +35,7 @@ export async function createPress(getRope, small) {
   const shared = { uGap: { value: 62 }, uHalf: { value: 53 }, uPX: { value: 0 }, uGlow: { value: 0 }, uIn: { value: 0 }, uSoft: { value: 9 } };
   const tick = () => new Promise(r => setTimeout(r));          // แบ่งงานเป็นก้อนสั้นๆ หน้าเว็บไม่ค้าง
   const pieces = await Promise.all(PIECES.map(async ({ n, box: [x0, y0, x1, y1], pivot }, k) => {
-    const [map, nor, hei] = await Promise.all([load((small ? 'm-' : '') + n, true), load((small ? 'm-' : '') + n + '-n'), load(n + '-h')]); textures.push(map, nor, hei);
+    const [map, nor, hei] = await Promise.all([load(n, true), load(n + '-n'), load(n + '-h')]); textures.push(map, nor, hei);
     const w = x1 - x0, h = y1 - y0, ex = 70; await tick(); const g = new THREE.PlaneGeometry(w + ex, h, 110, 150); await tick(); g.translate((x0 + x1 + ex) / 2 - PILL.cx, PILL.cy - (y0 + y1) / 2, 0);
     await tick(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, Math.min(.9985, uv.getX(i) * (w + ex) / w));      // ขอบขวายืดต่อออกไปนอกจอ
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({

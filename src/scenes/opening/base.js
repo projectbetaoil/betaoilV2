@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { img } from './assets.js';
 // ค่าที่ทุกช่วงใช้ร่วมกัน แยกไว้ต่างหากเพื่อให้เครื่องสเปกต่ำไม่ต้องโหลด three.js
 export const PILL = { cx: 256, cy: 370, long: 64, thick: 53 };
 export const BURST = .26;                      // น้ำมันพุ่งที่สัดส่วนนี้ของช่วงบีบ
@@ -11,7 +12,12 @@ export const quiet = async () => { while (away.on && performance.now() - away.at
 
 // โหลดไฟล์ เน็ตสะดุดก็ลองซ้ำหนึ่งครั้ง · ปล่อยทีละไฟล์ ไม่ยิงหลายสิบไฟล์ในงานก้อนเดียว
 let queue = Promise.resolve();
+const kept = new Map();                             // ไฟล์ที่ใช้ทั้งสองผ้าใบ (ลายกล่อง) โหลดครั้งเดียว ไม่พึ่งแคชของเบราว์เซอร์
 export const grab = async (url, opt) => {
+  if (!kept.has(url)) { const p = load(url, opt); p.catch(() => kept.delete(url)); kept.set(url, p); }
+  return (await kept.get(url)).clone();
+};
+const load = async (url, opt) => {
   await (queue = queue.then(() => new Promise(r => setTimeout(r))));
   for (let k = 0; ; k++) {
     const r = await fetch(url, opt).catch(() => null); if (r?.ok) return r;
@@ -30,7 +36,7 @@ export function wake() {
     hand.onerror = () => { hand = false; for (const f of wait.values()) f(); wait.clear(); };
   } catch { hand = false; }
 }
-export const rest = () => { if (hand) hand.terminate(); hand = null; for (const f of wait.values()) f(); wait.clear(); };
+export const rest = () => { kept.clear(); if (hand) hand.terminate(); hand = null; for (const f of wait.values()) f(); wait.clear(); };
 export const bitmap = async (blob, opt) => {
   wake();
   const out = hand && await new Promise(r => { wait.set(++id, r); hand.postMessage({ id, blob, opt }); });
@@ -38,6 +44,10 @@ export const bitmap = async (blob, opt) => {
 };
 
 // ไฟล์ภาพที่กล่อง 3D ต้องใช้ เริ่มโหลดพร้อมโค้ด 3D ไม่รอให้โค้ดมาถึงก่อน
+export const SMALL = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700;
+// มือถือใช้ไฟล์ m-… ที่ย่อให้พอดีจอเล็ก รวมแล้วเบากว่าชุดเต็มราวครึ่งหนึ่ง
+const LIGHT_FILES = /^(index|index-n|thumb|thumb-n|front-1654|back-1024|blister|s-(?!drop).*)$/;
+export const pick = n => { if (SMALL && LIGHT_FILES.test(n)) n = 'm-' + n; return img(`${n}.webp`); };
 export const BOX = ['studio', 'front-r', 'front-1654', 'front-n', 'left', 'right', 'top', 'bottom'];
 
 export const LIGHT = `

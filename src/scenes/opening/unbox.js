@@ -1,9 +1,9 @@
 // @ts-nocheck
 // กล่องเปิดฝา เม็ดซอฟต์เจลลอยขึ้นจากปากกล่อง และแผงยาข้างกล่องตอนจบ (three.js)
 // ใช้พิกัดเดียวกับ scene.js: กล้องอยู่ที่ z=9 ระนาบ z=0 ตรงกับจอ กล่องขนาดเต็มกว้าง 2 หน่วย
-import { img, modelsUrl } from './assets.js';
+import { modelsUrl } from './assets.js';
 import * as THREE from 'three';
-import { LIGHT, grab, bitmap, quiet } from './base.js';
+import { LIGHT, grab, bitmap, quiet, pick } from './base.js';
 
 const W = 2, H = 1.428, D = .2298, TH = .009;
 
@@ -25,14 +25,14 @@ function geometry(e) {                                    // models.json: ตำ
 }
 
 const tick = () => new Promise(r => setTimeout(r)).then(quiet);          // คืนจังหวะให้หน้าเว็บตอบสนองระหว่างงานแต่ละก้อน
-export async function createUnbox(canvas, loaded, early) {
+export async function createUnbox(canvas, loaded, early, late) {
   await tick();
   // ภาพมาถึงเมื่อไรค่อยเติม: กล่องขึ้นจอได้เลยโดยไม่ต้องรอภาพของแผงยา
   // after = รอไฟล์ชุดก่อนหน้าก่อน: เน็ตช้าจะได้ไม่แบ่งกำลังไปให้ไฟล์ที่ยังไม่ใช้
   const got = new Map(), load = (n, after) => {
     const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const job = (async () => {
-      await after; const r = await (early[n] || grab(img(`${n}.webp`)));
+      await after; const r = await (early[n] || grab(pick(n)));
       t.image = await bitmap(await r.blob(), { imageOrientation: 'flipY' }); t.needsUpdate = true;
     })();
     job.catch(() => {}); got.set(t, job); return t;
@@ -41,9 +41,9 @@ export async function createUnbox(canvas, loaded, early) {
   const arrived = list => Promise.all(list.map(t => got.get(t)));
   const printed = ['front-1654', 'front-r', 'front-n', 'left', 'right', 'top', 'bottom'].map(n => load(n)), [front, frontR, frontN, left, right, top, bottom] = printed;
   const faces = Promise.all([light, arrived(printed)]); faces.catch(() => {});
-  const mj = faces.then(() => grab(modelsUrl)).then(r => r.json()); mj.catch(() => {});
-  const back = load('back-1024', faces), blTex = load('blister', faces);
-  Promise.all([mj, ...got.values()]).then(loaded, () => {});
+  const mj = late.then(() => grab(modelsUrl)).then(r => r.json()); mj.catch(() => {});
+  const back = load('back-1024', late), blTex = load('blister', late);
+  faces.then(loaded, () => {});                               // กล่องได้ไฟล์ครบแล้ว ค่อยโหลดของช่วงบีบเม็ด · แผงยากับหลังกล่องใช้ตอนจบ จึงมาหลังสุด (late)
   frontR.colorSpace = frontN.colorSpace = THREE.NoColorSpace;
   // ภาพของโมเดล (glTF) นับ v จากบนลงล่าง จึงพลิกกลับ
   blTex.repeat.y = -1; blTex.offset.y = 1;
@@ -201,7 +201,7 @@ export async function createUnbox(canvas, loaded, early) {
   const shadow = (m, p, w, h, k) => { m.visible = !!p && k > .01; if (m.visible) { m.position.set(p.x + .12 * p.s, p.y - .2 * p.s, -1.1); m.scale.set(w * p.s, h * p.s, 1); m.rotation.z = p.rz || 0; m.material.opacity = k; } };
   camera.updateMatrixWorld();
   // เตรียมการ์ดจอทีละชิ้นตามลำดับเรื่อง: 0 กล่องกับเม็ด, 1 แผงยา
-  const parts = [[box, [sh.box, capsule], [...printed, back]], [blister, [sh.blister], [blTex]]];
+  const parts = [[box, [sh.box, capsule], printed], [blister, [sh.blister], [blTex, back]]];
   const prepare = async k => {
     const [o, extra, maps] = parts[k];
     if (!k) { scene.environment = await light; for (const t of [scene.environment, paper, dot]) { renderer.initTexture(t); await settle(); } }
