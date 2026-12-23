@@ -35,6 +35,8 @@ export const store = {
   role: 'ตัวแทนจำหน่ายผลิตภัณฑ์ BetaOil',
   legalName: 'บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด',
   dealerId: 'VIP0083',
+  // เลขทะเบียนนิติบุคคลตามทะเบียนตัวแทนของโฮปฟูล (hopeful.co.th/verify-agent/VIP0083 ตรวจ 23 ธ.ค. 2569)
+  registrationNo: '0105563170054',
   logo: '/images/d/relife-logo.webp',
   // ลิงก์ตรวจรหัสตัวแทนบนเว็บผู้จัดจำหน่าย (ปุ่ม "ตรวจรหัสกับโฮปฟูล" ในดีไซน์) TODO: ขอลิงก์จริง
   dealerCheckUrl: null as string | null,
