@@ -26,6 +26,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 <div class="opening" data-opening>
 <div id="track"><div id="stage" class="lite">
   <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
+  <picture class="shade"><source media="(max-aspect-ratio:128/100)" srcset={img('m-shade.webp')}><img src={img('shade.webp')} alt=""></picture>
   <div id="beans" aria-hidden="true"></div>
   <div class="hd first" style="opacity:1"><b class="mark"><i>BETA</i> <i class="gilt">OIL</i></b><span>{t('น้ำมันพืช 3 ชนิด\nในซอฟเจลเม็ดเดียว', '3 plant oils\nin one softgel')}</span></div>
   <div class="hd side"><span>{t('1 กล่องมี 10 แคปซูล', '10 softgels in every box')}</span><b>{t(<>ซอฟเจล<br />สีทอง</>, <>Golden<br />softgel</>)}</b></div>
@@ -92,7 +93,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 <style is:global>
 .opening{--ink:#2B2114}
 .opening,.opening *{box-sizing:border-box;min-width:0}
-.opening{margin:0;background:#F6CF6B;color:var(--ink);font:400 21px/1.4 Opening,'IBM Plex Sans Thai Looped','Leelawadee UI',Thonburi,system-ui,sans-serif;}
+.opening{margin:0;background:#F5E9B2;color:var(--ink);font:400 21px/1.4 Opening,'IBM Plex Sans Thai Looped','Leelawadee UI',Thonburi,system-ui,sans-serif;}
 .opening button,.opening input{font:inherit;color:inherit}
 .opening :focus-visible{outline:3px solid #2B4FB0;outline-offset:3px;border-radius:8px}
 
@@ -101,11 +102,17 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 /* มือถือ: ความสูงฉากคงที่แม้แถบที่อยู่เว็บหดหรือโผล่ ภาพจึงไม่ขยับ · --b = ส่วนล่างที่แถบเว็บบังได้ */
 @supports (height:100lvh){.opening{--b:calc(100lvh - 100svh)}}
 .opening #stage{position:sticky;top:var(--hdr,57px);height:calc(100vh - var(--hdr,57px));height:calc(100lvh - var(--hdr,57px));min-height:440px;overflow:hidden;overflow:clip;isolation:isolate;contain:layout paint style}
-/* พื้นหลังไล่ต่อกันสามช่วง: ทองตอนแกะกล่อง ครีมตอนเกลียวน้ำมัน น้ำตาลทองตอนจบ */
+/* พื้นหลังไล่ต่อกันสามช่วง: ทองตอนแกะกล่อง ครีมตอนเกลียวน้ำมัน เขียวอ่อนตอนจบ */
 .opening .bg{position:absolute;inset:0;z-index:-3}
-.opening .bg.gold{background:radial-gradient(ellipse 70% 75% at 50% 45%,#FFF6D6 0%,#FBDD83 48%,#EDB93C 100%)}
-.opening .bg.cream{background:radial-gradient(ellipse 60% 70% at 50% 48%,#fff 0%,#FDF6E9 50%,#F1DDBB 100%);opacity:0;will-change:opacity}
-.opening .bg.tan{background:linear-gradient(#FFFDF9 0%,#F9E6CC 30%,#EBC188 66%,#F3D9B4 88%,#F9EAD6 100%);opacity:0;will-change:opacity}
+/* ผนังสีครีมทอง แสงแดดส่องเฉียงจากซ้ายบน พื้นเรียบด้านล่าง */
+.opening .bg.gold{--h:80%;background:linear-gradient(127deg,#fff0 22%,#fff6 47%,#fff0 72%),linear-gradient(#0000 var(--h),#EBDD94 calc(var(--h) + .5%),#F6EBB9 87%,#E0D988),radial-gradient(ellipse 88% 125% at 42% 30%,#FFFAE6 0%,#FCEFBE 42%,#F0E3A0 74%,#DADB92 100%)}
+@media (max-aspect-ratio:128/100){.opening .bg.gold{--h:84%}}
+/* เงากิ่งใบไม้ ไหวเบาๆ เลื่อนด้วย transform อย่างเดียว ไม่ต้องวาดใหม่ */
+.opening .shade{position:absolute;inset:0;z-index:-3;overflow:hidden}.opening .shade img{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;transform-origin:50% 0;will-change:transform;animation:sway 7s ease-in-out infinite alternate}
+@keyframes sway{from{transform:translate(-.5%,0) rotate(-.5deg)}to{transform:translate(.7%,.5%) rotate(.6deg)}}
+@media (prefers-reduced-motion:reduce){.opening .shade img{animation:none}}
+.opening .bg.cream{background:linear-gradient(127deg,#fff0 22%,#fff9 47%,#fff0 72%),radial-gradient(ellipse 88% 125% at 42% 30%,#FFFEF8 0%,#FBF8E6 50%,#E6E8C2 100%);opacity:0;will-change:opacity}
+.opening .bg.tan{background:linear-gradient(#FFFEF6 0%,#F8F2D2 30%,#E3DFA2 66%,#F0E9C6 88%,#F9EAD6 100%);opacity:0;will-change:opacity}
 .opening .bub{will-change:transform;position:absolute;left:0;top:0;z-index:0;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 18px 14px rgba(120,72,14,.20))}
 .opening #b0{z-index:-2}
 /* โหมดเบา: ภาพนิ่งทับฉาก 3D */

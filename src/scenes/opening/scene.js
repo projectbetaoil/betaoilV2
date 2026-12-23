@@ -288,7 +288,7 @@ function pour(t) {
 }
 
 // เขียน style เฉพาะตอนค่าเปลี่ยน เบราว์เซอร์จะได้ไม่ต้องคำนวณหน้าใหม่ทุกเฟรม
-const BG = [document.querySelector('.cream'), document.querySelector('.tan')], seen = new Map();
+const BG = [document.querySelector('.cream'), document.querySelector('.tan'), document.querySelector('.shade')], seen = new Map();
 function put(el, v, p = 'opacity') { const k = seen.get(el) || seen.set(el, {}).get(el); if (k[p] !== v) { k[p] = v; el.style.setProperty(p, v); } }
 let lite = true;                                  // true = แสดงภาพนิ่งแทน 3D
 let keep = false;                                 // วาดล่วงหน้าเพื่อเตรียม shader อย่างเดียว: ใช้ผ้าใบขนาดเดิม (เปลี่ยนขนาดผ้าใบแต่ละครั้งหน้าเว็บค้างหลายสิบ ms)
@@ -299,7 +299,7 @@ function render(t) {
   const cy = mix(L.c0[1], L.c1[1], mv) + Math.sin(live * 1.2) * .012 * settle - (1 - io(ramp(t, ...T.pan2))) * L.D2 * (t < T.pan2[1] ? 1 : 0);
   L.px0 = W * L.fx; L.py0 = H * L.fy;
   if (!warming) {
-  put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3));
+  put(BG[0], cream.toFixed(3)); put(BG[1], tan.toFixed(3)); put(BG[2], (1 - .25 * io(ramp(t, ...T.man1)) - .3 * cream - .15 * tan).toFixed(3));
 
   /* ภาพพี่บิน */
   const m1 = lite ? (cur ? .98 : t > T.man1[1] && upto ? 1 : 0) : ramp(t, ...T.man1);
@@ -323,7 +323,7 @@ function render(t) {
   $('copy').classList.toggle('off', t < T.copy);
   [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + 1.2 + i * .14)).toFixed(3), '--o'));
   HD.forEach((el, i) => { const [a, b] = ACTS[i], o = io(ramp(t, a, a + 1.1)) * (1 - io(ramp(t, b, b + 1.1))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
-  const float = Math.max(1 - ramp(t, T.near[0], T.near[1]), ramp(t, T.move[0], T.move[1]));
+  const float = ramp(t, T.move[0], T.move[1]);   // เม็ดลอยเฉพาะฉากจบ ฉากอื่นให้แสงกับเงาใบไม้เป็นพื้นหลังพอ
   put($('beans'), float.toFixed(3)); put($('beans'), float > 0 ? 'visible' : 'hidden', 'visibility');
   if (float > 0) BEANS.forEach(({ el, d, k, x, y, r }, i) => {
     const w = (L.wide ? .03 + d * d * .055 : .06 + d * d * .1) * W * k, p = t / END * 1.2;
