@@ -70,7 +70,7 @@ export function createTape(url) {
 
   Object.defineProperties(el, {
     currentTime: { get: () => time, set: v => { time = aim = Math.max(0, Math.min(v, end || v)); if (film && (seeking || Math.abs(drawn - aim) > .009)) open(); } },
-    paused: { get: () => paused }, seeking: { get: () => seeking }, ended: { get: () => end > 0 && time >= end - .005 },
+    duration: { get: () => end + 1 / 60 }, paused: { get: () => paused }, seeking: { get: () => seeking }, ended: { get: () => end > 0 && time >= end - .005 },
     readyState: { get: () => { if (seeking) return 1; const i = film.list.findIndex(s => s.ts > time + 2.5); return have(i < 0 ? film.list.length - 1 : i) ? 4 : 3; } },
   });
   el.playbackRate = 1;

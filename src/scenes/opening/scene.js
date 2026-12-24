@@ -645,49 +645,79 @@ const moment = v => { const i = REEL.findIndex(x => x >= v); return i < 1 ? 0 : 
 var clip = null;
 function fits() { const a = W / H; return L.wide ? a >= 1.5 && a <= 3 : a >= .4 && a <= .74; }      // จอสัดส่วนที่วิดีโอเต็มจอได้โดยไม่โดนตัดจนเสียภาพ
 let taped = false;                               // เบราว์เซอร์ไม่ให้ <video> เล่นเอง (iPhone โหมดประหยัดแบต): ถอดภาพเองจากไฟล์เดียวกัน ลื่นเท่ากัน (tape.js)
+// หนึ่งไฟล์วิดีโอ: ปกติใช้ <video> · เบราว์เซอร์ไม่ให้เล่นเองใช้ tape.js · lost = เล่นไม่ได้, primed = พร้อมให้เลื่อนไปเฟรมที่ต้องการ
+function open(name, primed, lost) {
+  const src = film(name), el = taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src }); el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+  el.addEventListener('error', lost);
+  // iPhone ไม่ดึงวิดีโอจนกว่าจะสั่งเล่น: สั่งเล่นแล้วหยุดไว้เฟรมแรก
+  el.play().then(primed, e => { if (e.name === 'NotAllowedError') lost(e); else primed(); });
+  return el;
+}
+const shut = (el, lost) => { el.removeEventListener('error', lost); el.pause(); el.removeAttribute('src'); el.load(); el.remove(); };
+const barred = e => e.name === 'NotAllowedError' && !taped && canTape();                          // โหมดประหยัดแบตไม่ให้เล่นเอง: ถอดภาพเองแทน (เบราว์เซอร์เก่าใช้ภาพนิ่ง)
+/* เดินหน้าใช้ clip-p / clip-w ย้อนกลับใช้ clip-pr / clip-wr (เฟรมชุดเดียวกันเรียงกลับหลัง) เบราว์เซอร์เล่นวิดีโอถอยหลังเองไม่ได้
+   สองไฟล์อยู่ที่เฟรมเดียวกันก่อนสลับเสมอ จึงมองไม่เห็นรอยต่อ */
+const LAST = REEL.length - 1, spot = (c, el, v) => { const k = Math.round(moment(v) * 60); return (el === c.back ? LAST - k : k) / 60 + .003; }, seek = (c, el, v) => { el.currentTime = spot(c, el, v); };
+const where = (c, el) => story(el === c.back ? LAST / 60 - el.currentTime : el.currentTime);
 function film0() {
   const c = navigator.connection || {}, wide = L.wide;
   if (clip || calm.matches || c.saveData || c.effectiveType === 'slow-2g' && !Q || !fits()) return;
-  const src = film('clip-' + (wide ? 'w' : 'p')), v = taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src }); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-  const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1280 : 720, height: wide ? 620 : 1328 });
-  const me = clip = { v, snap, wide, on: false, jump: null, wait: 0, ready: s => me.primed && (v.readyState > 3 || v.readyState > 2 && s > 2),
+  const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1280 : 720, height: wide ? 620 : 1328 }), name = 'clip-' + (wide ? 'w' : 'p');
+  const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
-    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(v, t); v.currentTime = moment(t); v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); } };
-  v.addEventListener('error', drop); $('still').append(v, snap);
-  // iPhone ไม่ดึงวิดีโอจนกว่าจะสั่งเล่น: สั่งเล่นแล้วหยุดไว้เฟรมแรก · โหมดประหยัดแบตไม่ให้เล่นเอง: ถอดภาพเองแทน (เบราว์เซอร์เก่าใช้ภาพนิ่ง)
-  v.play().then(() => { me.primed = true; if (!me.on) { v.pause(); v.currentTime = moment(t); } }, e => { if (clip !== me) return; if (e.name !== 'NotAllowedError') me.primed = true; else { drop(); if (!taped && canTape()) { taped = true; film0(); } } });
+    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); },
+    // ไฟล์ย้อนกลับ: โหลดหลังเล่นจบรอบแรก ไม่แย่งเน็ตกับการเปิดหน้า
+    rewind() {
+      if (me.back) return; const b = me.back = open(name + 'r', () => { if (me.v !== b) { b.pause(); seek(me, b, pos); } b.primed = true; }, me.noBack); $('still').insertBefore(b, snap);
+    },
+    noBack: () => { const b = me.back; if (!b) return; if (me.v === b) return drop(); me.back = null; shut(b, me.noBack); },
+    lost: e => { if (clip !== me) return; drop(); if (e && barred(e)) { taped = true; film0(); } } };
+  me.v = me.fore = open(name, () => { me.primed = true; if (!me.on) { me.v.pause(); me.v.currentTime = moment(t); } }, me.lost); $('still').append(me.v, snap);
 }
 // จอตั้งที่เตี้ยกว่าวิดีโอถูกตัดขอบบนล่าง: ช่วงพี่บินยึดขอบบน (หัวไม่ชนชื่อสินค้า) แล้วค่อยเลื่อนลงมาเกือบกลางตอนกล่องออกจากมือ
 const seat = (el, v) => put(el, clip.wide ? '50% 50%' : `50% ${(32 * io(ramp(v, 1.2, 4))).toFixed(1)}%`, 'object-position');
-function drop() { if (!clip) return; const { v, snap } = clip; clip = null; snap.remove(); stage.classList.remove('hop', 'reel'); v.removeEventListener('error', drop); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); pos = t; info(); render(t); }
+function drop() { if (!clip) return; const { fore, back, snap, lost, noBack } = clip; clip = null; snap.remove(); stage.classList.remove('hop', 'reel'); shut(fore, lost); if (back) shut(back, noBack); pos = t; info(); render(t); }
+// กลับทิศ: ให้อีกไฟล์ไปอยู่เฟรมเดียวกันก่อน แล้วสลับ · คืน true = สลับแล้ว, false = รออยู่, null = ใช้ไม่ได้ (ไฟล์ยังไม่มา)
+function turn(c, dt) {
+  const old = c.v, el = old === c.back ? c.fore : c.back; if (!el || el === c.back && !el.primed) return null;
+  if (!c.turn) { old.pause(); const k = Math.floor(old.currentTime * 60 + .01); pos = story((old === c.back ? LAST - k : k) / 60); c.turn = { s: 0 }; if (Math.abs(el.currentTime - spot(c, el, pos)) > .02) seek(c, el, pos); }
+  if (el.seeking || el.readyState < 2) { if ((c.turn.s += dt) < 1.2) return false; c.turn = null; return null; }
+  c.turn = null; seat(el, pos); el.style.zIndex = 9999; old.style.zIndex = 9998; el.className = 'on cut'; old.classList.add('cut'); c.v = el; c.wait = 0;
+  setTimeout(() => { if (c.v !== old) old.className = ''; }, 150); return true;
+}
 // หนึ่งเฟรมของโหมดวิดีโอ: คืน true = วิดีโอเป็นคนเดินเรื่อง
 function reel(dt) {
-  const c = clip, v = c.v;
+  const c = clip;
   if (c.wide !== L.wide) { drop(); film0(); return false; }                                        // หมุนจอ: ใช้ภาพนิ่งไปก่อนจนวิดีโอของสัดส่วนใหม่พร้อม
   if (!c.on) { if (auto === 0 || !c.ready(9)) return false; c.show(); }                              // วิดีโอมาทีหลัง: สลับกลางเรื่องได้
   const j = c.jump, stop = hurry ? END : aim ?? END;
-  if (j) {                                                                                       // ย้อนหรือข้าม: ค้างภาพเดิมไว้ข้างบนจนภาพใหม่พร้อม แล้วจางภาพกับข้อความเข้าหากันพร้อมกัน จอจึงไม่ว่าง
+  if (j) {                                                                                       // กดข้าม (หรือไฟล์ย้อนกลับยังไม่มา): ค้างภาพเดิมไว้ข้างบนจนภาพใหม่พร้อม แล้วจางภาพกับข้อความเข้าหากันพร้อมกัน จอจึงไม่ว่าง
     j.s += dt;
     if (!j.go) {
-      if (j.s < .05 || (v.seeking || v.readyState < 2) && j.s < 5) return true;
-      j.go = true; j.s = 0; pos = j.b; seat(v, pos); stage.classList.add('hop'); c.snap.className = '';
+      if (j.s < .05 || (c.v.seeking || c.v.readyState < 2) && j.s < 5) return true;
+      j.go = true; j.s = 0; pos = j.b; seat(c.v, pos); stage.classList.add('hop'); c.snap.className = '';
     }
     if (j.s < .4) return true;
     c.jump = null; stage.classList.remove('hop'); if (stop !== j.b) return true;
   }
-  if (!playing) { if (!v.paused) v.pause(); return true; }
-  if (Math.abs(stop - pos) > .02 && (hurry || stop < pos)) {
-    v.pause(); if (v.readyState > 1) { c.snap.getContext('2d').drawImage(v, 0, 0, c.snap.width, c.snap.height); seat(c.snap, pos); c.snap.className = 'on'; }
-    v.currentTime = moment(stop); c.jump = { b: stop, s: 0 }; return true;
+  if (!playing) { if (!c.v.paused) c.v.pause(); return true; }
+  const far = Math.abs(stop - pos), to = stop < pos ? -1 : 1; let leap = hurry && far > .02;
+  if (!leap && far > .02 && to !== (c.v === c.back ? -1 : 1)) { const ok = turn(c, dt); if (ok === false) return true; if (ok === null) leap = true; }
+  const v = c.v;
+  if (leap) {
+    c.turn = null; v.pause(); if (v.readyState > 1) { c.snap.getContext('2d').drawImage(v, 0, 0, c.snap.width, c.snap.height); seat(c.snap, pos); c.snap.className = 'on'; }
+    seek(c, v, stop); c.jump = { b: stop, s: 0 }; return true;
   }
-  if (pos < stop - .02) {
-    v.playbackRate = aim !== null ? 1.2 : 1;
-    if (v.paused && !v.ended && !c.ask) { c.ask = true; v.play().then(() => { c.ask = false; }, e => { c.ask = false; if (e.name === 'AbortError') return; drop(); if (e.name === 'NotAllowedError' && !taped && canTape()) { taped = true; film0(); } }); }
-    const was = pos; pos = v.ended ? END : Math.max(pos, story(v.currentTime)); seat(v, pos);
-    c.wait = pos > was + 1e-4 ? 0 : c.wait + dt; if (c.wait > 6) { drop(); return false; }             // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
+  if (far > .02) {
+    const speed = aim === null ? 1 : far < .35 ? .8 : far > 7 ? 2.4 : far > 3.6 ? 1.8 : 1.4;         // เลื่อนรวดหลายฉาก: วิ่งเร็วขึ้น แล้วผ่อนก่อนหยุด
+    if (v.playbackRate !== speed) v.playbackRate = speed;
+    if (v.paused && !v.ended && !c.ask) { c.ask = true; v.play().then(() => { c.ask = false; }, e => { c.ask = false; if (e.name !== 'AbortError') c.lost(e); }); }
+    const was = pos, now = where(c, v); pos = to > 0 ? v.ended ? END : Math.max(pos, now) : v.ended ? 0 : Math.min(pos, now); seat(v, pos);
+    c.wait = Math.abs(pos - was) > 1e-4 ? 0 : c.wait + dt; if (c.wait > 6) { drop(); return false; }   // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
   }
-  if (pos >= stop - .02) {
-    pos = stop; v.pause(); playing = false; hurry = false; aim = null; if (stop < END) { auto = 2; arrived = performance.now(); $('next').classList.remove('wait'); } else auto = 3;
+  if ((stop - pos) * to <= .02) {
+    pos = stop; v.pause(); playing = false; hurry = false; aim = null; if (stop < END) { auto = 2; arrived = performance.now(); $('next').classList.remove('wait'); } else { auto = 3; setTimeout(() => { if (clip === c) c.rewind(); }, 500); }
+    const rest = v === c.back ? c.fore : c.back; if (rest && (rest !== c.back || rest.primed)) seek(c, rest, stop);          // เตรียมอีกทิศไว้ที่เฟรมเดียวกัน กลับทิศได้ทันที
   }
   return true;
 }
