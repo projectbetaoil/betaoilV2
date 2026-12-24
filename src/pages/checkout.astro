@@ -58,7 +58,6 @@ const provOptions = en
           <PromoField />
           <dl class="sum">
             <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-s-sub></dd></div>
-            <div class="disc" data-s-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
             <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-s-ship></dd></div>
             <div class="tot"><dt>{t('ยอดชำระ', 'Total to pay')}</dt><dd data-s-total></dd></div>
           </dl>
@@ -212,7 +211,7 @@ const provOptions = en
         <ul class="mini" data-review-items></ul>
         <dl class="sum">
           <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-r-sub></dd></div>
-          <div class="disc" data-r-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-r-dcode></small></dt><dd data-r-damt></dd></div>
+          <div class="disc" data-r-disc hidden><dt>{t('ส่วนลด', 'Discount')}</dt><dd data-r-damt></dd></div>
           <div class="disc pend" data-r-pend hidden><dt>{t('โค้ดส่วนลด', 'Discount code')}</dt><dd data-r-pcode></dd></div>
           <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-r-ship></dd></div>
           <div data-r-cod hidden><dt>{t('ค่าเก็บเงินปลายทาง', 'Cash on delivery fee')}</dt><dd data-r-camt></dd></div>

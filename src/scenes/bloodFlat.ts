@@ -200,12 +200,12 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   // แตะ: ดูทุกตัวบนจอ ซ้อนกันเลือกตัวหน้าสุด · ตัวเล็ก/ไกลได้ระยะแตะขั้นต่ำ 22px (มือถือ 26px)
   const pick = (cx: number, cy: number): { mode: Mode; idx: number } | null => {
     const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, minR = mobile ? 26 : 22;
-    let best: P | null = null, bn = 1e9, inside = false;
+    let best: P | null = null, bn = 1e9;
     for (let i = ps.length - 1; i >= 0; i--) { // วาดจากไกลไปใกล้ ไล่จากท้าย = ตัวหน้าสุดก่อน
       const p = ps[i]; if (p.sx === undefined) continue;
       const d = Math.hypot(p.sx - x, p.sy! - y);
-      if (d < p.sr!) { best = p; inside = true; break; }
-      if (!inside && d < Math.max(minR, p.sr! * 1.3) && d - p.sr! < bn) { bn = d - p.sr!; best = p; }
+      if (d < p.sr!) { best = p; break; }
+      if (d < Math.max(minR, p.sr! * 1.3) && d - p.sr! < bn) { bn = d - p.sr!; best = p; }
     }
     return best ? { mode: best.g, idx: best.i } : null;
   };

@@ -192,6 +192,7 @@ export const chat = {
   notify: true,
   // ปุ่มถ่ายรูป อัดเสียง แนบไฟล์ในหน้าแชต: ปิดไว้จนกว่าจะมีผู้รับจริง (deliver ใน src/lib/chat-media.ts)
   // ลองดูในเครื่อง: PUBLIC_CHAT_MEDIA=1 npm run dev
+  // ก่อนเปิดจริงต้องแก้ microphone=() เป็น microphone=(self) ใน vercel.json และ public/_headers ด้วย ไม่อย่างนั้นอัดเสียงไม่ได้
   media: env.PUBLIC_CHAT_MEDIA === '1',
   scriptUrl: null as string | null, // เช่น 'https://widget.example.com/embed.js'
   attrs: {} as Record<string, string>, // data-* ที่โค้ดฝังต้องการ เช่น { 'data-bot-id': 'xxx' }
@@ -231,9 +232,6 @@ export const shop = {
   // แล้วหน้า /orders/ ดึงสถานะจริง + เลขพัสดุที่แอดมินอัปเดตใน /admin/ (ดู docs/BACK-OFFICE.md)
   // เปิดแล้ว 21 ธ.ค. 2026 (ฐานข้อมูล projectbetaoil สิงคโปร์) ปิด = กลับไปส่ง LINE อย่างเดียว
   recordOrders: true,
-  // โค้ดส่วนลด: false = ยังไม่มีระบบตรวจโค้ด ลูกค้ากรอกได้ แล้วร้านตรวจ/หักให้ตอนยืนยันยอดทาง LINE
-  // true = ตรวจผ่าน Supabase check_promo (ร่างอยู่ที่ supabase/drafts/promotions.sql) ห้ามใส่รายการโค้ดในหน้าเว็บ
-  promoLive: false,
   // ค่าส่ง (แสดงในตะกร้า) null = ยังไม่กำหนด หน้าเว็บจะเขียนว่า "ร้านแจ้งยืนยัน" TODO: รอร้านกำหนด
   // ⚠ เมื่อเปิดระบบออเดอร์ ค่าที่ใช้คิดเงินจริงอยู่ใน Supabase > shop_settings ต้องตรงกัน
   shippingFee: null as number | null,

@@ -36,7 +36,7 @@ window.__shot = async (s) => {
     frame(objs, 0, .16, 1.02);
   }
   if (s === 'blister') {
-    g.visible = true; const BS = .67; g.rotation.set(-.1, -.3, 0, 'YXZ');
+    g.visible = true; g.rotation.set(-.1, -.3, 0, 'YXZ');
     g.position.set(0, 0, 0); g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g); g.position.y = -bb.min.y + .2;
     const pos = [[-26, 24, .5], [24, 26, -.75], [-1, 34, 1.95]];

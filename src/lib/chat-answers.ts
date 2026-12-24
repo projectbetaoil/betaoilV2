@@ -37,14 +37,15 @@ export const productOf = (slug: string) => activeProducts.find((p) => p.slug ===
 
 // ลำดับสำคัญ: ข้อบนชนะ
 const RULES: [string, RegExp][] = [
-  ['urgent', /(เจ็บ|แน่น|จุก)(ที่)?หน้าอก|หายใจไม่(ออก|ทัน)|ปากเบี้ยว|พูดไม่ชัด|อ่อนแรง|หมดสติ|chest pain|can'?t breathe|stroke symptom/],
+  ['urgent', /(เจ็บ|แน่น|จุก)(ที่|ตรง)?(หน้า|กลาง)?อก|หายใจ(ไม่(ออก|ทัน|สะดวก)|ลำบาก|ติดขัด)|(ปาก|หน้า)เบี้ยว|พูดไม่ชัด|อ่อนแรง|ชา(ครึ่ง|ซีก|ข้างเดียว)|แขนขาชา|หมดสติ|วูบ(?!วาบ)|(กำลัง|อาการ|เกร็ง)ชัก|ชักเกร็ง|(หน้า|ปาก|ลิ้น|คอ)บวม|chest pain|(can'?t|cannot|trouble|difficulty|hard to) breath|numb on one side|face droop|seizure|(swollen|swelling).{0,12}(face|lips?|tongue|throat)|(face|lips?|tongue|throat).{0,12}(swollen|swelling)|stroke symptom/],
+  ['reaction', /ผื่น|ลมพิษ|(แล้ว|อาการ|ตัว|ผิว)คัน|คัน(ตาม|ตัว|ผิว)|(แล้ว|ตัว)บวม|คลื่นไส้|อาเจียน|(แล้ว|อาการ)ท้องเสีย|เวียนหัว|ผลข้างเคียง|เกินขนาด|(กิน|ทาน)เกิน|side effect|\brash|hives|\bitch|vomit|nausea|dizzy|overdose|too many/],
   ['human', /แอดมิน|เจ้าหน้าที่|พนักงาน|คุยกับ(คน|ทีม)|คนจริง|ไลน์|ติดต่อ|เบอร์โทร|\bline\b|human|\bstaff\b|\bagent\b|contact/],
   ['refund', /คืนเงิน|คืนสินค้า|คืนของ|ขอคืน|ยกเลิก|ชำรุด|เสียหาย|แตก|ของไม่ครบ|ผิดชุด|refund|return|cancel|damaged/],
   ['track', /ติดตาม|เลขพัสดุ|สถานะ|ออเดอร์|คำสั่งซื้อ|ของยังไม่|ถึงไหน|track|my order/],
   ['pay', /ปลายทาง|โอนเงิน|พร้อมเพย์|จ่ายเงิน|จ่ายยังไง|ชำระ|บัตรเครดิต|cash on|\bcod\b|\bpay/],
-  ['who', /คนท้อง|ตั้งท้อง|มีครรภ์|ตั้งครรภ์|ให้นม|เด็ก|ใครไม่ควร|ใครห้าม|แพ้|pregnan|child|kids|allerg|who should/],
-  ['drug', /(กิน|ทาน|ร่วมกับ|หมอ|แพทย์|มี|ใช้|หยุด|เลิก|ลด)(ให้)?ยา(?!ก|ว)|ยาประจำ|ยาละลาย|ยาความดัน|ยาเบาหวาน|วาร์ฟาริน|medicine|medication|warfarin|\bdrug/],
-  ['health', /โรค|ไขมัน|คอเลส|ความดัน|เบาหวาน|หัวใจ|เส้นเลือด|หลอดเลือด|ไต(วาย|เสื่อม)|(บำรุง|เป็น)ไต|ตับ|มะเร็ง|รักษา|หายไหม|ช่วยอะไร|ช่วยเรื่อง|สรรพคุณ|เห็นผล|cholesterol|blood|disease|cure|diabet|heart|kidney|liver|benefit/],
+  ['who', /คนท้อง|ตั้งท้อง|มีครรภ์|ตั้งครรภ์|ให้นม|(กำลัง|ตอน|เมีย|แฟน|ลูกสาว)ท้อง(?!ว่าง|ผูก|เสีย|อืด)|ท้อง\s*(อยู่|\d|อ่อน|แก่)|เด็ก|ทารก|ขวบ|(ลูก(?!ค้า)|หลาน).{0,20}(กิน|ทาน|ใช้)|(?<!หมด)อายุ\s*(1[0-7]|\d)(?!\d).{0,12}(กิน|ทาน)|ใครไม่ควร|ใครห้าม|แพ้|pregnan|breast ?feed|child|kids|\bbaby|babies|infant|toddler|\b(1[0-7]|\d) ?(years?|yrs?|months?)[ -]old|\b(son|daughter)\b|allerg|who should/],
+  ['drug', /(กิน|ทาน|ร่วมกับ|หมอ|แพทย์|มี|ใช้|หยุด|เลิก|ลด|กับ|แทน)(ให้)?ยา(?!ก|ว|ย)|ลิ่มเลือด|แอสไพริน|สแตติน|ยาประจำ|ยาละลาย|ยาความดัน|ยาเบาหวาน|วาร์ฟาริน|medicine|medication|\bpills\b|warfarin|aspirin|statin|metformin|blood thinner|\bdrug/],
+  ['health', /โรค|ไขมัน|\bldl|\bhdl|ไตรกลี|ปวด|อักเสบ|นอนไม่หลับ|ท้องผูก|ผ่าตัด|สมองเสื่อม|อัลไซเมอร์|ข้อเสื่อม|(ลด|คุม)(น้ำหนัก|ความอ้วน)|ผอม|คอเลส|ความดัน|เบาหวาน|หัวใจ|เส้นเลือด|หลอดเลือด|ไต(วาย|เสื่อม)|(บำรุง|เป็น)ไต|ตับ|มะเร็ง|รักษา|หายไหม|ช่วยอะไร|ช่วยเรื่อง|สรรพคุณ|เห็นผล|cholesterol|blood|disease|cure|diabet|heart|kidney|liver|triglycer|cancer|\btreat|\bpain|insomnia|surgery|lose weight|weight loss|benefit/],
   ['ship', /ค่าส่ง|จัดส่ง|ส่งกี่|ส่งฟรี|ส่งของ|ส่งไป|ส่งถึง|ส่งวัน|ส่งต่าง|ต่างจังหวัด|ส่ง.{0,20}ไหม|กี่วันถึง|กี่วันได้|ได้ของ|ขนส่ง|shipping|deliver|\bship\b/],
   ['genuine', /ของแท้|ของจริง|ปลอม|เลข\s*อย|(^|[\s?])อย\.?($|[\s?])|มี\s*อย\.?($|[\s?ไห])|ตัวแทน|เช็[กค]|น่าเชื่อถือ|โกง|หลอก|fake|genuine|authentic|\bfda\b|dealer|scam/],
   ['halal', /ฮาลาล|อิสลาม|มุสลิม|halal|muslim/],
@@ -63,7 +64,7 @@ const RULES: [string, RegExp][] = [
 
 /** เรื่องที่ลูกค้าถาม (ใช้ทดสอบด้วย) null = ไม่เข้าใจ */
 export function intentOf(q: string): string | null {
-  const s = q.toLowerCase().normalize('NFC').replace(/ํา/g, 'ำ').replace(nameRe, ' ');
+  const s = q.toLowerCase().normalize('NFC').replace(/ํา/g, 'ำ').replace(/’/g, "'").replace(nameRe, ' ');
   return RULES.find(([, re]) => re.test(s))?.[0] ?? (mentioned(q) ? 'about' : null);
 }
 
@@ -88,6 +89,8 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
   switch (intentOf(q)) {
     case 'urgent':
       return R(t('ถ้ามีอาการแบบนี้ตอนนี้ โทร 1669 ทันทีนะคะ อย่ารอคำตอบจากแชต', 'If this is happening now, call 1669 (Thai emergency medical service) right away. Do not wait for this chat.'), { action: { kind: 'call', tel: '1669', label: t('โทร 1669 เจ็บป่วยฉุกเฉิน', 'Call 1669, medical emergency') } });
+    case 'reaction':
+      return R(t('ถ้าทานแล้วรู้สึกผิดปกติ ให้หยุดทานก่อน แล้วไปหาหมอหรือเภสัชกร เอากล่องไปให้ดูด้วยนะคะ ถ้าหายใจลำบาก หรือหน้าและปากบวม โทร 1669 ทันที', 'If you feel unwell after taking it, stop and see a doctor or pharmacist. Bring the box with you. If you have trouble breathing, or your face or mouth swells, call 1669 (Thai emergency medical service) right away.'));
     case 'human':
       return R(t('ได้ค่ะ กดปุ่มนี้เพื่อคุยกับทีมงานทาง LINE', 'Of course. Tap below to reach our team on LINE.'), { action: { kind: 'line' } });
     case 'refund':

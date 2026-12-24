@@ -8,5 +8,6 @@ import Base from '@/layouts/Base.astro';
 </Base>
 <script>
   import { mountInnerBody } from '@/scenes/innerBody.js';
-  (window as any).__ibApi = mountInnerBody(document.getElementById('bake')!, { lite: false, onReady: () => ((window as any).__ibReady = true) });
+  const w = window as Window & { __ibApi?: unknown; __ibReady?: boolean };
+  w.__ibApi = mountInnerBody(document.getElementById('bake')!, { lite: false, onReady: () => (w.__ibReady = true) });
 </script>

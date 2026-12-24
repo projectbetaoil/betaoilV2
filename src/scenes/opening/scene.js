@@ -1,13 +1,13 @@
-// @ts-nocheck
 // ฉากเปิดตัว Beta Oil สั้นๆ เรื่องเดียวต่อกัน: พี่บินถือกล่อง > เม็ดลอยออกจากกล่อง > มือบีบเม็ด น้ำมันไหลออกมา > น้ำมันรวมกันเป็นกล่อง
 // unbox.js = กล่อง เม็ด แผง · press.js = มือบีบเม็ด · flow.js = เกลียวน้ำมันกับส่วนผสม · oil.js = เนื้อน้ำมัน · ไฟล์นี้ = จังหวะ และก้อนน้ำมันที่กลายเป็นกล่อง (shader)
 // พิกัด: หน่วยโลก ระนาบ z=0 ตรงกับจอ ทุกส่วนใช้พิกัดเดียวกัน จึงส่งต่อกันได้พอดี
 import { img } from './assets.js';
-import { LIGHT, PILL, BURST, NOZZLE, BOX, SMALL, pick, grab, bitmap, wake, rest as sleep, away, quiet } from './base.js';
+import { LIGHT, PILL, BURST, NOZZLE, BOX, pick, grab, bitmap, wake, rest as sleep, away, quiet } from './base.js';
 import { swirl } from './coil.js';
 import { canTape, createTape } from './tape.js';
 const still = n => img(`${n}.webp`);
 const film = n => img(`${n}.mp4`);
+/** ชนิดของ element ขึ้นกับ id ใน OpeningScene.astro @type {(id: string) => any} */
 const $ = id => document.getElementById(id);
 const END = 19.6;                  // ความยาวเรื่อง (หน่วยเวลาของตาราง T)
 let pace = 1;                      // ช่วงถัดไปยังไม่พร้อม: ค่อยๆ ผ่อนความเร็วแล้วค่อยๆ เร่งกลับ ไม่หยุดกึก
@@ -54,7 +54,6 @@ const ramp = (t, a, b) => clamp((t - a) / (b - a));
 const io = x => x * x * (3 - 2 * x);
 const out = x => 1 - (1 - x) ** 3;
 const glide = x => x * x * x * (x * (6 * x - 15) + 10);          // ออกตัวและจอดนุ่มสุด ใช้กับกล้อง
-const inOut = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
 const mix = (a, b, k) => a + (b - a) * k;
 const spring = x => { if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1; x = x ** 1.5; return 1 - Math.exp(-5 * x) * Math.cos(7.5 * x) * (1 - x); };      // เด้งเบาๆ ออกตัวนุ่ม
 
@@ -223,7 +222,7 @@ function layout() {
   const pu = H / 2 / half, bot = H - 110, u = wide ? Math.min(.00318 * half / 2.2, 2 * hw * .95 / 850) : Math.min(2 * hw * .86, 5) / 820, top = 62 + 2.15 * clamp(W * .1, 38, 66) + 50 * u * pu, sy0 = wide ? -.02 : (H / 2 - (top + bot) / 2) / pu, D = wide ? 2 * half + 1.2 : 1.14 * half, D2 = wide ? D : 1.3 * half + .75;
   // ฉากจบ: กล่องกลาง ลูกแก้วสามลูก แผงยา ตามภาพหน้าเว็บ
   const e0 = Math.min(1.12, hw / 2.35), e1 = wide ? Math.min(e0, .84 * half / 2.2) : Math.min(hw / 1.22, half * .55 - .5);
-  L = { pouchH: Math.min(3.05, half * 1.45, hw * 1.95), half, hw, wide, D2, coil: wide ? swirl(1120, 235, 2) : swirl(clamp((bot - top) / pu / u - 20, 520, 900), 185, 1.75), man1, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0] };
+  L = { px: 0, pouchH: Math.min(3.05, half * 1.45, hw * 1.95), half, hw, wide, D2, coil: wide ? swirl(1120, 235, 2) : swirl(clamp((bot - top) / pu / u - 20, 520, 900), 185, 1.75), man1, b0: held(man1), fx: px, fy: py, sc, u, sy0, D, e0, e1, c0: [0, wide ? .1 : half * .3], c1: [0, wide ? -.3 : half * .0] };
   L.px = H / 2 / half; unKey = ''; gaps();
 }
 // ช่องว่างกลางหัวเรื่องเท่าขนาดสินค้าที่เห็นจริง
@@ -329,7 +328,7 @@ function render(t) {
   // จอตั้ง: ตอนจบขยายกล่องให้เด่น แล้วเรียงส่วนผสมไว้บนกับล่างแทนด้านข้าง
   const E = L.wide ? 0 : mv, big = Math.max(L.e0, L.e1), at = [[-1.42, .72, 1.34], [-1.3, -.86, .9], [1.22, -.9, 1.3]], up = [[-.66, .98, .98], [-.66, -1.0, .74], [.62, -.98, 1.02]];
   at.map((a, i) => a.map((v, j) => mix(v, up[i][j], E))).forEach(([x, y, d], i) => {
-    const r = ramp(t, T.bubble[i], T.bubble[i] + 1.7), k = out(io(r) * .5 + r * .5), el = BUB[i], w = d * S * L.px, f = .02 * Math.sin(live * .9 + i * 2.1) * settle;
+    const r = ramp(t, T.bubble[i], T.bubble[i] + 1.7), k = out(io(r) * .5 + r * .5), el = BUB[i], f = .02 * Math.sin(live * .9 + i * 2.1) * settle;
     el.style.visibility = r > 0 ? '' : 'hidden'; if (r <= 0) return;
     put(el, `${1.34 * big * L.px}px`, 'width'); el.style.opacity = Math.min(1, r * 4);
     el.style.transform = `translate(${sx(cx + x * S * k)}px,${sy(cy + y * S * k + Math.sin(k * Math.PI) * .25 + f)}px) translate(-50%,-50%) scale(${Math.max(.01, spring(r) * S * d / big / 1.34)}) rotate(${(1 - k) * 40 + Math.sin(live * .7 + i) * 1.5}deg)`;
@@ -521,7 +520,8 @@ const atTop = () => Math.abs(root.scrollTop - start) < 24;
 const movie = () => auto === 1 && aim === null;                                                     // กำลังเล่นเองอยู่
 // ยังไม่เริ่มเล่น: ล็อกแค่ 4 วินาทีแรก เน็ตช้ามากลูกค้าเลื่อนไปดูส่วนอื่นได้ ไม่ติดอยู่หน้านี้
 const holding = () => (atTop() || pinned) && (auto === 0 ? performance.now() < 4000 : auto < 3 || !hurry && performance.now() - ended < REST);
-let nudge = 0;
+/** @type {ReturnType<typeof setTimeout>} */
+let nudge;
 function hint() { clearTimeout(nudge); $('skip').classList.add('hey'); nudge = setTimeout(() => $('skip').classList.remove('hey'), 700); }
 // เลื่อนอยู่ในตะกร้า เมนู หรือกล่องที่เลื่อนในตัวเอง ไม่ใช่เลื่อนฉาก
 const inner = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return !!document.querySelector('dialog:modal'); };
@@ -547,7 +547,7 @@ function wheel(e) {
 }
 if (!calm.matches) {
   addEventListener('wheel', wheel, { passive: false, capture: true });                             // capture: ต้องได้สิทธิ์ก่อนตัวเลื่อนช้าของเว็บ (src/lib/slow-wheel.ts)
-  addEventListener('keydown', e => { if (/^( |Page|Arrow|End)/.test(e.key)) pushed = performance.now(); if ((movie() || auto === 3) && holding() && [' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !e.target.closest?.('a,button,input,textarea,select,dialog,[role=dialog]')) { e.preventDefault(); hint(); } });
+  addEventListener('keydown', e => { if (/^( |Page|Arrow|End)/.test(e.key)) pushed = performance.now(); if ((movie() || auto === 3) && holding() && [' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !/** @type {any} */(e.target).closest?.('a,button,input,textarea,select,dialog,[role=dialog]')) { e.preventDefault(); hint(); } });
   let p0 = null;
   stage.addEventListener('touchstart', e => { p0 = e.touches.length > 1 || !atTop() ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, did: false }; }, { passive: true });
   stage.addEventListener('touchmove', e => {
@@ -559,7 +559,7 @@ if (!calm.matches) {
   }, { passive: false });
 }
 let press0 = null;
-stage.addEventListener('pointerdown', e => { press0 = e.isPrimary && !e.target.closest('a,button,input') ? [e.clientX, e.clientY, performance.now()] : null; });
+stage.addEventListener('pointerdown', e => { press0 = e.isPrimary && !/** @type {any} */(e.target).closest('a,button,input') ? [e.clientX, e.clientY, performance.now()] : null; });
 stage.addEventListener('pointercancel', () => { press0 = null; });
 stage.addEventListener('pointerup', e => {
   const p = press0; press0 = null; if (!p || calm.matches || !raf || auto === 3 || hurry) return;
@@ -583,7 +583,7 @@ const FLIP = [0, 2.4, 4.1, 4.8, 6.2, 7.5, 8.9, 10.1, 11.3, 12.9, 13.7, 15.9, 17.
 const Q = /[?&]q=(high|low)\b/.exec(location.search)?.[1], FLAG = 'bo-opening-build', SLOW = 'bo-opening-slow2';      // SLOW = "ครั้ง,เวลา" ที่เครื่องนี้วาดไม่ทัน ครบ 2 ครั้งใน 1 วันจึงใช้แบบเบาทันที (ครั้งเดียวอาจแค่เปิดหลายแท็บหรืออัดจอ)
 try { if (Q !== 'high') scale = clamp(+localStorage.getItem(FITS) * 1.1 || 1, .4, 1); } catch { /* โหมดส่วนตัว */ }
 const strong = document.documentElement.dataset.qs === '1';                                          // เครื่องแรง (ดู qualityScript): ไม่จำว่าช้า ลอง 3D ใหม่ทุกครั้ง
-const slowed = () => { try { const [k, at] = (localStorage.getItem(SLOW) || '').split(','); return Date.now() - at < 864e5 ? +k : 0; } catch { return 0; } };
+const slowed = () => { try { const [k, at] = (localStorage.getItem(SLOW) || '').split(','); return Date.now() - +at < 864e5 ? +k : 0; } catch { return 0; } };
 // เว็บตั้งระดับ low เพราะเบราว์เซอร์รายงาน 2g อย่างเดียว (4G สัญญาณอ่อนก็รายงานแบบนี้) ตัวเครื่องยังไหว จึงแสดง 3D ได้
 function onlyNet() {
   const n = navigator, c = n.connection || {}; if (c.effectiveType !== '2g' || c.saveData || n.deviceMemory <= 2 || n.hardwareConcurrency <= 2) return false;
@@ -592,7 +592,7 @@ function onlyNet() {
 let tries = 0;                                    // โหลดค้างติดกันกี่ครั้ง สองครั้งขึ้นไปจึงใช้ภาพนิ่ง
 function weak() {
   const n = navigator, c = n.connection || {}; let crashed = false;
-  try { const [at, k = 0] = (localStorage.getItem(FLAG) || '').split(','); tries = at > 0 && Date.now() - at < 18e5 ? +k + 1 : 0; crashed = tries > 1; if (crashed) localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ }
+  try { const [at, k] = (localStorage.getItem(FLAG) || '').split(',').map(Number); tries = at > 0 && Date.now() - at < 18e5 ? (k || 0) + 1 : 0; crashed = tries > 1; if (crashed) localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ }
   if (calm.matches) return 'ลดการเคลื่อนไหว';
   if (Q) return Q === 'low' && 'q=low';
   // ทุกเครื่อง: เล่นวิดีโอที่อัดจากฉาก 3D เดียวกัน · 3D สดต้องเตรียมการ์ดจอหลายวินาทีและแทรกระหว่างเล่น จึงกระตุกแม้บนคอม · ดู 3D สดได้ที่ ?q=high
@@ -610,7 +610,7 @@ let locked = false, why = '';
 function info() { if (!/[?&]info\b/.test(location.search)) return; const p = $('info') || stage.appendChild(Object.assign(document.createElement('p'), { id: 'info' })); p.style.cssText = 'position:absolute;left:8px;top:8px;margin:0;padding:6px 10px;background:#fff;color:#000;z-index:9;font-size:20px'; const g = gl?.getExtension('WEBGL_debug_renderer_info'); p.textContent = `${locked ? (clip?.on ? 'วิดีโอ: ' : 'ภาพนิ่ง: ') + why : upto >= END ? '3D ครบ' : ready ? '3D ช่วงแรก' : 'กำลังเตรียม 3D'} · ${ready3.toFixed(0)}ms · ${scale.toFixed(2)}/${sharp.toFixed(2)} · เริ่ม 3D ${(when / 1000).toFixed(1)}s ครบ ${(whole / 1000).toFixed(1)}s · ${g ? gl.getParameter(g.UNMASKED_RENDERER_WEBGL) : ''}`; }
 function pic(i) {
   const k = (L.wide ? 'w' : 'p') + i; if (i < 1 || i >= FLIP.length) return null;
-  if (!pics[k]) { const el = new Image(); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p9' || k === 'p10') el.style.objectPosition = '50% 0'; else if (!L.wide && i > 10) el.style.objectPosition = '50% 25%'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
+  if (!pics[k]) { const el = /** @type {any} */(new Image()); el.alt = ''; el.decoding = 'async'; el.src = still('l-' + k); if (k === 'p9' || k === 'p10') el.style.objectPosition = '50% 0'; else if (!L.wide && i > 10) el.style.objectPosition = '50% 25%'; pics[k] = el; $('still').append(el); el.decode().then(() => { el.ok = true; if (lite) render(t); }, () => {}); }
   return pics[k];
 }
 // เปลี่ยนภาพเมื่อเลยครึ่งทางไปจังหวะถัดไป โดยภาพใหม่จางขึ้นทับภาพเดิมช่วงสั้นๆ หยุดเลื่อนตรงไหนจึงเห็นภาพเดียวชัดๆ เสมอ ไม่ค้างเป็นภาพซ้อน
@@ -657,6 +657,7 @@ function pieces() {
 }
 let taped = false;                               // เบราว์เซอร์ไม่ให้ <video> เล่นเอง (iPhone โหมดประหยัดแบต): ถอดภาพเองจากไฟล์เดียวกัน ลื่นเท่ากัน (tape.js)
 // หนึ่งไฟล์วิดีโอ: ปกติใช้ <video> · เบราว์เซอร์ไม่ให้เล่นเองใช้ tape.js · lost = เล่นไม่ได้, primed = พร้อมให้เลื่อนไปเฟรมที่ต้องการ
+/** @returns {any} <video> หรือ canvas ที่สั่งเล่นได้เหมือนกัน */
 function open(name, primed, lost) {
   const src = film(name), el = taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src }); el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
   el.addEventListener('error', lost);
@@ -674,12 +675,12 @@ function film0() {
   const c = navigator.connection || {}, wide = L.wide;
   if (clip || calm.matches || c.saveData || c.effectiveType === 'slow-2g' && !Q || !fits()) return;
   const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1920 : 720, height: wide ? 836 : 1328 }), name = 'clip-' + (wide ? 'w' : 'p');
-  const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
+  /** @type {any} */ const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
     show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; setTimeout(() => { if (clip === me) stage.classList.remove('pre'); }, 400); if (cur) { cur.className = ''; cur = null; } info(); },
     // ไฟล์ย้อนกลับ: โหลดหลังเล่นจบรอบแรก ไม่แย่งเน็ตกับการเปิดหน้า
     rewind() {
-      if (me.back) return; const b = me.back = open(name + 'r', () => { if (me.v !== b) { b.pause(); seek(me, b, pos); } b.primed = true; }, me.noBack); $('still').insertBefore(b, snap);
+      if (me.back) return; /** @type {any} */ const b = me.back = open(name + 'r', () => { if (me.v !== b) { b.pause(); seek(me, b, pos); } b.primed = true; }, me.noBack); $('still').insertBefore(b, snap);
     },
     noBack: () => { const b = me.back; if (!b) return; if (me.v === b) return drop(); me.back = null; shut(b, me.noBack); },
     lost: e => { if (clip !== me) return; drop(); if (e && barred(e)) { taped = true; film0(); } } };
@@ -748,7 +749,7 @@ async function renew() {
 }
 async function build() {
   // ดึงทุกไฟล์พร้อมกัน แต่เตรียมการ์ดจอทีละช่วง: ช่วงแกะกล่องเสร็จก่อนก็ใช้ได้เลย ไม่ต้องรอทั้งเรื่อง
-  let open; const first = new Promise(r => { open = r; });
+  /** @type {(v?: unknown) => void} */ let open; const first = new Promise(r => { open = r; });
   let got; const mine = new Promise(r => { got = r; });                                            // ไฟล์ของช่วงแกะกล่องมาครบก่อน ค่อยโหลดไฟล์ของช่วงถัดไป (สำคัญกับเน็ตช้า)
   wake(); const early = Object.fromEntries(BOX.map(n => { const p = grab(pick(n)); p.catch(() => {}); return [n, p]; }));
   let last; const late = new Promise(r => { last = r; });                                          // ไฟล์ของฉากจบ
@@ -824,7 +825,7 @@ async function build() {
 var ready3 = 0;                                   // เวลาวาดเฟรมที่หนักสุด (ms)
 // ภาพที่ใช้ช่วงหลัง โหลดหลังภาพแรกขึ้นแล้ว ไม่แย่งเน็ตกัน
 const later = () => {
-  document.querySelectorAll('#stage img[data-src]').forEach(el => { el.src = el.dataset.src; el.removeAttribute('data-src'); });
+  document.querySelectorAll('#stage img[data-src]').forEach((/** @type {any} */ el) => { el.src = el.dataset.src; el.removeAttribute('data-src'); });
   BEANS.forEach(({ el, f }) => { if (!el.src) { el.src = still(f); $('beans').append(el); } });              // เม็ดลอยมีเฉพาะฉากจบ จึงโหลดหลังไฟล์ 3D
 };
 await new Promise(r => setTimeout(r));                       // แบ่งงานตอนเปิดหน้าเป็นสองก้อน
@@ -843,5 +844,5 @@ else {
   if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });
 }
-// ใช้ตรวจภาพทีละจังหวะ
-window.scene = { reel: REEL, frame: v => { t = REEL[Math.min(v, REEL.length - 1)]; live = v / 60; render(t); }, pose: v => unbox(v), rate, seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? clip?.on ? 'video ' : 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+// ใช้ตรวจภาพทีละจังหวะ: มีเฉพาะตอน npm run dev หรือ PUBLIC_LAB=1 npm run build ไม่ขึ้นเว็บจริง
+if (import.meta.env.DEV || import.meta.env.PUBLIC_LAB) /** @type {any} */(window).scene = { reel: REEL, frame: v => { t = REEL[Math.min(v, REEL.length - 1)]; live = v / 60; render(t); }, pose: v => unbox(v), rate, seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? clip?.on ? 'video ' : 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };

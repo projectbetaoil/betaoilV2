@@ -27,7 +27,6 @@ export function mountReviewGlobe(root: HTMLElement) {
   const chips = [...root.querySelectorAll<HTMLButtonElement>('.rg-chips button')];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = () => stage.clientWidth < 600;
-  const title = root.querySelector<HTMLElement>('.rg-title')!;
   // มุมกล้องเริ่มต้น: ให้ประเทศไทยทั้งประเทศอยู่ในพื้นที่ใต้หัวข้อพอดี (ไม่ให้รูปไปซ้อนกับหัวข้อ) ทุกขนาดจอ
   const TH: [[number, number], [number, number]] = [[97.3, 5.6], [105.7, 20.5]];
   // เว้นที่ให้ส่วนหัว/แถบควบคุม (แต่ละแบบวางไม่เหมือนกัน) แล้วจัดให้ไทยอยู่ในพื้นที่ที่เหลือ

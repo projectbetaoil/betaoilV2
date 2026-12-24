@@ -31,8 +31,6 @@ const cats = [...new Set(items.map((p) => p.category))];
 // แบนเนอร์สินค้าแนะนำ (ตั้ง featured: true ใน products.ts ไม่ตั้ง = ตัวแรก)
 const hero = items.find((p) => p.featured) ?? items[0] ?? null;
 const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100) : 0;
-// การ์ดข้างแบนเนอร์: สินค้าอื่นในร้าน เรียงกล่อง 3 ใบ (ไม่นับตัวในแบนเนอร์)
-const others = items.filter((p) => p !== hero);
 // การ์ดหมวด (ซ้อนขอบล่างแบนเนอร์): กดแล้วกรองตารางสินค้าตามหมวด · สีการ์ด = สีของสินค้าตัวแรกในหมวด
 const tiles = cats.map((c) => {
   const inCat = items.filter((p) => p.category === c);

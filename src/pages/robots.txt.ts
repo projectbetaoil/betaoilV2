@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 // เปิดให้ bot ค้นหา และ AI search ทุกตัวเข้าอ่านได้ (เพื่อให้ ChatGPT / Perplexity / Gemini / Claude / Copilot ยกเว็บเราไปตอบ)
-// ปิดเฉพาะหน้าซื้อของและหน้าทดลอง
+// ปิดเฉพาะหน้าซื้อของและหลังบ้าน
 const ai = [
   'Googlebot', 'Google-Extended', 'Bingbot',
   'OAI-SearchBot', 'ChatGPT-User', 'GPTBot',
@@ -12,8 +12,7 @@ const block = `Allow: /
 Disallow: /cart/
 Disallow: /checkout/
 Disallow: /account/
-Disallow: /admin/
-Disallow: /lab/`;
+Disallow: /admin/`;
 export const GET: APIRoute = ({ site }) => new Response(
 `User-agent: *
 ${block}

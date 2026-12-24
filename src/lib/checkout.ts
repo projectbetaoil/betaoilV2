@@ -40,16 +40,11 @@ const miniHtml = (ul: HTMLElement, rc?: Receipt) => {
   }));
 };
 const totals = () => {
-  const { sub, ship, discount, total } = promoTotals(); const pr = promo();
-  return { sub, ship, discount, total, pr,
-    discT: discount ? `−${baht(discount)}` : tx('ส่งฟรี', 'Free shipping'),
+  const { sub, ship, total } = promoTotals(); const pr = promo();
+  return { sub, ship, total, pr,
     subT: sub == null ? tx('รอราคา', 'Price pending') : baht(sub),
     shipT: ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship),
     totT: total == null ? tx('รอราคา', 'Price pending') : baht(total) };
-};
-const discRows = (pre: string, t: ReturnType<typeof totals>) => {
-  q(`[data-${pre}-disc]`).hidden = t.pr.status !== 'applied';
-  if (t.pr.status === 'applied') { q(`[data-${pre}-dcode]`).textContent = t.pr.code; q(`[data-${pre}-damt]`).textContent = t.discT; }
 };
 const draw = () => {
   const r = rows(); const t = totals();
@@ -57,7 +52,7 @@ const draw = () => {
   q('[data-co-main]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
   q('[data-co-bar]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
   miniHtml(q('[data-mini]'));
-  q('[data-s-sub]').textContent = t.subT; q('[data-s-ship]').textContent = t.shipT; q('[data-s-total]').textContent = t.totT; discRows('s', t);
+  q('[data-s-sub]').textContent = t.subT; q('[data-s-ship]').textContent = t.shipT; q('[data-s-total]').textContent = t.totT;
   q('[data-total-top]').textContent = t.totT; q('[data-total-bar]').textContent = t.totT;
   const n = r.reduce((s, x) => s + x.qty, 0);
   q('[data-sum-label]').textContent = tx(`ดูรายการสินค้า (${n} ชุด)`, `Show items (${n} ${n === 1 ? 'set' : 'sets'})`);
@@ -172,7 +167,7 @@ let zipSeq = 0;
 const onZip = async (zip: string) => {
   const id = ++zipSeq;
   if (!/^\d{5}$/.test(zip)) { zipBox.hidden = true; return; }
-  let hits: Place[] = [];
+  let hits: Place[];
   try { hits = await byZip(zip); } catch { return; }
   if (id !== zipSeq) return;
   const sub = F('subdistrict').value.trim(), dist = F('district').value.trim();
@@ -442,7 +437,7 @@ const showReview = (placed?: Receipt, edit = false) => {
   q('[data-r-id]').textContent = placed?.order_no ?? orderId;
   q('[data-r-orders]').hidden = true;
   miniHtml(q('[data-review-items]'), placed);
-  q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; discRows('r', t);
+  q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; q('[data-r-disc]').hidden = true;
   q('[data-r-cod]').hidden = true; q('[data-r-diff]').hidden = true;
   if (placed) drawReceipt(placed, t.total);
   q('[data-r-pend]').hidden = t.pr.status !== 'pending';
@@ -459,7 +454,7 @@ const showReview = (placed?: Receipt, edit = false) => {
     `Order number: ${orderId}`,
     ...r.map((x) => `• ${x.product.name} ${x.variant.labelEn} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
     `Subtotal ${t.subT} · Shipping ${t.shipT}`,
-    ...(t.pr.status === 'applied' ? [`Discount code ${t.pr.code}: ${t.discT}`] : t.pr.status === 'pending' ? [`Discount code: ${t.pr.code} (please check and apply it)`] : []),
+    ...(t.pr.status === 'pending' ? [`Discount code: ${t.pr.code} (please check and apply it)`] : []),
     `Total ${t.totT}`,
     `Payment: ${PAY[d.pay]}`,
     '',
@@ -473,7 +468,7 @@ const showReview = (placed?: Receipt, edit = false) => {
     `เลขคำสั่งซื้อ: ${orderId}`,
     ...r.map((x) => `• ${x.product.name} ${x.variant.label} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
     `ยอดสินค้า ${t.subT} · ค่าส่ง ${t.shipT}`,
-    ...(t.pr.status === 'applied' ? [`โค้ดส่วนลด ${t.pr.code}: ${t.discT}`] : t.pr.status === 'pending' ? [`โค้ดส่วนลด: ${t.pr.code} (รบกวนร้านตรวจสอบและหักส่วนลดให้ด้วยครับ/ค่ะ)`] : []),
+    ...(t.pr.status === 'pending' ? [`โค้ดส่วนลด: ${t.pr.code} (รบกวนร้านตรวจสอบและหักส่วนลดให้ด้วยครับ/ค่ะ)`] : []),
     `ยอดรวม ${t.totT}`,
     `ชำระเงิน: ${PAY[d.pay]}`,
     '',

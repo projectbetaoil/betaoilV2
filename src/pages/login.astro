@@ -17,19 +17,19 @@ const { t } = useLang(Astro);
       </div>
 
       <!-- เข้าสู่ระบบ -->
-      <form id="v-in" role="tabpanel" aria-labelledby="tab-in" data-v="in" novalidate>
+      <div id="v-in" role="tabpanel" aria-labelledby="tab-in" style="display:contents"><form data-v="in" novalidate>
         <h1>{t('ยินดีต้อนรับกลับมา', 'Welcome back')}</h1>
         <label class="f"><span>{t('อีเมล', 'Email')}</span><input name="email" type="email" inputmode="email" autocomplete="username" required maxlength="254" /></label>
         <label class="f"><span>{t('รหัสผ่าน', 'Password')}</span>
-          <span class="pw"><input name="password" type="password" autocomplete="current-password" required /><button type="button" class="eye" data-eye aria-label={t('แสดงรหัสผ่าน', 'Show password')} aria-pressed="false">{t('แสดง', 'Show')}</button></span>
+          <span class="pw"><input name="password" type="password" autocomplete="current-password" required /><button type="button" class="eye" data-eye><span data-eye-t>{t('แสดง', 'Show')}</span><span class="sr">{t('รหัสผ่าน', ' password')}</span></button></span>
         </label>
         <button type="button" class="link" data-go="forgot">{t('ลืมรหัสผ่าน?', 'Forgot password?')}</button>
         <p class="err" role="alert" data-err hidden></p>
         <button class="btn buy go" type="submit">{t('เข้าสู่ระบบ', 'Sign in')}</button>
-      </form>
+      </form></div>
 
       <!-- สมัครสมาชิก -->
-      <form id="v-up" role="tabpanel" aria-labelledby="tab-up" data-v="up" novalidate hidden>
+      <div id="v-up" role="tabpanel" aria-labelledby="tab-up" style="display:contents"><form data-v="up" novalidate hidden>
         <h1>{t('สมัครสมาชิก', 'Create an account')}</h1>
         <ul class="perks">
           <li><Icon name="package" size={18} />{t('ดูคำสั่งซื้อและเลขพัสดุได้ทุกเครื่อง', 'See your orders and tracking on any device')}</li>
@@ -37,7 +37,7 @@ const { t } = useLang(Astro);
         </ul>
         <label class="f"><span>{t('อีเมล', 'Email')}</span><input name="email" type="email" inputmode="email" autocomplete="email" required maxlength="254" /></label>
         <label class="f"><span>{t('ตั้งรหัสผ่าน (อย่างน้อย 8 ตัว)', 'Password (8+ characters)')}</span>
-          <span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /><button type="button" class="eye" data-eye aria-label={t('แสดงรหัสผ่าน', 'Show password')} aria-pressed="false">{t('แสดง', 'Show')}</button></span>
+          <span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /><button type="button" class="eye" data-eye><span data-eye-t>{t('แสดง', 'Show')}</span><span class="sr">{t('รหัสผ่าน', ' password')}</span></button></span>
         </label>
         <label class="ck"><input type="checkbox" name="pdpa" required />
           <span>{t(<>ยอมรับ <a href="/privacy/" target="_blank">นโยบายความเป็นส่วนตัว</a> ให้ร้านเก็บอีเมล ที่อยู่ และประวัติคำสั่งซื้อไว้ในบัญชี</>, <>I accept the <a href="/privacy/" target="_blank">privacy policy</a> and let the store keep my email, address and orders in my account</>)}</span>
@@ -45,7 +45,7 @@ const { t } = useLang(Astro);
         <p class="err" role="alert" data-err hidden></p>
         <button class="btn buy go" type="submit">{t('สมัครสมาชิก', 'Create account')}</button>
         <p class="small">{t('ไม่สมัครก็สั่งซื้อได้ตามปกติ', 'You can still order without an account.')}</p>
-      </form>
+      </form></div>
 
       <!-- ลืมรหัสผ่าน -->
       <form data-v="forgot" novalidate hidden>
@@ -61,7 +61,7 @@ const { t } = useLang(Astro);
       <form data-v="reset" novalidate hidden>
         <h1>{t('ตั้งรหัสผ่านใหม่', 'Set a new password')}</h1>
         <label class="f"><span>{t('รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)', 'New password (8+ characters)')}</span>
-          <span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /><button type="button" class="eye" data-eye aria-label={t('แสดงรหัสผ่าน', 'Show password')} aria-pressed="false">{t('แสดง', 'Show')}</button></span>
+          <span class="pw"><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /><button type="button" class="eye" data-eye><span data-eye-t>{t('แสดง', 'Show')}</span><span class="sr">{t('รหัสผ่าน', ' password')}</span></button></span>
         </label>
         <p class="err" role="alert" data-err hidden></p>
         <button class="btn buy go" type="submit">{t('บันทึกรหัสใหม่', 'Save new password')}</button>
@@ -120,7 +120,7 @@ const { t } = useLang(Astro);
   });
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-eye]')) b.addEventListener('click', () => {
     const i = b.previousElementSibling as HTMLInputElement; const on = i.type === 'password';
-    i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? tx('ซ่อน', 'Hide') : tx('แสดง', 'Show');
+    i.type = on ? 'text' : 'password'; b.querySelector('[data-eye-t]')!.textContent = on ? tx('ซ่อน', 'Hide') : tx('แสดง', 'Show');
   });
 
   const sent = (h: string, p: string) => { $('[data-sent-h]').textContent = h; $('[data-sent-p]').textContent = p; show('sent'); $('[data-v="sent"]').focus(); };
@@ -190,6 +190,7 @@ const { t } = useLang(Astro);
   input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
   .pw { position: relative; display: block; }
   .pw input { padding-right: 72px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* ให้โปรแกรมอ่านจออ่าน "แสดงรหัสผ่าน" */
   .eye { position: absolute; right: 4px; top: 4px; bottom: 4px; min-width: 60px; border: 0; border-radius: 9px; background: #f3f0e8; font: inherit; font-size: 16px; font-weight: 700; color: var(--color-navy); cursor: pointer; }
   .link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 700; color: var(--color-link); cursor: pointer; }
   .link.back { margin-top: 8px; }

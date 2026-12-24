@@ -1,9 +1,11 @@
 // Edge Function: order-worker
-// ทำงานในคิว (jobs) ที่ฐานข้อมูลสร้างเมื่อเกิดเหตุการณ์ เช่น ออเดอร์ใหม่ → แจ้งแอดมินทาง LINE
+// ทำงานในคิว (jobs) ที่ฐานข้อมูลสร้างเมื่อเกิดเหตุการณ์ เช่น ออเดอร์ใหม่ → แจ้งกลุ่ม Lark ของร้าน
 // ถูกเรียกทุก 1 นาทีโดย pg_cron (ดู docs/BACK-OFFICE.md) ต้องแนบ header x-worker-secret
 //
-// Secrets (Supabase > Edge Functions > Secrets):
-//   WORKER_SECRET              รหัสที่ cron ส่งมา (ตั้งเอง ยาวๆ สุ่ม)
+// ความลับใน Vault (อ่านผ่าน worker_settings ดู migration order_alerts_lark):
+//   lark_webhook_url           webhook ของกลุ่ม Lark (ไม่ตั้ง = ข้าม)
+//   order_worker_secret        รหัสที่ cron ส่งมา
+// Secrets ที่ไม่บังคับ (Supabase > Edge Functions > Secrets):
 //   LINE_CHANNEL_ACCESS_TOKEN  + LINE_ADMIN_TO   แจ้งแอดมินทาง LINE OA (ไม่ตั้ง = ข้าม)
 //   ADMIN_WEBHOOK_URL          (ไม่บังคับ) Discord/Slack/Google Chat
 //   TRACK17_KEY                ถามสถานะพัสดุจากขนส่ง (17TRACK) ส่งถึงแล้วปิดออเดอร์ให้เอง (ไม่ตั้ง = ใช้ทางสำรอง 7 วัน)
@@ -13,7 +15,7 @@
 import { processJobs } from './app/process-jobs.ts';
 import { checkShipments } from './app/check-shipments.ts';
 import { supabaseStore } from './adapters/supabase.ts';
-import { lineNotifier, webhookNotifier } from './adapters/notifiers.ts';
+import { larkNotifier, lineNotifier, webhookNotifier } from './adapters/notifiers.ts';
 import { track17 } from './adapters/track17.ts';
 import type { Notifier } from './domain/types.ts';
 
@@ -28,13 +30,17 @@ const safeEqual = (a: string, b: string) => {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
-  if (!safeEqual(req.headers.get('x-worker-secret') ?? '', env('WORKER_SECRET'))) return new Response('forbidden', { status: 403 });
+  const given = req.headers.get('x-worker-secret') ?? '';
+  if (!given) return new Response('forbidden', { status: 403 });
+  const store = supabaseStore(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'));
+  const cfg = await store.settings();
+  if (!safeEqual(given, cfg.order_worker_secret ?? '')) return new Response('forbidden', { status: 403 });
 
   const notifiers: Notifier[] = [];
+  if (cfg.lark_webhook_url) notifiers.push(larkNotifier(cfg.lark_webhook_url));
   if (env('LINE_CHANNEL_ACCESS_TOKEN') && env('LINE_ADMIN_TO')) notifiers.push(lineNotifier(env('LINE_CHANNEL_ACCESS_TOKEN'), env('LINE_ADMIN_TO')));
   if (env('ADMIN_WEBHOOK_URL')) notifiers.push(webhookNotifier(env('ADMIN_WEBHOOK_URL')));
 
-  const store = supabaseStore(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'));
   const courier = env('TRACK17_KEY') ? track17(env('TRACK17_KEY'), JSON.parse(env('TRACK17_CARRIERS') || '{}')) : null;
   const deps = {
     store,

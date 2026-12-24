@@ -18,6 +18,7 @@ const { item } = Astro.props;
 const url = `${SITE_URL}${item.url}`;
 const howToTitle = item.unit === 'หลอด' ? 'วิธีใช้' : 'วิธีชงดื่ม';
 const priced = item.packs.filter((k) => k.price != null);
+const heroImage = item.packImages?.[priced[0]?.boxes] ?? item.image; // ภาพแรกในแกลเลอรี (ProductHero ใช้ลำดับเดียวกัน)
 const ld = {
   '@context': 'https://schema.org',
   '@type': 'Product',
@@ -31,6 +32,7 @@ const ld = {
 };
 ---
 <Base title={`${item.name} ราคาและรายละเอียด`} description={`${item.shortName}: ${item.tagline} เลข อย. ${item.fdaNumber} สั่งซื้อออนไลน์จากตัวแทนจำหน่าย`} type="product" hideBuyBar>
+  <link slot="head" rel="preload" as="image" href={heroImage} fetchpriority="high" />
   <JsonLd slot="head" data={ld} />
   <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: item.shortName, href: item.url }]} /></div>
   <ProductHero item={item} />

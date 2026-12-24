@@ -53,3 +53,16 @@ select pg_temp.ok(auto_deliver_orders() = 1, 'fallback closes one');
 select pg_temp.ok((select status from orders where order_no = 'BO-CRTST3') = 'shipped' and (select status from orders where order_no = 'BO-CRTST5') = 'delivered', 'fallback only when courier has no data');
 update orders set tracking_no = 'CR3B' where order_no = 'BO-CRTST3';
 select pg_temp.ok((select courier_status is null and courier_checked_at is null from orders where order_no = 'BO-CRTST3'), 'new tracking number starts fresh');
+
+-- ความลับของ worker: อ่านได้เฉพาะ service role · งานที่พักไว้ไม่ถูกหยิบ
+do $$ begin
+  if has_function_privilege('anon', 'public.worker_settings()', 'execute') or has_function_privilege('authenticated', 'public.worker_settings()', 'execute')
+    then raise exception 'FAIL: worker_settings open to the public'; end if;
+  if not has_function_privilege('service_role', 'public.worker_settings()', 'execute') then raise exception 'FAIL: worker cannot read settings'; end if;
+  raise notice 'ok: only the worker can read its settings';
+end $$;
+do $$ declare v_id bigint; begin
+  insert into public.jobs (event_id, handler, run_after) select id, 'notify_admin', 'infinity' from public.order_events order by id desc limit 1 returning id into v_id;
+  if exists (select 1 from jsonb_array_elements(public.claim_jobs(100)) x where (x->>'id')::bigint = v_id) then raise exception 'FAIL: held job claimed'; end if;
+  raise notice 'ok: a held job (run_after = infinity) is never claimed';
+end $$;

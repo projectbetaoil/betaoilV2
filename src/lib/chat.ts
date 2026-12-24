@@ -23,7 +23,7 @@ function readCfg(): Cfg | null {
 // 'BetaChat.open' → window.BetaChat.open (เรียกโดยให้ this เป็น BetaChat)
 function callOpen(path: string, q: string) {
   const parts = path.split('.');
-  let owner: any = window;
+  let owner = window as unknown as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- โค้ดฝังของเจ้าอื่น ไม่มีชนิดให้
   for (const p of parts.slice(0, -1)) owner = owner?.[p];
   const fn = owner?.[parts[parts.length - 1]];
   if (typeof fn === 'function') { fn.call(owner, q); return true; }

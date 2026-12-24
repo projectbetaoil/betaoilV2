@@ -26,7 +26,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
 <Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page">
   <!-- เริ่มโหลดหุ่น 3D ทันทีที่เบราว์เซอร์อ่านหัวหน้า (ขอ 23 ธ.ค. 2569 "โหลดเร็วกว่านี้"): ไม่ต้องรอโค้ด three.js โหลดเสร็จก่อนแล้วค่อยขอไฟล์หุ่น
        โหลดคู่ขนานกันแทนต่อคิว · ข้ามเมื่อเปิดประหยัดดาต้า (หน้านี้จะถามก่อนโหลดเอง) · ต้องเป็น crossorigin=anonymous ให้ตรงกับคำขอของ GLTFLoader -->
-  <script is:inline slot="head">(function(){var c=navigator.connection;if(c&&c.saveData)return;var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);})();</script>
+  <script is:inline slot="head">(function(){const c=navigator.connection;if(c&&c.saveData)return;const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);})();</script>
   <div class="ib" id="ib" data-state="idle" data-sel="all">
     <div class="ib-stage" id="ib-stage"></div>
 
@@ -140,13 +140,13 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   const ib = $('ib'), status = $('ib-status'), start = $('ib-start') as HTMLButtonElement;
 
   // เครื่องที่ไม่ควรโหลด: ไม่มี WebGL / ประหยัดดาต้า / เน็ต 2G-3G
-  const conn = (navigator as any).connection;
+  const conn = navigator.connection;
   const gl = (() => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch { return false; } })();
   const lowData = !!conn?.saveData;
   if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
   else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 0.8 MB)';
 
-  let api: { select(k: any, instant?: boolean): void; release(): void; dispose(): void; resume(): void; setInset(x: number, y: number): void; home(): void } | null = null;
+  let api: { select(k: string, instant?: boolean): void; release(): void; dispose(): void; resume(): void; setInset(x: number, y: number): void; home(): void } | null = null;
   const sheet = $('ib-sheet');
   const mini = $('ib-mini');
   // ---------- แผ่นรีวิว ----------
@@ -198,7 +198,6 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     setReviews(false);
   };
   // เลื่อนภาพ 3D ให้อวัยวะอยู่กลางพื้นที่ที่แผงไม่ได้บัง
-  const ui = document.querySelector<HTMLElement>('.ib-ui')!;
   const nav = document.querySelector<HTMLElement>('.ib-nav')!;
   // ปุ่ม "รายการ" (มือถือ ทั้งร่าง): เปิด/ปิดรายการ 6 จุด
   const listBtn = $('ib-list');
@@ -264,7 +263,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
         onSelect: (k) => { if (ib.dataset.state === 'ready') show(k); },
         onReady: () => {
           clearTimeout(slow); ib.dataset.state = 'ready'; status.textContent = '';
-          (window as any).__ibReadyMs = Math.round(performance.now() - t0);
+          (window as Window & { __ibReadyMs?: number }).__ibReadyMs = Math.round(performance.now() - t0);
           const want = pending !== 'all' ? pending : initial;
           // วางกล้องทันที ไม่บิน (ภาพไม่ซ้อนกันตอนเข้า): เปิดมาที่อวัยวะ = อวัยวะนั้น, ไม่งั้น = ทั้งร่างในพื้นที่ที่แผงไม่บัง
           go(want, true);

@@ -63,6 +63,7 @@ export const normId = (s: string) => {
   return `BO-${c}`;
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- ข้อมูลจาก localStorage เป็นอะไรก็ได้ ตรวจทีละช่องตรงนี้
 const ok = (o: any): o is Order => o && typeof o.id === 'string' && ID_RE.test(o.id) && typeof o.at === 'number'
   && Array.isArray(o.items) && (STEPS.includes(o.status) || o.status === 'cancelled');
 

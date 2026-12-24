@@ -22,9 +22,9 @@ const fs = require('fs');
     const texData = [];
     const items = [];
     const add = (m, group) => {
-      const g = m.geometry; const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; const mw = m.matrixWorld; const nm = new (P.constructor === undefined ? Object : Object)();
+      const g = m.geometry; const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; const mw = m.matrixWorld;
       const n = P.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = U ? new Float32Array(n * 2) : null;
-      const v = { x: 0, y: 0, z: 0 }; const e = mw.elements; const det = mw.determinant();
+      const e = mw.elements; const det = mw.determinant();
       // normal matrix = inverse transpose of upper 3x3
       const a = e; const m3 = [a[0], a[1], a[2], a[4], a[5], a[6], a[8], a[9], a[10]];
       const inv = (() => { const [a0, a1, a2, a3, a4, a5, a6, a7, a8] = m3; const d = a0 * (a4 * a8 - a5 * a7) - a3 * (a1 * a8 - a2 * a7) + a6 * (a1 * a5 - a2 * a4); return [(a4 * a8 - a5 * a7) / d, (a2 * a7 - a1 * a8) / d, (a1 * a5 - a2 * a4) / d, (a5 * a6 - a3 * a8) / d, (a0 * a8 - a2 * a6) / d, (a2 * a3 - a0 * a5) / d, (a3 * a7 - a4 * a6) / d, (a1 * a6 - a0 * a7) / d, (a0 * a4 - a1 * a3) / d]; })();

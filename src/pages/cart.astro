@@ -23,7 +23,6 @@ const { t , u } = useLang(Astro);
         <PromoField />
         <dl class="sum">
           <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-s-sub></dd></div>
-          <div class="disc" data-s-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
           <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-s-ship></dd></div>
           <div class="tot"><dt>{t('ยอดรวม', 'Total')}</dt><dd data-s-total></dd></div>
         </dl>
@@ -37,7 +36,7 @@ const { t , u } = useLang(Astro);
 </Base>
 <script>
   import { rows, onChange, baht } from '@/lib/cart';
-  import { totals, get as promo, onPromoChange } from '@/lib/promo';
+  import { totals } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
   import { tx } from '@/i18n/client';
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -51,19 +50,16 @@ const { t , u } = useLang(Astro);
     t.classList.add('on'); tt = window.setTimeout(() => t.classList.remove('on'), 4000);
   };
   const draw = () => {
-    const r = rows(); const { sub, ship, discount, total } = totals(); const pr = promo();
+    const r = rows(); const { sub, ship, total } = totals();
     q('[data-cp-empty]').hidden = r.length > 0;
     q('[data-cp-full]').hidden = r.length === 0;
     renderLines(ul, r);
     q('[data-s-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
     q('[data-s-ship]').textContent = ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship);
     q('[data-s-total]').textContent = total == null ? tx('รอราคา', 'Price pending') : baht(total);
-    q('[data-s-disc]').hidden = pr.status !== 'applied';
-    if (pr.status === 'applied') { q('[data-s-dcode]').textContent = pr.code; q('[data-s-damt]').textContent = discount ? `−${baht(discount)}` : tx('ส่งฟรี', 'Free shipping'); }
   };
   bindLines(ul, toast);
   onChange(draw);
-  onPromoChange(draw);
   draw();
 </script>
 <style>

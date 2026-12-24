@@ -1,4 +1,5 @@
 // ข้อความที่ส่งหาแอดมิน: ฟังก์ชันล้วน (pure) รับเหตุการณ์ คืนข้อความ
+// ⚠ กลุ่มแชตของร้านมีคนนอกอยู่ด้วยได้: ห้ามใส่ชื่อ เบอร์ ที่อยู่ เลขพัสดุ หรือข้อความที่ลูกค้าพิมพ์เอง ให้เปิดดูในหลังบ้านแทน
 import type { Job } from './types.ts';
 
 const PAY: Record<string, string> = { promptpay: 'พร้อมเพย์/โอน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต', line: 'ตกลงใน LINE' };
@@ -16,8 +17,8 @@ export function adminMessage(job: Job, adminUrl: string): string | null {
         items,
         `ยอด ${baht(o.total)} · ${PAY[o.payment_method] ?? o.payment_method}`,
         ...(o.promo_code ? [`โค้ด: ${o.promo_code} (ตรวจและปรับยอด)`] : []),
-        `${o.customer_name} · จ.${o.province}${o.lang === 'en' ? ' · หน้าภาษาอังกฤษ' : ''}`,
-        ...(o.note ? [`หมายเหตุ: ${o.note}`] : []),
+        ...(o.lang === 'en' ? ['ลูกค้าสั่งจากหน้าภาษาอังกฤษ'] : []),
+        ...(o.note ? ['มีหมายเหตุจากลูกค้า'] : []),
         link,
       ].join('\n');
     }
@@ -33,10 +34,10 @@ export function adminMessage(job: Job, adminUrl: string): string | null {
     }
     case 'refund.requested':
       return o
-        ? [`↩ ลูกค้าขอคืนเงิน ${o.order_no} ยอด ${baht(o.total)}`, `เหตุผล: ${event.payload.reason ?? '-'}`, ...(event.payload.detail ? [`${event.payload.detail}`] : []), link].join('\n')
+        ? [`↩ ลูกค้าขอคืนเงิน ${o.order_no} ยอด ${baht(o.total)}`, `เหตุผล: ${event.payload.reason ?? '-'}`, ...(event.payload.detail ? ['มีรายละเอียดจากลูกค้า'] : []), link].join('\n')
         : null;
     case 'shipment.failed':
-      return o ? `🚚 ขนส่งส่งไม่สำเร็จ ${o.order_no}\n${event.payload.carrier ?? ''} ${event.payload.tracking_no ?? ''}\nโทรหาลูกค้าหรือขนส่ง\n${link}` : null;
+      return o ? `🚚 ขนส่งส่งไม่สำเร็จ ${o.order_no}${event.payload.carrier ? ` (${event.payload.carrier})` : ''}\nโทรหาลูกค้าหรือขนส่ง\n${link}` : null;
     case 'stock.low':
       return `⚠ สต็อกใกล้หมด เหลือ ${event.payload.on_hand} กล่อง\n${adminUrl}#stock`;
     default:
