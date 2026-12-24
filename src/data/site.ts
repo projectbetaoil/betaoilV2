@@ -188,6 +188,9 @@ export const footerGroups = [
 //       'line'   = ทุกจุดพาไป LINE และใส่คำถามที่ลูกค้าเลือก/พิมพ์ไว้ในช่องข้อความให้ (ลูกค้ากดส่งเอง)
 export const chat = {
   mode: 'web' as 'web' | 'widget' | 'line',
+  // ปุ่มถ่ายรูป อัดเสียง แนบไฟล์ในหน้าแชต: ปิดไว้จนกว่าจะมีผู้รับจริง (deliver ใน src/lib/chat-media.ts)
+  // ลองดูในเครื่อง: PUBLIC_CHAT_MEDIA=1 npm run dev
+  media: env.PUBLIC_CHAT_MEDIA === '1',
   scriptUrl: null as string | null, // เช่น 'https://widget.example.com/embed.js'
   attrs: {} as Record<string, string>, // data-* ที่โค้ดฝังต้องการ เช่น { 'data-bot-id': 'xxx' }
   load: 'click' as 'click' | 'interaction',

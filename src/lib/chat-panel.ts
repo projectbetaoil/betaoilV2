@@ -6,6 +6,7 @@
 import '@/styles/chat-panel.css';
 import { icon, type IconName } from '@/lib/icons';
 import { answer, pageProduct, productOf, type Action, type Reply } from '@/lib/chat-answers';
+import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
 import { siteFor } from '@/i18n/data';
 import { isEn, tx } from '@/i18n/client';
 
@@ -68,20 +69,21 @@ const load = (): Turn[] => {
 };
 const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-30))); } catch { /* โหมดส่วนตัว: คุยได้ แต่ไม่จำข้ามหน้า */ } };
 
-function build() {
+function build(withMedia: boolean) {
   const title = h('h2', { id: 'cp-h', tabindex: -1, text: chat.name });
   const reset = h('button', { type: 'button', class: 'cp-reset', 'data-reset': true, hidden: true }, svg('refresh-cw', 18), tx('เริ่มใหม่', 'Restart'));
   const log = h('div', { class: 'cp-log', role: 'log', 'aria-live': 'polite', 'aria-label': tx('ข้อความแชต', 'Chat messages'), tabindex: 0 });
   const input = h('textarea', { id: 'cp-in', rows: 1, maxlength: 300, enterkeyhint: 'send', autocomplete: 'off', placeholder: tx('พิมพ์คำถาม', 'Type a question'), 'aria-label': tx('พิมพ์คำถาม', 'Type a question') });
   const send = h('button', { type: 'submit', class: 'cp-send', disabled: true }, svg('arrow-up', 22, 2.4), h('span', { text: tx('ส่ง', 'Send') }));
   const form = h('form', { class: 'cp-form' }, input, send);
+  const media = withMedia ? createMedia(() => { form.hidden = media!.recording(); media!.tools.hidden = media!.recording(); size(); }) : null;
   const dlg = h('dialog', { class: 'cp', 'aria-labelledby': 'cp-h' },
     h('header', { class: 'cp-head' },
       h('img', { src: '/images/d/gel@2x.webp', alt: '', width: 44, height: 44 }),
       h('div', {}, title, h('p', { text: chat.status })),
       h('button', { type: 'button', class: 'cp-x', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('x', 22, 2.4), h('span', { text: tx('ปิด', 'Close') }))),
     log,
-    h('footer', { class: 'cp-foot' }, form,
+    h('footer', { class: 'cp-foot' }, media?.note, media?.tray, media?.rec, form, media ? media.tools :
       h('div', { class: 'cp-more' },
         h('a', { href: brand.line.url, target: '_blank', rel: 'noopener', 'data-track-line': 'chat_footer' }, svg('message-circle', 18), tx('คุยกับทีมงานทาง LINE', 'Talk to our team on LINE')), reset)));
   document.body.append(dlg);
@@ -97,16 +99,18 @@ function build() {
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); // Esc / ปุ่มย้อนกลับบน Android
   dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.matches(':modal')) { e.stopPropagation(); close(); } });
 
-  const size = () => { send.disabled = !input.value.trim(); input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight + 2, 132)}px`; };
+  function size() { send.disabled = !input.value.trim() && !media?.count(); input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight + 2, 132)}px`; }
   input.addEventListener('input', size);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = input.value.trim();
-    if (!q) return;
-    input.value = ''; size(); say(q);
+    if (!q && !media?.count()) return;
+    const items = media?.take() ?? [];
+    input.value = ''; size();
+    if (items.length) void sendMedia(items, q); else say(q);
   });
-  return { dlg, title, reset, log, input };
+  return { dlg, title, reset, log, input, media };
 }
 
 function welcome() {
@@ -115,7 +119,8 @@ function welcome() {
     h('h3', { text: tx('สวัสดีค่ะ น้องนุชเองค่ะ', 'Hello, I am Nong Nuch') }),
     h('p', { text: isEn() ? 'What would you like to know? Pick a topic, or type your question below.' : `อยากรู้เรื่องไหนของ ${p.shortName} กดเลือกหรือพิมพ์ถามได้เลย` }),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q }, svg(x.icon, 24, 1.8), h('span', { text: x.label })))),
-    h('p', { class: 'cp-note' }, svg('shield-check', 18), h('span', { text: NOTE })));
+    ui?.media ? h('p', { class: 'cp-note' }, h('a', { href: brand.line.url, target: '_blank', rel: 'noopener', 'data-track-line': 'chat_welcome', text: tx('หรือคุยกับทีมงานทาง LINE', 'Or talk to our team on LINE') }))
+      : h('p', { class: 'cp-note' }, svg('shield-check', 18), h('span', { text: NOTE })));
 }
 
 function draw() {
@@ -130,6 +135,19 @@ function toLast(smooth = false) {
   const { log } = ui!;
   const me = [...log.querySelectorAll<HTMLElement>('.cp-me')].at(-1);
   log.scrollTo({ top: me ? me.offsetTop - 12 : 0, behavior: smooth && !still.matches ? 'smooth' : 'instant' as ScrollBehavior });
+}
+
+/** ส่งรูป/เสียง/ไฟล์: บอกว่าส่งแล้วเฉพาะเมื่อส่งถึงจริง · ของไม่ถูกจำข้ามหน้า */
+async function sendMedia(items: Media[], text: string) {
+  const { log, dlg } = ui!;
+  if (busy) { clearTimeout(busy); busy = 0; draw(); }
+  if (log.querySelector('.cp-hi')) { dlg.style.minHeight = `min(${dlg.offsetHeight}px, var(--cp-max))`; log.replaceChildren(); }
+  const state = h('div', { class: 'cp-bot' }, h('div', { class: 'cp-say' }, h('p', { text: tx('กำลังส่ง', 'Sending') })));
+  log.append(h('div', { class: 'cp-me cp-sent' }, ...items.map(preview), text ? h('p', { text }) : null), state);
+  toLast(true);
+  const ok = await deliver(items, text).then(() => true, () => false);
+  state.replaceWith(replyEl(ok ? { text: [tx('ส่งให้ทีมงานแล้วค่ะ', 'Sent to our team.')], slug } : { text: [tx('ส่งไม่สำเร็จค่ะ ส่งทาง LINE แทนได้นะคะ', 'This could not be sent. You can send it on LINE instead.')], action: { kind: 'line' }, slug }));
+  toLast(true);
 }
 
 function say(raw: string) {
@@ -187,14 +205,15 @@ addEventListener('scroll', () => { if (!tick && ui?.dlg.open && !full.matches) t
 
 function close(refocus = true) {
   if (!ui?.dlg.open) return;
+  ui.media?.stop();
   ui.dlg.close();
   root.classList.remove('chat-open', 'chat-full');
   if (refocus && opener?.isConnected) opener.focus({ preventScroll: true });
 }
 
 /** เปิดหน้าแชต q = คำถามแรก (ว่างได้) */
-export function openPanel(q = '') {
-  if (!ui) { ui = build(); turns = load(); const l = turns.at(-1); if (l && pageProduct() === 'beta-oil') slug = answer(l.q, l.slug, lang).slug; }
+export function openPanel(q = '', withMedia = false) {
+  if (!ui) { ui = build(withMedia); turns = load(); const l = turns.at(-1); if (l && pageProduct() === 'beta-oil') slug = answer(l.q, l.slug, lang).slug; }
   if (!ui.dlg.open) {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     show();

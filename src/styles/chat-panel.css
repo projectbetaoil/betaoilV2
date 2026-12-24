@@ -81,8 +81,33 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp.kbd .cp-more { display: none; }
 .cp.kbd .cp-foot { padding-bottom: 10px; }
 
+/* ถ่ายรูป อัดเสียง แนบไฟล์ (src/lib/chat-media.ts) */
+.cp-tools { display: flex; gap: 8px; margin-top: 8px; }
+.cp-tools button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 6px; border: 1.5px solid #d9cfba; border-radius: 14px; background: transparent; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.cp-tools button:hover { border-color: var(--color-oil); }
+.cp-tools .cp-i { color: var(--color-oil); }
+.cp-tray { list-style: none; display: grid; gap: 8px; margin: 0 0 10px; padding: 0; max-height: 200px; overflow-y: auto; }
+.cp-tray li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px; border-radius: 14px; background: #fff; }
+.cp-tray .cp-pic { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
+.cp-audio { flex: 1; min-width: 0; width: 100%; height: 48px; }
+.cp-file { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
+.cp-file span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-del { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: #f1ebdd; font-size: 17px; font-weight: 700; }
+.cp-rec { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cp-live { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-weight: 700; }
+.cp-live i { width: 14px; height: 14px; border-radius: 50%; background: #b3261e; animation: cp-dot 1.4s ease-in-out infinite; }
+.cp-time { font-variant-numeric: tabular-nums; }
+.cp-rec button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; border: 1.5px solid var(--color-ink); border-radius: 16px; background: #fff; font-weight: 700; }
+.cp .cp-done { background: var(--color-ink); color: #fff; }
+.cp-err { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: #fbe9e7; color: #7a1a14; font-size: 18px; line-height: 1.5; }
+.cp-sent { display: grid; gap: 8px; }
+.cp-sent p { margin: 0; }
+.cp-sent .cp-pic { width: 200px; max-width: 100%; border-radius: 12px; }
+.cp-sent .cp-audio { width: 260px; max-width: 100%; }
+.cp-hi .cp-note a { display: inline-flex; align-items: center; min-height: 48px; font-size: 18px; font-weight: 700; color: var(--color-ink); }
+
 /* จอเล็ก/จอแนวนอน */
-@media (max-width: 374px) { .cp-hi h3 { font-size: 22px; } .cp-more a, .cp-more button { font-size: 15px; } .cp-more .cp-i { display: none; } }
+@media (max-width: 374px) { .cp-tools .cp-i { display: none; } .cp-hi h3 { font-size: 22px; } .cp-more a, .cp-more button { font-size: 15px; } .cp-more .cp-i { display: none; } }
 @media (max-height: 559px) {
   .cp-head { padding-top: 4px; padding-bottom: 4px; }
   .cp-head p { display: none; }
@@ -90,4 +115,4 @@ html.chat-open .chat-fab { visibility: hidden; }
   .cp-topics button { min-height: 72px; }
   .cp-bot { max-width: 640px; }
 }
-@media (prefers-reduced-motion: reduce) { .cp, .cp-wait i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cp, .cp-wait i, .cp-live i { animation: none; } }

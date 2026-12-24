@@ -38,7 +38,7 @@ import { isPending } from '@/lib/pending';
 const { brand, store, nav, footerGroups, fdaRecord, chat } = siteFor(lang);
 const bot = chat.mode !== 'line';
 // ค่าที่ src/lib/chat.ts ใช้ (ปุ่มแชตทุกจุด) ไม่มีความลับ
-const chatCfg = JSON.stringify({ mode: chat.mode, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
+const chatCfg = JSON.stringify({ mode: chat.mode, media: chat.media, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
 // ข้อมูลบริษัทที่ยังเป็น "รอข้อมูล" ไม่ทำเป็นปุ่มโทร/อีเมล
 const phone = isPending(brand.company.phone) ? null : brand.company.phone;
 const email = isPending(brand.company.email) ? null : brand.company.email;

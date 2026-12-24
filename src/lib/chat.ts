@@ -6,7 +6,7 @@
 // ⚠ ห้ามส่งข้อความที่ลูกค้าพิมพ์เข้าระบบวัดผล (อาจเป็นข้อมูลสุขภาพ) ส่งแค่ตำแหน่งปุ่ม
 import { track } from '@/lib/track';
 
-interface Cfg { mode: 'web' | 'widget' | 'line'; src: string | null; attrs: Record<string, string>; load: 'click' | 'interaction'; openFn: string | null; lineId: string; lineUrl: string }
+interface Cfg { mode: 'web' | 'widget' | 'line'; media: boolean; src: string | null; attrs: Record<string, string>; load: 'click' | 'interaction'; openFn: string | null; lineId: string; lineUrl: string }
 
 let cfg: Cfg | null = null;
 let state: 'idle' | 'loading' | 'ready' = 'idle';
@@ -73,7 +73,7 @@ export function openChat(q = '', where = 'chat_button') {
   }
   track('chat_open', { location: where });
   if (c.mode === 'web') {
-    import('@/lib/chat-panel').then((m) => m.openPanel(q)).catch(() => { location.href = c.lineUrl; });
+    import('@/lib/chat-panel').then((m) => m.openPanel(q, c.media)).catch(() => { location.href = c.lineUrl; });
     return;
   }
   if (state === 'ready') { hand(q); return; }
