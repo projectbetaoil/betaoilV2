@@ -7,7 +7,7 @@ export type Media = { kind: 'image' | 'audio' | 'file'; name: string; blob: Blob
 const MAX_FILES = 3, MAX_MB = 10, MAX_SEC = 120, BARS = 24;
 
 /** ส่งของถึงร้าน: ยังไม่มีปลายทาง (รอต่อบอทและหน้าแอดมิน)
- *  ตอนทำจริง: ตรวจชนิด/ขนาดซ้ำฝั่ง server เก็บในที่ส่วนตัว กำหนดวันลบ แล้วแก้ /privacy/ และ NOTE ใน chat-panel.ts */
+ *  ตอนทำจริง: ตรวจชนิด/ขนาดซ้ำฝั่ง server เก็บในที่ส่วนตัว กำหนดวันลบ แล้วเพิ่มเรื่องรูป/เสียงใน /privacy/ */
 export async function deliver(_items: Media[], _text: string): Promise<void> {
   throw new Error('chat media: no destination yet');
 }
