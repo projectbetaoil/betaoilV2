@@ -648,6 +648,13 @@ const story = s => { const q = clamp(s * 60, 0, REEL.length - 1), i = Math.min(R
 const moment = v => { const i = REEL.findIndex(x => x >= v); return i < 1 ? 0 : (i - (REEL[i] - v) / (REEL[i] - REEL[i - 1])) / 60; };
 var clip = null;
 function fits() { const a = W / H; return L.wide ? a >= 1.5 && a <= 3 : a >= .4 && a <= .74; }      // จอสัดส่วนที่วิดีโอเต็มจอได้โดยไม่โดนตัดจนเสียภาพ
+// ภาพแรกของฉากเป็นภาพนิ่งเฟรมแรกของวิดีโอ (#m0) · ไม่ได้ใช้วิดีโอ: โหลดภาพแยกชิ้น (พี่บิน ใบไม้) มาแทน แล้วจึงเอาภาพนิ่งออก
+const OPEN = matchMedia('(max-aspect-ratio:66/100),(min-aspect-ratio:142/100)');
+let split = false;
+function pieces() {
+  if (split) return; split = true; $('m1').alt = $('m0').alt; document.querySelectorAll('#stage source[data-off]').forEach(el => el.remove());
+  $('m1').decode().catch(() => {}).then(() => stage.classList.remove('pre'));
+}
 let taped = false;                               // เบราว์เซอร์ไม่ให้ <video> เล่นเอง (iPhone โหมดประหยัดแบต): ถอดภาพเองจากไฟล์เดียวกัน ลื่นเท่ากัน (tape.js)
 // หนึ่งไฟล์วิดีโอ: ปกติใช้ <video> · เบราว์เซอร์ไม่ให้เล่นเองใช้ tape.js · lost = เล่นไม่ได้, primed = พร้อมให้เลื่อนไปเฟรมที่ต้องการ
 function open(name, primed, lost) {
@@ -669,7 +676,7 @@ function film0() {
   const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1920 : 720, height: wide ? 836 : 1328 }), name = 'clip-' + (wide ? 'w' : 'p');
   const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
-    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); },
+    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; setTimeout(() => { if (clip === me) stage.classList.remove('pre'); }, 400); if (cur) { cur.className = ''; cur = null; } info(); },
     // ไฟล์ย้อนกลับ: โหลดหลังเล่นจบรอบแรก ไม่แย่งเน็ตกับการเปิดหน้า
     rewind() {
       if (me.back) return; const b = me.back = open(name + 'r', () => { if (me.v !== b) { b.pause(); seek(me, b, pos); } b.primed = true; }, me.noBack); $('still').insertBefore(b, snap);
@@ -680,7 +687,7 @@ function film0() {
 }
 // จอตั้งที่เตี้ยกว่าวิดีโอถูกตัดขอบบนล่าง: ช่วงพี่บินยึดขอบบน (หัวไม่ชนชื่อสินค้า) แล้วค่อยเลื่อนลงมาเกือบกลางตอนกล่องออกจากมือ
 const seat = (el, v) => put(el, clip.wide ? '50% 50%' : `50% ${(32 * io(ramp(v, 1.2, 4))).toFixed(1)}%`, 'object-position');
-function drop() { if (!clip) return; const { fore, back, snap, lost, noBack } = clip; clip = null; snap.remove(); stage.classList.remove('hop', 'reel'); shut(fore, lost); if (back) shut(back, noBack); pos = t; info(); render(t); }
+function drop() { if (!clip) return; const { fore, back, snap, lost, noBack } = clip; clip = null; snap.remove(); stage.classList.remove('hop', 'reel'); shut(fore, lost); if (back) shut(back, noBack); pos = t; info(); render(t); if (!taped && canTape()) setTimeout(() => clip || pieces(), 50); else pieces(); }
 // กลับทิศ: ให้อีกไฟล์ไปอยู่เฟรมเดียวกันก่อน แล้วสลับ · คืน true = สลับแล้ว, false = รออยู่, null = ใช้ไม่ได้ (ไฟล์ยังไม่มา)
 function turn(c, dt) {
   const old = c.v, el = old === c.back ? c.fore : c.back; if (!el || el === c.back && !el.primed) return null;
@@ -822,7 +829,7 @@ const later = () => {
 };
 await new Promise(r => setTimeout(r));                       // แบ่งงานตอนเปิดหน้าเป็นสองก้อน
 start = top0(); layout(); stage.classList.add('lite');
-why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (calm.matches || locked && !clip) later();
+why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (!clip || !OPEN.matches) pieces(); if (calm.matches || locked && !clip) later();
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = pos = END; auto = 3; layout(); render(END); }
 else {
   render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
@@ -831,7 +838,7 @@ else {
   // เลื่อนพ้นฉากแล้วหยุดลูปทั้งหมด ส่วนอื่นของหน้าได้ใช้เครื่องเต็มที่ · เผื่อระยะไว้เล็กน้อย กลับมาถึงฉากก็วาดต่อทันที
   let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; away.on = !on; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   addEventListener('scroll', () => { away.at = performance.now(); }, { passive: true });
-  $('m1').decode().catch(() => {}).then(autoplay);
+  $(split ? 'm1' : 'm0').decode().catch(() => {}).then(autoplay);
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
   if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });
