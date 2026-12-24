@@ -3,7 +3,7 @@
 // เลื่อนจอแล้วเปลี่ยนจุดทีละจุด (ฉากค้างจอด้วย CSS sticky) · แถบความคืบหน้าเส้นต่อจุด แตะเลขเพื่อข้ามไปจุดนั้น
 // การเปลี่ยนภาพเป็น CSS transition ล้วน: JS แค่คำนวณว่าอยู่จุดไหนแล้วสลับ class (ไม่เขียน style ทุกเฟรม) ลื่นบนมือถือ
 // เลย์เอาต์: มือถือแนวตั้ง = หัวข้อ / แถบคืบหน้า / รูป / คำอธิบาย · จอกว้าง = รูปใหญ่ด้านซ้าย ข้อความด้านขวา
-// กรอบแดงชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring) · ท้ายฉาก: แผงสรุป + ตรวจเลข อย. + ปุ่มสั่งซื้อ
+// กรอบแดงชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring) · ท้ายฉาก: ปุ่มดูรูปทั้ง 7 จุด + ตรวจเลข อย. + ปุ่มสั่งซื้อ
 // ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps) · ตรวจเลข อย. อยู่ที่เดียวใน DealerTrust (#fda-check)
 import Pic from '@/components/ui/Pic.astro';
 import { designFor, siteFor } from '@/i18n/data';
@@ -15,20 +15,6 @@ const parcelStep = genuineSteps.findIndex((s) => s.img === 'parcel-compare'); //
 const n = genuineSteps.length;
 // สัดส่วนกว้าง/สูงของรูป ใช้คำนวณขนาดการ์ดให้พอดีพื้นที่ (กว้าง/สูงจริงของไฟล์)
 const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'inner-pouch': 1.76, desiccant: 1.78, 'blister-emboss': 1.58, 'parcel-compare': 1.57 };
-// รูปย่อในแผงสรุป: ตัดเฉพาะฝั่งของแท้ตรงจุดที่ต้องดู (ไม่ติดป้ายของปลอม/ของแท้) · [ซ้าย, บน, กว้าง] เป็นพิกเซลของรูปขนาด w×h สัดส่วนกรอบ 4:3
-const CROP: Record<string, { w: number; h: number; at: [number, number, number] }> = {
-  'box-color': { w: 422, h: 240, at: [220, 66, 192] },
-  'box-back-text': { w: 422, h: 192, at: [246, 82, 108] },
-  'box-back': { w: 720, h: 514, at: [14, 348, 218] },
-  'inner-pouch': { w: 423, h: 240, at: [228, 100, 160] },
-  desiccant: { w: 423, h: 237, at: [185, 78, 140] },
-  'blister-emboss': { w: 420, h: 266, at: [244, 134, 150] },
-  'parcel-compare': { w: 418, h: 266, at: [224, 62, 190] },
-};
-const cropStyle = (name: string) => {
-  const { w, h, at: [x, y, cw] } = CROP[name];
-  return `--w:${(w / cw * 100).toFixed(1)}%;--x:${(-x / w * 100).toFixed(2)}%;--y:${(-y / h * 100).toFixed(2)}%`;
-};
 ---
 <section class="real" id="real" data-real aria-labelledby="real-h" style={`--n:${n}`}>
   <div class="track">
@@ -70,16 +56,8 @@ const cropStyle = (name: string) => {
 
   <div class="after">
     <div class="panel">
-      <div class="recap">
-        <p class="lbl">{t(`ครบ ${n} จุดที่ต้องเช็ก`, `All ${n} points to check`)}</p>
-        <p class="tap">{t('แตะรูปเพื่อดูภาพใหญ่', 'Tap a photo to see it larger')}</p>
-        <ul class="tiles">{genuineSteps.map((s, i) => <li><button type="button" data-zoom={i} aria-label={t(`เปิดดูจุดที่ ${i + 1} ${s.short}`, `Open check ${i + 1}: ${s.short}`)}>
-          <span class="th" style={cropStyle(s.fda ? 'box-back' : s.img!)}>{s.fda
-            ? <Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="(max-width: 719px) 92vw, 640px" alt="" />
-            : <Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="(max-width: 719px) 92vw, 640px" alt="" />}</span>
-          <span class="tn">{s.short}</span>
-        </button></li>)}</ul>
-      </div>
+      {/* ลูกค้าเพิ่งเลื่อนดูครบทุกจุดแล้ว: ไม่ต้องแจกแจงซ้ำ เหลือปุ่มเดียวเปิดอัลบั้มรูปจากจุดแรก */}
+      <button type="button" class="recap" data-zoom="0">{t(`ดูรูปทั้ง ${n} จุดอีกครั้ง`, `See all ${n} checks again`)} <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
       <div class="cta">
         <div class="ctx">
@@ -380,28 +358,18 @@ const cropStyle = (name: string) => {
     .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before, .anim .rnav::after { top: 11px; }
   }
 
-  /* ท้ายฉาก: แผงสรุป 7 จุด (รูปย่อของแท้) · บัตรเลข อย. · การ์ดสั่งซื้อโทนเข้มเต็มความกว้าง */
+  /* ท้ายฉาก: ปุ่มดูรูปทั้ง 7 จุด · บัตรเลข อย. · การ์ดสั่งซื้อโทนเข้มเต็มความกว้าง */
   .after { width: min(1080px, 92vw); margin: 0 auto; padding: 24px 0 var(--sec-y, 72px); }
-  /* ดึงแผงสรุปขึ้นมาทับที่ว่างท้ายฉาก (ที่เผื่อให้แถบปุ่มล่าง) ไม่ให้เป็นช่องโหว่ตอนเลื่อนผ่าน */
+  /* ดึงส่วนท้ายขึ้นมาทับที่ว่างท้ายฉาก (ที่เผื่อให้แถบปุ่มล่าง) ไม่ให้เป็นช่องโหว่ตอนเลื่อนผ่าน */
   .anim .after { position: relative; z-index: 1; }
   @media (max-width: 719px) { .anim .after { margin-top: -74px; } }
   @media (min-width: 720px) and (min-aspect-ratio: 5/4) and (min-height: 700px) { .anim .after { margin-top: -64px; } }
   .panel { display: grid; gap: 14px; }
   .panel > div { border-radius: 24px; padding: 22px; }
-  .lbl { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
-
-  .recap { background: rgb(255 255 255 / .82); box-shadow: 0 1px 0 #fff inset, 0 18px 44px -18px rgb(90 62 10 / .35); }
-  .recap .tap { margin: 2px 0 16px; font-size: 16px; opacity: .8; }
-  /* 7 จุด: รูปของแท้ + ชื่อ ไม่มีไอคอนซ้อน · มือถือ 4+3 จัดกลาง · จอแคบมาก 3 คอลัมน์ · จอกว้างแถวเดียว 7 ช่อง */
-  .tiles { --cols: 4; --gap: 8px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px var(--gap); }
-  .tiles li { width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); }
-  .tiles button { display: grid; gap: 6px; width: 100%; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 1.35; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .th { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #efe6cd; box-shadow: 0 2px 8px -2px rgb(90 62 10 / .3); transition: box-shadow .2s, transform .15s; }
-  .th :global(img) { position: absolute; top: 0; left: 0; width: var(--w); max-width: none; height: auto; transform: translate(var(--x), var(--y)); }
-  .tiles button:hover .th { box-shadow: 0 8px 18px -6px rgb(90 62 10 / .5); }
-  .tiles button:active .th { transform: scale(.97); }
-  .tiles button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-  @media (max-width: 359px) { .tiles { --cols: 3; } }
+  .recap { display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: center; min-height: 52px; margin-bottom: 10px; padding: 0 20px 0 26px; border: 0; border-radius: 999px; background: #fffdf8; color: inherit; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 22px -10px rgb(90 62 10 / .45); transition: box-shadow .2s, transform .15s; -webkit-tap-highlight-color: transparent; }
+  .recap:hover { box-shadow: 0 12px 26px -10px rgb(90 62 10 / .6); }
+  .recap:active { transform: scale(.98); }
+  .recap:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .real:not(.anim) .recap { display: none; }
 
   details ol { margin: 10px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
@@ -437,10 +405,7 @@ const cropStyle = (name: string) => {
   .cta :is(a, button):focus-visible { outline: 3px solid #f7dc8c; outline-offset: 2px; }
 
 
-  @media (min-width: 720px) {
-    .tiles { --cols: 7; --gap: 14px; }
-  }
-  /* จอกว้าง: สรุปเต็มแถวบน · การ์ดสั่งซื้อเต็มแถวล่าง (ข้อความซ้าย ภาพขวา หลักฐาน 3 ช่องด้านล่าง) */
+  /* จอกว้าง: การ์ดสั่งซื้อเต็มแถวล่าง (ข้อความซ้าย ภาพขวา หลักฐาน 3 ช่องด้านล่าง) */
   @media (min-width: 720px) {
     .panel { gap: 16px; }
     .panel > div { padding: 26px 28px; }
