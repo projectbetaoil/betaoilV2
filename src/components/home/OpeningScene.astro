@@ -125,7 +125,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 .opening #still img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
 .opening #still .on{opacity:1}.opening #still .off{transition:none}
 .opening #still :is(video,canvas){position:absolute;inset:0;z-index:9999;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s;pointer-events:none}
-.opening #still canvas{z-index:10000;transition:opacity .36s}.opening #still canvas.on{opacity:1;transition:none}
+.opening #still canvas:not([data-tape]){z-index:10000;transition:opacity .36s}.opening #still canvas:not([data-tape]).on{opacity:1;transition:none}
 .opening .reel .hd{z-index:0!important}
 .opening .hop :is(.hd,#fat,#list,#copy,.bub,#beans){transition:opacity .36s!important}
 .opening .lite #un,.opening .lite #gl{opacity:0;display:none;transition:opacity .3s .4s,display 0s .7s allow-discrete}.opening .cut #still{transition:none}.opening .lite .bub{display:none}
@@ -134,7 +134,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 .opening #m1{animation:come 1.1s cubic-bezier(.2,.7,.2,1)}@keyframes come{from{scale:.9}}
 .opening .hd.first i{animation:up .9s cubic-bezier(.2,.7,.2,1) backwards}@keyframes up{from{translate:0 22px}}
 @media (prefers-reduced-motion:reduce){.opening #m1,.opening .hd.first i{animation:none}}
-.tall .opening #m1{-webkit-mask-image:linear-gradient(#000 var(--m,80%),transparent calc(var(--m,80%) + 14%));mask-image:linear-gradient(#000 var(--m,80%),transparent calc(var(--m,80%) + 14%))}
+.tall .opening #m1{-webkit-mask-image:linear-gradient(#000 var(--m,84%),transparent calc(var(--m,84%) + 14%));mask-image:linear-gradient(#000 var(--m,84%),transparent calc(var(--m,84%) + 14%))}
 .opening #un{position:absolute;inset:0;transform-origin:0 100%;width:100%;height:100%;z-index:-1;pointer-events:none}
 .opening #gl{position:absolute;inset:0;transform-origin:0 100%;width:100%;height:100%;z-index:-1;touch-action:pan-y}
 .opening #gl.grab{cursor:grab}.opening #gl.grab:active{cursor:grabbing}
@@ -163,7 +163,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 .tall .opening #copy{padding:20px 16px calc(22px + var(--b,0px))}
 .tall .opening #copy small{max-width:calc(100vw - 152px);text-wrap:balance}
 .tall .opening #copy small{font-size:22px}
-@media (max-height:640px){.tall .opening #copy small{width:fit-content;margin-inline:auto;padding:5px 10px 2px;border-radius:12px;background:rgba(253,243,226,.9);font-size:20px}}      /* จอเตี้ย: ข้อความทับภาพดอกคาโนลา รองพื้นให้อ่านออก */
+@media (max-height:720px){.tall .opening #copy small{width:fit-content;margin-inline:auto;padding:5px 10px 2px;border-radius:12px;background:rgba(253,243,226,.9);font-size:20px}}      /* จอเตี้ย: ข้อความทับภาพดอกคาโนลา รองพื้นให้อ่านออก */
 /* ปุ่มกดดำเนินเรื่อง */
 .opening #next:active{transform:scale(.96)}
 /* ระหว่างรอ 3D: บอกว่ากำลังเริ่มเอง ไม่ใช่ปุ่มให้กด · พักอยู่: ปุ่มเล่นต่อ */
@@ -199,6 +199,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 .opening #cue.on{opacity:1;visibility:visible;transition:opacity .5s .25s}
 .opening #cue>*{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:58px;padding:5px 22px 0;border-radius:99px;font-weight:700;font-size:25px;line-height:1.2;white-space:nowrap;text-decoration:none;cursor:pointer}
 /* จอตั้ง: ปุ่มกลางล่าง พื้นไล่สีรองไว้ ไม่ทับกางเกงพี่บิน */
+.tall .opening #buy{background:#FDF6E0}      /* จอตั้ง: ปุ่มทับกางเกงสีเข้มของพี่บิน พื้นใสอ่านไม่ออก */
 .tall .opening #cue{left:0;right:0;bottom:0;justify-content:center;gap:10px;padding:70px 12px calc(18px + var(--b,0px))}
 .opening #next{border:0;background:#2B2114;color:#FFE9A6}
 .opening #buy{border:2px solid #2B2114;color:#2B2114}

@@ -5,6 +5,7 @@
 import { img } from './assets.js';
 import { LIGHT, PILL, BURST, NOZZLE, BOX, SMALL, pick, grab, bitmap, wake, rest as sleep, away, quiet } from './base.js';
 import { swirl } from './coil.js';
+import { canTape, createTape } from './tape.js';
 const still = n => img(`${n}.webp`);
 const film = n => img(`${n}.mp4`);
 const $ = id => document.getElementById(id);
@@ -215,7 +216,7 @@ function layout() {
   // man = [กึ่งกลาง x, ขอบบน y, กว้าง]
   const held = m => [m[0] + (HELD[0] - .5) * m[2], m[1] - HELD[1] * m[2] * PH, HELD[2] * m[2] / 2];
   const w1 = wide ? Math.min(4.7, hw * .92) : 3.05 * k, man1 = [wide ? hw * .455 : -(HELD[0] - .5) * w1, wide ? 2.04 : Math.min(half * .22 + 1.5 * k, half - (W * .355 + 12) * 2 * half / H), w1];      // จอกว้าง: พี่บินอยู่ขวา คอลัมน์ข้อความอยู่ซ้าย
-  if (!wide) stage.style.setProperty('--m', `${clamp((H - 150 - (half - man1[1]) * H / 2 / half) / (w1 * PH * H / 2 / half), .45, .84) * 100}%`);      // ภาพจางหายก่อนถึงแถวปุ่ม
+  if (!wide) stage.style.setProperty('--m', TOUCH && asp >= .4 && asp <= .74 ? '84%' : `${clamp((H - 150 - (half - man1[1]) * H / 2 / half) / (w1 * PH * H / 2 / half), .45, .84) * 100}%`);      // ภาพจางหายก่อนถึงแถวปุ่ม
   // มือ: เม็ดอยู่ที่ (px,py) ของจอ ขอบขวาของภาพต้องพ้นขอบจอเสมอ
   const px = wide ? .6 : .5, py = wide ? .44 : .42, sc = Math.max(W * (1 - px) / 224 * 1.06, H * .6 / 480);      // sc = จุดจอต่อพิกเซลของภาพมือ (224 = ระยะจากกลางเม็ดถึงขอบขวาของภาพ)
   // เกลียว: พอดีจอ, D = ระยะที่กล้องไหลลงแต่ละช่วง
@@ -496,9 +497,9 @@ function autoplay() {
     const s = (performance.now() - from) / 1000; if (clip && !clip.on && s < 6) { if (clip.ready(s)) clip.show(); else return; } const box = ready && (upto > T.near[0] || upto > T.lid[0] && s > 1.8);
     // เปิดหน้ามา ภาพพี่บินกับหัวเรื่องเคลื่อนเข้าก่อน (CSS) แล้วเริ่มเล่นทันทีที่กล่อง 3D พร้อม ช่วงหลังเตรียมต่อระหว่างเล่น
     // ถ้าทั้งเรื่องใกล้เสร็จแล้ว รอให้ครบได้ถึง 1.4 วินาทีหลังเปิดหน้า จะได้ไม่มีงานเตรียมแทรกตอนเล่น · เน็ตช้าจนกล่องยังไม่มา 12 วินาที เล่นด้วยภาพนิ่งไปก่อน
-    if (document.hidden || root.scrollTop > start + stage.offsetHeight * .6 || !(s > .8 && (whole3() || box && performance.now() > 1400) || s > (asked ? 5 : 12))) return;
+    if (document.hidden || root.scrollTop > start + stage.offsetHeight * .6 || !(s > (clip?.on ? .3 : .8) && (whole3() || box && performance.now() > 1400) || s > (asked ? 5 : 12))) return;
     clearInterval(id); show();
-  }, 100);
+  }, 50);
 }
 function skip() {
   if (performance.now() - skipped < 900) return;      // ดับเบิลคลิกปุ่มข้าม: ครั้งที่สองไม่นับ ไม่เลื่อนหน้าหนีไปเอง
@@ -643,17 +644,18 @@ const story = s => { const q = clamp(s * 60, 0, REEL.length - 1), i = Math.min(R
 const moment = v => { const i = REEL.findIndex(x => x >= v); return i < 1 ? 0 : (i - (REEL[i] - v) / (REEL[i] - REEL[i - 1])) / 60; };
 var clip = null;
 function fits() { const a = W / H; return L.wide ? a >= 1.5 && a <= 3 : a >= .4 && a <= .74; }      // จอสัดส่วนที่วิดีโอเต็มจอได้โดยไม่โดนตัดจนเสียภาพ
+let taped = false;                               // เบราว์เซอร์ไม่ให้ <video> เล่นเอง (iPhone โหมดประหยัดแบต): ถอดภาพเองจากไฟล์เดียวกัน ลื่นเท่ากัน (tape.js)
 function film0() {
   const c = navigator.connection || {}, wide = L.wide;
   if (clip || calm.matches || c.saveData || c.effectiveType === 'slow-2g' && !Q || !fits()) return;
-  const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src: film('clip-' + (wide ? 'w' : 'p')) }); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  const src = film('clip-' + (wide ? 'w' : 'p')), v = taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src }); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
   const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1280 : 720, height: wide ? 620 : 1328 });
   const me = clip = { v, snap, wide, on: false, jump: null, wait: 0, ready: s => me.primed && (v.readyState > 3 || v.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
     show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(v, t); v.currentTime = moment(t); v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); } };
   v.addEventListener('error', drop); $('still').append(v, snap);
-  // iPhone ไม่ดึงวิดีโอจนกว่าจะสั่งเล่น: สั่งเล่นแล้วหยุดไว้เฟรมแรก · โหมดประหยัดแบตไม่ให้เล่นเอง: ใช้ภาพนิ่งทันที ไม่รอ
-  v.play().then(() => { me.primed = true; if (!me.on) { v.pause(); v.currentTime = moment(t); } }, e => { if (clip !== me) return; if (e.name === 'NotAllowedError') drop(); else me.primed = true; });
+  // iPhone ไม่ดึงวิดีโอจนกว่าจะสั่งเล่น: สั่งเล่นแล้วหยุดไว้เฟรมแรก · โหมดประหยัดแบตไม่ให้เล่นเอง: ถอดภาพเองแทน (เบราว์เซอร์เก่าใช้ภาพนิ่ง)
+  v.play().then(() => { me.primed = true; if (!me.on) { v.pause(); v.currentTime = moment(t); } }, e => { if (clip !== me) return; if (e.name !== 'NotAllowedError') me.primed = true; else { drop(); if (!taped && canTape()) { taped = true; film0(); } } });
 }
 // จอตั้งที่เตี้ยกว่าวิดีโอถูกตัดขอบบนล่าง: ช่วงพี่บินยึดขอบบน (หัวไม่ชนชื่อสินค้า) แล้วค่อยเลื่อนลงมาเกือบกลางตอนกล่องออกจากมือ
 const seat = (el, v) => put(el, clip.wide ? '50% 50%' : `50% ${(32 * io(ramp(v, 1.2, 4))).toFixed(1)}%`, 'object-position');
@@ -680,7 +682,7 @@ function reel(dt) {
   }
   if (pos < stop - .02) {
     v.playbackRate = aim !== null ? 1.2 : 1;
-    if (v.paused && !v.ended && !c.ask) { c.ask = true; v.play().then(() => { c.ask = false; }, e => { c.ask = false; if (e.name !== 'AbortError') drop(); }); }
+    if (v.paused && !v.ended && !c.ask) { c.ask = true; v.play().then(() => { c.ask = false; }, e => { c.ask = false; if (e.name === 'AbortError') return; drop(); if (e.name === 'NotAllowedError' && !taped && canTape()) { taped = true; film0(); } }); }
     const was = pos; pos = v.ended ? END : Math.max(pos, story(v.currentTime)); seat(v, pos);
     c.wait = pos > was + 1e-4 ? 0 : c.wait + dt; if (c.wait > 6) { drop(); return false; }             // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
   }
