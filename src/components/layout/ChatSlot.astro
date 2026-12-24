@@ -1,8 +1,8 @@
 ---
 // จุดเข้าแชตลอยมุมขวาล่าง (ตั้งค่าที่ src/data/site.ts → chat · ตัวเปิดแชตอยู่ที่ src/lib/chat.ts)
 // ไม่โหลดอะไรเลยตอนเปิดหน้า (ไม่กระทบคะแนนความเร็ว) วิดเจ็ตแชตโหลดตอนกดครั้งแรก
-// 1) ปุ่มแคปซูลสีดำ: รูปผู้ช่วย + จุดเขียว "ออนไลน์" + ป้าย · เลื่อนลงหดเหลือวงกลม เลื่อนขึ้น/ชี้เมาส์กางออก
-// 2) การ์ดทักทาย + ปุ่มคำถามสำเร็จรูป: เด้งครั้งเดียวต่อการเข้าเว็บ หุบเองใน 6 วินาที (หรือเมื่อเลื่อนต่อ) แล้วเหลือจุดแดงบนปุ่ม
+// 1) ปุ่มสี่เหลี่ยมมนสีดำ: ไอคอน + คำว่า "ถามน้องนุช" · เลื่อนลงอ่านแล้วหลบ หยุดเลื่อนหรือเลื่อนขึ้นกลับมา
+// 2) การ์ดทักทาย (ปิดอยู่: chat.greetAfter = 0 ไม่ให้เด้งกวนผู้สูงอายุ): เด้งครั้งเดียวต่อการเข้าเว็บ หุบเองใน 6 วินาที (หรือเมื่อเลื่อนต่อ) แล้วเหลือจุดแดงบนปุ่ม
 // ตอนแถบซื้อล่างจอโผล่ ปุ่มลอยหลบไป (ปุ่มซ้ายของแถบซื้อเป็นจุดเข้าแชตแทน) จะได้มีจุดแชตจุดเดียวเสมอ
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor } from '@/i18n/data';
@@ -28,10 +28,10 @@ const greet = bot ? chat.greet : chat.greetLine;
   </section>
   {bot
     ? <button type="button" class="chat-btn" aria-label={chat.label} data-chat-open data-where="chat_button" data-chat-anchor>
-        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={22} /><i class="dot"></i></span><span class="lbl">{chat.label}</span>
+        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={24} /></span><span class="lbl">{chat.label}</span>
       </button>
     : <a class="chat-btn" href={brand.line.url} rel="noopener" aria-label={chat.label} data-track-line="chat_button" data-chat-anchor>
-        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={22} /><i class="dot"></i></span><span class="lbl">{chat.label}</span>
+        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={24} /></span><span class="lbl">{chat.label}</span>
       </a>}
 </div>
 <script>
@@ -42,28 +42,22 @@ const greet = bot ? chat.greet : chat.greetLine;
   const card = fab?.querySelector<HTMLElement>('[data-chat-card]');
   if (fab && card) {
     const root = document.documentElement;
-    // ปุ่มกาง/หด
-    // มือถือ: โชว์ป้ายข้อความแค่ 4 วินาทีแรก แล้วหดเหลือวงกลมตลอด (จอเล็ก ปุ่มยาวบังเนื้อหา/แผนที่)
-    // จอใหญ่: กางตอนอยู่บนสุดหรือเลื่อนขึ้น หดตอนเลื่อนลง
-    // หน้าแผนที่รีวิว (/reviews/) หดตั้งแต่แรก
     const small = matchMedia('(max-width: 899px)');
-    if (document.body.classList.contains('rg-page')) fab.classList.add('mini');
-    // มือถือ: เป็นวงกลมตั้งแต่แรก ป้ายข้อความยาวบังเนื้อหา (เช่น จอแรกหน้าแรก ช่องกรอกเลขคำสั่งซื้อ)
-    else if (small.matches) fab.classList.add('mini');
     // กำลังพิมพ์ในช่องกรอก: ซ่อนปุ่มลอยไม่ให้บังช่องหรือแป้นพิมพ์
     const typing = (el: EventTarget | null) => el instanceof HTMLElement && el.matches('input:not([type=radio]):not([type=checkbox]), textarea, select');
     document.addEventListener('focusin', (e) => { if (typing(e.target)) fab.classList.add('typing'); });
     document.addEventListener('focusout', (e) => { if (typing(e.target)) fab.classList.remove('typing'); });
-    let lastY = scrollY, ticking = false;
+    // เลื่อนลงอ่าน: ปุ่มหลบออกจากจอ ไม่บังตัวหนังสือ · หยุดเลื่อน 1.5 วินาที เลื่อนขึ้น หรืออยู่บนสุด: กลับมาที่เดิมเสมอ
+    let lastY = scrollY, ticking = false, rest = 0;
+    const away = (on: boolean) => fab.classList.toggle('away', on && !fab.contains(document.activeElement));
     const onScroll = () => {
       if (ticking) return; ticking = true;
       // ดูตำแหน่งราว 6 ครั้งต่อวินาทีพอ: อ่าน scrollY ทุกเฟรมบังคับให้มือถือช้าจัดวางหน้าใหม่ทุกเฟรม
       setTimeout(() => {
         const y = scrollY, dy = y - lastY;
-        if (small.matches || document.body.classList.contains('rg-page')) { if (dy > 24) fab.classList.add('mini'); }
-        else if (y < 120 || dy < -24) fab.classList.remove('mini');
-        else if (dy > 24) fab.classList.add('mini');
+        if (y < 120 || dy < -24) away(false); else if (dy > 24) away(true);
         if (Math.abs(dy) > 24) lastY = y;
+        clearTimeout(rest); rest = window.setTimeout(() => away(false), 1500);
         ticking = false;
       }, 160);
     };
@@ -124,20 +118,16 @@ const greet = bot ? chat.greet : chat.greetLine;
 <style>
   .chat-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 21; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; transition: opacity .2s ease, transform .25s ease, visibility 0s linear 0s; }
 
-  /* ปุ่มแคปซูล: พื้นดำ ตัดกับหน้าเว็บโทนครีม/ทองทุกส่วน · หดเหลือวงกลมตอนเลื่อนลง */
-  .chat-btn { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; max-width: 320px; padding: 0 20px 0 6px; border: 0; border-radius: var(--radius-pill); background: #1d1d1d; color: #fff; font: inherit; font-size: 18px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 20px rgb(29 29 29 / .28), 0 0 0 1px rgb(197 160 89 / .35); cursor: pointer; text-decoration: none; overflow: hidden; transition: max-width .3s ease, padding .3s ease, transform .15s ease; }
+  /* ปุ่ม: ไอคอนบน คำว่า "ถามน้องนุช" ล่าง เห็นข้อความตลอด (ผู้สูงอายุไม่ต้องเดาไอคอน) แต่แคบกว่าปุ่มยาว · ขนาดเดียวกันทุกจอ */
+  .chat-btn { pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 64px; height: 64px; padding: 0 12px; border: 0; border-radius: 18px; background: #1d1d1d; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgb(29 29 29 / .24); cursor: pointer; text-decoration: none; transition: opacity .2s ease, transform .2s ease; }
+  .chat-btn:hover { background: #3a352c; }
   .chat-btn:active { transform: scale(.96); }
+  .chat-btn .ava { width: auto; height: auto; background: none; color: #e3c88e; }
   .ava { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #a8742a, #e3c88e); color: #fff; }
   .ava :global(svg) { display: block; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px #1d1d1d; }
-  .ava .dot { position: absolute; right: 0; bottom: 1px; }
-  .lbl { transition: opacity .2s ease; }
+  .chat-fab.away { opacity: 0; visibility: hidden; transform: translateY(16px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
   .chat-fab.typing { opacity: 0; visibility: hidden; transition: opacity .15s ease, visibility 0s linear .15s; }
-  .chat-fab.mini .chat-btn { max-width: 56px; padding-right: 6px; }
-  .chat-fab.mini .lbl { opacity: 0; }
-  @media (hover: hover) { .chat-fab.mini .chat-btn:hover { max-width: 320px; padding-right: 20px; } .chat-fab.mini .chat-btn:hover .lbl { opacity: 1; } }
-  .chat-fab.mini .chat-btn:focus-visible { max-width: 320px; padding-right: 20px; }
-  .chat-fab.mini .chat-btn:focus-visible .lbl { opacity: 1; }
   /* แหวนกระเพื่อม 2 ครั้งตอนการ์ดทักทายเด้ง */
   .chat-fab.ping .ava::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #e3c88e; animation: chat-ping 1.4s ease-out 2; opacity: 0; }
   @keyframes chat-ping { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
@@ -145,7 +135,7 @@ const greet = bot ? chat.greet : chat.greetLine;
   /* จุดแดง "มีข้อความ" (ใช้ร่วมกับปุ่มบนแถบซื้อ) */
   :global([data-chat-anchor].unread) { position: relative; }
   :global([data-chat-anchor].unread)::after { content: ''; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px #fff; }
-  .chat-btn.unread::after { top: 4px; right: auto; left: 40px; }
+  .chat-btn.unread::after { top: 6px; right: 10px; }
 
   /* การ์ดทักทาย */
   .chat-card { pointer-events: auto; position: relative; width: min(330px, calc(100vw - 32px)); padding: 14px 14px 12px; border-radius: 20px 20px 6px 20px; background: #fff; color: var(--color-ink); box-shadow: 0 12px 40px rgb(29 29 29 / .18), 0 0 0 1px rgb(29 29 29 / .06); opacity: 0; transform: translateY(10px) scale(.98); transform-origin: bottom right; transition: opacity .25s ease, transform .25s ease; }
@@ -185,12 +175,7 @@ const greet = bot ? chat.greet : chat.greetLine;
     :global(body.order-on) .chat-fab { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
   }
 
-  /* มือถือ: วงกลมเล็กลงเล็กน้อย ชิดมุมมากขึ้น */
-  @media (max-width: 899px) {
-    .chat-fab { right: 12px; }
-    .chat-fab.mini .chat-btn { height: 50px; max-width: 50px; padding: 0 3px; }
-    .chat-fab.mini .ava { width: 44px; height: 44px; }
-  }
+  @media (max-width: 899px) { .chat-fab { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); } }
   @media (min-width: 900px) { .chat-fab { right: 24px; bottom: 24px; } }
   @media (prefers-reduced-motion: reduce) { .chat-fab, .chat-card, .chat-btn, .lbl { transition: none !important; } .chat-btn:active { transform: none; } .chat-fab.ping .ava::after { animation: none; } }
 </style>

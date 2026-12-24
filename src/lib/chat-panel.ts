@@ -1,7 +1,7 @@
 // หน้าแชตของเว็บ: โหลดเมื่อกดปุ่มแชตครั้งแรกเท่านั้น (src/lib/chat.ts) จึงไม่ทำให้หน้าแรกช้าลง
-// - มือถือ (กว้าง < 720px หรือจอแนวนอนเตี้ย): เต็มจอ ขยับตามแป้นพิมพ์ · ปุ่มย้อนกลับบน Android ปิดแชต ไม่ออกจากหน้า
+// - มือถือ (กว้าง < 720px หรือจอแนวนอนเตี้ย): แผ่นเลื่อนจากล่าง สูงเท่าที่ใช้ ยังเห็นหน้าเว็บด้านบน แตะตรงนั้นเพื่อปิด ขยับตามแป้นพิมพ์ · ปุ่มย้อนกลับบน Android ปิดแชต ไม่ออกจากหน้า
 // - แท็บเล็ต/คอม: หน้าต่างลอยมุมขวาล่าง ยังเลื่อนและกดหน้าเว็บข้างหลังได้
-// - ออกแบบให้ผู้สูงอายุ: ตัวอักษร 18px ปุ่มสูง 48px ขึ้นไป ปุ่มปิดมีคำว่า "ปิด" ทุกเรื่องกดเลือกได้ ไม่ต้องพิมพ์
+// - ออกแบบให้ผู้สูงอายุ: ตัวอักษร 20px ปุ่มสูง 52px ขึ้นไป เปิดมามีแค่ 4 เรื่องให้เลือก ปุ่มปิดมีคำว่า "ปิด" ทุกเรื่องกดเลือกได้ ไม่ต้องพิมพ์
 // - คำตอบมาจาก src/lib/chat-answers.ts · ประวัติแชตเก็บใน sessionStorage ของแท็บนี้ ปิดแท็บแล้วหาย
 import '@/styles/chat-panel.css';
 import { icon, type IconName } from '@/lib/icons';
@@ -26,8 +26,6 @@ const TOPICS: { icon: IconName; label: string; q: string }[] = [
   { icon: 'shopping-bag', label: tx('ราคาและชุด', 'Prices and sets'), q: tx('ราคาแต่ละชุดเท่าไร', 'How much is each set?') },
   { icon: 'glass-water', label: tx('วิธีทาน', 'How to take it'), q: tx('ทานวันละเท่าไร', 'How many a day?') },
   { icon: 'badge-check', label: tx('เช็กของแท้', 'Is it genuine?'), q: tx('เช็กของแท้ยังไง', 'How do I spot a fake?') },
-  { icon: 'droplets', label: tx('ส่วนผสม', 'Ingredients'), q: tx('มีส่วนผสมอะไร', 'What is in it?') },
-  { icon: 'truck', label: tx('ค่าส่ง', 'Shipping'), q: tx('ค่าส่งเท่าไร', 'Shipping fee') },
   { icon: 'package', label: tx('ติดตามของ', 'Track order'), q: tx('ติดตามคำสั่งซื้อ', 'Track my order') },
 ];
 
@@ -121,6 +119,7 @@ function build() {
   dlg.addEventListener('click', (e) => {
     const el = e.target as Element;
     if (el.closest('[data-close]')) return close();
+    if (el === dlg && dlg.matches(':modal')) { const r = dlg.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom) return close(); } // แตะหน้าเว็บด้านบน
     if (el.closest('[data-reset]')) { turns = []; save(); slug = pageProduct(); clearTimeout(busy); busy = 0; draw(); title.focus({ preventScroll: true }); return; }
     const ask = el.closest<HTMLElement>('[data-ask]');
     if (ask) return say(ask.dataset.ask!);
@@ -160,6 +159,7 @@ function welcome() {
 function draw() {
   const { log, reset } = ui!;
   reset.hidden = !turns.length;
+  if (!turns.length) ui!.dlg.style.minHeight = '';
   log.replaceChildren(...(turns.length ? turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), replyEl(answer(x.q, x.slug, lang))]) : [welcome()]));
   const last = turns.at(-1);
   if (last) addChips(answer(last.q, last.slug, lang).chips);
@@ -182,7 +182,7 @@ function say(raw: string) {
   if (!q || !ui) return;
   if (busy) { clearTimeout(busy); busy = 0; draw(); } // ถามซ้อนระหว่างกำลังตอบ: แสดงคำตอบเดิมทันที
   const r = answer(q, slug, lang);
-  if (!turns.length) ui.log.replaceChildren();
+  if (!turns.length) { ui.dlg.style.minHeight = `min(${ui.dlg.offsetHeight}px, var(--cp-max))`; ui.log.replaceChildren(); } // หน้าต่างไม่หดวูบตอนส่งคำถามแรก
   turns.push({ q, slug }); save();
   slug = r.slug;
   ui.reset.hidden = false;
@@ -207,12 +207,14 @@ function place() {
   if (!ui?.dlg.open) return;
   const s = ui.dlg.style, vv = visualViewport;
   if (full.matches) {
-    s.setProperty('--cp-h', `${vv?.height ?? innerHeight}px`);
-    s.setProperty('--cp-y', `${vv?.offsetTop ?? 0}px`);
-    const kbd = !!vv && innerHeight - vv.height > 140;
+    const kbd = !!vv && innerHeight - vv.height > 140, low = innerHeight < 560;
+    // แป้นพิมพ์เปิดหรือจอเตี้ย: ใช้พื้นที่ทั้งหมด · ปกติเว้นด้านบนไว้ให้เห็นหน้าเว็บ
+    s.setProperty('--cp-b', kbd ? `${Math.max(0, root.clientHeight - vv!.offsetTop - vv!.height)}px` : '0px');
+    s.setProperty('--cp-max', kbd ? `${vv!.height}px` : low ? '100dvh' : 'calc(100dvh - 88px)');
     if (ui.dlg.classList.toggle('kbd', kbd) !== hadKbd) { hadKbd = kbd; toLast(); } // แป้นพิมพ์เปิด/ปิด: คำตอบล่าสุดยังอยู่ในจอ
   } else {
     const bar = [...document.querySelectorAll<HTMLElement>('.buybar, .ph-bar')].map((b) => ({ r: b.getBoundingClientRect(), v: getComputedStyle(b) })).find((b) => b.v.display !== 'none' && b.v.visibility !== 'hidden' && b.r.height > 0 && b.r.top < innerHeight - 20);
+    s.removeProperty('--cp-max');
     s.setProperty('--cp-b', `${bar ? Math.round(innerHeight - bar.r.top) + 12 : 24}px`);
     ui.dlg.classList.remove('kbd');
   }
