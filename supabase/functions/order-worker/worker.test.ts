@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { processJobs, type JobStore } from './app/process-jobs.ts';
 import { checkShipments } from './app/check-shipments.ts';
 import { track17 } from './adapters/track17.ts';
+import { larkNotifier } from './adapters/notifiers.ts';
 import { adminMessage, retryKey } from './domain/messages.ts';
 import type { Job, JobResult, Notifier } from './domain/types.ts';
 
@@ -16,7 +17,9 @@ const fakeNotifier = (fail = false) => { const sent: [string, string][] = []; co
 test('order.placed message has order no, items, total, promo, link', () => {
   const m = adminMessage(job(1, 'notify_admin', 'order.placed'), 'https://x/admin/')!;
   assert.match(m, /BO-24A7K9/); assert.match(m, /4 กล่อง × 1/); assert.match(m, /฿1,790/); assert.match(m, /NEW10/); assert.match(m, /admin\/\?o=BO-24A7K9/);
-  assert.equal(m.includes('0812345678'), false, 'no phone in chat message');
+  const full = adminMessage(job(1, 'notify_admin', 'order.placed', { ...order, note: 'ฝากไว้กับ รปภ.' }), 'https://x/admin/')!;
+  for (const secret of ['0812345678', 'สมชาย', 'เชียงใหม่', 'รปภ.']) assert.equal(full.includes(secret), false, `no customer data in chat: ${secret}`);
+  assert.match(full, /มีหมายเหตุจากลูกค้า/);
 });
 
 test('notify_admin sends once per job with a stable retry key', async () => {
@@ -47,7 +50,15 @@ test('customer cancel + refund request messages', () => {
   assert.match(m, /ลูกค้ายกเลิกเอง BO-24A7K9/); assert.match(m, /ต้องคืนเงิน/); assert.match(m, /admin\/\?o=BO-24A7K9/);
   const r = job(3, 'notify_admin', 'refund.requested'); r.event.payload = { reason: 'สินค้าเสียหาย', detail: 'กล่องบุบ' };
   const m2 = adminMessage(r, 'https://x/admin/')!;
-  assert.match(m2, /ขอคืนเงิน BO-24A7K9/); assert.match(m2, /สินค้าเสียหาย/); assert.match(m2, /กล่องบุบ/);
+  assert.match(m2, /ขอคืนเงิน BO-24A7K9/); assert.match(m2, /สินค้าเสียหาย/); assert.equal(m2.includes('กล่องบุบ'), false, 'free text stays in admin');
+});
+
+test('Lark: sends a text message; HTTP 200 with an error code is a failure and never leaks the webhook', async () => {
+  const sent: unknown[] = [];
+  const lark = (body: unknown) => larkNotifier('https://hook/secret-token', (async (_u: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body))); return new Response(JSON.stringify(body)); }) as typeof fetch);
+  await lark({ code: 0, msg: 'success' }).send('hi', 'k');
+  assert.deepEqual(sent[0], { msg_type: 'text', content: { text: 'hi' } });
+  await assert.rejects(lark({ code: 19001, msg: 'token invalid' }).send('hi', 'k'), (e: Error) => /19001/.test(e.message) && !e.message.includes('secret-token'));
 });
 
 const reply = (data: unknown) => new Response(JSON.stringify({ code: 0, data }));

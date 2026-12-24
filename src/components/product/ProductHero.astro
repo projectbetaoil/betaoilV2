@@ -57,12 +57,12 @@ const TRIM: Record<string, [number, number]> = { // ขนาดภาพ trim-8
   pouch: [800, 727], blister: [645, 721], softgel: [800, 880],
 };
 const betaShot = (name: string) => ({
-  avif: `${T(name, 480, 'avif')} 480w, ${T(name, 800, 'avif')} 800w`,
+  avif: `${T(name, 480, 'avif')} 480w, ${T(name, 640, 'avif')} 640w, ${T(name, 800, 'avif')} 800w`,
   webp: `${T(name, 480, 'webp')} 480w, ${T(name, 800, 'webp')} 800w`,
   src: T(name, 800, 'webp'),
   w: TRIM[name]?.[0] ?? 800, h: TRIM[name]?.[1] ?? 800,
 });
-const SIZES = '(min-width: 960px) 560px, 100vw';
+const SIZES = '(min-width: 960px) 560px, 84vw'; // มือถือ: ช่องภาพเว้นขอบข้างละ 8%
 // ภาพชุด: 1 กล่อง = box-1, ชุดอื่นเรนเดอร์กล่องจริงตามจำนวน (pack-4/8/15/24) ให้นับได้ · ไม่มีภาพตรงจำนวน ใช้ box-3
 const packShots = [1, 4, 8, 15, 24];
 const boxShot = (n: number) => (n === 1 ? 'box-1' : packShots.includes(n) ? `pack-${n}` : 'box-3');

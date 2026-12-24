@@ -19,7 +19,7 @@
    │ track_orders() ◄── สถานะจริง + เลขพัสดุ           │ ทุก 1 นาที (pg_cron)
    ▼                                                 ▼
  /orders/                                Edge Function order-worker
-                                         ├─ notify_admin  → LINE OA / webhook
+                                         ├─ notify_admin  → กลุ่ม Lark / LINE / webhook
                                          └─ track_shipment → API ขนส่ง (จุดต่อ ยังไม่มีตัวจริง)
 ```
 
@@ -97,13 +97,13 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
    และปิดการสมัครเอง: Authentication > Sign In / Providers > ปิด "Allow new users to sign up"
 3. **ตั้งค่าร้าน**: Table editor > `shop_settings` (ค่าส่ง, ยอดส่งฟรี, ค่าเก็บปลายทาง) ให้ตรงกับ `shop` ใน `src/data/site.ts` · ตั้งสต็อกได้ที่ `/admin/` แท็บสต็อก (ว่าง = ไม่นับ)
 4. **เปิดฝั่งเว็บ**: `shop.recordOrders = true` ใน `src/data/site.ts` แล้ว deploy
-5. **แจ้งเตือนแอดมิน (ไม่บังคับ แต่ควรมี)**:
-   - deploy Edge Function `order-worker` (`supabase functions deploy order-worker --no-verify-jwt`)
-   - ตั้ง secrets: `WORKER_SECRET` (สุ่มยาวๆ), `LINE_CHANNEL_ACCESS_TOKEN` + `LINE_ADMIN_TO` (userId/groupId ของแอดมินใน LINE OA) หรือ `ADMIN_WEBHOOK_URL`, `ADMIN_URL`
-   - รัน `supabase/drafts/order_worker_cron.sql` ใน SQL Editor
-   - ⚠ LINE OA แพ็กเกจฟรีส่ง push ได้จำกัดต่อเดือน ถ้าออเดอร์เยอะใช้ webhook (Discord/Google Chat) แทนหรือคู่กัน
-   - ยังไม่ตั้งช่องทาง: worker ไม่หยิบงานเลย งานรอในคิวและ `/admin/` ขึ้น "แจ้งเตือนค้าง" ระบบออเดอร์ทำงานปกติ
-   - ⚠ ทันทีที่ cron ทำงานและมีช่องทาง งานเก่าที่ค้างในคิวจะถูกส่งออกทั้งหมด ตัดสินใจเรื่องงานเก่าก่อนเปิด cron
+5. **แจ้งเตือนเข้ากลุ่ม Lark** (เปิดแล้ว 24 ธ.ค. 2569 กลุ่ม "Project Beta Oil")
+   - Edge Function `order-worker` ถูกเรียกทุก 1 นาทีโดย pg_cron · ลิงก์ webhook เก็บใน Supabase Vault ชื่อ `lark_webhook_url` (แชตน้องนุชใช้ตัวเดียวกัน) ห้ามใส่ใน repo
+   - ข้อความไม่มีชื่อ เบอร์ ที่อยู่ หรือข้อความที่ลูกค้าพิมพ์ เพราะกลุ่มมีคนนอกอยู่ด้วยได้ (`domain/messages.ts`)
+   - เปลี่ยนกลุ่ม: `select vault.update_secret((select id from vault.secrets where name = 'lark_webhook_url'), '<ลิงก์ใหม่>');`
+   - แก้โค้ดแล้ว deploy ใหม่: `supabase functions deploy order-worker --no-verify-jwt` (ฟังก์ชันตรวจรหัส `order_worker_secret` เอง)
+   - ตั้งบนโปรเจกต์ใหม่: `supabase/drafts/order_worker_cron.sql`
+   - เพิ่มช่องทาง LINE หรือ webhook อื่น: ใส่ secrets ของ Edge Function ตามรายการบนหัว `order-worker/index.ts`
 
 ## ทดสอบ
 

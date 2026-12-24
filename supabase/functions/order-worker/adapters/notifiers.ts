@@ -17,6 +17,24 @@ export function lineNotifier(token: string, to: string): Notifier {
   };
 }
 
+/** บอทในกลุ่ม Lark (custom bot webhook) · Lark ตอบ HTTP 200 แม้ไม่สำเร็จ ต้องดู code ในคำตอบ (0 = สำเร็จ) */
+export function larkNotifier(url: string, fetcher: typeof fetch = fetch): Notifier {
+  return {
+    name: 'lark',
+    async send(text) {
+      const res = await fetcher(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ msg_type: 'text', content: { text } }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const r = await res.json().catch(() => null) as { code?: number; msg?: string } | null;
+      // ห้ามใส่ url ในข้อความ error: ลิงก์ webhook เป็นความลับ และ error ถูกบันทึกลงฐานข้อมูล
+      if (!res.ok || r?.code !== 0) throw new Error(`Lark ${res.status} code ${r?.code ?? '?'}: ${(r?.msg ?? '').slice(0, 120)}`);
+    },
+  };
+}
+
 /** webhook ทั่วไป (Discord / Slack / Google Chat): ส่ง { content, text } */
 export function webhookNotifier(url: string): Notifier {
   return {
