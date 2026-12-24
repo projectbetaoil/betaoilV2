@@ -55,7 +55,8 @@ const draw = () => {
   q('[data-s-sub]').textContent = t.subT; q('[data-s-ship]').textContent = t.shipT; q('[data-s-total]').textContent = t.totT;
   q('[data-total-top]').textContent = t.totT; q('[data-total-bar]').textContent = t.totT;
   const n = r.reduce((s, x) => s + x.qty, 0);
-  q('[data-sum-label]').textContent = tx(`ดูรายการสินค้า (${n} ชุด)`, `Show items (${n} ${n === 1 ? 'set' : 'sets'})`);
+  q('[data-sum-label]').textContent = tx(`สินค้า ${n}\u00a0ชุด`, `${n} ${n === 1 ? 'set' : 'sets'}`);
+  q('[data-sum-imgs]').replaceChildren(...[...new Set(r.map((x) => thumb(x.variant.image)))].slice(0, 2).map((src) => Object.assign(new Image(52, 52), { src, alt: '' })));
 };
 
 // สรุปพับได้ (มือถือ)
@@ -64,6 +65,7 @@ tg.addEventListener('click', () => {
   const on = tg.getAttribute('aria-expanded') !== 'true';
   tg.setAttribute('aria-expanded', String(on));
   q('.co-sum').classList.toggle('open', on);
+  q('[data-sum-act]').textContent = on ? tx('ซ่อน', 'Hide') : tx('ดูรายการ', 'View');
 });
 
 // ---------- ตรวจข้อมูล ----------
