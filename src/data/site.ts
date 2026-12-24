@@ -192,6 +192,7 @@ export const chat = {
   notify: true,
   // ปุ่มถ่ายรูป อัดเสียง แนบไฟล์ในหน้าแชต: ปิดไว้จนกว่าจะมีผู้รับจริง (deliver ใน src/lib/chat-media.ts)
   // ลองดูในเครื่อง: PUBLIC_CHAT_MEDIA=1 npm run dev
+  // ก่อนเปิดจริงต้องแก้ microphone=() เป็น microphone=(self) ใน vercel.json และ public/_headers ด้วย ไม่อย่างนั้นอัดเสียงไม่ได้
   media: env.PUBLIC_CHAT_MEDIA === '1',
   scriptUrl: null as string | null, // เช่น 'https://widget.example.com/embed.js'
   attrs: {} as Record<string, string>, // data-* ที่โค้ดฝังต้องการ เช่น { 'data-bot-id': 'xxx' }
