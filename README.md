@@ -66,7 +66,7 @@ src/
 │  ├─ design.ts           ข้อความของฉากจากทีมดีไซน์
 │  └─ reviewGlobe.ts/.json  รายชื่อและเรื่องเล่าบนลูกโลกรีวิว
 ├─ content/articles/      บทความ (ไฟล์ .md)
-├─ lib/                   ตัวช่วยใช้ร่วม: cart.ts (ตะกร้าในเครื่องลูกค้า) · articles.ts (บทความ) · motion.ts (โหลด GSAP) · backend.ts (เรียกฐานข้อมูล) · checkout.ts (สคริปต์หน้าชำระเงิน) · admin/ (หน้าแอดมิน)
+├─ lib/                   ตัวช่วยใช้ร่วม: chat.ts (ปุ่มแชตทุกจุด) · chat-panel.ts (หน้าแชต) · chat-answers.ts (คำตอบของผู้ช่วย) · cart.ts (ตะกร้าในเครื่องลูกค้า) · articles.ts (บทความ) · motion.ts (โหลด GSAP) · backend.ts (เรียกฐานข้อมูล) · checkout.ts (สคริปต์หน้าชำระเงิน) · admin/ (หน้าแอดมิน)
 │                         inline-scripts.mjs (สคริปต์ฝังหน้า + hash ให้ CSP)
 └─ styles/                global.css (สไตล์ทั้งเว็บ) · tokens.css (สร้างอัตโนมัติจาก design/tokens.json)
 public/                   รูป โลโก้ โมเดล 3D (ไฟล์ในนี้เข้าถึงได้ตรงๆ เช่น /images/d/hero.webp)
