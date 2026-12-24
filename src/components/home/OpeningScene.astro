@@ -43,7 +43,6 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 
   <section id="copy">
     <div class="cta"><a class="go" href={u('/products/')}>{t('เลือกสินค้า', 'Shop')}</a></div>
-    <small>{t('ผลิตภัณฑ์เสริมอาหาร ไม่มีผลในการป้องกันหรือรักษาโรค', 'Dietary supplement. Not intended to prevent or treat any disease.')}</small>
   </section>
 
   <a id="price" href="#order" data-hero-cta="opening-price">{from != null ? <>{t('ดูราคา', 'Prices')} <b>฿{from.toLocaleString(locale)}</b></> : t('ดูราคา', 'Prices')}</a>
@@ -152,7 +151,6 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 .opening #copy .cta{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;pointer-events:auto}
 .opening .go{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:6px 36px 0;border-radius:99px;font-weight:700;font-size:28px;text-decoration:none;cursor:pointer}
 .opening .go{background:var(--ink);color:#FFE9A6;border:0}.opening .go:hover{background:#463515}
-.opening #copy small{display:block;margin-top:12px;font-size:23px;line-height:1.3;text-wrap:balance;color:#3A2B10}
 .opening #copy span{display:inline-block}
 @keyframes nod{50%{transform:translateY(6px)}}
 .opening #copy.off{visibility:hidden}
@@ -161,9 +159,6 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 
 /* มือถือ: ใช้ได้โดยไม่ต้องเลื่อน แถบแบ่งช่วงแบบสตอรี่ และปุ่มเลือกสินค้าอยู่บนจอตลอด */
 .tall .opening #copy{padding:20px 16px calc(22px + var(--b,0px))}
-.tall .opening #copy small{max-width:calc(100vw - 152px);text-wrap:balance}
-.tall .opening #copy small{font-size:22px}
-@media (max-height:720px){.tall .opening #copy small{width:fit-content;margin-inline:auto;padding:5px 10px 2px;border-radius:12px;background:rgba(253,243,226,.9);font-size:20px}}      /* จอเตี้ย: ข้อความทับภาพดอกคาโนลา รองพื้นให้อ่านออก */
 /* ปุ่มกดดำเนินเรื่อง */
 .opening #next:active{transform:scale(.96)}
 /* ระหว่างรอ 3D: บอกว่ากำลังเริ่มเอง ไม่ใช่ปุ่มให้กด · พักอยู่: ปุ่มเล่นต่อ */
