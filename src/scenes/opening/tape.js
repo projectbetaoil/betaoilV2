@@ -33,7 +33,7 @@ export const canTape = () => typeof VideoDecoder === 'function' && typeof Encode
 export function createTape(url) {
   const el = document.createElement('canvas'), pen = el.getContext('2d', { alpha: false }), stop = new AbortController();
   el.dataset.tape = '';
-  let film = null, buf = new Uint8Array(0), got = 0, end = 0, dec = null, next = 0, flushed = false, queue = [], time = 0, aim = 0, seeking = true, paused = true, drawn = -1, raf = 0, last = 0, tries = 0, dead = false;
+  let film = null, buf = new Uint8Array(0), got = 0, end = 0, dec = null, next = 0, flushed = false, queue = [], time = 0, aim = 0, seeking = true, paused = true, drawn = -1, raf = 0, last = 0, pace = 16, dry = 0, half = false, tries = 0, dead = false;
   const have = i => { const s = film.list[i]; return got >= s.at + s.size; };
   const fail = () => { if (dead) return; close(); el.dispatchEvent(new Event('error')); };
   const empty = () => { for (const f of queue) f.close(); queue = []; };
@@ -50,10 +50,12 @@ export function createTape(url) {
     try { dec.configure(film.config); } catch { return fail(); }
     feed();
   }
+  // เฟรมที่ไม่มีเฟรมอื่นอ้างถึง ข้ามได้โดยภาพไม่เสีย (อัดไว้เฟรมเว้นเฟรม) · ใช้ตอนจอวาดแค่ 30 ครั้งต่อวินาที (โหมดประหยัดแบต) หรือเครื่องถอดไม่ทัน
+  const spare = s => { for (let o = s.at, z = o + s.size; o < z;) { const n = (buf[o] << 24 | buf[o + 1] << 16 | buf[o + 2] << 8 | buf[o + 3]) >>> 0, h = buf[o + 4]; if ((h & 31) === 1) return !(h & 96); if ((h & 31) === 5) return false; o += n + 4; } return false; };
   function feed() {
     if (!film || !dec || dec.state !== 'configured') return;
     while (next < film.list.length && have(next) && queue.length + dec.decodeQueueSize < AHEAD) {
-      const s = film.list[next++]; dec.decode(new EncodedVideoChunk({ type: s.key ? 'key' : 'delta', timestamp: Math.round(s.ts * 1e6), data: buf.subarray(s.at, s.at + s.size) }));
+      const s = film.list[next++]; if (half && !seeking && spare(s)) continue; dec.decode(new EncodedVideoChunk({ type: s.key ? 'key' : 'delta', timestamp: Math.round(s.ts * 1e6), data: buf.subarray(s.at, s.at + s.size) }));
     }
     if (next >= film.list.length && !flushed) { flushed = true; dec.flush().catch(() => {}); }
   }
@@ -61,7 +63,7 @@ export function createTape(url) {
   function tick(now) {
     if (paused || dead) return; raf = requestAnimationFrame(tick);
     if (!dec && film) open();
-    const dt = Math.min(.1, (now - last) / 1000); last = now; if (seeking) return;
+    const dt = Math.min(.1, (now - last) / 1000); last = now; if (seeking) return; pace += (Math.min(60, dt * 1000) - pace) * .12; dry = queue.length || next >= film.list.length || !have(next) ? Math.max(0, dry - .1) : dry + 1; half = half ? pace > 20 || dry > 0 : pace > 26 || dry > 8;
     // เวลาเดินไม่เกินเฟรมที่ถอดเสร็จแล้ว: เครื่องหรือเน็ตตามไม่ทันจะช้าลงนิดเดียว ไม่กระโดดข้าม
     const edge = queue.length ? queue.at(-1).timestamp / 1e6 : drawn; time = Math.min(Math.max(time, drawn) + dt * el.playbackRate, Math.max(edge, drawn), end);
     let f = null; while (queue.length && queue[0].timestamp / 1e6 <= time + .002) { f?.close(); f = queue.shift(); }

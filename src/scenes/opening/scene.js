@@ -14,12 +14,12 @@ let pace = 1;                      // ช่วงถัดไปยังไม
 const SPEED = 3.35;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง
 // ความเร็วของเรื่อง [เวลา, เท่าของ SPEED]: ไล่ต่อกันเป็นเส้นโค้งเดียว ไม่เร่งแล้วเบรก
 // ช้าลงตรงข้อความ (เผื่อผู้สูงอายุอ่านทัน) และตอนน้ำมันกลายเป็นกล่องซึ่งรูปทรงเปลี่ยนมากที่สุด
-const RATE = [[0, .88], [3.6, .88], [7.2, .58], [9.8, 1], [12.4, .41], [14.6, .7], [17, .74], [18.6, .95], [19.6, .95]];
+const RATE = [[0, 1.05], [1.4, 1.05], [2.1, 1.2], [3, .84], [3.6, .86], [4.3, 1.12], [5.3, .7], [5.9, .84], [6.45, 1.05], [7.05, .66], [7.7, .9], [9.8, 1], [11.2, .82], [12.5, .46], [13.4, .5], [14.4, .84], [15.3, 1], [17, .9], [18.4, .82], [19.6, .95]];
 const rate = t => { const i = clamp(RATE.findLastIndex(([a]) => t >= a), 0, RATE.length - 2), [a, x] = RATE[i], [b, y] = RATE[i + 1]; return mix(x, y, io(ramp(t, a, b))); };
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 // ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
 const T = {
-  boxOut: [.15, 2.1],              // กล่องลอยออกจากมือพี่บิน
+  boxOut: [0, 2.1],              // กล่องลอยออกจากมือพี่บิน
   man1:   [.7, 1.8],               // ภาพพี่บินจางลง
   lid:    [1.15, 2.35],            // เปิดฝา
   rise:   [1.85, 3.15],              // ซองลอยขึ้นจากปากกล่อง
@@ -31,7 +31,7 @@ const T = {
   center: [5.0, 6.4],              // แผงเข้ากลางจอ
   pop:    [6.45, 7.3],             // เม็ดดันฟอยล์หลุดออกมาหาเรา
   near:   [6.6, 8.75],             // เม็ดลอยเข้าหากล้อง
-  blOff:  [6.75, 7.8],             // แผงเลื่อนออก
+  blOff:  [6.6, 7.62],            // แผงเลื่อนออก
   hand:   [7.66, 8.9],             // มือพี่บินเข้ามาจับเม็ด
   press:  [8.6, 11.8],              // บีบเม็ดจนน้ำมันพุ่ง
   pan:    [10.7, 13.5],              // กล้องไหลลงตามน้ำมัน
@@ -64,7 +64,7 @@ in vec2 a;void main(){gl_Position=vec4(a,0,1);}`;
 const FS = `#version 300 es
 precision highp float;
 uniform vec4 uBall;uniform vec2 uRes;uniform float uHalf,uT,uRad,uWob,uPrint,uLight,uS,uFlow,uFloor,uSag;
-uniform vec3 uB,uC;uniform vec4 uNeck;uniform mat3 uRot;      // uNeck = จุดที่สายน้ำมันเข้าก้อน: x, y, รัศมี, ความยาวช่วงที่ค่อยๆ กลืนกับสาย
+uniform float uGrip;uniform vec3 uB,uC;uniform vec4 uNeck;uniform mat3 uRot;      // uNeck = จุดที่สายน้ำมันเข้าก้อน: x, y, รัศมี, ความยาวช่วงที่ค่อยๆ กลืนกับสาย
 uniform sampler2D tF,tK,tG,tL,tR,tU,tB;
 out vec4 o;
 const float EYE=9.;
@@ -77,7 +77,7 @@ float map(vec3 p){
     d+=uWob*(sin(2.3*q.x+uT*1.9)*sin(2.7*q.y-uT*1.6)*sin(2.1*q.z+uT*1.3+1.)+.4*sin(4.6*q.y+uT*2.2)*sin(3.9*q.x-uT*1.7));
     if(uNeck.w>0.){                                // คอน้ำมัน: ปลายสายบานออกแล้วกลืนลงในก้อน
       vec2 e=uNeck.xy-uC.xy;float k=clamp(dot(p.xy-uC.xy,e)/dot(e,e),0.,1.15);
-      d=smin(d,length(p-uC-vec3(e*k,0.))-uNeck.z,.42);
+      d=smin(d,length(p-uC-vec3(e*k,0.))-uNeck.z,.42*uGrip+.001);
     }
   }
   return d;
@@ -133,7 +133,7 @@ void main(){
       float s=exp(-dot(g,g)*1.5)*uFloor*.42;col=vec4(vec3(.17,.10,.01)*s,s);}
   }
   float al=hit?1.:clamp(1.35-best,0.,1.);
-  if(uNeck.w>0.)al*=1.-smoothstep(uNeck.y-uNeck.w,uNeck.y,ro.y+rd.y*bt);              // ปลายบนจางเข้าหาสายที่อยู่ข้างหลัง
+  if(uNeck.w>0.)al*=1.-min(1.,uNeck.w/.3)*smoothstep(uNeck.y-uNeck.w,uNeck.y,ro.y+rd.y*bt);              // ปลายบนจางเข้าหาสายที่อยู่ข้างหลัง
   if(al>0.){
     vec3 p=ro+rd*bt,n=nrm(p,mix(.0035,.006,uFlow));
     float pr=0.,edge=0.;
@@ -183,7 +183,7 @@ async function setup(files, late, after) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ['uBall', 'uRes', 'uHalf', 'uT', 'uRad', 'uWob', 'uPrint', 'uLight', 'uS', 'uFlow', 'uFloor', 'uB', 'uC', 'uNeck', 'uSag', 'uRot']) U[n] = gl.getUniformLocation(pr, n);
+  for (const n of ['uBall', 'uRes', 'uHalf', 'uT', 'uRad', 'uWob', 'uPrint', 'uLight', 'uS', 'uFlow', 'uFloor', 'uB', 'uC', 'uNeck', 'uGrip', 'uSag', 'uRot']) U[n] = gl.getUniformLocation(pr, n);
   for (const [i, b] of bmps.entries()) {
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D);
@@ -394,7 +394,10 @@ function render(t) {
   const tube = flow && flow.end(cy + .001), r0 = mix(tube ? tube[2] * .8 : .11, .62 * L.e0, 1 - (1 - io(g) * .35 - g * .65) ** 1.7);
   const hs = [1 * S, .714 * S, .1149 * S], rEnd = .012 * S, rad = m0 > 0 ? Math.max(rEnd, mix(r0, rEnd, m)) : r0;
   const leave = t - T.tail[1], sag = (-.16 * io(ramp(t, T.pool[0], T.pool[0] + .5)) * (1 - ramp(t, T.tail[1] - .15, T.tail[1] + .1)) + (leave > 0 ? .13 * Math.sin(leave * 7) * Math.exp(-leave * 2.6) : 0)) * (1 - io(ramp(t, T.morph[0], T.morph[0] + .7)));
-  const top = flow && flow.end(cy + r0 + .42), neck = top && t < T.tail[1] ? [top[0], Math.min(cy + r0 + .42, top[1]), top[2], .36] : [cx, cy + 1, 0, 0];
+  const top = flow && flow.end(cy + r0 + .42), pour1 = t < T.tail[1] && top, grip = 1 - io(ramp(t, T.tail[1] - .3, T.tail[1] + .3));
+  // ปลายสายลงถึงก้อนแล้ว: เลิกจางขอบบน ให้ปลายแหลมยุบลงในก้อนเอง (เดิมขอบจางกินก้อนแหว่งไปแวบหนึ่ง)
+  const ny = pour1 ? clamp(top[1], cy + r0 * .6, cy + r0 + .42) : cy + r0 * .6;
+  const neck = grip > 0 && (top || !pour1) ? [pour1 ? top[0] : cx, ny, (pour1 ? top[2] : .02) * grip, Math.max(.001, .36 * io(ramp(ny, cy + r0 + .08, cy + r0 + .4)))] : [cx, cy + 1, 0, 0];
   put(cv, io(ramp(t, T.pool[0], T.pool[0] + .05)).toFixed(3));
   const fl = io(ramp(t, T.morph[0] + .5, T.morph[1]));
   const sway = settle * Math.sin(live * .7) * .05;
@@ -406,7 +409,7 @@ function render(t) {
   gl.uniform1f(U.uPrint, ramp(t, ...T.print)); gl.uniform1f(U.uLight, 1);
   gl.uniform1f(U.uFlow, flowing ? 1 : 0); gl.uniform1f(U.uFloor, fl);
   gl.uniform3f(U.uC, cx, cy, 0);
-  gl.uniform4f(U.uNeck, ...neck); gl.uniform1f(U.uSag, sag);
+  gl.uniform4f(U.uNeck, ...neck); gl.uniform1f(U.uSag, sag); gl.uniform1f(U.uGrip, grip);
   const R = Math.max((Math.hypot(...hs.map(v => Math.max(0, m * (v - rEnd)))) + Math.max(0, rad)) * (1 + 1.1 * Math.abs(sag)) + .16, neck[3] ? Math.hypot(neck[0] - cx, neck[1] - cy) + neck[2] + .05 : 0);
   gl.uniform4f(U.uBall, cx, cy, 0, R);
   if (!warming) {                                 // วาดเฉพาะกรอบรอบก้อนกับเงาบนพื้น การ์ดจอไม่ต้องคิดทั้งจอ
@@ -592,8 +595,9 @@ function weak() {
   try { const [at, k = 0] = (localStorage.getItem(FLAG) || '').split(','); tries = at > 0 && Date.now() - at < 18e5 ? +k + 1 : 0; crashed = tries > 1; if (crashed) localStorage.removeItem(FLAG); } catch { /* โหมดส่วนตัว */ }
   if (calm.matches) return 'ลดการเคลื่อนไหว';
   if (Q) return Q === 'low' && 'q=low';
-  // มือถือและแท็บเล็ต: วิดีโอที่อัดจากฉาก 3D เดียวกัน เริ่มเร็วกว่าและไม่กระตุก (3D ต้องเตรียมการ์ดจอหลายวินาทีและกินแรงเครื่องตลอดเรื่อง) · ลอง 3D บนมือถือได้ที่ ?q=high
-  if (TOUCH && !c.saveData && fits()) return 'มือถือ';
+  // ทุกเครื่อง: เล่นวิดีโอที่อัดจากฉาก 3D เดียวกัน · 3D สดต้องเตรียมการ์ดจอหลายวินาทีและแทรกระหว่างเล่น จึงกระตุกแม้บนคอม · ดู 3D สดได้ที่ ?q=high
+  // จอสัดส่วนที่วิดีโอไม่พอดี (fits) ยังใช้ 3D สด
+  if (!c.saveData && fits()) return TOUCH ? 'มือถือ' : 'คอม';
   if (document.documentElement.dataset.q === 'low' && !onlyNet()) return 'เว็บตั้งระดับ low';
   if (c.saveData || c.effectiveType === 'slow-2g') return 'เน็ตช้าหรือประหยัดเน็ต';           // ไม่นับ 2g กับ 3g เพราะเบราว์เซอร์รายงานแบบนั้นบ่อยทั้งที่ใช้ 4G สัญญาณอ่อน
   if (n.deviceMemory <= 1) return 'เครื่องสเปกต่ำ';
@@ -637,8 +641,8 @@ function toLite(reason) {
    เครื่องที่วาด 3D ไม่ไหวแต่เน็ตไม่ช้ามาก: เล่นวิดีโอที่อัดจากฉาก 3D (clip-p.mp4 จอตั้ง, clip-w.mp4 จอกว้าง ไม่มีตัวหนังสือ) แทนภาพนิ่ง
    ข้อความกับปุ่มเป็นของหน้าเว็บจริง เดินตามเวลาของวิดีโอ จึงคมและแปลภาษาได้ · โหลดไม่ทันหรือเบราว์เซอร์ไม่ให้เล่น กลับไปใช้ภาพนิ่ง
    แก้จังหวะ ท่า หรือพื้นหลังของฉากแล้วต้องอัดวิดีโอใหม่ */
-const REEL = [0];                                 // เวลาในเรื่องของแต่ละเฟรม (60 เฟรมต่อวินาที) ออกตัวและหยุดนุ่ม
-for (let v = 0, k = 1; v < END - .004; k++) { v = Math.min(END, v + SPEED * rate(v) / 60 * (.1 + .9 * io(ramp(k, 0, 27))) * Math.min(1, (END - v) / 1.1 + .03)); REEL.push(v); }
+const REEL = [0];                                 // เวลาในเรื่องของแต่ละเฟรม (60 เฟรมต่อวินาที) ออกตัวไวและหยุดนุ่ม
+for (let v = 0, k = 1; v < END - .004; k++) { v = Math.min(END, v + SPEED * rate(v) / 60 * (.3 + .7 * io(ramp(k, 0, 14))) * Math.min(1, (END - v) / .8 + .06)); REEL.push(v); }
 REEL.push(END);
 const story = s => { const q = clamp(s * 60, 0, REEL.length - 1), i = Math.min(REEL.length - 2, Math.floor(q)); return mix(REEL[i], REEL[i + 1], q - i); };
 const moment = v => { const i = REEL.findIndex(x => x >= v); return i < 1 ? 0 : (i - (REEL[i] - v) / (REEL[i] - REEL[i - 1])) / 60; };
@@ -662,7 +666,7 @@ const where = (c, el) => story(el === c.back ? LAST / 60 - el.currentTime : el.c
 function film0() {
   const c = navigator.connection || {}, wide = L.wide;
   if (clip || calm.matches || c.saveData || c.effectiveType === 'slow-2g' && !Q || !fits()) return;
-  const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1280 : 720, height: wide ? 620 : 1328 }), name = 'clip-' + (wide ? 'w' : 'p');
+  const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1920 : 720, height: wide ? 836 : 1328 }), name = 'clip-' + (wide ? 'w' : 'p');
   const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
     show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; if (cur) { cur.className = ''; cur = null; } info(); },
@@ -822,8 +826,8 @@ why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (calm.matche
 if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = pos = END; auto = 3; layout(); render(END); }
 else {
   render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
-  // บอกหน้าเว็บว่าเรื่องหยุดเล่นแล้ว (โหมดวิดีโอ: ตั้งแต่กล่องออกจากมือ ซีพียูว่างแล้ว): งานจัดวางส่วนใต้จอรออันนี้ ไม่แทรกระหว่างเล่น (src/lib/lay-later.ts)
-  const tell = setInterval(() => { if (auto > 1 && !playing || clip?.on && pos > 4) { clearInterval(tell); dispatchEvent(new Event('opening:rest')); } }, 200);
+  // บอกหน้าเว็บว่าเรื่องหยุดเล่นแล้ว: งานจัดวางส่วนใต้จอรออันนี้ ไม่แทรกระหว่างเล่น (src/lib/lay-later.ts)
+  const tell = setInterval(() => { if (auto > 1 && !playing) { clearInterval(tell); dispatchEvent(new Event('opening:rest')); } }, 200);
   // เลื่อนพ้นฉากแล้วหยุดลูปทั้งหมด ส่วนอื่นของหน้าได้ใช้เครื่องเต็มที่ · เผื่อระยะไว้เล็กน้อย กลับมาถึงฉากก็วาดต่อทันที
   let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; away.on = !on; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   addEventListener('scroll', () => { away.at = performance.now(); }, { passive: true });
