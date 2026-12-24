@@ -34,7 +34,6 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       <div class="ring" aria-hidden="true" hidden><span class="rl"></span></div>
       <div class="ring hov" aria-hidden="true" hidden><span class="rl hl"></span></div>
       <div class="rip" aria-hidden="true"></div>
-      <p class="scale">{bloodIntro.scale}</p>
     </div>
 
     <div class="ui">
@@ -398,7 +397,6 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .band.gl .c3 { opacity: 1; } .band.gl .c2 { opacity: 0; }
   /* ขอบบน-ล่างของภาพมืดลง ให้ฉาก 3D ลอยเด่นและกลืนกับพื้นดำ */
   .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
-  .scale { position: absolute; right: 14px; top: 10px; margin: 0; z-index: 2; font-size: 15px; color: #ffffffb0; pointer-events: none; }
 
   /* วงแหวนป้ายชื่อที่ตามอนุภาคที่เลือก */
   .ring { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1.5px solid #fffc; box-shadow: 0 0 0 4px #ffffff14, 0 0 18px #ffd9a080; pointer-events: none; transition: width .25s, height .25s; }
