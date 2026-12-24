@@ -479,24 +479,29 @@ const provOptions = en
   .form-err { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #fff0f0; color: #a3121a; font-weight: 600; }
 
   /* สรุปคำสั่งซื้อ */
-  .co-sum { background: #fff; border: 1px solid #e6dac8; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 20px rgb(60 40 10 / .08); }
-  /* แถบย่อ (มือถือ): รูปสินค้าจริง · จำนวนกับยอด · ปุ่มดูรายการ แตะได้ทั้งแถบ */
-  .sum-toggle { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 76px; padding: 12px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .co-sum { background: #fff; border: 1px solid #e3cfa3; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 22px rgb(120 88 30 / .14); }
+  /* แถบย่อ (มือถือ): แผงสีทองกับรูปสินค้าจริง · จำนวนกับยอด · ปุ่มดูรายการ แตะได้ทั้งแถบ */
+  .sum-toggle { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 96px; padding: 0 12px 0 0; border: 0; background: linear-gradient(90deg, #fff 40%, #fffaf0); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
   .sum-toggle:focus-visible { outline-offset: -3px; border-radius: 20px; }
-  .s-imgs { display: flex; flex: none; }
-  .s-imgs :global(img) { display: block; width: 52px; height: 52px; padding: 4px; border-radius: 12px; object-fit: contain; background: #f6f2ea; }
-  .s-imgs :global(img + img) { margin-left: -24px; box-shadow: 0 0 0 2px #fff; }
-  .s-t { display: grid; flex: 1; min-width: 0; line-height: 1.35; font-size: 16px; color: var(--muted); }
-  .s-t strong { font-size: 20px; color: var(--color-price); font-variant-numeric: tabular-nums; }
-  .s-act { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px 0 14px; border: 1.5px solid var(--color-cart); border-radius: 99px; background: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
+  .s-imgs { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: 104px; background: radial-gradient(circle at 30% 20%, #fbeecb, transparent 60%), linear-gradient(135deg, #ecd49c, #c9a355); }
+  .s-imgs :global(img) { display: block; width: 60px; height: 60px; padding: 4px; border-radius: 14px; object-fit: contain; background: #fff; box-shadow: 0 4px 10px rgb(70 48 10 / .28); }
+  .s-imgs :global(img:first-child:not(:only-child)) { transform: rotate(-7deg); }
+  .s-imgs :global(img + img) { margin-left: -28px; transform: rotate(5deg); }
+  .s-t { display: grid; flex: 1; min-width: 0; line-height: 1.3; font-size: 17px; font-weight: 600; white-space: nowrap; }
+  .s-t strong { font-size: 24px; color: var(--color-price); font-variant-numeric: tabular-nums; }
+  .s-act { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px 0 14px; border-radius: 99px; background: linear-gradient(180deg, #f3dfae, var(--color-accent-2)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), 0 2px 6px rgb(120 88 30 / .22); font-size: 16px; font-weight: 700; white-space: nowrap; }
   .sum-toggle .chev { transition: transform .2s ease; }
   .co-sum.open .chev { transform: rotate(180deg); }
-  @media (max-width: 359px) {
+  @media (max-width: 379px) {
+    .sum-toggle { gap: 8px; padding-right: 8px; }
+    .s-imgs { width: 72px; }
     .s-imgs :global(img + img) { display: none; }
-    .sum-toggle { gap: 8px; }
-    .s-act { padding: 0 8px 0 10px; }
+    .s-imgs :global(img:first-child) { transform: none !important; }
+    .s-t { font-size: 16px; }
+    .s-t strong { font-size: 20px; }
+    .s-act { gap: 2px; padding: 0 7px 0 10px; font-size: 15px; }
   }
-  .sum-body { display: none; margin: 0 16px; padding: 8px 0 16px; border-top: 1px solid #efe6d9; }
+  .sum-body { display: none; padding: 10px 16px 16px; border-top: 1px solid #efe6d9; }
   .co-sum.open .sum-body { display: block; }
   .sum-body h2 { display: none; }
   .edit { display: inline-block; margin: 2px 0 10px; font-size: 16px; color: var(--color-link); }
@@ -569,7 +574,7 @@ const provOptions = en
     .co-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
     .co-sum { order: 2; position: sticky; top: 124px; }
     .sum-toggle { display: none; }
-    .sum-body { display: block; margin: 0; padding: 18px; border-top: 0; }
+    .sum-body { display: block; padding: 18px; border-top: 0; }
     .sum-body h2 { display: block; margin: 0 0 8px; font-size: 18px; }
     .co-sum :global(.co-submit-wrap.desk) { display: block; margin-top: 14px; --dp-h: 54px; }
     .co-bar { display: none !important; }
