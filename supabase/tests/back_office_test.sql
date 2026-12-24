@@ -6,7 +6,7 @@ insert into t values ('p', '{"idempotency_key":"11111111-1111-4111-8111-11111111
 set role anon;
 select pg_temp.ok((place_order(v)->>'order_no') = 'BO-24A7K9', 'place_order uses client order no') from t where k='p';
 select pg_temp.ok((place_order(v)->>'total')::numeric = 1790*2+690, 'replay returns same order (idempotent)') from t where k='p';
--- กุญแจเดิมแต่ข้อมูลเปลี่ยน = บอกว่ามีออเดอร์แล้ว ไม่คืนออเดอร์เดิมเงียบๆ (20261224010000)
+-- กุญแจเดิมแต่ข้อมูลเปลี่ยน = บอกว่ามีออเดอร์แล้ว ไม่คืนออเดอร์เดิมเงียบๆ (20261224013826)
 select pg_temp.ok((place_order(jsonb_set(jsonb_set(v, '{lang}', '"en"'), '{customer,phone}', '"081-234-5678"'))->>'order_no') = 'BO-24A7K9', 'replay ignores phone format and language') from t where k='p';
 do $$ begin perform place_order(jsonb_set((select v from t where k='p'), '{customer,address}', '"555 ถนนใหม่"')); raise exception 'FAIL: replay with new address refused'; exception when sqlstate 'P0001' then if sqlerrm <> 'already_placed' then raise exception 'FAIL: replay with new address refused (%)', sqlerrm; end if; raise notice 'ok: replay with new address refused'; end $$;
 do $$ begin perform place_order(jsonb_set((select v from t where k='p'), '{items}', '[{"sku":"beta-oil:4","qty":1}]')); raise exception 'FAIL: replay with new items refused'; exception when sqlstate 'P0001' then if sqlerrm <> 'already_placed' then raise exception 'FAIL: replay with new items refused (%)', sqlerrm; end if; raise notice 'ok: replay with new items refused'; end $$;

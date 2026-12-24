@@ -27,7 +27,7 @@
 
 | โดเมน / ชั้น | ไฟล์ | หน้าที่ |
 |---|---|---|
-| Ordering | `supabase/migrations/20261219150000_back_office.sql` (`order_transition_ok`, `admin_set_status`) · `place_order` ฉบับล่าสุดอยู่ใน `20261224010000_order_replay_check.sql` | กฎธุรกิจของออเดอร์: ตรวจข้อมูล คิดราคาเอง กันซ้ำ ลำดับสถานะ |
+| Ordering | `supabase/migrations/20261219150000_back_office.sql` (`order_transition_ok`, `admin_set_status`) · `place_order` ฉบับล่าสุดอยู่ใน `20261224013826_order_replay_check.sql` | กฎธุรกิจของออเดอร์: ตรวจข้อมูล คิดราคาเอง กันซ้ำ ลำดับสถานะ |
 | Inventory | ไฟล์เดียวกัน (`reserve_stock`, `release_stock`, `admin_set_stock`) | ตัดสต็อกตอนสั่ง คืนตอนยกเลิก ขายเกินไม่ได้ |
 | Events | ไฟล์เดียวกัน (`emit_event`, `handlers_for`, `claim_jobs`, `finish_job`) | ประกาศเหตุการณ์ + คิวงานทำทีหลัง |
 | Worker: domain | `supabase/functions/order-worker/domain/` | ข้อความแจ้งแอดมิน (ฟังก์ชันล้วน ทดสอบได้) |
