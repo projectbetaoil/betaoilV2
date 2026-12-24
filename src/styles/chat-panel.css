@@ -1,118 +1,119 @@
-/* หน้าแชต (src/lib/chat-panel.ts) โหลดพร้อมหน้าแชตเท่านั้น */
+/* หน้าแชต (src/lib/chat-panel.ts) โหลดพร้อมหน้าแชตเท่านั้น
+   พื้นขาว ฟองเทา/เขียวตามโลโก้ RELIFE: ให้เหมือนแอปแชตที่ลูกค้าใช้อยู่แล้ว */
 html.chat-full, html.chat-full body { overflow: hidden; }
 html.chat-open .chat-fab { visibility: hidden; }
 
-.cp { position: fixed; z-index: 30; margin: 0; padding: 0; border: 0; max-width: none; max-height: none; background: var(--color-cream); color: var(--color-ink); font: 20px/1.6 var(--font-body); overflow: hidden; overflow: clip; }
+.cp { --c-main: #0a7558; --c-soft: #e3f3ed; --c-bubble: #f0f1f3; --c-line: #e4e6ea; --c-sub: #5b616b;
+  position: fixed; z-index: 30; margin: 0; padding: 0; border: 0; max-width: none; max-height: none; background: #fff; color: #17191c; font: 18px/1.55 var(--font-body); overflow: hidden; overflow: clip; }
 .cp[open] { display: flex; flex-direction: column; }
 .cp [hidden] { display: none !important; }
 .cp button, .cp textarea { font: inherit; color: inherit; }
 .cp button { cursor: pointer; }
+.cp :focus-visible { outline: 3px solid var(--c-main); outline-offset: 2px; }
 .cp-i { display: inline-grid; flex: none; }
 .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* สูงเท่าเนื้อหา ไม่เกิน --cp-max: เปิดมาบังหน้าเว็บน้อยที่สุด */
-.cp { max-height: var(--cp-max); }
 /* แท็บเล็ต/คอม: หน้าต่างลอย */
 @media (min-width: 720px) and (min-height: 560px) {
-  .cp { --cp-max: min(640px, calc(100dvh - var(--cp-b, 24px) - 88px)); inset: auto 24px var(--cp-b, 24px) auto; width: 400px; border-radius: var(--radius-lg); box-shadow: 0 16px 48px rgb(29 29 29 / .22), 0 0 0 1px rgb(29 29 29 / .1); animation: cp-in .24s cubic-bezier(.2, .8, .2, 1); }
+  .cp { inset: auto 24px var(--cp-b, 24px) auto; width: 400px; height: min(660px, calc(100dvh - var(--cp-b, 24px) - 24px)); border-radius: 18px; box-shadow: 0 12px 48px rgb(15 23 30 / .24), 0 0 0 1px rgb(15 23 30 / .07); animation: cp-in .22s cubic-bezier(.2, .8, .2, 1); }
+  .cp .cp-back { display: none; }
 }
-/* มือถือ: แผ่นจากล่าง */
+/* มือถือ: เต็มจอ */
 @media (max-width: 719px), (max-height: 559px) {
-  .cp { inset: auto 0 var(--cp-b, 0) 0; width: 100%; border-radius: 22px 22px 0 0; animation: cp-in .24s cubic-bezier(.2, .8, .2, 1); }
-  .cp.kbd { border-radius: 0; }
-  .cp::backdrop { background: rgb(28 18 10 / .45); }
+  .cp { inset: var(--cp-t, 0) 0 auto 0; width: 100%; height: var(--cp-h, 100dvh); animation: cp-in .22s cubic-bezier(.2, .8, .2, 1); }
+  .cp .cp-x { display: none; }
 }
-@media (max-height: 559px) { .cp { border-radius: 0; } }
-@keyframes cp-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes cp-in { from { opacity: 0; transform: translateY(24px); } }
+
+/* ปุ่มไอคอน 48px */
+.cp-ib, .cp-send { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.cp .cp-ib { color: #3a3f47; }
+.cp-ib:hover, .cp-ib[aria-expanded=true] { background: var(--c-bubble); }
 
 /* หัว */
-.cp-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px max(10px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); background: var(--color-ink); color: #fff; }
-.cp-head img { flex: none; width: 44px; height: 44px; object-fit: contain; }
-.cp-head div { flex: 1; min-width: 0; }
-.cp-head h2 { margin: 0; font-size: 20px; line-height: 1.35; letter-spacing: 0; outline: none; }
-.cp-head p { margin: 0; font-size: 16px; line-height: 1.4; color: #d9d2c3; }
-.cp-head button { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: #fff; font-size: 18px; font-weight: 700; }
-.cp-head .cp-x { background: rgb(255 255 255 / .14); }
-.cp-head button:hover { background: rgb(255 255 255 / .24); }
+.cp-head { flex: none; display: flex; align-items: center; gap: 2px; padding: calc(6px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) 6px max(4px, env(safe-area-inset-left)); border-bottom: 1px solid var(--c-line); }
+.cp-face { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c-main); color: #fff; font-size: 16px; font-weight: 700; line-height: 1; }
+.cp-face-l { width: 44px; height: 44px; margin-right: 10px; font-size: 21px; }
+.cp-who { flex: 1; min-width: 0; }
+.cp-head h2 { margin: 0; font: 700 19px/1.35 var(--font-body); letter-spacing: 0; outline: none; }
+.cp-head p { margin: 0; font-size: 15px; line-height: 1.35; color: var(--c-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* เมนู */
+.cp-menu { position: absolute; z-index: 2; display: grid; min-width: 220px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 8px 32px rgb(15 23 30 / .2), 0 0 0 1px rgb(15 23 30 / .07); }
+.cp-menu-top { top: calc(58px + env(safe-area-inset-top)); right: 8px; }
+.cp-menu-add { bottom: calc(68px + env(safe-area-inset-bottom)); left: 8px; }
+.cp-menu a, .cp-menu button { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 16px 0 12px; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; text-decoration: none; }
+.cp-menu a:hover, .cp-menu button:hover { background: var(--c-bubble); }
+.cp-menu .cp-i { color: var(--c-main); }
 
 /* ข้อความ */
-.cp-log { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 12px; outline-offset: -3px; }
+.cp-log { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px max(12px, env(safe-area-inset-right)) 14px max(12px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 6px; }
 .cp-log > * { flex: none; }
-.cp-log:focus:not(:focus-visible) { outline: none; }
-.cp-me { align-self: flex-end; max-width: 85%; margin: 8px 0 0; padding: 10px 16px; border-radius: 20px 20px 4px 20px; background: var(--color-ink); color: #fff; overflow-wrap: anywhere; white-space: pre-wrap; }
-.cp-bot { display: grid; gap: 10px; }
-.cp-say { justify-self: start; max-width: 94%; padding: 12px 16px; border-radius: 4px 20px 20px 20px; background: #fff; }
+.cp .cp-log:focus-visible { outline-offset: -3px; }
+.cp-note, .cp-state { margin: 0 0 10px; font-size: 15px; line-height: 1.45; text-align: center; color: var(--c-sub); text-wrap: balance; }
+.cp-state { margin: 0; text-align: right; }
+.cp-me { align-self: flex-end; max-width: 80%; margin: 12px 0 4px; padding: 9px 15px; border-radius: 20px 20px 5px 20px; background: var(--c-main); color: #fff; overflow-wrap: anywhere; white-space: pre-wrap; }
+.cp-bot { display: flex; align-items: flex-end; gap: 8px; max-width: 92%; }
+.cp-say { min-width: 0; padding: 9px 15px; border-radius: 20px 20px 20px 5px; background: var(--c-bubble); }
 .cp-say p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
-.cp-say p + p { margin-top: 8px; }
-.cp-wait { align-self: flex-start; display: flex; gap: 6px; padding: 18px 16px; border-radius: 4px 20px 20px 20px; background: #fff; }
-.cp-wait i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-oil); animation: cp-dot 1s ease-in-out infinite; }
+.cp-say p + p { margin-top: 6px; }
+/* ปุ่มเดียวใต้คำตอบ: แถวล่างของฟองเดียวกัน */
+.cp-link, .cp-line, .cp-call { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 10px -6px 0; padding: 4px 14px; border-radius: 14px; background: #fff; color: var(--c-main); font-weight: 700; line-height: 1.35; text-align: center; text-decoration: none; }
+.cp-link:hover, .cp-line:hover { background: var(--c-soft); }
+.cp-call { background: #b3261e; color: #fff; }
+.cp-wait { display: flex; gap: 5px; padding: 16px; border-radius: 20px 20px 20px 5px; background: var(--c-bubble); }
+.cp-wait i { width: 8px; height: 8px; border-radius: 50%; background: #7b828d; animation: cp-dot 1s ease-in-out infinite; }
 .cp-wait i:nth-child(2) { animation-delay: .15s; }
 .cp-wait i:nth-child(3) { animation-delay: .3s; }
-@keyframes cp-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+@keyframes cp-dot { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; } }
+/* คำถามลัด: มีเฉพาะตอนเริ่ม */
+.cp-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0 40px; }
+.cp-topics button { min-height: 48px; padding: 0 16px; border: 1.5px solid var(--c-main); border-radius: 24px; background: #fff; }
+.cp .cp-topics button { color: var(--c-main); font-weight: 600; }
+.cp-topics button:hover { background: var(--c-soft); }
 
-/* หน้าแรกของแชต */
-.cp-hi h3 { margin: 0 0 4px; font-size: 26px; line-height: 1.4; }
-.cp-hi p { margin: 0 0 16px; color: var(--color-muted); }
-.cp-hi .cp-note { display: flex; align-items: center; gap: 6px; margin: 14px 0 0; font-size: 16px; line-height: 1.45; }
-.cp-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cp-topics button { display: grid; justify-items: start; align-content: space-between; gap: 10px; min-height: 96px; padding: 14px; border: 1px solid #e6dcc6; border-radius: var(--radius-md); background: #fff; text-align: left; font-weight: 700; line-height: 1.35; }
-.cp-topics .cp-i { color: var(--color-oil); }
-.cp-topics button:hover { border-color: var(--color-oil); }
-.cp-topics button:active { background: #f1e6cc; }
+/* แถวพิมพ์ */
+.cp-foot { flex: none; padding: 8px max(6px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); border-top: 1px solid var(--c-line); }
+.cp-form { display: flex; align-items: flex-end; gap: 2px; }
+.cp-form textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 132px; margin: 0 2px; padding: 9px 16px; border: 1px solid transparent; border-radius: 24px; background: var(--c-bubble); line-height: 1.55; resize: none; overflow-y: auto; scrollbar-width: none; }
+.cp-form textarea::placeholder { color: var(--c-sub); opacity: 1; }
+.cp .cp-form textarea:focus-visible { outline: none; border-color: var(--c-main); }
+.cp .cp-send { background: var(--c-main); color: #fff; }
+.cp .cp-send:disabled { background: transparent; color: #7b828d; cursor: default; }
 
-/* ปุ่มใต้คำตอบ (ไม่เกิน 1 ปุ่ม) */
-.cp-link, .cp-line, .cp-call { display: flex; justify-self: start; align-items: center; gap: 10px; min-height: 52px; padding: 8px 18px; border-radius: var(--radius-md); font-weight: 700; line-height: 1.4; text-decoration: none; }
-.cp-link { justify-content: space-between; border: 1.5px solid var(--color-ink); background: #fff; }
-.cp-line { justify-content: center; background: #06c755; color: #04210f; }
-.cp-call { justify-content: center; background: #b3261e; color: #fff; }
-
-/* ช่องพิมพ์ */
-.cp-foot { flex: none; padding: 10px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-.cp-form { display: flex; align-items: flex-end; gap: 8px; }
-.cp-form textarea { flex: 1; min-width: 0; min-height: 52px; max-height: 132px; padding: 10px 16px; border: 1.5px solid #8b8375; border-radius: 16px; background: #fff; line-height: 1.65; resize: none; overflow-y: auto; }
-.cp-form textarea::placeholder { color: #6b665d; opacity: 1; }
-.cp-form textarea:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 0; border-color: var(--color-ink); }
-.cp-send { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 52px; padding: 0 16px 0 12px; border: 0; border-radius: 16px; background: var(--color-ink); font-weight: 700; }
-.cp .cp-send { color: #fff; }
-.cp .cp-send:disabled { background: #e4ddcf; color: #6b665d; cursor: default; }
-.cp-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 0; }
-.cp-more a, .cp-more button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 4px; border: 0; background: none; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--color-ink); white-space: nowrap; }
-.cp-more a { text-decoration: underline; }
-.cp.kbd .cp-more { display: none; }
-.cp.kbd .cp-foot { padding-bottom: 10px; }
-
-/* ถ่ายรูป อัดเสียง แนบไฟล์ (src/lib/chat-media.ts) */
-.cp-tools { display: flex; gap: 8px; margin-top: 8px; }
-.cp-tools button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 6px; border: 1.5px solid #d9cfba; border-radius: 14px; background: transparent; font-size: 17px; font-weight: 700; white-space: nowrap; }
-.cp-tools button:hover { border-color: var(--color-oil); }
-.cp-tools .cp-i { color: var(--color-oil); }
-.cp-tray { list-style: none; display: grid; gap: 8px; margin: 0 0 10px; padding: 0; max-height: 200px; overflow-y: auto; }
-.cp-tray li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px; border-radius: 14px; background: #fff; }
-.cp-tray .cp-pic { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
-.cp-audio { flex: 1; min-width: 0; width: 100%; height: 48px; }
-.cp-file { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
+/* รูป เสียง ไฟล์ (src/lib/chat-media.ts) */
+.cp-tray { list-style: none; display: flex; gap: 12px; margin: 0; padding: 6px 8px 12px; overflow-x: auto; }
+.cp-tray li { position: relative; flex: none; display: grid; }
+.cp-tray .cp-pic { width: 84px; height: 84px; object-fit: cover; border-radius: 14px; }
+.cp-tray .cp-file, .cp-tray .cp-voice { min-height: 84px; max-width: 220px; padding: 0 48px 0 14px; border-radius: 14px; background: var(--c-bubble); }
+/* พื้นที่แตะ 44px แต่ตาเห็นวงกลมเล็ก */
+.cp-del { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+.cp-del .cp-i { place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #17191c; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.cp-del svg { width: 18px; height: 18px; }
+.cp-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cp-file span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-del { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: #f1ebdd; font-size: 17px; font-weight: 700; }
-.cp-rec { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cp-live { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-weight: 700; }
-.cp-live i { width: 14px; height: 14px; border-radius: 50%; background: #b3261e; animation: cp-dot 1.4s ease-in-out infinite; }
+.cp-voice { display: flex; align-items: center; gap: 8px; }
+.cp-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; }
+.cp .cp-play { color: var(--c-main); }
+.cp-play svg { fill: currentColor; }
+.cp-wave, .cp-live { display: flex; align-items: center; gap: 2px; height: 28px; }
+.cp-wave i, .cp-live i { flex: none; width: 3px; border-radius: 2px; background: currentColor; }
+.cp-wave i { opacity: .5; }
+.cp-wave i.on { opacity: 1; }
+.cp-tray .cp-wave { display: none; }
 .cp-time { font-variant-numeric: tabular-nums; }
-.cp-rec button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; border: 1.5px solid var(--color-ink); border-radius: 16px; background: #fff; font-weight: 700; }
-.cp .cp-done { background: var(--color-ink); color: #fff; }
-.cp-err { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: #fbe9e7; color: #7a1a14; font-size: 18px; line-height: 1.5; }
-.cp-sent { display: grid; gap: 8px; }
+.cp-rec { display: flex; align-items: center; gap: 4px; }
+.cp-recbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--c-bubble); overflow: hidden; }
+.cp-recbar b { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #d3271d; animation: cp-dot 1.4s ease-in-out infinite; }
+.cp-live { flex: 1; justify-content: flex-end; color: var(--c-main); }
+.cp-err { margin: 0 6px 8px; padding: 8px 14px; border-radius: 12px; background: #fdecea; color: #8c1d18; font-size: 17px; }
+.cp-sent { display: grid; justify-items: end; gap: 6px; }
 .cp-sent p { margin: 0; }
-.cp-sent .cp-pic { width: 200px; max-width: 100%; border-radius: 12px; }
-.cp-sent .cp-audio { width: 260px; max-width: 100%; }
-.cp-hi .cp-note a { display: inline-flex; align-items: center; min-height: 48px; font-size: 18px; font-weight: 700; color: var(--color-ink); }
+.cp-sent .cp-pic { width: 220px; max-width: 100%; border-radius: 18px; }
+/* รูปไม่ต้องมีกรอบฟอง */
+.cp-sent:has(.cp-pic) { padding: 0; background: none; color: inherit; }
+.cp-sent:has(.cp-pic) :is(p, .cp-voice, .cp-file) { padding: 9px 15px; border-radius: 20px 20px 5px 20px; background: var(--c-main); color: #fff; }
 
-/* จอเล็ก/จอแนวนอน */
-@media (max-width: 374px) { .cp-tools .cp-i { display: none; } .cp-hi h3 { font-size: 22px; } .cp-more a, .cp-more button { font-size: 15px; } .cp-more .cp-i { display: none; } }
-@media (max-height: 559px) {
-  .cp-head { padding-top: 4px; padding-bottom: 4px; }
-  .cp-head p { display: none; }
-  .cp-topics { grid-template-columns: repeat(4, 1fr); }
-  .cp-topics button { min-height: 72px; }
-  .cp-bot { max-width: 640px; }
-}
-@media (prefers-reduced-motion: reduce) { .cp, .cp-wait i, .cp-live i { animation: none; } }
+@media (max-width: 374px) { .cp-bot .cp-face { display: none; } .cp-bot { max-width: 96%; } .cp-topics { margin-left: 0; } }
+@media (max-height: 559px) { .cp-head { padding-top: 0; padding-bottom: 0; } .cp-head p { display: none; } .cp-bot, .cp-me { max-width: 640px; } }
+@media (prefers-reduced-motion: reduce) { .cp, .cp-wait i, .cp-recbar b { animation: none; } }
