@@ -4,19 +4,17 @@
 // เปลี่ยนไปใช้ AI หรือให้ทีมงานตอบ: แก้ที่ answer() ที่เดียว ให้คืนค่าเป็น Reply เหมือนเดิม หน้าแชตไม่ต้องแก้
 //   ⚠ ถ้าจะส่งข้อความออกจากเครื่องลูกค้า ต้องแก้ /privacy/ และข้อความบนหน้าแรกของแชต (NOTE ใน chat-panel.ts) ก่อน
 // ⚠ กฎ อย.: ห้ามตอบว่าสินค้าลด/บำรุง/ป้องกัน/รักษา ไม่รู้ให้บอกว่าไม่รู้แล้วส่งต่อทีมงาน ห้ามเดา
-import { activeProducts, type ShopProduct } from '@/data/products';
+import { activeProducts } from '@/data/products';
 import { faq as faqTh } from '@/data/faq';
 import { faqFor, siteFor } from '@/i18n/data';
 import { bahtFmt, type Lang } from '@/i18n';
 
-export type Card =
-  | { kind: 'packs'; slug: string }
-  | { kind: 'products' }
-  | { kind: 'facts'; rows: [string, string][] }
+// รูปแบบคำตอบ (ขอ 24 ธ.ค. 2569 "ตอบก็พอ ไม่ต้องขึ้นเยอะแยะ"): ข้อความสั้น + ปุ่มไม่เกิน 1 ปุ่ม ห้ามใส่รายการสินค้า รูป หรือคำถามแนะนำต่อท้าย
+export type Action =
+  | { kind: 'link'; label: string; href: string; external?: boolean }
   | { kind: 'line'; q?: string }
   | { kind: 'call'; tel: string; label: string };
-export type Link = { label: string; href: string; external?: boolean };
-export type Reply = { text: string[]; card?: Card; links?: Link[]; chips?: string[]; /** สินค้าที่กำลังคุยถึง */ slug: string };
+export type Reply = { text: string[]; action?: Action; /** สินค้าที่กำลังคุยถึง */ slug: string };
 
 const BETA = 'beta-oil';
 const fold = (s: string) => s.toLowerCase().replace(/[\s\-_.™]/g, '');
@@ -69,81 +67,70 @@ export function intentOf(q: string): string | null {
   return RULES.find(([, re]) => re.test(s))?.[0] ?? (mentioned(q) ? 'about' : null);
 }
 
-const perBox = (p: ShopProduct) => p.packs.filter((k): k is typeof k & { price: number } => k.price != null).map((k) => ({ ...k, each: Math.round(k.price / k.boxes) }));
-
 /** คำตอบ 1 ข้อ · slug = สินค้าที่กำลังคุยถึงก่อนหน้านี้ */
 export function answer(q: string, slug: string, lang: Lang): Reply {
   const t = <T,>(th: T, en: T): T => (lang === 'en' ? en : th);
-  const { store, fdaRecord, product, brand } = siteFor(lang);
+  const { store, fdaRecord, product } = siteFor(lang);
   const p = productOf(mentioned(q) ?? slug);
   const beta = p.slug === BETA;
   // ข้อมูลสินค้าอื่นมีแค่ภาษาไทย: หน้าอังกฤษใช้ชื่ออังกฤษในวงเล็บ
   const name = lang === 'en' ? (p.name.match(/\(([^)]+)\)/)?.[1] ?? p.shortName) : p.shortName;
   const path = (s: string) => (lang === 'en' ? `/en${s}` : s);
-  const more: Link = { label: t(`ดูหน้า ${name}`, `See ${name}`), href: beta ? path(p.url) : p.url };
+  const more: Action = { kind: 'link', label: t(`ดูหน้า ${name}`, `See ${name}`), href: beta ? path(p.url) : p.url };
   // คำตอบจาก FAQ: หาตำแหน่งจากคำถามไทย (ฉบับอังกฤษเรียงตำแหน่งเดียวกัน)
   const fromFaq = (start: string) => faqFor(lang).faq[faqTh.findIndex((f) => f.q.startsWith(start))]?.a ?? '';
-  const C = {
-    price: t('ราคาแต่ละชุด', 'Prices'), dose: t('ทานวันละเท่าไร', 'How many a day?'), genuine: t('เช็กของแท้ยังไง', 'How do I spot a fake?'),
-    ship: t('ค่าส่งเท่าไร', 'Shipping fee'), pay: t('จ่ายปลายทางได้ไหม', 'Can I pay on delivery?'), ing: t('มีส่วนผสมอะไร', 'What is in it?'),
-    who: t('ใครไม่ควรทาน', 'Who should not take it?'), track: t('ติดตามคำสั่งซื้อ', 'Track my order'), human: t('คุยกับทีมงาน', 'Talk to staff'),
-  };
   const R = (text: string | string[], rest: Partial<Reply> = {}): Reply => ({ text: [text].flat().filter(Boolean), slug: p.slug, ...rest });
   // สินค้าที่ไม่ใช่ BetaOil และฉลากไม่ได้ให้ข้อมูลเรื่องนี้ไว้บนเว็บ
-  const unknown = () => R(t(`เรื่องนี้ของ${name} ยังไม่มีข้อมูลบนเว็บค่ะ ถามทีมงานได้เลย`, `We do not have this on the website for ${name} yet. Our team can help.`), { card: { kind: 'line', q }, links: [more] });
+  const unknown = () => R(t(`เรื่องนี้ของ${name} ยังไม่มีข้อมูลบนเว็บค่ะ ถามทีมงานได้เลย`, `We do not have this on the website for ${name} yet. Our team can help.`), { action: { kind: 'line', q } });
+
+  const notFor = (p.warnings ?? []).filter((w) => w.includes('ไม่ควร')).map((w) => w.replace('คำเตือน: ', ''));
 
   switch (intentOf(q)) {
     case 'urgent':
-      return R(t('ถ้ามีอาการแบบนี้ตอนนี้ โทร 1669 ทันทีนะคะ อย่ารอคำตอบจากแชต', 'If this is happening now, call 1669 (Thai emergency medical service) right away. Do not wait for this chat.'), { card: { kind: 'call', tel: '1669', label: t('โทร 1669 เจ็บป่วยฉุกเฉิน', 'Call 1669, medical emergency') } });
+      return R(t('ถ้ามีอาการแบบนี้ตอนนี้ โทร 1669 ทันทีนะคะ อย่ารอคำตอบจากแชต', 'If this is happening now, call 1669 (Thai emergency medical service) right away. Do not wait for this chat.'), { action: { kind: 'call', tel: '1669', label: t('โทร 1669 เจ็บป่วยฉุกเฉิน', 'Call 1669, medical emergency') } });
     case 'human':
-      return R(t('ได้ค่ะ กดปุ่มนี้เพื่อคุยกับทีมงานทาง LINE', 'Of course. Tap below to reach our team on LINE.'), { card: { kind: 'line' } });
+      return R(t('ได้ค่ะ กดปุ่มนี้เพื่อคุยกับทีมงานทาง LINE', 'Of course. Tap below to reach our team on LINE.'), { action: { kind: 'line' } });
     case 'refund':
-      return R(t('ยกเลิกหรือขอคืนเงินได้จากหน้าคำสั่งซื้อค่ะ ถ้าของเสียหาย ไม่ครบ หรือไม่ตรงกับที่สั่ง ส่งเลขคำสั่งซื้อและรูปสินค้าให้ทีมงานทาง LINE', 'You can cancel or ask for a refund on the orders page. If an item is damaged, missing or wrong, send our team your order number and a photo on LINE.'), { links: [{ label: t('ไปหน้าคำสั่งซื้อ', 'Go to my orders'), href: path('/orders/') }], card: { kind: 'line' } });
+      return R(t('ยกเลิกหรือขอคืนเงินได้ที่หน้าคำสั่งซื้อค่ะ', 'You can cancel or ask for a refund on the orders page.'), { action: { kind: 'link', label: t('ไปหน้าคำสั่งซื้อ', 'Go to my orders'), href: path('/orders/') } });
     case 'track':
-      return R(t('ดูสถานะและเลขพัสดุได้ที่หน้าคำสั่งซื้อค่ะ ใช้เลขที่ขึ้นต้นด้วย BO- กับเบอร์โทรที่ใช้สั่ง', 'See the status and tracking number on the orders page. You need your order number (starts with BO-) and the phone number you ordered with.'), { links: [{ label: t('ติดตามคำสั่งซื้อ', 'Track my order'), href: path('/orders/') }], chips: [C.human] });
+      return R(t('ดูสถานะและเลขพัสดุได้ที่หน้าคำสั่งซื้อค่ะ ใช้เลขที่ขึ้นต้นด้วย BO- กับเบอร์โทรที่ใช้สั่ง', 'See the status and tracking number on the orders page. You need your order number (starts with BO-) and the phone number you ordered with.'), { action: { kind: 'link', label: t('ติดตามคำสั่งซื้อ', 'Track my order'), href: path('/orders/') } });
     case 'pay':
-      return R(t('จ่ายปลายทางได้ค่ะ หรือจะโอนเงิน/พร้อมเพย์ก็ได้ เลือกได้ในหน้าชำระเงิน', 'Yes, you can pay cash on delivery, or by bank transfer / PromptPay. Choose at checkout.'), { chips: [C.price, C.ship, C.track] });
+      return R(t('จ่ายปลายทางได้ค่ะ หรือจะโอนเงิน/พร้อมเพย์ก็ได้ เลือกได้ในหน้าชำระเงิน', 'Yes, you can pay cash on delivery, or by bank transfer / PromptPay. Choose at checkout.'));
     case 'who':
       return beta
-        ? R([fromFaq('ใครไม่ควร'), t('ถ้าเคยแพ้อาหาร ดูส่วนผสมให้ครบก่อน แล้วถามหมอหรือเภสัชกรนะคะ', 'If you have a food allergy, check the full ingredient list first and ask a doctor or pharmacist.')], { links: [{ label: t('ดูส่วนผสมทั้งหมด', 'Full ingredient list'), href: path('/ingredients/') }], chips: [C.dose, C.ing] })
-        : p.warnings?.length && lang === 'th' ? R(p.warnings, { links: [more], chips: [C.dose, C.ing] }) : unknown();
+        ? R([fromFaq('ใครไม่ควร'), t('ถ้าเคยแพ้อาหาร ดูส่วนผสมให้ครบก่อน แล้วถามหมอหรือเภสัชกรนะคะ', 'If you have a food allergy, check the full ingredient list first and ask a doctor or pharmacist.')], { action: { kind: 'link', label: t('ดูส่วนผสมทั้งหมด', 'Full ingredient list'), href: path('/ingredients/') } })
+        : lang === 'th' && notFor.length ? R(notFor, { action: more }) : unknown();
     case 'drug':
-      return R(fromFaq('กิน BetaOil ร่วมกับยา'), { chips: [C.who, C.ing, C.human] });
+      return R(fromFaq('กิน BetaOil ร่วมกับยา'));
     case 'health':
-      return R(t(`${name} ไม่ใช่ยา ไม่มีผลในการป้องกันหรือรักษาโรคค่ะ ถ้ามีโรคประจำตัวหรือกังวลเรื่องผลตรวจ ควรถามหมอหรือเภสัชกรที่ดูแลอยู่`, `${name} is not a medicine and does not prevent or treat any disease. If you have a condition or are worried about a test result, ask your doctor or pharmacist.`), { links: [{ label: t('อ่านบทความความรู้', 'Articles (Thai)'), href: '/articles/' }], chips: [C.ing, C.who] });
+      return R(t(`${name} ไม่ใช่ยา ไม่มีผลในการป้องกันหรือรักษาโรคค่ะ ถ้ามีโรคประจำตัวหรือกังวลเรื่องผลตรวจ ควรถามหมอหรือเภสัชกรที่ดูแลอยู่`, `${name} is not a medicine and does not prevent or treat any disease. If you have a condition or are worried about a test result, ask your doctor or pharmacist.`), { action: { kind: 'link', label: t('อ่านบทความความรู้', 'Articles (Thai)'), href: '/articles/' } });
     case 'ship':
-      return R(t('ร้านจะแจ้งค่าส่งให้ยืนยันก่อนชำระเงินค่ะ ส่วนวันที่ของจะถึง บนเว็บยังไม่มีกำหนดแน่นอน ถามทีมงานได้เลย', 'The store confirms the shipping fee with you before you pay. There is no fixed delivery time on the website yet, so please ask our team.'), { card: { kind: 'line', q }, chips: [C.pay, C.track] });
+      return R(t('ร้านจะแจ้งค่าส่งให้ก่อนชำระเงินค่ะ ส่วนวันที่ของจะถึง ถามทีมงานได้เลย', 'The store tells you the shipping fee before you pay. Please ask our team about the delivery date.'), { action: { kind: 'line', q } });
     case 'genuine':
-      return R(t(`ร้านนี้คือ ${store.legalName} ตัวแทนจำหน่ายของ HOPEFUL ค่ะ เอาเลขด้านล่างไปตรวจเองได้`, `This shop is ${store.legalName}, an authorized HOPEFUL dealer. You can check these numbers yourself.`), {
-        card: { kind: 'facts', rows: [[t('รหัสตัวแทน', 'Dealer ID'), store.dealerId], [t('เลขทะเบียนบริษัท', 'Company reg. no.'), store.registrationNo], [t(`เลข อย. ${name}`, `${name} FDA no.`), beta ? fdaRecord.number : p.fdaNumber]] },
-        links: [{ label: t('ตรวจรหัสกับ HOPEFUL', 'Check with HOPEFUL'), href: store.hopeful.agentUrl + store.dealerId, external: true }], chips: [C.price, C.pay] });
-    case 'halal': return beta ? R(fromFaq('BetaOil มีเครื่องหมายฮาลาล'), { chips: [C.ing, C.price] }) : unknown();
-    case 'expiry': return beta ? R([fromFaq('เก็บรักษา'), fromFaq('BetaOil มีอายุ')], { chips: [C.dose, C.price] }) : unknown();
-    case 'made': return beta ? R(fromFaq('BetaOil ผลิตที่ไหน'), { chips: [C.genuine, C.ing] }) : unknown();
+      return R(t(`ร้านนี้เป็นตัวแทนของ HOPEFUL รหัส ${store.dealerId} ค่ะ ${name} มีเลข อย. ${beta ? fdaRecord.number : p.fdaNumber}`, `This shop is an authorized HOPEFUL dealer, ID ${store.dealerId}. The Thai FDA number of ${name} is ${beta ? fdaRecord.number : p.fdaNumber}.`), {
+        action: { kind: 'link', label: t('ตรวจรหัสกับ HOPEFUL', 'Check with HOPEFUL'), href: store.hopeful.agentUrl + store.dealerId, external: true } });
+    case 'halal': return beta ? R(fromFaq('BetaOil มีเครื่องหมายฮาลาล')) : unknown();
+    case 'expiry': return beta ? R([fromFaq('เก็บรักษา'), fromFaq('BetaOil มีอายุ')]) : unknown();
+    case 'made': return beta ? R(fromFaq('BetaOil ผลิตที่ไหน')) : unknown();
     case 'dose':
-      if (beta) return R([product.dosage, t('ถ้ามีโรคประจำตัวหรือกินยาอยู่ ถามหมอหรือเภสัชกรก่อนนะคะ', 'If you have a medical condition or take medicine, ask a doctor or pharmacist first.')], { chips: [C.who, C.price, C.ing] });
-      return p.dosage && lang === 'th' ? R([`${name}: ${p.dosage}`, 'ถ้ามีโรคประจำตัวหรือกินยาอยู่ ถามหมอหรือเภสัชกรก่อนนะคะ'], { links: [more], chips: [C.who, C.price, C.ing] }) : unknown();
+      if (beta) return R([product.dosage, t('ถ้ามีโรคประจำตัวหรือกินยาอยู่ ถามหมอหรือเภสัชกรก่อนนะคะ', 'If you have a medical condition or take medicine, ask a doctor or pharmacist first.')]);
+      return p.dosage && lang === 'th' ? R([`${name}: ${p.dosage}`, 'ถ้ามีโรคประจำตัวหรือกินยาอยู่ ถามหมอหรือเภสัชกรก่อนนะคะ'], { action: more }) : unknown();
     case 'price': {
-      const ks = perBox(p), one = ks.find((k) => k.boxes === 1), best = ks.reduce((a, b) => (b.price / b.boxes < a.price / a.boxes ? b : a));
-      const n = (x: number) => bahtFmt(x, lang);
-      const u = p.unit;
-      const text = one && best.boxes > 1
-        ? t(`${name} ${one.boxes} ${u} ${n(one.price)} บาทค่ะ ถ้าคิดต่อ${u} ชุด ${best.boxes} ${u} ถูกที่สุด ตก${u}ละ ${n(best.each)} บาท`, `${name} is ${n(one.price)} baht for one. Per unit, the set of ${best.boxes} is cheapest at ${n(best.each)} baht each.`)
-        : t(`ราคา${name}ค่ะ`, `${name} prices`);
-      return R(text, { card: { kind: 'packs', slug: p.slug }, chips: [C.pay, C.ship, C.dose] });
+      const list = p.packs.filter((k) => k.price != null).map((k) => t(`${k.boxes} ${p.unit} ${bahtFmt(k.price!, lang)} บาท`, `${k.boxes} for ${bahtFmt(k.price!, lang)} baht`));
+      return R([t(`${name} ราคาตามนี้ค่ะ`, `${name} prices:`), list.join('\n')], { action: { ...more, label: t('ดูและสั่งซื้อ', 'View and order') } });
     }
     case 'ingredients':
-      if (beta) return R(fromFaq('ใน 1 แคปซูล'), { links: [{ label: t('ดูส่วนผสมทั้งหมด', 'Full ingredient list'), href: path('/ingredients/') }], chips: [C.who, C.dose] });
-      return p.ingredients?.length && lang === 'th' ? R(`ส่วนประกอบสำคัญของ${name}ตามฉลากค่ะ`, { card: { kind: 'facts', rows: p.ingredients.map((x) => ['', x]) }, chips: [C.who, C.dose] }) : unknown();
-    case 'account': return R(fromFaq('ต้องสมัครสมาชิก'), { chips: [C.price, C.pay] });
-    case 'products': return R(t('ร้านมีสินค้าเหล่านี้ค่ะ กดดูรายละเอียดได้เลย', 'These are the products we sell. Tap one for details.'), { card: { kind: 'products' } });
-    case 'award': return R(t('ดูรางวัล งานวิจัย และผลตรวจจากห้องแล็บได้ที่หน้านี้ค่ะ', 'See the awards, research and lab results on this page.'), { links: [{ label: t('รางวัลและงานวิจัย', 'Awards and research'), href: path('/certifications/') }], chips: [C.genuine, C.ing] });
+      if (beta) return R(t('หลักๆ มีน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าวค่ะ', 'Mainly canola oil, olive oil, rice bran oil and rice extract.'), { action: { kind: 'link', label: t('ดูส่วนผสมทั้งหมด', 'Full ingredient list'), href: path('/ingredients/') } });
+      return p.points?.length && lang === 'th' ? R(`หลักๆ มี${p.points.join(' ')} ค่ะ`, { action: { ...more, label: 'ดูส่วนผสมทั้งหมด' } }) : unknown();
+    case 'account': return R(fromFaq('ต้องสมัครสมาชิก'));
+    case 'products': return R(t(`ร้านมีสินค้า ${activeProducts.length} อย่างค่ะ`, `We sell ${activeProducts.length} products.`), { action: { kind: 'link', label: t('ดูสินค้าทั้งหมด', 'See all products'), href: '/products/' } });
+    case 'award': return R(t('ดูรางวัล งานวิจัย และผลตรวจจากห้องแล็บได้ที่หน้านี้ค่ะ', 'See the awards, research and lab results on this page.'), { action: { kind: 'link', label: t('รางวัลและงานวิจัย', 'Awards and research'), href: path('/certifications/') } });
     case 'what': case 'about':
-      return beta ? R(fromFaq('BetaOil คืออะไร'), { links: [more], chips: [C.dose, C.price, C.genuine] })
-        : R(t(`${name} ${p.points?.length ? `มี${p.points.join(' ')} ` : ''}${p.contents ? `บรรจุ ${p.contents} ` : ''}เลข อย. ${p.fdaNumber}`, `${name}, Thai FDA no. ${p.fdaNumber}. Details are in Thai on the product page.`), { links: [more], chips: [C.price, C.dose, C.ing] });
+      return beta ? R(t('BetaOil เป็นอาหารเสริมแบบแคปซูลนิ่ม ทำจากน้ำมันพืช 3 ชนิดกับสารสกัดจากข้าวค่ะ', 'BetaOil is a dietary supplement in soft capsules, made with 3 plant oils and rice extract.'), { action: more })
+        : R(t(`${name} ${p.points?.length ? `มี${p.points.join(' ')} ` : ''}${p.contents ? `บรรจุ ${p.contents} ` : ''}เลข อย. ${p.fdaNumber}`, `${name}, Thai FDA no. ${p.fdaNumber}. Details are in Thai on the product page.`), { action: more });
     case 'thanks': return R(t('ยินดีค่ะ มีอะไรถามเพิ่มได้ตลอดนะคะ', 'You are welcome. Ask me anything else any time.'));
-    case 'hello': return R(t('สวัสดีค่ะ น้องนุชเองค่ะ อยากรู้เรื่องไหน พิมพ์ถามหรือกดเลือกได้เลย', 'Hello! Type a question or pick one below.'), { chips: [C.price, C.dose, C.genuine, C.pay] });
+    case 'hello': return R(t('สวัสดีค่ะ น้องนุชเองค่ะ อยากรู้เรื่องไหน พิมพ์ถามได้เลย', 'Hello! What would you like to know?'));
     default:
-      return R(t(`ขอโทษค่ะ เรื่องนี้น้องนุชยังตอบไม่ได้ กดส่งคำถามนี้ให้ทีมงานทาง LINE ${brand.line.id} ได้เลย หรือเลือกเรื่องด้านล่าง`, `Sorry, I cannot answer that yet. You can send this question to our team on LINE ${brand.line.id}, or pick a topic below.`), { card: { kind: 'line', q }, chips: [C.price, C.dose, C.genuine, C.track] });
+      return R(t('ขอโทษค่ะ เรื่องนี้น้องนุชยังตอบไม่ได้ ส่งให้ทีมงานช่วยตอบได้นะคะ', 'Sorry, I cannot answer that yet. Our team can help.'), { action: { kind: 'line', q } });
   }
 }

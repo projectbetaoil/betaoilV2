@@ -42,7 +42,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-me { align-self: flex-end; max-width: 85%; margin: 8px 0 0; padding: 10px 16px; border-radius: 20px 20px 4px 20px; background: var(--color-ink); color: #fff; overflow-wrap: anywhere; white-space: pre-wrap; }
 .cp-bot { display: grid; gap: 10px; }
 .cp-say { justify-self: start; max-width: 94%; padding: 12px 16px; border-radius: 4px 20px 20px 20px; background: #fff; }
-.cp-say p { margin: 0; overflow-wrap: anywhere; }
+.cp-say p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .cp-say p + p { margin-top: 8px; }
 .cp-wait { align-self: flex-start; display: flex; gap: 6px; padding: 18px 16px; border-radius: 4px 20px 20px 20px; background: #fff; }
 .cp-wait i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-oil); animation: cp-dot 1s ease-in-out infinite; }
@@ -57,35 +57,14 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-topics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cp-topics button { display: grid; justify-items: start; align-content: space-between; gap: 10px; min-height: 96px; padding: 14px; border: 1px solid #e6dcc6; border-radius: var(--radius-md); background: #fff; text-align: left; font-weight: 700; line-height: 1.35; }
 .cp-topics .cp-i { color: var(--color-oil); }
-.cp-topics button:hover, .cp-chips button:hover { border-color: var(--color-oil); }
-.cp-topics button:active, .cp-chips button:active { background: #f1e6cc; }
+.cp-topics button:hover { border-color: var(--color-oil); }
+.cp-topics button:active { background: #f1e6cc; }
 
-/* การ์ดในคำตอบ */
-.cp-packs, .cp-prods { list-style: none; margin: 0; padding: 0 12px; border-radius: var(--radius-md); background: #fff; }
-.cp-packs li { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; }
-.cp-packs li + li, .cp-prods li + li, .cp-facts div + div { border-top: 1px solid var(--color-line); }
-.cp-packs img { width: 60px; height: 60px; object-fit: contain; }
-.cp-packs p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; line-height: 1.5; }
-.cp-packs b { font-size: 18px; }
-.cp-packs em { padding: 0 8px; border-radius: 6px; background: #f1e6cc; color: #5c4212; font-size: 15px; font-style: normal; font-weight: 700; white-space: nowrap; }
-.cp-packs span { font-size: 16px; color: var(--color-muted); white-space: nowrap; }
-.cp-packs strong { font-size: 20px; }
-.cp-packs button { min-height: 52px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--color-ink); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; }
-.cp-prods a { display: flex; align-items: center; gap: 12px; min-height: 64px; text-decoration: none; font-weight: 700; }
-.cp-prods img { width: 48px; height: 48px; object-fit: contain; }
-.cp-prods a span:first-of-type { flex: 1; }
-.cp-facts { margin: 0; padding: 0 16px; border-radius: var(--radius-md); background: #fff; }
-.cp-facts div { padding: 10px 0; }
-.cp-facts dt { font-size: 16px; line-height: 1.4; color: var(--color-muted); }
-.cp-facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-.cp-link, .cp-line, .cp-call { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px; border-radius: var(--radius-md); font-weight: 700; line-height: 1.4; text-decoration: none; }
+/* ปุ่มใต้คำตอบ (ไม่เกิน 1 ปุ่ม) */
+.cp-link, .cp-line, .cp-call { display: flex; justify-self: start; align-items: center; gap: 10px; min-height: 52px; padding: 8px 18px; border-radius: var(--radius-md); font-weight: 700; line-height: 1.4; text-decoration: none; }
 .cp-link { justify-content: space-between; border: 1.5px solid var(--color-ink); background: #fff; }
 .cp-line { justify-content: center; background: #06c755; color: #04210f; }
 .cp-call { justify-content: center; background: #b3261e; color: #fff; }
-
-/* คำถามแนะนำ ต่อท้ายคำตอบล่าสุด */
-.cp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.cp-chips button { min-height: 52px; padding: 0 16px; border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: transparent; font-weight: 700; font-size: 18px; }
 
 /* ช่องพิมพ์ */
 .cp-foot { flex: none; padding: 10px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
@@ -103,7 +82,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp.kbd .cp-foot { padding-bottom: 10px; }
 
 /* จอเล็ก/จอแนวนอน */
-@media (max-width: 374px) { .cp-hi h3 { font-size: 22px; } .cp-more a, .cp-more button { font-size: 15px; } .cp-more .cp-i { display: none; } .cp-packs li { grid-template-columns: 1fr auto; } .cp-packs img { display: none; } }
+@media (max-width: 374px) { .cp-hi h3 { font-size: 22px; } .cp-more a, .cp-more button { font-size: 15px; } .cp-more .cp-i { display: none; } }
 @media (max-height: 559px) {
   .cp-head { padding-top: 4px; padding-bottom: 4px; }
   .cp-head p { display: none; }

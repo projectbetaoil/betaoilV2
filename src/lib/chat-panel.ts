@@ -1,17 +1,12 @@
 // หน้าแชตของเว็บ: โหลดเมื่อกดปุ่มแชตครั้งแรกเท่านั้น (src/lib/chat.ts) จึงไม่ทำให้หน้าแรกช้าลง
 // - มือถือ (กว้าง < 720px หรือจอแนวนอนเตี้ย): แผ่นเลื่อนจากล่าง สูงเท่าที่ใช้ ยังเห็นหน้าเว็บด้านบน แตะตรงนั้นเพื่อปิด ขยับตามแป้นพิมพ์ · ปุ่มย้อนกลับบน Android ปิดแชต ไม่ออกจากหน้า
 // - แท็บเล็ต/คอม: หน้าต่างลอยมุมขวาล่าง ยังเลื่อนและกดหน้าเว็บข้างหลังได้
-// - ออกแบบให้ผู้สูงอายุ: ตัวอักษร 20px ปุ่มสูง 52px ขึ้นไป เปิดมามีแค่ 4 เรื่องให้เลือก ปุ่มปิดมีคำว่า "ปิด" ทุกเรื่องกดเลือกได้ ไม่ต้องพิมพ์
+// - ออกแบบให้ผู้สูงอายุ: ตัวอักษร 20px ปุ่มสูง 52px ขึ้นไป เปิดมามีแค่ 4 เรื่องให้เลือก ปุ่มปิดมีคำว่า "ปิด" คำตอบเป็นข้อความสั้นกับปุ่มไม่เกิน 1 ปุ่ม
 // - คำตอบมาจาก src/lib/chat-answers.ts · ประวัติแชตเก็บใน sessionStorage ของแท็บนี้ ปิดแท็บแล้วหาย
 import '@/styles/chat-panel.css';
 import { icon, type IconName } from '@/lib/icons';
-import { answer, pageProduct, productOf, type Card, type Link, type Reply } from '@/lib/chat-answers';
-import { activeProducts } from '@/data/products';
+import { answer, pageProduct, productOf, type Action, type Reply } from '@/lib/chat-answers';
 import { siteFor } from '@/i18n/data';
-import { packLabelEn } from '@/i18n';
-import { add, baht } from '@/lib/cart';
-import { findSku, skuOf } from '@/data/catalog';
-import { thumb } from '@/lib/thumb';
 import { isEn, tx } from '@/i18n/client';
 
 type Turn = { q: string; slug: string };
@@ -44,40 +39,15 @@ const svg = (name: IconName, size = 20, stroke = 2) => { const s = h('span', { c
 const lineHref = (q?: string) => (q && brand.line.id.startsWith('@') ? `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(q)}` : brand.line.url);
 
 // ---------- ชิ้นส่วนในคำตอบ ----------
-function cardOf(c: Card): HTMLElement {
-  switch (c.kind) {
-    case 'packs': {
-      const p = productOf(c.slug);
-      return h('ul', { class: 'cp-packs' }, ...p.packs.filter((k) => k.price != null).map((k) => {
-        const sku = skuOf(p.slug, k.boxes), label = isEn() ? packLabelEn(k.boxes) : k.label;
-        const badge = isEn() ? null : k.badge;
-        return h('li', {},
-          h('img', { src: thumb(findSku(sku)?.variant.image), alt: '', width: 60, height: 60, loading: 'lazy' }),
-          h('div', {},
-            h('p', {}, h('b', { text: label }), badge ? h('em', { text: badge }) : null),
-            h('p', {}, h('strong', { text: baht(k.price!) }), k.boxes > 1 ? h('span', { text: `${tx(`${p.unit}ละ`, 'each')} ${baht(Math.round(k.price! / k.boxes))}` }) : null)),
-          h('button', { type: 'button', 'data-add': sku, 'aria-label': tx(`ใส่ตะกร้า ${label}`, `Add ${label} to cart`), text: tx('ใส่ตะกร้า', 'Add') }));
-      }));
-    }
-    case 'products':
-      return h('ul', { class: 'cp-prods' }, ...activeProducts.map((p) => h('li', {}, h('a', { href: p.url },
-        h('img', { src: p.image, alt: '', width: 48, height: 48, loading: 'lazy' }),
-        h('span', { text: isEn() ? (p.name.match(/\(([^)]+)\)/)?.[1] ?? p.shortName) : p.shortName }), svg('chevron-right', 18)))));
-    case 'facts':
-      return h('dl', { class: 'cp-facts' }, ...c.rows.map(([k, v]) => h('div', {}, k ? h('dt', { text: k }) : null, h('dd', { text: v }))));
-    case 'line':
-      return h('a', { class: 'cp-line', href: lineHref(c.q), target: '_blank', rel: 'noopener', 'data-track-line': 'chat_answer' }, svg('message-circle', 22), c.q ? tx('ส่งคำถามให้ทีมงานทาง LINE', 'Send this to our team on LINE') : tx('คุยกับทีมงานทาง LINE', 'Chat with our team on LINE'));
-    case 'call':
-      return h('a', { class: 'cp-call', href: `tel:${c.tel}` }, svg('phone', 22), c.label);
-  }
+function actionEl(a: Action): HTMLElement | null {
+  if (a.kind === 'line') return h('a', { class: 'cp-line', href: lineHref(a.q), target: '_blank', rel: 'noopener', 'data-track-line': 'chat_answer' }, svg('message-circle', 22), tx('ถามทีมงานทาง LINE', 'Ask our team on LINE'));
+  if (a.kind === 'call') return h('a', { class: 'cp-call', href: `tel:${a.tel}` }, svg('phone', 22), a.label);
+  if (a.href === location.pathname) return null; // อยู่หน้านั้นแล้ว
+  return h('a', { class: 'cp-link', href: a.href, ...(a.external ? { target: '_blank', rel: 'noopener' } : {}) }, h('span', { text: a.label }), svg('arrow-right', 18));
 }
-const linkOf = (l: Link) => h('a', { class: 'cp-link', href: l.href, ...(l.external ? { target: '_blank', rel: 'noopener' } : {}) }, h('span', { text: l.label }), svg('arrow-right', 18));
 
 function replyEl(r: Reply) {
-  return h('div', { class: 'cp-bot' },
-    h('div', { class: 'cp-say' }, ...r.text.map((x) => h('p', { text: x }))),
-    r.card && cardOf(r.card),
-    ...(r.links ?? []).filter((l) => l.href !== location.pathname).map(linkOf));
+  return h('div', { class: 'cp-bot' }, h('div', { class: 'cp-say' }, ...r.text.map((x) => h('p', { text: x }))), r.action && actionEl(r.action));
 }
 
 // ---------- หน้าต่าง ----------
@@ -122,13 +92,7 @@ function build() {
     if (el === dlg && dlg.matches(':modal')) { const r = dlg.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom) return close(); } // แตะหน้าเว็บด้านบน
     if (el.closest('[data-reset]')) { turns = []; save(); slug = pageProduct(); clearTimeout(busy); busy = 0; draw(); title.focus({ preventScroll: true }); return; }
     const ask = el.closest<HTMLElement>('[data-ask]');
-    if (ask) return say(ask.dataset.ask!);
-    const b = el.closest<HTMLElement>('[data-add]');
-    if (b) {
-      add(b.dataset.add!, 1);
-      if (dlg.matches(':modal')) close(false); // มือถือ: แชตเต็มจออยู่ ปิดก่อนแล้วเปิดตะกร้า (แชตยังอยู่ เปิดกลับมาคุยต่อได้)
-      dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: b.dataset.add } }));
-    }
+    if (ask) say(ask.dataset.ask!);
   });
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); // Esc / ปุ่มย้อนกลับบน Android
   dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.matches(':modal')) { e.stopPropagation(); close(); } });
@@ -145,8 +109,6 @@ function build() {
   return { dlg, title, reset, log, input };
 }
 
-const chip = (q: string) => h('button', { type: 'button', 'data-ask': q, text: q });
-
 function welcome() {
   const p = productOf(pageProduct());
   return h('div', { class: 'cp-hi' },
@@ -161,14 +123,7 @@ function draw() {
   reset.hidden = !turns.length;
   if (!turns.length) ui!.dlg.style.minHeight = '';
   log.replaceChildren(...(turns.length ? turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), replyEl(answer(x.q, x.slug, lang))]) : [welcome()]));
-  const last = turns.at(-1);
-  if (last) addChips(answer(last.q, last.slug, lang).chips);
   toLast();
-}
-/** คำถามแนะนำ ต่อท้ายคำตอบล่าสุดเท่านั้น */
-function addChips(list: string[] = []) {
-  ui!.log.querySelector('.cp-chips')?.remove();
-  if (list.length) ui!.log.append(h('div', { class: 'cp-chips', role: 'group', 'aria-label': tx('คำถามแนะนำ', 'Suggested questions') }, ...list.map(chip)));
 }
 /** เลื่อนให้คำถามล่าสุดอยู่บนสุด: คำตอบยาวแค่ไหนก็อ่านจากต้นได้เลย */
 function toLast(smooth = false) {
@@ -186,16 +141,14 @@ function say(raw: string) {
   turns.push({ q, slug }); save();
   slug = r.slug;
   ui.reset.hidden = false;
-  // กดปุ่มที่กำลังจะหายไป (หัวข้อ/คำถามแนะนำ): ย้ายโฟกัสไปที่กล่องข้อความ คนใช้แป้นพิมพ์จะไม่หลุดออกจากแชต
+  // กดปุ่มหัวข้อที่กำลังจะหายไป: ย้ายโฟกัสไปที่กล่องข้อความ คนใช้แป้นพิมพ์จะไม่หลุดออกจากแชต
   if (document.activeElement !== ui.input) ui.log.focus({ preventScroll: true });
-  addChips();
   const wait = h('div', { class: 'cp-wait' }, h('i'), h('i'), h('i'), h('span', { class: 'cp-sr', text: tx('กำลังตอบ', 'Replying') }));
   ui.log.append(h('p', { class: 'cp-me', text: q }), wait);
   toLast(true);
   busy = window.setTimeout(() => {
     busy = 0;
     wait.replaceWith(replyEl(r));
-    addChips(r.chips);
     toLast(true);
   }, still.matches ? 0 : 450);
 }
