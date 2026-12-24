@@ -6,6 +6,11 @@ insert into t values ('p', '{"idempotency_key":"11111111-1111-4111-8111-11111111
 set role anon;
 select pg_temp.ok((place_order(v)->>'order_no') = 'BO-24A7K9', 'place_order uses client order no') from t where k='p';
 select pg_temp.ok((place_order(v)->>'total')::numeric = 1790*2+690, 'replay returns same order (idempotent)') from t where k='p';
+-- กุญแจเดิมแต่ข้อมูลเปลี่ยน = บอกว่ามีออเดอร์แล้ว ไม่คืนออเดอร์เดิมเงียบๆ (20261224013826)
+select pg_temp.ok((place_order(jsonb_set(jsonb_set(v, '{lang}', '"en"'), '{customer,phone}', '"081-234-5678"'))->>'order_no') = 'BO-24A7K9', 'replay ignores phone format and language') from t where k='p';
+do $$ begin perform place_order(jsonb_set((select v from t where k='p'), '{customer,address}', '"555 ถนนใหม่"')); raise exception 'FAIL: replay with new address refused'; exception when sqlstate 'P0001' then if sqlerrm <> 'already_placed' then raise exception 'FAIL: replay with new address refused (%)', sqlerrm; end if; raise notice 'ok: replay with new address refused'; end $$;
+do $$ begin perform place_order(jsonb_set((select v from t where k='p'), '{items}', '[{"sku":"beta-oil:4","qty":1}]')); raise exception 'FAIL: replay with new items refused'; exception when sqlstate 'P0001' then if sqlerrm <> 'already_placed' then raise exception 'FAIL: replay with new items refused (%)', sqlerrm; end if; raise notice 'ok: replay with new items refused'; end $$;
+do $$ begin perform place_order(jsonb_set((select v from t where k='p'), '{payment_method}', '"cod"')); raise exception 'FAIL: replay with new payment method refused'; exception when sqlstate 'P0001' then if sqlerrm <> 'already_placed' then raise exception 'FAIL: replay with new payment method refused (%)', sqlerrm; end if; raise notice 'ok: replay with new payment method refused'; end $$;
 reset role;
 select pg_temp.ok(count(*) = 1, 'only one order row') from orders;
 select pg_temp.ok(promo_code = 'NEW10' and channel='line', 'promo + channel stored') from orders;
@@ -16,6 +21,7 @@ set role anon;
 do $$ begin perform place_order(jsonb_set((select v from t where k='p'), '{customer,phone}', '"0899999999"')); raise exception 'FAIL: key reuse'; exception when sqlstate 'P0001' then raise notice 'ok: key reuse with other phone rejected (%)', sqlerrm; end $$;
 -- card via web blocked
 do $$ begin perform place_order(jsonb_set(jsonb_set((select v from t where k='p'), '{channel}', '"web"'), '{idempotency_key}', '"22222222-2222-4222-8222-222222222222"')); raise exception 'FAIL: card web'; exception when sqlstate 'P0001' then raise notice 'ok: card on web blocked (%)', sqlerrm; end $$;
+do $$ begin perform public.order_replay(null::public.orders, '[]'); raise exception 'FAIL: anon replay'; exception when insufficient_privilege then raise notice 'ok: anon cannot call order_replay'; end $$;
 -- anon cannot touch tables or admin fns
 do $$ begin perform 1 from orders; raise exception 'FAIL: anon read'; exception when insufficient_privilege then raise notice 'ok: anon cannot read orders'; end $$;
 do $$ begin perform admin_list_orders(); raise exception 'FAIL: anon admin'; exception when insufficient_privilege then raise notice 'ok: anon cannot call admin fn'; end $$;

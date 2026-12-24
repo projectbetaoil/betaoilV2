@@ -34,14 +34,14 @@ const { title, description, image = '/images/poster-box.webp', type = 'website',
 const { lang, t, u } = useLang(Astro);
 // เมนู "เลือกสินค้า": พาไปหน้ารวมสินค้า /products/ เสมอ (src/data/products.ts → shopHref)
 import { shopHref } from '@/data/products';
+import { isPending } from '@/lib/pending';
 const { brand, store, nav, footerGroups, fdaRecord, chat } = siteFor(lang);
 const bot = chat.mode !== 'line';
 // ค่าที่ src/lib/chat.ts ใช้ (ปุ่มแชตทุกจุด) ไม่มีความลับ
 const chatCfg = JSON.stringify({ mode: chat.mode, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
 // ข้อมูลบริษัทที่ยังเป็น "รอข้อมูล" ไม่ทำเป็นปุ่มโทร/อีเมล
-const pending = (v: string) => /รอข้อมูล|pending/i.test(v);
-const phone = pending(brand.company.phone) ? null : brand.company.phone;
-const email = pending(brand.company.email) ? null : brand.company.email;
+const phone = isPending(brand.company.phone) ? null : brand.company.phone;
+const email = isPending(brand.company.email) ? null : brand.company.email;
 const policyLinks = footerGroups.flatMap((g) => g.links).filter((l) => /orders|shipping|returns|privacy|contact/.test(l.href));
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const path = Astro.url.pathname;
@@ -161,8 +161,8 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
           <summary>{t('ข้อมูลบริษัท', 'Company details')}<Icon name="chevron-down" size={18} /></summary>
           <div class="fco">
             <p><b>{brand.company.legalName}</b></p>
-            {!pending(brand.company.address) && <p>{brand.company.address}</p>}
-            {!pending(brand.company.taxId) && <p>{t('เลขประจำตัวผู้เสียภาษี', 'Tax ID')} {brand.company.taxId}</p>}
+            {!isPending(brand.company.address) && <p>{brand.company.address}</p>}
+            {!isPending(brand.company.taxId) && <p>{t('เลขประจำตัวผู้เสียภาษี', 'Tax ID')} {brand.company.taxId}</p>}
             {(phone || email) && <p>{[phone && `${t('โทร', 'Tel.')} ${phone}`, email].filter(Boolean).join(' · ')}</p>}
           </div>
         </details>

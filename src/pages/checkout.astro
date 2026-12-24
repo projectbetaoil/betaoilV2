@@ -204,6 +204,7 @@ const provOptions = en
       <h1 id="done-h" data-done-h>{t('อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE', 'One more step: send your order on LINE')}</h1>
       <p class="oid">{t('เลขคำสั่งซื้อ', 'Order number')} <b data-r-id></b></p>
       <p class="lead" data-done-lead>{t('กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต', 'Tap the button below. LINE opens with your order summary. Press send, and the store will confirm the total and tell you how to pay in the chat.')}</p>
+      <p class="diff" data-r-diff role="status" hidden></p>
       <!-- สั่งสำเร็จ: พับรายละเอียดไว้ ให้ปุ่มหลักอยู่ในจอแรกโดยไม่ต้องเลื่อน -->
       <details class="rv" data-rv open>
       <summary data-rv-sum></summary>
@@ -214,6 +215,7 @@ const provOptions = en
           <div class="disc" data-r-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-r-dcode></small></dt><dd data-r-damt></dd></div>
           <div class="disc pend" data-r-pend hidden><dt>{t('โค้ดส่วนลด', 'Discount code')}</dt><dd data-r-pcode></dd></div>
           <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-r-ship></dd></div>
+          <div data-r-cod hidden><dt>{t('ค่าเก็บเงินปลายทาง', 'Cash on delivery fee')}</dt><dd data-r-camt></dd></div>
           <div class="tot"><dt>{t('ยอดชำระ', 'Total to pay')}</dt><dd data-r-total></dd></div>
         </dl>
         <div class="who">
@@ -526,6 +528,7 @@ const provOptions = en
   .co-done.placed .ok-ic :global(svg) { width: 28px; height: 28px; }
   .co-done.placed h1 { font-size: clamp(22px, 5.4vw, 26px); margin-bottom: 4px; }
   .co-done.placed .oid { align-self: center; margin: 2px 0 8px; }
+  .co-done .diff { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #fff4dc; color: #5c3d00; font-size: 18px; line-height: 1.5; text-align: left; }
   .co-done.placed .lead { margin: 0 0 14px; font-size: 18px; line-height: 1.5; }
   .co-done.placed .rv { order: 4; margin-top: 14px; border-top: 1px solid #f0e6d8; text-align: left; }
   .co-done.placed .rv > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding-top: 10px; list-style: none; cursor: pointer; font-size: 18px; font-weight: 700; }

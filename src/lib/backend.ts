@@ -70,7 +70,12 @@ export type PublicOrder = {
 };
 export type CourierStatus = 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered';
 export type RefundStatus = 'requested' | 'approved' | 'rejected' | 'refunded';
-export type Receipt = { order_no: string; token: string; total: number; status: DbStatus };
+/** ใบสรุปที่ place_order คืนมา (order_receipt) = ยอดที่ร้านบันทึกจริง */
+export type Receipt = {
+  order_no: string; token: string; status: DbStatus;
+  subtotal: number; shipping_fee: number; cod_fee: number; discount: number; total: number;
+  items: { sku: string; label: string; qty: number; unit_price: number; line_total: number }[];
+};
 
 /** token = ลูกค้าล็อกอินอยู่ ออเดอร์ผูกเข้าบัญชีให้เอง (ฐานข้อมูลใส่ user_id จาก token ไม่เชื่อค่าจากหน้าเว็บ) */
 export const placeOrder = (p: Record<string, unknown>, token?: string | null) => rpc<Receipt>('place_order', { p }, { keepalive: true, timeoutMs: 20000, token: token ?? undefined });

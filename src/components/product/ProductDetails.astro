@@ -5,6 +5,7 @@
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor, ingredientsFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
+import { isPending } from '@/lib/pending';
 const { lang, t } = useLang(Astro);
 const { store, product } = siteFor(lang);
 const { ingredients, others, inactive } = ingredientsFor(lang);
@@ -39,7 +40,7 @@ const table = [
 ];
 const itemCount = table.reduce((s, g) => s + g.items.length, 0);
 const perDay = Number(/(\d+)/.exec(product.dosage)?.[1] ?? 0) || null;
-const adPending = /^(รอข้อมูล|Pending)/.test(product.adLicense);
+const adPending = isPending(product.adLicense);
 // ส่วนผสมหลัก (ภาพจากทีมดีไซน์ public/images/design/ingredients/<slug>.webp พื้นโปร่งใส)
 const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((slug) => ingredients.find((x) => x.slug === slug)!);
 ---

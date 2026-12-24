@@ -4,11 +4,11 @@
 > ใช้ฐานข้อมูลสินค้าและคำสั่งซื้อชุดเดียวกับเว็บเดิม สั่งซื้อทดสอบในนี้จะเข้าระบบจริง
 
 เว็บตัวแทนจำหน่าย BetaOil เขียนด้วย **Astro + TypeScript**
-ทุกหน้าถูกแปลงเป็น HTML ล้วนตอน build จึงโหลดเร็วมากบนมือถือ (Lighthouse มือถือ 100) และ Google/AI อ่านเนื้อหาได้ครบ
+ทุกหน้าถูกแปลงเป็น HTML ล้วนตอน build จึงโหลดเร็วบนมือถือ และ Google/AI อ่านเนื้อหาได้ครบ
 
 ## เริ่มใช้งาน (ครั้งแรก)
 
-1. ติดตั้ง [Node.js](https://nodejs.org) เวอร์ชัน LTS (22 ขึ้นไป)
+1. ติดตั้ง [Node.js](https://nodejs.org) เวอร์ชัน LTS (22 ขึ้นไป ดู .nvmrc) · ค่าตั้งที่ใช้ได้อยู่ใน .env.example (ไม่ใส่ก็รันได้)
 2. ติดตั้ง [VS Code](https://code.visualstudio.com) แล้วเปิดโฟลเดอร์ `D:\betaoil` (VS Code จะชวนติดตั้งส่วนเสริม Astro ให้กด Install)
 3. เปิด Terminal ใน VS Code (เมนู Terminal > New Terminal) แล้วพิมพ์
 
@@ -18,6 +18,7 @@ npm run dev      # เปิดเว็บทดลองที่ http://local
 npm run build    # สร้างเว็บจริงไว้ในโฟลเดอร์ dist/ เอาไปขึ้นโฮสติ้ง
 npm run check    # ตรวจ type ทั้งโปรเจกต์ (astro check) ต้องได้ 0 errors
 npm run check:prices  # เทียบราคาใน src/data/site.ts กับราคาจริงในฐานข้อมูล
+npm run test:e2e # ทดสอบการสั่งซื้อในเบราว์เซอร์จริงกับ dist/ (ฐานข้อมูลจำลอง · ครั้งแรกรัน npx playwright install chromium)
 npm run test:db  # รัน migration + ชุดทดสอบ SQL บน Postgres ในเครื่อง (ดู supabase/tests/run.sh)
 ```
 
