@@ -54,8 +54,8 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
       <li class={`key key-${k.slug}`}>
         <a href={`/ingredients/${k.slug}/`}>
           <picture>
-            <source type="image/avif" srcset={`/images/design/ingredients/${k.slug}.avif 320w, /images/design/ingredients/${k.slug}@3x.avif 480w`} sizes="(min-width: 960px) 260px, 46vw" />
-            <img src={`/images/design/ingredients/${k.slug}.webp`} srcset={`/images/design/ingredients/${k.slug}.webp 320w, /images/design/ingredients/${k.slug}@3x.webp 480w`} sizes="(min-width: 960px) 260px, 46vw" alt="" width="320" height="350" loading="lazy" decoding="async" />
+            <source type="image/avif" srcset={`/images/design/ingredients/${k.slug}.avif 320w, /images/design/ingredients/${k.slug}@3x.avif 480w`} sizes="(min-width: 960px) 260px, 38vw" />
+            <img src={`/images/design/ingredients/${k.slug}.webp`} srcset={`/images/design/ingredients/${k.slug}.webp 320w, /images/design/ingredients/${k.slug}@3x.webp 480w`} sizes="(min-width: 960px) 260px, 38vw" alt="" width="320" height="350" loading="lazy" decoding="async" />
           </picture>
           <span class="k-mg"><b class="num">{k.mg}</b> {MG}</span>
           <span class="k-n">{k.short}<Icon name="arrow-right" size={16} /></span>

@@ -13,7 +13,7 @@ import { useLang } from '@/i18n';
 import { models } from '@/data/models';
 import { skuOf } from '@/data/catalog';
 import Product3D from '@/components/product/Product3D.astro';
-import { v } from '@/lib/assetVersion';
+import { HERO_SIZES as SIZES, trim, trimAvif, trimWebp } from '@/lib/product-shot';
 import { findProduct, shopHref, type ShopProduct } from '@/data/products';
 
 // ใช้ได้ทุกสินค้า: ไม่ส่ง item = BetaOil (มีภาพเรนเดอร์ทุกชุด ซอง แผง เม็ด และ 3D)
@@ -47,22 +47,18 @@ const oneDeal = isBeta ? t('ราคาทดลอง', 'Trial price') : '';
 const note = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ตก${unitT}ละ ${baht(perBox(p))} ประหยัด ${baht(save(p))}`, `${baht(perBox(p))} per ${unitT}, save ${baht(save(p))}`) : oneNote);
 const dealNote = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))}`, `Save ${baht(save(p))}`) : oneDeal);
 const tagOf = (p: (typeof packs)[number]) => p.badge ?? (p === best && packs.length > 2 ? t('คุ้มที่สุด', 'Best value') : null);
-// ภาพ (public/images/product/{name}-hero-{480|800|1000}.{avif|webp})
-const P = (name: string, w: number, ext: string) => v(`/images/product/${name}-hero-${w}.${ext}`);
 // ภาพตัดขอบโปร่งใสแล้ว (scripts/product-shots/trim.py): แสดงแบบ contain เห็นครบทุกกล่อง อยู่กลางกรอบเสมอ
 // (ภาพ hero เดิมวางของไม่ตรงกลาง ต้องครอปด้วย CSS ทำให้กล่องโดนตัดบนมือถือ)
-const T = (name: string, w: number, ext: string) => v(`/images/product/${name}-trim-${w}.${ext}`);
 const TRIM: Record<string, [number, number]> = { // ขนาดภาพ trim-800 (กว้าง × สูง)
   'box-1': [800, 789], 'pack-4': [800, 618], 'pack-8': [800, 557], 'pack-15': [800, 660], 'pack-24': [800, 551], 'box-3': [800, 678],
   pouch: [800, 727], blister: [645, 721], softgel: [800, 880],
 };
 const betaShot = (name: string) => ({
-  avif: `${T(name, 480, 'avif')} 480w, ${T(name, 640, 'avif')} 640w, ${T(name, 800, 'avif')} 800w`,
-  webp: `${T(name, 480, 'webp')} 480w, ${T(name, 800, 'webp')} 800w`,
-  src: T(name, 800, 'webp'),
+  avif: trimAvif(name),
+  webp: trimWebp(name),
+  src: trim(name, 800, 'webp'),
   w: TRIM[name]?.[0] ?? 800, h: TRIM[name]?.[1] ?? 800,
 });
-const SIZES = '(min-width: 960px) 560px, 84vw'; // มือถือ: ช่องภาพเว้นขอบข้างละ 8%
 // ภาพชุด: 1 กล่อง = box-1, ชุดอื่นเรนเดอร์กล่องจริงตามจำนวน (pack-4/8/15/24) ให้นับได้ · ไม่มีภาพตรงจำนวน ใช้ box-3
 const packShots = [1, 4, 8, 15, 24];
 const boxShot = (n: number) => (n === 1 ? 'box-1' : packShots.includes(n) ? `pack-${n}` : 'box-3');
@@ -74,7 +70,8 @@ const packShot = (n: number): Shot => (isBeta ? betaShot(boxShot(n)) : fileShot(
 // สินค้าอื่นที่ไม่มีภาพชุด: เรียงภาพกล่องจริงตามจำนวนให้นับได้ (แบบเดียวกับภาพชุดของ BetaOil)
 const GRID: Record<number, number> = { 2: 2, 3: 3, 4: 2, 6: 3, 8: 4, 9: 3, 15: 5, 24: 6, 25: 5 };
 const grid = (n: number) => (isBeta || n < 2 || item.packImages?.[n] ? 0 : GRID[n] ?? Math.ceil(Math.sqrt(n)));
-const packThumb = (n: number) => (isBeta ? v(`/images/product/${boxShot(n)}-trim-240.webp`) : item.packImages?.[n] ?? item.image);
+// ภาพบนปุ่มเลือกชุดแสดง 44px ใช้ไฟล์ 132px (คมบนจอ 3 เท่า) ไฟล์ใหญ่กว่านี้แย่งเน็ตกับภาพหลัก
+const packThumb = (n: number) => (isBeta ? trim(boxShot(n), 132, 'webp') : item.packImages?.[n] ?? item.image);
 const betaViews = [
   { id: 'pouch', label: t('ซอง', 'pouch'), alt: en ? 'BetaOil pouch of 10 capsules' : models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
   { id: 'blister', label: t('แผง', 'blister'), alt: en ? 'BetaOil blister of 10 softgels' : models.find((m) => m.id === 'blister')?.alt ?? 'แผง BetaOil' },
@@ -164,7 +161,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
             <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
               data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-was={was(p) ?? ''} data-off={off(p)}
               aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}${tagOf(p) ? ` ${tagOf(p)}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}${tagOf(p) ? `, ${tagOf(p)}` : ''}`)}>
-              <img class="pk-img" src={packThumb(p.boxes)} alt="" width="240" height="240" loading="lazy" decoding="async" />
+              <img class="pk-img" src={packThumb(p.boxes)} alt="" width="132" height="132" loading="lazy" decoding="async" />
               <span class="pk-t"><b>{boxesT(p.boxes)}</b><small>{baht(p.price!)}</small>{save(p) > 0 && <i class="pk-sv">{t('ลด', 'Save')} {baht(save(p))}</i>}</span>
               {tagOf(p) && <em class="pk-tag">{tagOf(p)}</em>}
             </button>
