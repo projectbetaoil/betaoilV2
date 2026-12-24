@@ -1,0 +1,160 @@
+// ทดสอบการสั่งซื้อบนหน้าเว็บที่ build แล้ว (dist/) ด้วยเบราว์เซอร์จริง
+// ใช้: npm run build && npm run test:e2e
+// ฐานข้อมูลเป็นตัวจำลองทั้งหมด: ไม่มีคำขอไหนออกไปถึงระบบจริง (คำขอนอกเครื่องถูกดักไว้)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const DIST = new URL('../dist/', import.meta.url).pathname;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
+const SKU = 'beta-oil:1', PRICE = 690;
+const CART = 'betaoil-cart-v2';
+
+let server, browser, base;
+before(async () => {
+  server = createServer(async (req, res) => {
+    const path = decodeURIComponent(req.url.split('?')[0]);
+    const file = join(DIST, path.endsWith('/') ? `${path}index.html` : path);
+    try { const body = await readFile(file); res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body); }
+    catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
+const receipt = (p, { unit = PRICE, ship = 0, cod = 0 } = {}) => {
+  const items = p.items.map((i) => ({ sku: i.sku, label: i.sku, qty: i.qty, unit_price: unit, line_total: unit * i.qty }));
+  const subtotal = items.reduce((n, i) => n + i.line_total, 0);
+  return { order_no: p.order_no, token: '00000000-0000-4000-8000-000000000001', status: 'new', payment_method: p.payment_method, subtotal, shipping_fee: ship, cod_fee: cod, discount: 0, total: subtotal + ship + cod, items };
+};
+
+/** เปิดหน้าโดยให้ onOrder ตอบแทนฐานข้อมูล · calls = คำสั่งซื้อทุกครั้งที่หน้าเว็บส่ง */
+async function open(t, path, onOrder, cart = [{ sku: SKU, qty: 1 }]) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'th-TH' });
+  t.after(() => ctx.close());
+  const calls = [];
+  await ctx.route((u) => !u.href.startsWith(base), (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (req.url().endsWith('/rpc/place_order')) { const { p } = JSON.parse(req.postData()); calls.push(p); return onOrder(route, p, calls.length); }
+    return req.url().includes('/rest/v1/') ? json(route, []) : route.abort();
+  });
+  await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (v) localStorage.setItem(k, v); } }, [CART, cart && JSON.stringify(cart)]);
+  const page = await ctx.newPage();
+  await page.goto(base + path);
+  return { page, calls };
+}
+const fill = (page, address = '99/1 ถนนทดสอบ') => page.evaluate((addr) => {
+  const f = document.querySelector('[data-co-form]');
+  const set = (n, v) => {
+    const el = f.elements.namedItem(n);
+    if (el.tagName === 'SELECT' && ![...el.options].some((o) => o.value === v)) el.add(new Option(v, v));
+    el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  for (const [n, v] of Object.entries({ name: 'ทดสอบ ระบบ', phone: '0812345678', postcode: '10310', province: 'กรุงเทพมหานคร', district: 'ห้วยขวาง', subdistrict: 'ห้วยขวาง', address: addr })) set(n, v);
+  const c = f.elements.namedItem('pdpa'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }));
+}, address);
+const submit = (page) => page.evaluate(() => document.querySelector('[data-co-form]').requestSubmit());
+const placed = (page) => page.locator('[data-co-done].placed').waitFor();
+const failed = (page) => page.locator('[data-form-err]:not([hidden])').waitFor();
+const text = (page, sel) => page.locator(sel).textContent();
+const cartOf = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]'), CART);
+
+test('กดใส่ตะกร้าแล้วเปลี่ยนหน้าทันที สินค้าไม่หาย', async (t) => {
+  const { page } = await open(t, '/products/beta-oil/', (r) => json(r, {}), null);
+  await page.evaluate(() => { document.querySelector('[data-cta]').click(); location.href = '/cart/'; });
+  await page.waitForURL('**/cart/');
+  assert.equal((await cartOf(page)).length, 1);
+});
+
+test('กดยืนยันรัวๆ ส่งคำสั่งซื้อครั้งเดียว', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', async (r, p) => { await new Promise((z) => setTimeout(z, 800)); return json(r, receipt(p)); });
+  await fill(page);
+  for (let i = 0; i < 4; i++) await submit(page);
+  await placed(page);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await cartOf(page), []);
+  assert.equal(await page.locator('[data-r-diff]').isVisible(), false);
+});
+
+test('เน็ตหลุดแล้วส่งใหม่ (แม้รีเฟรชหน้า) ใช้กุญแจเดิม ไม่ได้ออเดอร์ซ้ำ', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n === 1 ? r.abort('connectionreset') : json(r, receipt(p))));
+  await fill(page); await submit(page); await failed(page);
+  await page.reload(); await fill(page); await submit(page); await placed(page);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].idempotency_key, calls[1].idempotency_key);
+  assert.equal(calls[0].order_no, calls[1].order_no);
+});
+
+test('ออเดอร์เข้าแล้วแต่ลูกค้าแก้ที่อยู่: ไม่ขึ้นว่าสำเร็จ และให้เลือกแก้ทาง LINE หรือสั่งแยก', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n === 1 ? r.abort('connectionreset') : n === 2 ? json(r, { code: 'P0001', message: 'already_placed' }, 400) : json(r, receipt(p))));
+  await fill(page); await submit(page); await failed(page);
+  await fill(page, '555 ที่อยู่ใหม่'); await submit(page);
+  await page.getByText('คำสั่งซื้อรอบก่อนเข้าระบบร้านแล้ว').waitFor();
+  assert.equal(await page.locator('[data-co-done]').isVisible(), false);
+
+  await page.getByRole('button', { name: 'ส่งข้อมูลใหม่ให้ร้านแก้ทาง LINE' }).click();
+  const href = decodeURIComponent(await page.locator('[data-line-go]').getAttribute('href'));
+  assert.match(href, new RegExp(`ขอแก้ไขคำสั่งซื้อ ${calls[0].order_no}`));
+  assert.match(href, /555 ที่อยู่ใหม่/);
+
+  await page.locator('[data-co-edit]').click();
+  await submit(page);
+  await page.waitForFunction(() => document.querySelector('[data-co-done].placed'));
+  assert.equal(calls.length, 3);
+});
+
+test('เลือกสั่งเป็นออเดอร์ใหม่ = เลขและกุญแจใหม่', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n === 1 ? json(r, { code: 'P0001', message: 'already_placed' }, 400) : json(r, receipt(p))));
+  await fill(page); await submit(page); await failed(page);
+  await page.getByRole('button', { name: 'สั่งเป็นออเดอร์ใหม่อีก 1 รายการ' }).click();
+  await placed(page);
+  assert.notEqual(calls[0].idempotency_key, calls[1].idempotency_key);
+  assert.notEqual(calls[0].order_no, calls[1].order_no);
+});
+
+test('ยอดของร้านไม่ตรงกับหน้าเว็บ: แสดงยอดของร้านและบอกลูกค้า', async (t) => {
+  const { page } = await open(t, '/checkout/', (r, p) => json(r, receipt(p, { unit: 790, ship: 50, cod: 20 })), [{ sku: SKU, qty: 2 }]);
+  await fill(page); await submit(page); await placed(page);
+  assert.match(await text(page, '[data-r-total]'), /1,650/);
+  assert.match(await text(page, '[data-r-ship]'), /50/);
+  assert.match(await text(page, '[data-r-camt]'), /20/);
+  assert.match(await text(page, '[data-review-items]'), /1,580/);
+  assert.equal(await page.locator('[data-r-diff]').isVisible(), true);
+  assert.match(await text(page, '[data-r-diff]'), /1,650.*1,380/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('betaoil-orders-v1'))[0]);
+  assert.equal(saved.total, 1650);
+  assert.equal(saved.items[0].lineTotal, 1580);
+});
+
+test('ระบบล่มแล้วส่งทาง LINE: กุญแจเดิม และล้างตะกร้าเมื่อระบบรับออเดอร์แล้ว', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n === 1 ? json(r, { message: 'x' }, 503) : json(r, receipt(p))));
+  await fill(page); await submit(page); await failed(page);
+  await page.getByRole('button', { name: 'หรือส่งคำสั่งซื้อทาง LINE แทน' }).click();
+  await page.evaluate(() => { const a = document.querySelector('[data-line-go]'); a.addEventListener('click', (e) => e.preventDefault()); a.click(); });
+  await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k) || '[]').length === 0, CART);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].idempotency_key, calls[1].idempotency_key);
+  assert.equal(await page.locator('[data-co-edit]').isVisible(), false);
+  assert.equal(await page.locator('[data-co-done]').isVisible(), true);
+});
+
+test('ส่งทาง LINE แล้วระบบยังล่ม: ตะกร้ายังอยู่ กลับมากดยืนยันใหม่ใช้กุญแจเดิม', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n <= 2 ? json(r, { message: 'x' }, 503) : json(r, receipt(p))));
+  await fill(page); await submit(page); await failed(page);
+  await page.getByRole('button', { name: 'หรือส่งคำสั่งซื้อทาง LINE แทน' }).click();
+  await page.evaluate(() => { const a = document.querySelector('[data-line-go]'); a.addEventListener('click', (e) => e.preventDefault()); a.click(); });
+  await page.waitForTimeout(500);
+  assert.equal((await cartOf(page)).length, 1);
+  await page.locator('[data-co-edit]').click();
+  await submit(page); await placed(page);
+  assert.equal(new Set(calls.map((c) => c.idempotency_key)).size, 1);
+});

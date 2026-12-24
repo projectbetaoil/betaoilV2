@@ -1,5 +1,5 @@
 # ตรวจทุก PR และทุกครั้งที่ merge เข้า main
-# 1) site: ตรวจ type (astro check) + build หน้าเว็บ + เทียบราคาหน้าเว็บกับฐานข้อมูลจริง
+# 1) site: ตรวจ type (astro check) + build หน้าเว็บ + ทดสอบการสั่งซื้อในเบราว์เซอร์ (ฐานข้อมูลจำลอง) + เทียบราคาหน้าเว็บกับฐานข้อมูลจริง
 # 2) database: รัน migration ทั้งหมดบน Postgres เปล่า แล้วรันชุดทดสอบ supabase/tests (ไม่แตะฐานข้อมูลจริง)
 name: CI
 
@@ -27,6 +27,10 @@ jobs:
         run: npx astro check
       - name: Build
         run: npm run build
+      - name: Checkout tests (browser, mocked database)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
       - name: Prices match database
         run: npm run check:prices -- --strict
 
