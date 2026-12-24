@@ -188,6 +188,8 @@ export const footerGroups = [
 //       'line'   = ทุกจุดพาไป LINE และใส่คำถามที่ลูกค้าเลือก/พิมพ์ไว้ในช่องข้อความให้ (ลูกค้ากดส่งเอง)
 export const chat = {
   mode: 'web' as 'web' | 'widget' | 'line',
+  // true = ส่งคำถามและคำตอบเข้ากลุ่ม Lark ของทีมงาน (supabase/functions/chat-notify) · ปิดแล้วข้อความในแชตและ /privacy/ เปลี่ยนตามเอง
+  notify: true,
   // ปุ่มถ่ายรูป อัดเสียง แนบไฟล์ในหน้าแชต: ปิดไว้จนกว่าจะมีผู้รับจริง (deliver ใน src/lib/chat-media.ts)
   // ลองดูในเครื่อง: PUBLIC_CHAT_MEDIA=1 npm run dev
   media: env.PUBLIC_CHAT_MEDIA === '1',
@@ -238,7 +240,7 @@ export const shop = {
   freeShippingMin: null as number | null,
   codFee: 0,
   // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)
-  pdpaVersion: '2026-12-24',
+  pdpaVersion: '2026-12-24.2',
   maxQty: 20,
   // ยกเลิก/คืนเงิน (หน้า /orders/): ระยะเวลาโอนคืนที่บอกลูกค้า TODO: ร้านยืนยันระยะเวลาจริง
   // วันที่ขอคืนได้หลังได้รับสินค้า ตั้งใน Supabase > shop_settings.refund_days (ค่าเริ่มต้น 7 วัน)

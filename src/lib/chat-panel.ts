@@ -8,6 +8,7 @@ import '@/styles/chat-panel.css';
 import { icon, type IconName } from '@/lib/icons';
 import { answer, pageProduct, productOf, type Action, type Reply } from '@/lib/chat-answers';
 import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
+import { notifyTeam } from '@/lib/chat-notify';
 import { siteFor } from '@/i18n/data';
 import { isEn, tx } from '@/i18n/client';
 
@@ -15,8 +16,10 @@ type Turn = { q: string; slug: string };
 const KEY = 'betaoil-chat-v1';
 const lang = isEn() ? 'en' : 'th';
 const { chat, brand } = siteFor(lang);
-// ⚠ จริงเฉพาะตอนที่คำตอบทำงานในเครื่องลูกค้า ต่อ AI/ส่งข้อความออกเมื่อไร ต้องแก้
-const NOTE = tx('ข้อความอยู่ในเครื่องของคุณ ไม่ถูกส่งไปที่ร้าน', 'Your messages stay on this device and are not sent to the store.');
+// ลูกค้าต้องรู้ก่อนพิมพ์ว่าใครอ่านได้ (ตรงกับ /privacy/ หัวข้อแชต)
+const NOTE = chat.notify
+  ? tx('ทีมงานเห็นข้อความในแชตนี้ ไม่ต้องพิมพ์เบอร์โทรหรือข้อมูลส่วนตัว', 'Our team can see messages in this chat. Please leave out phone numbers and personal details.')
+  : tx('ข้อความอยู่ในเครื่องของคุณ ไม่ถูกส่งไปที่ร้าน', 'Your messages stay on this device and are not sent to the store.');
 
 // คำถามลัดใต้คำทักทาย: q คือคำถามที่ส่งจริง
 const TOPICS: { label: string; q: string }[] = [
@@ -139,7 +142,7 @@ function build(withMedia: boolean) {
 function welcome() {
   const p = productOf(pageProduct());
   return [
-    h('p', { class: 'cp-note', text: ui?.media ? tx('ผู้ช่วยอัตโนมัติ ตอบจากข้อมูลบนเว็บนี้', 'Automated assistant, answering from this website') : NOTE }),
+    h('p', { class: 'cp-note', text: NOTE }),
     fromBot(h('div', { class: 'cp-say' }, h('p', { text: isEn() ? 'Hello, I am Nong Nuch. What would you like to know?' : `สวัสดีค่ะ น้องนุชค่ะ อยากรู้เรื่องไหนของ ${p.shortName} ถามได้เลยค่ะ` }))),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q, text: x.label }))),
   ];
@@ -178,6 +181,7 @@ function say(raw: string) {
   const r = answer(q, slug, lang);
   ui.log.querySelector('.cp-topics')?.remove();
   turns.push({ q, slug }); save();
+  if (chat.notify) notifyTeam(q, r);
   slug = r.slug;
   ui.reset.hidden = false;
   // กดปุ่มหัวข้อที่กำลังจะหายไป: ย้ายโฟกัสไปที่กล่องข้อความ คนใช้แป้นพิมพ์จะไม่หลุดออกจากแชต

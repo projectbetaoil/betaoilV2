@@ -105,6 +105,8 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
    - ยังไม่ตั้งช่องทาง: worker ไม่หยิบงานเลย งานรอในคิวและ `/admin/` ขึ้น "แจ้งเตือนค้าง" ระบบออเดอร์ทำงานปกติ
    - ⚠ ทันทีที่ cron ทำงานและมีช่องทาง งานเก่าที่ค้างในคิวจะถูกส่งออกทั้งหมด ตัดสินใจเรื่องงานเก่าก่อนเปิด cron
 
+6. **แชตหน้าเว็บเข้ากลุ่ม Lark**: deploy `chat-notify` (ไม่ตรวจ JWT) ลิงก์ webhook อยู่ใน Supabase Vault ชื่อ `lark_webhook_url` (Lark > ตั้งค่ากลุ่ม > บอท > Custom bot) · ไม่ตั้ง = ไม่ส่ง หน้าแชตตอบลูกค้าได้ปกติ · ปิดทั้งระบบ: `chat.notify = false` ใน `src/data/site.ts` · ส่งเข้ากลุ่มอย่างเดียว ตอบในกลุ่มแล้วลูกค้าไม่เห็น
+
 ## ทดสอบ
 
 ```bash
@@ -112,6 +114,8 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
 PGHOST=/tmp PGPORT=5432 PGUSER=postgres bash supabase/tests/run.sh
 # worker (ไม่ต่อเน็ต)
 node --test supabase/functions/order-worker/worker.test.ts
+# ข้อความแชตเข้า Lark (ไม่ต่อเน็ต)
+node --test supabase/functions/chat-notify/message.test.ts
 ```
 
 ## ความปลอดภัย / PDPA
