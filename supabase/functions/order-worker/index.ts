@@ -8,7 +8,7 @@
 //   ADMIN_WEBHOOK_URL          (ไม่บังคับ) Discord/Slack/Google Chat
 //   TRACK17_KEY                ถามสถานะพัสดุจากขนส่ง (17TRACK) ส่งถึงแล้วปิดออเดอร์ให้เอง (ไม่ตั้ง = ใช้ทางสำรอง 7 วัน)
 //   TRACK17_CARRIERS           (ไม่บังคับ) JSON รหัสขนส่งของ 17TRACK เช่น {"Flash Express": 123}
-//   ADMIN_URL                  ลิงก์หน้าแอดมินในข้อความ (ค่าเริ่มต้น https://www.betaoil.com/admin/)
+//   ADMIN_URL                  ลิงก์หน้าแอดมินในข้อความ (ค่าเริ่มต้น https://betaoil-v2.vercel.app/admin/)
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  ระบบใส่ให้เอง
 import { processJobs } from './app/process-jobs.ts';
 import { checkShipments } from './app/check-shipments.ts';
@@ -40,11 +40,12 @@ Deno.serve(async (req) => {
     store,
     notifiers,
     courier,
-    adminUrl: env('ADMIN_URL') || 'https://www.betaoil.com/admin/',
+    adminUrl: env('ADMIN_URL') || 'https://betaoil-v2.vercel.app/admin/',
   };
   // วนจนคิวว่างหรือครบ 5 รอบ (≤100 งานต่อครั้ง) ไม่ให้ฟังก์ชันรันนานเกิน
   const total = { claimed: 0, done: 0, skipped: 0, retry: 0 };
-  for (let i = 0; i < 5; i++) {
+  // ยังไม่ตั้งช่องทางแจ้งเตือน: ไม่หยิบงานเลย งานรออยู่ในคิวและหน้าแอดมินยังขึ้น "แจ้งเตือนค้าง" (ถ้าหยิบ งานจะถูกปิดเป็น skipped แล้วหายเงียบ)
+  for (let i = 0; notifiers.length && i < 5; i++) {
     const s = await processJobs(deps, 20);
     for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += s[k];
     if (s.claimed < 20) break;

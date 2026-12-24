@@ -14,6 +14,7 @@
     "icons": "node scripts/build-icons.mjs",
     "check": "astro check",
     "check:prices": "node --experimental-strip-types --no-warnings scripts/check-prices.mjs",
+    "check:links": "node scripts/check-links.mjs",
     "test:db": "bash supabase/tests/run.sh",
     "test:e2e": "node --test \"tests/*.test.mjs\""
   },
