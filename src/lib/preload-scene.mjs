@@ -17,10 +17,14 @@ export function preloadScene() {
         const files = new Set(first);
         for (const f of files) for (const [, dep] of (await readFile(join(assets, f), 'utf8')).matchAll(/["'`]\.\/([\w.-]+\.js)["'`]/g)) if (all.includes(dep)) files.add(dep);
         const list = [...files].map((f) => `/_astro/${f}`).join(' ');
+        // ตัวเดินเรื่องกับไฟล์ที่มันเรียกตรงๆ (ไม่รวม 3D): ทุกเครื่องใช้ จึงดึงพร้อมหน้าเลย มือถือเริ่มเล่นได้เร็วขึ้นหนึ่งถึงสองทอด
+        const now = new Set(first);
+        for (const f of now) for (const [, dep] of (await readFile(join(assets, f), 'utf8')).matchAll(/(?:^|[;}\s])import\s*(?:[^'"`();]*?from\s*)?["']\.\/([\w.-]+\.js)["']/g)) if (all.includes(dep)) now.add(dep);
+        const eager = [...now].map((f) => `<link rel="modulepreload" href="/_astro/${f}">`).join('');
         for (const f of ['index.html', 'en/index.html']) {
           const file = join(root, f), html = await readFile(file, 'utf8'), at = html.split(' data-opening');
           if (at.length !== 2) throw new Error(`${f}: ไม่พบฉากเปิดตัว`);
-          await writeFile(file, at.join(` data-code="${list}" data-opening`));
+          await writeFile(file, at.join(` data-code="${list}" data-opening`).replace('</head>', `${eager}</head>`));
         }
         logger.info(`ดึงโค้ดฉากเปิดตัวล่วงหน้า ${files.size} ไฟล์`);
       },
