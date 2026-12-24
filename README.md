@@ -17,9 +17,11 @@ npm install      # ติดตั้งครั้งแรกครั้ง�
 npm run dev      # เปิดเว็บทดลองที่ http://localhost:4321 แก้ไฟล์แล้วหน้าเว็บเปลี่ยนทันที
 npm run build    # สร้างเว็บจริงไว้ในโฟลเดอร์ dist/ เอาไปขึ้นโฮสติ้ง
 npm run check    # ตรวจ type ทั้งโปรเจกต์ (astro check) ต้องได้ 0 errors
+npm run check:scenes  # ตรวจ type ในไฟล์ฉาก 3D ที่เป็น JavaScript (src/scenes/**/*.js)
+npm run lint     # ESLint หาจุดที่มักเป็นบั๊ก
 npm run check:links   # หาลิงก์ภายในเว็บที่พาไปหน้า 404 (รันหลัง build)
 npm run check:prices  # เทียบราคาใน src/data/site.ts กับราคาจริงในฐานข้อมูล
-npm run test:e2e # ทดสอบการสั่งซื้อในเบราว์เซอร์จริงกับ dist/ (ฐานข้อมูลจำลอง · ครั้งแรกรัน npx playwright install chromium)
+npm run test:e2e # ทดสอบคำตอบในแชต และการสั่งซื้อในเบราว์เซอร์จริงกับ dist/ (ฐานข้อมูลจำลอง · ครั้งแรกรัน npx playwright install chromium)
 npm run test:db  # รัน migration + ชุดทดสอบ SQL บน Postgres ในเครื่อง (ดู supabase/tests/run.sh)
 ```
 

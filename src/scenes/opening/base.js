@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { img } from './assets.js';
 // ค่าที่ทุกช่วงใช้ร่วมกัน แยกไว้ต่างหากเพื่อให้เครื่องสเปกต่ำไม่ต้องโหลด three.js
 export const PILL = { cx: 256, cy: 370, long: 64, thick: 53 };

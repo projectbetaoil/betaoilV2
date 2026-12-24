@@ -90,7 +90,7 @@ import { bodyPoints, bodyImage } from '@/data/body';
   // กดเข้าไปแล้วจึงไม่ต้องรอโหลดอีก (ไฟล์พวกนี้แคชได้นาน ครั้งถัดไปก็ไม่โหลดซ้ำ)
   // ข้าม: เปิดประหยัดดาต้า เน็ตช้า (2G/3G) หรือเครื่องไม่มี WebGL — หน้า 3D จะถามก่อนโหลดเองอยู่แล้ว
   const sec = document.getElementById('body');
-  const conn = (navigator as any).connection;
+  const conn = navigator.connection;
   const slow = !!conn?.saveData || /(^|-)2g|3g/.test(conn?.effectiveType || '');
   let done = false;
   const warm = () => {

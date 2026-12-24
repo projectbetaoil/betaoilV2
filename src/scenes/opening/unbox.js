@@ -1,4 +1,3 @@
-// @ts-nocheck
 // กล่องเปิดฝา ซองลอยออก ฉีกซอง แผงเลื่อนขึ้น เม็ดหลุดจากแผง และแผงยาข้างกล่องตอนจบ (three.js)
 // ใช้พิกัดเดียวกับ scene.js: กล้องอยู่ที่ z=9 ระนาบ z=0 ตรงกับจอ กล่องขนาดเต็มกว้าง 2 หน่วย
 import { modelsUrl } from './assets.js';
@@ -10,7 +9,7 @@ const W = 2, H = 1.428, D = .2298, TH = .009;
 // แสงสะท้อนของสตูดิโอ อบไว้ล่วงหน้าเป็นภาพ ที่มาอยู่ใน studio-source.js (ครึ่งบน = สี ครึ่งล่าง = เลขยกกำลังของความสว่าง) เครื่องผู้ใช้จึงไม่ต้องคำนวณเอง
 async function studio(file) {
   const { data: o, w, h } = await bitmap(await (await file).blob(), 'light');
-  const t = new THREE.DataTexture(o, w, h, THREE.RGBAFormat, THREE.HalfFloatType, THREE.CubeUVReflectionMapping, THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter);
+  const t = new THREE.DataTexture(o, w, h, THREE.RGBAFormat, THREE.HalfFloatType, /** @type {any} */(THREE.CubeUVReflectionMapping), THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter);
   t.needsUpdate = true; return t;
 }
 const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let k = 0; k < u.length; k++) u[k] = b.charCodeAt(k); return u.buffer; };
@@ -27,6 +26,7 @@ function geometry(e) {                                    // models.json: ตำ
 const tick = () => new Promise(r => setTimeout(r)).then(quiet);          // คืนจังหวะให้หน้าเว็บตอบสนองระหว่างงานแต่ละก้อน
 const TEAR = .418;                                       // แนวฉีกซอง (สัดส่วนจากกึ่งกลาง ซองสูง 1)
 const OUT = 1;                                           // เม็ดที่ถูกแกะ: แถวบน ช่องขวา
+/** @typedef {[number, number, number]} Vec3 */
 export async function createUnbox(canvas, loaded, early, late) {
   await tick();
   // ภาพมาถึงเมื่อไรค่อยเติม: กล่องขึ้นจอได้เลยโดยไม่ต้องรอภาพของแผงยา
@@ -62,7 +62,7 @@ export async function createUnbox(canvas, loaded, early, late) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 30);
   camera.position.z = 9;
-  const gl = renderer.getContext();
+  const gl = /** @type {WebGL2RenderingContext} */ (renderer.getContext());
   // รอการ์ดจอทำงานที่ค้างให้หมดแบบไม่ค้างหน้าเว็บ ถามค่าใดๆ ระหว่างที่มีงานค้าง เบราว์เซอร์จะหยุดรอทั้งหน้า
   const settle = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); do await new Promise(r => setTimeout(r)); while (!gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); gl.deleteSync(f); await quiet(); };
   const known = new Set(), prime = async (s, roots = [s]) => {              // คอมไพล์ shader เบื้องหลังทีละชิ้น แล้วอ่านรายชื่อตัวแปรทีละตัวก่อนวาดจริง
@@ -133,12 +133,12 @@ export async function createUnbox(canvas, loaded, early, late) {
     const rim = []; for (let k = 0; k <= A; k++) rim.push(k * (B + 1)); for (let j = 1; j <= B; j++) rim.push(A * (B + 1) + j); for (let k = A - 1; k >= 0; k--) rim.push(k * (B + 1) + B);
     const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rim.length * 6), 3)); const ei = []; for (let k = 0; k < rim.length - 1; k++) ei.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 2, k * 2 + 1, k * 2 + 3); eg.setIndex(ei);
     const edge = new THREE.Mesh(eg, new THREE.MeshStandardMaterial({ color: '#fbf7ec', roughness: .9, side: THREE.DoubleSide })); edge.frustumCulled = false;
-    const g = new THREE.Group(); g.add(out_, in_, edge);
+    const g = /** @type {THREE.Group & { pose: (angle: (s: number) => number) => void }} */ (new THREE.Group()); g.add(out_, in_, edge);
     let wound = false;
     g.pose = angle => {                                  // angle(s) = ทิศของแผ่นที่ระยะ s: 0 ปิดราบ, PI/2 ตั้งตรง
       let p = 0, h = 0; const P = out_.geometry.attributes.position, Q = in_.geometry.attributes.position, a = [], ds = len / A;
       for (let k = 0; k <= A; k++) { const r = angle(s[k]); if (k) { const m = angle(s[k] - ds / 2); p += Math.cos(m) * ds; h += Math.sin(m) * ds; } a.push([p, h, r]); }
-      a.forEach(([p, h, r], k) => { for (let j = 0; j <= B; j++) { const q = k * (B + 1) + j, w = at(k, j); P.setXYZ(q, ...map(w, p, h)); Q.setXYZ(q, ...map(w, p + Math.sin(r) * TH, h - Math.cos(r) * TH)); } });
+      a.forEach(([p, h, r], k) => { for (let j = 0; j <= B; j++) { const q = k * (B + 1) + j, w = at(k, j); P.setXYZ(q, .../** @type {Vec3} */ (map(w, p, h))); Q.setXYZ(q, .../** @type {Vec3} */ (map(w, p + Math.sin(r) * TH, h - Math.cos(r) * TH))); } });
       if (!wound) {                                     // เรียงจุดให้ด้านนอกหันออก ด้านในหันเข้า
         const v = k => new THREE.Vector3().fromBufferAttribute(P, k), o = v(0), n = v(B + 1).sub(o).cross(v(1).sub(o)), inward = new THREE.Vector3().fromBufferAttribute(Q, 0).sub(o), flip = n.dot(inward) > 0;
         const tri = f => { const t = []; for (let k = 0; k < A; k++) for (let j = 0; j < B; j++) { const q = k * (B + 1) + j, a = q, b = q + B + 1, c = q + 1, d = b + 1; f ? t.push(a, c, b, b, c, d) : t.push(a, b, c, c, b, d); } return t; };
@@ -226,6 +226,7 @@ export async function createUnbox(canvas, loaded, early, late) {
   const shadow = (m, p, w, h, k) => { m.visible = !!p && k > .01; if (m.visible) { m.position.set(p.x + .12 * p.s, p.y - .2 * p.s, -1.1); m.scale.set(w * p.s, h * p.s, 1); m.rotation.z = p.rz || 0; m.material.opacity = k; } };
   camera.updateMatrixWorld();
   // เตรียมการ์ดจอทีละชิ้นตามลำดับเรื่อง: 0 กล่อง, 1 ซอง แผงยา และเม็ด, 2 หลังกล่อง (ใช้ตอนหมุนกล่องในฉากจบ)
+  /** ชิ้นหลัก · ชิ้นที่ต้องเตรียมไปพร้อมกัน · ภาพผิวที่ต้องรอ @type {[THREE.Object3D | null, THREE.Object3D[], THREE.Texture[]][]} */
   const parts = [[box, [sh.box], printed], [pouch, [sh.pouch, blister, sh.blister, capsule], [pouchTex, blTex, blOpen]], [null, [], [back]]];
   let stocked = false;                                      // ซองกับแผงยาพร้อมหรือยัง: ก่อนนั้นไม่วาด ไม่อย่างนั้นการ์ดจอต้องคอมไพล์ผิวฟอยล์กลางเฟรมแรก
   const prepare = async k => {
@@ -233,7 +234,7 @@ export async function createUnbox(canvas, loaded, early, late) {
     if (!k) { scene.environment = await light; for (const t of [scene.environment, paper, dot]) { renderer.initTexture(t); await settle(); } }
     else if (k === 1) {
       const e = await mj; await tick(); body.geometry = strip.geometry = geometry(e.pouch[0]); await tick();
-      const h = await hole; await got.get(blTex); const c = blOpen.image, b = blTex.image, z = b.width / 512; c.width = b.width; c.height = b.height;
+      const h = /** @type {ImageBitmap} */ (await hole); await got.get(blTex); const c = /** @type {any} */(blOpen.image), b = /** @type {any} */(blTex.image), z = b.width / 512; c.width = b.width; c.height = b.height;
       const g = c.getContext('2d'); g.drawImage(b, 0, 0); g.drawImage(h, 256 * z, (884 - 220) * z, 200 * z, 148 * z); blOpen.needsUpdate = true; await tick();
       plate.geometry = plateBack.geometry = geometry(e.blister[0]); await tick(); dome.geometry = geometry(e.blister[1]);
       await tick();
@@ -260,7 +261,7 @@ export async function createUnbox(canvas, loaded, early, late) {
         peel.position.set(.315 + fly * 1.1, TEAR + fly * .35 - fly * fly * 1.5, .02 + fly * .5); peel.visible = q < 1.99;
       }
       one.visible = !s.popped; face.map = s.popped ? blOpen : blTex;
-      const c = s.capsule; capsule.visible = !!c; if (c) { capsule.position.set(...c.p); capsule.rotation.z = c.a; capR.value.set(...c.r); }
+      const c = s.capsule; capsule.visible = !!c; if (c) { capsule.position.fromArray(c.p); capsule.rotation.z = c.a; capR.value.fromArray(c.r); }
       shadow(sh.box, s.box, 2.9, 2.2, s.shade); shadow(sh.pouch, s.pouch, 1.15, 1.6, s.shade * .8); shadow(sh.blister, s.blister, 1.1, 1.6, s.shade * .8);
       renderer.autoClear = !s.over; renderer.render(scene, camera); renderer.autoClear = true;
     },

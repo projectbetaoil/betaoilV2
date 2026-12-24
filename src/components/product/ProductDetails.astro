@@ -50,7 +50,7 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
     <h2 id="pd-key">{t('น้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', '3 plant oils with rice extract')}</h2>
   </header>
   <ul class="keys">
-    {keys.map((k, i) => (
+    {keys.map((k) => (
       <li class={`key key-${k.slug}`}>
         <a href={`/ingredients/${k.slug}/`}>
           <picture>

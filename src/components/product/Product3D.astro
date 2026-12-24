@@ -48,7 +48,7 @@ const first = list[0];
     fig.dataset.t0 = String(performance.now());
     try {
       await import('@google/model-viewer');
-      const mv = document.createElement('model-viewer') as HTMLElement & { addEventListener: any };
+      const mv = document.createElement('model-viewer') as HTMLElement;
       mv.setAttribute('src', fig.dataset.src!);
       mv.setAttribute('alt', fig.dataset.alt!);
       mv.setAttribute('camera-controls', '');

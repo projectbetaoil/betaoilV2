@@ -1,0 +1,8 @@
+{
+  // ไฟล์ฉาก 3D ที่เขียนเป็น JavaScript: ตรวจชื่อตัวแปร ชื่อเมธอด และการเรียกใช้ three.js แต่ไม่บังคับใส่ชนิดให้ทุกตัวแปร
+  // ใช้กับ: npm run check:scenes
+  "extends": "./tsconfig.json",
+  "include": [".astro/types.d.ts", "src/types.d.ts", "src/scenes/**/*.js"],
+  "exclude": ["dist", "src/scenes/opening/studio-source.js"],
+  "compilerOptions": { "checkJs": true, "noEmit": true, "noImplicitAny": false, "strictNullChecks": false, "noUnusedLocals": false, "noUnusedParameters": false, "ignoreDeprecations": "6.0" }
+}

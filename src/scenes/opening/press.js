@@ -1,4 +1,3 @@
-// @ts-nocheck
 // ช่วงบีบเม็ด: มือพี่บิน (ภาพนิ่งความละเอียดสูงบนผิวนูน 3 มิติ) + เม็ดซอฟต์เจล 3D + น้ำมันพุ่ง 3D
 // พิกัดในไฟล์นี้: พิกเซลของภาพมือต้นฉบับ จุดศูนย์กลาง = กลางเม็ด แกน y ชี้ขึ้น แล้วคูณ u เป็นหน่วยโลก
 import * as THREE from 'three';
@@ -6,8 +5,7 @@ import { LIGHT, PILL, BURST, NOZZLE, grab, bitmap, pick } from './base.js';
 import { createMerge } from './oil.js';
 
 const PIECES = [{ n: 'index', box: [176, 60, 480, 345], pivot: [185, 150] }, { n: 'thumb', box: [164, 372, 480, 792], pivot: [200, -230] }];
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ramp = (t, a, b) => clamp((t - a) / (b - a)), io = x => x * x * (3 - 2 * x), mix = (a, b, k) => a + (b - a) * k, out = x => 1 - (1 - x) ** 3;
-const rnd = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); };       // สุ่มแบบคงที่ เลื่อนกลับแล้วได้ภาพเดิม
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ramp = (t, a, b) => clamp((t - a) / (b - a)), io = x => x * x * (3 - 2 * x), mix = (a, b, k) => a + (b - a) * k;
 
 export async function createPress(getRope) {
   // แตกไฟล์ภาพนอกเธรดหลัก หน้าเว็บจึงไม่สะดุดตอนส่งภาพเข้าการ์ดจอ
@@ -100,7 +98,7 @@ export async function createPress(getRope) {
       // เม็ด: ก่อนมือจับใช้ท่าที่ลอยเข้ามา หลังจากนั้นยึดกับนิ้ว
       const p = o.pill, k = q > 0 ? 1 : 0; pill.rotation.z = k ? .035 * press : p.a - Math.PI / 2;
       if (k) { pill.position.set(px, 0, 0); pu.A.value.set(half, h * (1 + .06 * press), mix(53, 60, press), mix(1, .62, press)); }
-      else { hand.updateMatrixWorld(); pill.position.copy(hand.worldToLocal(v3.set(...p.p))); pu.A.value.set(p.r[1] / u, p.r[0] / u, p.r[2] / u, 1); }
+      else { hand.updateMatrixWorld(); pill.position.copy(hand.worldToLocal(v3.fromArray(p.p))); pu.A.value.set(p.r[1] / u, p.r[0] / u, p.r[2] / u, 1); }
       pu.uB.value = mix(.62 * io(ramp(q, BURST * .25, BURST)), .42, pop); pu.uSeam.value = press; pu.uWrk.value = pop;
       pu.uTear.value = io(ramp(q, BURST - .012, BURST + .09));
 

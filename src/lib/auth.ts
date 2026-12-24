@@ -23,7 +23,9 @@ const load = (): Session | null => {
   try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD) || 'null'); } catch { return null; }
 };
 
-const toSession = (j: any): Session => ({
+/** ส่วนของคำตอบจาก Supabase Auth ที่ใช้ (สมัครแบบต้องยืนยันอีเมลจะไม่มี access_token) */
+type AuthReply = { access_token: string; refresh_token: string; expires_in?: number; user?: { id?: string; email?: string } };
+const toSession = (j: AuthReply): Session => ({
   access_token: j.access_token,
   refresh_token: j.refresh_token,
   expires_at: Date.now() + Number(j.expires_in ?? 3600) * 1000,
@@ -32,7 +34,7 @@ const toSession = (j: any): Session => ({
 });
 
 /** เรียก /auth/v1/<path> · error คืนเป็น AuthError(code) เช่น invalid_credentials, user_already_exists, weak_password */
-async function call(path: string, body: unknown, o: { method?: string; token?: string } = {}): Promise<any> {
+async function call(path: string, body: unknown, o: { method?: string; token?: string } = {}): Promise<AuthReply> {
   let res: Response;
   try {
     res = await fetch(`${backend.url}/auth/v1/${path}`, {
@@ -79,7 +81,7 @@ export function fromLink(): { type: string; error?: string } | null {
   history.replaceState(null, '', location.pathname + location.search); // ไม่ให้ token ค้างใน URL/ประวัติ
   if (!h.get('access_token')) return { type: h.get('type') || '', error: h.get('error_code') || h.get('error') || 'link_invalid' };
   // email/user_id จาก JWT (ส่วนกลาง base64url)
-  let claims: any = {};
+  let claims: { email?: string; sub?: string } = {};
   try { claims = JSON.parse(atob(h.get('access_token')!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { /* ใช้ค่าว่าง */ }
   save({
     access_token: h.get('access_token')!, refresh_token: h.get('refresh_token') || '',

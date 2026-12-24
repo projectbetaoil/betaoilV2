@@ -1,4 +1,3 @@
-// @ts-nocheck
 // แตกไฟล์ภาพของฉาก 3D ในเธรดแยก: การพลิกภาพและแปลงสีของภาพใหญ่ทำให้หน้าเว็บค้างถ้าทำในเธรดหลัก
 // ไฟล์นี้ใช้ได้สองทาง: เป็น worker (ปกติ) หรือเรียก work() ตรงๆ เมื่อเบราว์เซอร์เก่าใช้ worker ไม่ได้
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
@@ -20,6 +19,6 @@ async function light(blob) {
 }
 export const work = (blob, opt) => opt === 'light' ? light(blob) : opt ? createImageBitmap(blob, opt) : createImageBitmap(blob);
 if (typeof document === 'undefined') self.onmessage = async ({ data: { id, blob, opt } }) => {
-  try { const out = await work(blob, opt); self.postMessage({ id, out }, [out.data ? out.data.buffer : out]); }
+  try { const out = await work(blob, opt); /** @type {any} */(self).postMessage({ id, out }, ['data' in out ? out.data.buffer : out]); }
   catch { self.postMessage({ id }); }
 };

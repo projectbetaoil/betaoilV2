@@ -11,7 +11,7 @@ import Product3D from '@/components/product/Product3D.astro';
   <p id="timing" style="color:var(--muted);font-size:14px"></p>
 </Page>
 <script>
-  const n = navigator as any;
+  const n = navigator;
   const rows: [string, string][] = [
     ['ประหยัดดาต้า', String(n.connection?.saveData ?? 'ไม่ทราบ')],
     ['ประเภทเน็ต', n.connection?.effectiveType ?? 'ไม่ทราบ'],

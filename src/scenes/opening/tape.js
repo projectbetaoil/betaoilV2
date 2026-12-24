@@ -1,4 +1,3 @@
-// @ts-nocheck
 /* เล่นไฟล์วิดีโอของฉากเปิดด้วยการถอดภาพเองทีละเฟรม (WebCodecs) แล้ววาดลง canvas
    ใช้เมื่อเบราว์เซอร์ไม่ให้ <video> เล่นเอง ที่เจอบ่อยสุดคือ iPhone โหมดประหยัดแบต (ไอคอนแบตสีเหลือง)
    คืน canvas ที่มีคำสั่งชุดเดียวกับ <video> เท่าที่ scene.js ใช้: play pause currentTime paused ended seeking readyState playbackRate load
@@ -31,7 +30,7 @@ function head(buf) {
 export const canTape = () => typeof VideoDecoder === 'function' && typeof EncodedVideoChunk === 'function';
 
 export function createTape(url) {
-  const el = document.createElement('canvas'), pen = el.getContext('2d', { alpha: false }), stop = new AbortController();
+  const el = /** @type {HTMLCanvasElement & Pick<HTMLVideoElement, 'play' | 'pause' | 'load' | 'playbackRate'>} */ (document.createElement('canvas')), pen = el.getContext('2d', { alpha: false }), stop = new AbortController();
   el.dataset.tape = '';
   let film = null, buf = new Uint8Array(0), got = 0, end = 0, dec = null, next = 0, flushed = false, queue = [], time = 0, aim = 0, seeking = true, paused = true, drawn = -1, raf = 0, last = 0, pace = 16, dry = 0, half = false, tries = 0, dead = false;
   const have = i => { const s = film.list[i]; return got >= s.at + s.size; };

@@ -1,5 +1,5 @@
 # ตรวจทุก PR และทุกครั้งที่ merge เข้า main
-# 1) site: ตรวจ type (astro check) + build หน้าเว็บ + หาลิงก์เสีย + ทดสอบการสั่งซื้อในเบราว์เซอร์ (ฐานข้อมูลจำลอง) + เทียบราคาหน้าเว็บกับฐานข้อมูลจริง
+# 1) site: ESLint + ตรวจ type (astro check และไฟล์ฉาก 3D) + build หน้าเว็บ + หาลิงก์เสีย + ทดสอบคำตอบในแชตและการสั่งซื้อในเบราว์เซอร์ (ฐานข้อมูลจำลอง) + เทียบราคาหน้าเว็บกับฐานข้อมูลจริง
 # 2) database: รัน migration ทั้งหมดบน Postgres เปล่า แล้วรันชุดทดสอบ supabase/tests (ไม่แตะฐานข้อมูลจริง)
 name: CI
 
@@ -23,13 +23,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Type check
-        run: npx astro check
+        run: |
+          npx astro check
+          npm run check:scenes
       - name: Build
         run: npm run build
       - name: No broken internal links
         run: npm run check:links
-      - name: Checkout tests (browser, mocked database)
+      - name: Chat answers and checkout tests (browser, mocked database)
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e

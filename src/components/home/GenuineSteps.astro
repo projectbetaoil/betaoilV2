@@ -149,7 +149,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       const r = it.ring;
       zring.hidden = !r; zspot.hidden = true;
       if (r) Object.assign(zring.style, { left: `${r[0]}%`, top: `${r[1]}%`, width: `${r[2]}%`, height: `${r[3]}%` });
-      const show = () => { fit(); r ? frame(r, 0.6, 1.6) : (z = 1, zin.style.width = `${Math.round(base)}px`, zv.scrollTo(0, 0), zd.classList.remove('zoomed')); };
+      const show = () => { fit(); if (r) return frame(r, 0.6, 1.6); z = 1; zin.style.width = `${Math.round(base)}px`; zv.scrollTo(0, 0); zd.classList.remove('zoomed'); };
       zimg.complete && zimg.naturalWidth ? show() : zimg.addEventListener('load', show, { once: true });
     };
     // ซูมให้กรอบ r = [ซ้าย, บน, กว้าง, สูง] (% ของรูป) กินพื้นที่ fill ของจอ แล้ววางกรอบไว้กลางจอ

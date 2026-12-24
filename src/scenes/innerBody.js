@@ -1,4 +1,3 @@
-// @ts-nocheck
 // ฉากหุ่นแก้ว 3D (ต้นแบบ "Inner Body" จาก Google Drive ของทีม ย้ายมาเป็นโมดูล)
 // โหลดแบบ lazy จากหน้า /lab/body3d/ เท่านั้น ไม่อยู่ใน bundle หน้าอื่น
 // โมเดล: public/models/body/*.glb (บีบด้วย scripts ใน PR นี้) ต้องแสดงเครดิต CC BY ตามที่หน้าแสดงไว้
@@ -94,8 +93,8 @@ let D=3.3;const fitD=()=>{const dir=new THREE.Vector3(-Math.SQRT1_2,0,Math.SQRT1
  // usable strip on screen: [L, R] in -1..1 (desktop: the buttons take ~175px on the right)
  const tanV=Math.tan(camera.fov*Math.PI/360),tanF=tanV*camera.aspect,L=-1+2*26/SW(),R=1-2*26/SW();
  const f=dir.clone().negate(),rt=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)).normalize(),C=new THREE.Vector3(0,.9,0),q=new THREE.Vector3();
- let d=.8,lo=0,hi=0;for(;d<9;d+=.01){lo=9;hi=-9;for(const p of S){q.copy(p).sub(C);const x=q.dot(rt)/((q.dot(f)+d)*tanF);lo=Math.min(lo,x);hi=Math.max(hi,x);}if(hi-lo<=R-L)break;}
- let shift=0;   // slide sideways so the hand span sits in the middle of the free strip
+ let d=.8,lo,hi;for(;d<9;d+=.01){lo=9;hi=-9;for(const p of S){q.copy(p).sub(C);const x=q.dot(rt)/((q.dot(f)+d)*tanF);lo=Math.min(lo,x);hi=Math.max(hi,x);}if(hi-lo<=R-L)break;}
+ let shift;   // slide sideways so the hand span sits in the middle of the free strip
  let top=-9,bot=9;for(const p of S){top=Math.max(top,p.y);bot=Math.min(bot,p.y);}
  d=Math.max(d,(top+.03-.5)/2/(tanV*.86));
  {lo=9;hi=-9;for(const p of S){q.copy(p).sub(C);const x=q.dot(rt)/((q.dot(f)+d)*tanF);lo=Math.min(lo,x);hi=Math.max(hi,x);}shift=((lo+hi)/2-(L+R)/2)*tanF*d;}
@@ -239,7 +238,7 @@ function organShader(m,org,geo){geo.computeBoundingBox();const bC=geo.boundingBo
 const meshes={};G.__meshes=meshes;let skin=null;const parts=[];
 new GLTFLoader().load(BASE+'anatomy.glb',gltf=>{
   const root=gltf.scene;scene.add(root);
-  root.traverse(o=>{
+  root.traverse((/** @type {any} */o)=>{
     if(!o.isMesh||o.userData.isDepth)return;
     if(o.name==='Skin'){
       skin=o;const sm=new THREE.MeshPhysicalMaterial({color:0x8fc0ea,roughness:.42,metalness:0,transparent:true,opacity:1,depthWrite:false,
@@ -277,8 +276,7 @@ new GLTFLoader().load(BASE+'anatomy.glb',gltf=>{
    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);if(v.y>1.2&&v.y<1.33){v.y=1.2+(v.y-1.2)*1.5;v.applyMatrix4(inv);p.setXYZ(i,v.x,v.y,v.z);}}
    p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();}
   (()=>{const bb=n=>{const b=new THREE.Box3();meshes[n]&&b.expandByObject(meshes[n]);return b;};
-   const L=bb('LimbArteries'),Hd=bb('HeadArteries');
-   const hand=new THREE.Box3(new THREE.Vector3(L.max.x-.14,L.min.y,L.min.z),new THREE.Vector3(L.max.x,L.max.y,L.max.z));
+   const L=bb('LimbArteries');
    // hand = region near +x tip, vertical band around tip height
    let tipY=0,best=-9;const p=meshes['LimbArteries'].geometry.attributes.position;const v=new THREE.Vector3();
    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(meshes['LimbArteries'].matrixWorld);if(v.x>best){best=v.x;tipY=v.y;}}
@@ -292,7 +290,7 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
   // swap in the textured heart (neshallads, CC BY 4.0), fitted to the anatomical heart's place and size
   if(meshes.Heart){new GLTFLoader().load(BASE+'heart.glb',g=>{
     const old=meshes.Heart;const ob=new THREE.Box3().setFromObject(old);const oc=ob.getCenter(new THREE.Vector3()),os=ob.getSize(new THREE.Vector3());
-    let hm=null;g.scene.traverse(o=>{if(o.isMesh&&!hm)hm=o;});if(!hm)return;
+    /** @type {any} */let hm=null;g.scene.traverse((/** @type {any} */o)=>{if(o.isMesh&&!hm)hm=o;});if(!hm)return;
     g.scene.updateMatrixWorld(true);const geo=hm.geometry.clone().applyMatrix4(hm.matrixWorld);geo.computeBoundingBox();
     const gc=geo.boundingBox.getCenter(new THREE.Vector3()),gs=geo.boundingBox.getSize(new THREE.Vector3());geo.translate(-gc.x,-gc.y,-gc.z);
     const sm=hm.material;const m=new THREE.MeshPhysicalMaterial({map:sm.map,normalMap:sm.normalMap,roughnessMap:sm.roughnessMap,metalnessMap:sm.metalnessMap,metalness:0,roughness:sm.roughnessMap?1:.55,
@@ -312,7 +310,7 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
   function swapOrgan(name,url,pick,opt={}){
     const olds=parts.filter(pick);if(!olds.length)return;
     new GLTFLoader().load(url,g=>{
-      g.scene.updateMatrixWorld(true);const src=[];g.scene.traverse(o=>{if(o.isMesh)src.push(o);});
+      g.scene.updateMatrixWorld(true);const src=[];g.scene.traverse((/** @type {any} */o)=>{if(o.isMesh)src.push(o);});
       const geos=src.map(o=>o.geometry.clone().applyMatrix4(o.matrixWorld));
       const sb=new THREE.Box3();geos.forEach(ge=>{ge.computeBoundingBox();sb.union(ge.boundingBox);});
       const sc=sb.getCenter(new THREE.Vector3());geos.forEach(ge=>ge.translate(-sc.x,-sc.y,-sc.z));
@@ -329,7 +327,7 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
         const ov=(G.__rot||{})[name+oi]||(G.__rot||{})[name]||opt.rot;
         let best=ov||null,bs=1e9;
         if(!best)for(const r of ROTS){const e=new THREE.Euler(...r);const b=new THREE.Box3();geos.forEach(ge=>{ge.boundingBox||ge.computeBoundingBox();});
-          const s0=sb.getSize(new THREE.Vector3()).multiplyScalar(.5);const corners=[];for(const sx of[-1,1])for(const sy of[-1,1])for(const sz of[-1,1])b.expandByPoint(new THREE.Vector3(sx*s0.x,sy*s0.y,sz*s0.z).applyEuler(e));
+          const s0=sb.getSize(new THREE.Vector3()).multiplyScalar(.5);for(const sx of[-1,1])for(const sy of[-1,1])for(const sz of[-1,1])b.expandByPoint(new THREE.Vector3(sx*s0.x,sy*s0.y,sz*s0.z).applyEuler(e));
           const ns=b.getSize(new THREE.Vector3());const kk=Math.cbrt(os.x*os.y*os.z/(ns.x*ns.y*ns.z));
           const sc2=Math.abs(Math.log(ns.x*kk/os.x))+Math.abs(Math.log(ns.y*kk/os.y))+Math.abs(Math.log(ns.z*kk/os.z));if(sc2<bs-1e-6){bs=sc2;best=r;}}
         const e=new THREE.Euler(...best);
@@ -339,7 +337,6 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
         let host=wrap;if(mir){host=new THREE.Group();host.scale.set(-1,1,1);wrap.add(host);}
         src.forEach((o,i)=>{const m=new THREE.Mesh(geos[i],wetMat(o.material,opt.cc??.8));if(opt.tint)m.material.color.multiplyScalar(opt.tint);if(opt.tintFn){const t=opt.tintFn(o.name||'');if(t){m.material.color.setRGB(t[0],t[1],t[2]);if(t[3]){m.material.map=null;m.material.needsUpdate=true;}}}m.name=name;m.renderOrder=5;m.userData.base=1;
           m.rotation.copy(e);m.scale.setScalar(k);m.position.set(mir?-oc.x:oc.x,oc.y,oc.z);host.add(m);parts.push(m);});
-        void('swap',name,oi,'rot',best.map(v=>Math.round(v*180/Math.PI)),'k',k.toFixed(4));
       });
       // leave small leftovers (adrenals etc.) that weren't picked in place
       meshes[name]=wrap;if(name==='Brain')G.__fitBrain&&G.__fitBrain();G.__upd?.();
@@ -356,30 +353,16 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
      for(let t=-90;t<90;t+=1){const th=t*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th);let vz=0;for(const p of P){const x=p.x-c.x,z=p.z-c.z,zz=-x*sn+z*cs;vz+=zz*zz;}if(vz>bv){bv=vz;best=th;}}
      const cs=Math.cos(best),sn=Math.sin(best);let ymin=9;for(const p of P)ymin=Math.min(ymin,p.y);let sz=0,k=0;for(const p of P)if(p.y<ymin+.025){sz+=-(p.x-c.x)*sn+(p.z-c.z)*cs;k++;}
      const yaw=best+(k&&sz/k>0?Math.PI:0);if(Math.abs(yaw)>.01)w.traverse(m=>{if(m.isMesh){m.rotateOnWorldAxis(new THREE.Vector3(0,1,0),yaw);}});}
-    w.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(w),bs=bb.getSize(new THREE.Vector3()),bc=bb.getCenter(new THREE.Vector3());
+    w.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(w),bs=bb.getSize(new THREE.Vector3());
     const hw=hb.max.x-hb.min.x;const f=(hw*.72)/bs.x*(+(G.__bf||1));
     const tgt=new THREE.Vector3((hb.min.x+hb.max.x)/2,hb.max.y-bs.y*f*.5-.012+(+(G.__by||0)),hb.min.z+.012+bs.z*f*.5+(+(G.__bz||0)));
-    w.traverse(m=>{if(m.isMesh){m.scale.multiplyScalar(f);m.position.copy(tgt);}});
-    // never let the brain break through the head: shrink a little (and settle down) until it sits >=1 cm under the skin everywhere
-    // fill the cranium like a real brain: grow it step by step, sliding it away from whichever side touches,
-    // until it sits ~1 cm (skull + scalp) under the skin on opposite sides -- never through the head
-    const sd=G.__skinSD,hc=hb.getCenter(new THREE.Vector3());let it=0,grow=0;const nv=new THREE.Vector3(),acc=new THREE.Vector3(),M=.011;
-    const check=(stride)=>{let worst=-9,cnt=0;acc.set(0,0,0);w.updateMatrixWorld(true);it++;
-      w.traverse(m=>{if(!m.isMesh)return;const P=m.geometry.attributes.position;for(let i=0;i<P.count;i+=stride){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);const d=sd(v.x,v.y,v.z,nv,hc);if(d>-M){acc.add(nv);cnt++;}worst=Math.max(worst,d);}});
-      return {worst,dir:cnt?acc.divideScalar(cnt):acc};};
-    const settle=(stride)=>{for(let k=0;k<25;k++){const c=check(stride);if(c.worst<-M)return true;if(c.dir.length()<.55)return false;
-      const step=c.dir.normalize().multiplyScalar(-Math.min(.004,c.worst+M+.001));w.traverse(m=>{if(m.isMesh)m.position.add(step);});}return false;};
-    const sc=q=>w.traverse(m=>{if(m.isMesh)m.scale.multiplyScalar(q);});
-    if(sd){while(!settle(3))sc(.985);              // first make the starting size fit
-      for(;grow<30;grow++){const keep=[];w.traverse(m=>{if(m.isMesh)keep.push([m,m.position.clone(),m.scale.clone()]);});
-        sc(1.02);if(!settle(6)||!settle(3)){keep.forEach(([m,p,q])=>{m.position.copy(p);m.scale.copy(q);});break;}}}
-    void('fitBrain f',f.toFixed(3),'checks',it,'grow',grow,tgt.toArray().map(x=>x.toFixed(3)));};
+    w.traverse(m=>{if(m.isMesh){m.scale.multiplyScalar(f);m.position.copy(tgt);}});};
   swapOrgan('Liver',BASE+'liver.glb',o=>o.name==='Liver',{tint:1.8,tintFn:n=>/gall/i.test(n)?[.55,.85,.35]:/artery/i.test(n)?[.6,.07,.06]:/portal|cava/i.test(n)?[.075,.05,.13,1]:null});
   swapOrgan('Kidney',BASE+'kidney.glb',o=>o.name==='Kidney'&&o.geometry.attributes.position.count>=5000,{mirror:true,split:true,cc:.9,tint:1.3});
   swapOrgan('Brain',BASE+'brain.glb',o=>o.name==='Brain',{cc:.35,rot:[0,Math.PI/2,0]});
   // swap in the sculpted body ("James", StormierTunic16, CC BY 4.0): real face + skin normal detail, rendered as milky glass
   if(skin){new GLTFLoader().load(BASE+'james.glb',g=>{
-    g.scene.updateMatrixWorld(true);const found=[];g.scene.traverse(o=>{if(o.isMesh)found.push(o);});
+    g.scene.updateMatrixWorld(true);const found=[];g.scene.traverse((/** @type {any} */o)=>{if(o.isMesh)found.push(o);});
     const body=found.find(o=>o.geometry.attributes.position.count>10000);if(!body)return;
     const bake=o=>{const ge=o.geometry.clone();ge.applyMatrix4(o.matrixWorld);return ge;};
     const bg=bake(body);bg.computeBoundingBox();
@@ -414,7 +397,7 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
       const em=new THREE.MeshPhysicalMaterial({color:0xa9d2f2,roughness:.12,metalness:0,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.8,transparent:true,opacity:.4,depthWrite:false});
       const e=new THREE.Mesh(eg,em);e.renderOrder=11;e.userData.isEye=true;nm.add(e);});
     // bend arm vessels to follow the new arms: rotate (about each shoulder, in the frontal plane) by the difference of hand directions
-    {const handC=(ge,mw,s)=>{const p=ge.attributes.position,v=new THREE.Vector3(),c=new THREE.Vector3();let n=0;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(mw)v.applyMatrix4(mw);if(s*v.x>.42&&s*v.x<.5){c.add(v);n++;}}return n?c.divideScalar(n):null;};
+    {
      const la=meshes.LimbArteries;
      if(la){la.updateMatrixWorld(true);const inv=la.matrixWorld.clone().invert();let p=la.geometry.attributes.position;const v=new THREE.Vector3();
       // limb cross-section centres in bands: arms banded along |x|, legs along y; vessels move by (new centre - old centre)
@@ -439,7 +422,6 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
         const VA=vesselMeans(s,'arm'),VL=vesselMeans(s,'leg');
         const Ao=dispMap(bands(skin.geometry,skin.matrixWorld,'arm',s,VA,.09),bands(bg,null,'arm',s,VA,.12));
         const Lo=dispMap(bands(skin.geometry,skin.matrixWorld,'leg',s,VL,.11),bands(bg,null,'leg',s,VL,.13));
-        const An=null,Ln=null;
         for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(la.matrixWorld);
           if(isArm(v,s)){const w=Math.min(1,(s*v.x-.16)/.1);const d=disp(Ao,(s*v.x-.15)/.04-.5);v.y+=d.y*w;v.z+=d.z*w;}
           else if(isLeg(v,s)){const w=Math.min(1,(1.0-v.y)/.12);const d=disp(Lo,v.y/.05-.5);v.x+=d.x*w;v.z+=d.z*w;}
@@ -467,7 +449,7 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
     // keep every vessel under the new skin: signed distance to the nearest skin vertex (along its outward normal);
     // where a vessel comes closer than `margin` (or pokes out) push it inward. Offsets are spread over each tube's
     // cross-section (max within r1) and then smoothed along it (mean within r2), so tubes shift whole, without kinks.
-    {const T0=performance.now();const sp=bg.attributes.position,sn=bg.attributes.normal,NS=sp.count,SX=new Float32Array(NS*3),SN=new Float32Array(NS*3);
+    {const sp=bg.attributes.position,sn=bg.attributes.normal,NS=sp.count,SX=new Float32Array(NS*3),SN=new Float32Array(NS*3);
      for(let i=0;i<NS;i++){SX[i*3]=sp.getX(i);SX[i*3+1]=sp.getY(i);SX[i*3+2]=sp.getZ(i);const nx=sn.getX(i),ny=sn.getY(i),nz=sn.getZ(i),l=Math.hypot(nx,ny,nz)||1;SN[i*3]=nx/l;SN[i*3+1]=ny/l;SN[i*3+2]=nz/l;}
      const K=(x,y,z)=>((x+1000)*2048+(y+1000))*2048+(z+1000);
      const hash=(X,n,c)=>{const H=new Map();for(let i=0;i<n;i++){const k=K(Math.floor(X[i*3]/c),Math.floor(X[i*3+1]/c),Math.floor(X[i*3+2]/c));const a=H.get(k);if(a)a.push(i);else H.set(k,[i]);}return H;};
@@ -487,10 +469,6 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
       for(let i=0;i<n;i++){const fx=W[i*3]/h,fy=W[i*3+1]/h,fz=W[i*3+2]/h,ix=Math.floor(fx),iy=Math.floor(fy),iz=Math.floor(fz),tx=fx-ix,ty=fy-iy,tz=fz-iz;let ax=0,ay=0,az=0;
        for(let c=0;c<8;c++){const dx=c&1,dy=(c>>1)&1,dz=(c>>2)&1,w=(dx?tx:1-tx)*(dy?ty:1-ty)*(dz?tz:1-tz),q=N.get(K(ix+dx,iy+dy,iz+dz));if(!q)continue;ax+=q[0]*w;ay+=q[1]*w;az+=q[2]*w;}
        R[i*3]=ax;R[i*3+1]=ay;R[i*3+2]=az;}return R;};
-     G.__skinSD=(x,y,z,nrm,ctr)=>{let j=-1;if(!ctr)j=near(x,y,z);else{ // with ctr: only surfaces facing away from ctr (skip eye sockets / mouth cavity)
-       const cx=Math.floor(x/C),cy=Math.floor(y/C),cz=Math.floor(z/C);let bd=1e9;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const L=G.get(K(cx+a,cy+b,cz+c));if(!L)continue;
-        for(let q=0;q<L.length;q++){const i=L[q]*3;if((SX[i]-ctr.x)*SN[i]+(SX[i+1]-ctr.y)*SN[i+1]+(SX[i+2]-ctr.z)*SN[i+2]<0)continue;const dx=SX[i]-x,dy=SX[i+1]-y,dz=SX[i+2]-z,d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;j=L[q];}}}}
-      if(j<0)return -1;const J=j*3;if(nrm)nrm.set(SN[J],SN[J+1],SN[J+2]);return (x-SX[J])*SN[J]+(y-SX[J+1])*SN[J+1]+(z-SX[J+2])*SN[J+2];}; // signed distance to skin (+ = outside)
      const v=new THREE.Vector3();
      for(const name of['LimbArteries','HeadArteries','ArteryBranches','Artery','Vein']){const m=meshes[name];if(!m)continue;m.updateMatrixWorld(true);
       const mw=m.matrixWorld,inv=mw.clone().invert(),p=m.geometry.attributes.position,n=p.count,margin=name==='LimbArteries'?.011:.014,W=new Float32Array(n*3);
@@ -500,8 +478,7 @@ const addBoost=m=>{[m.map,m.normalMap,m.roughnessMap].forEach(t=>{if(t){t.anisot
         if(s>-margin){const f=-(s+margin);O[i*3]=SN[J]*f;O[i*3+1]=SN[J+1]*f;O[i*3+2]=SN[J+2]*f;any=true;}}
        if(!any)break;const S=spread(W,n,spread(W,n,O,.01,true),.025,false);for(let i=0;i<n*3;i++)W[i]+=S[i];}
       for(let i=0;i<n;i++){v.set(W[i*3],W[i*3+1],W[i*3+2]).applyMatrix4(inv);p.setXYZ(i,v.x,v.y,v.z);}
-      p.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();}
-void('vessels kept under skin in',Math.round(performance.now()-T0),'ms');}
+      p.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();}}
     const old=skin;old.visible=false;old.parent.remove(old);
     {const P=bg.attributes.position;G.__fitPts=[];for(let i=0;i<P.count;i+=5)G.__fitPts.push(new THREE.Vector3(P.getX(i),P.getY(i),P.getZ(i)));fitD();if(cur==='all'){goal.pos.copy(HOME.pos);goal.tgt.copy(HOME.tgt);}}
     scene.add(nm);skin=nm;G.__skinDepth=dm;G.__skin=nm;G.__fitBrain();G.__upd?.();
@@ -511,8 +488,7 @@ void('vessels kept under skin in',Math.round(performance.now()-T0),'ms');}
   opts.onReady?.();
 });
 
-let cur='all';const target={skin:.42,others:1,sel:1};
-const state=new Map(); // mesh -> current opacity
+let cur='all';
 function select(k){
   cur=k;try{userDrag=false;}catch(e){} // a button press always takes the camera back to the preset view
   opts.onSelect?.(k);

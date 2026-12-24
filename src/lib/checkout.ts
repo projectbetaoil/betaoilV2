@@ -167,7 +167,7 @@ let zipSeq = 0;
 const onZip = async (zip: string) => {
   const id = ++zipSeq;
   if (!/^\d{5}$/.test(zip)) { zipBox.hidden = true; return; }
-  let hits: Place[] = [];
+  let hits: Place[];
   try { hits = await byZip(zip); } catch { return; }
   if (id !== zipSeq) return;
   const sub = F('subdistrict').value.trim(), dist = F('district').value.trim();

@@ -10,7 +10,7 @@
 // skill ที่ใช้: threejs-fundamentals, threejs-shaders, threejs-performance
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, InstancedBufferAttribute,
-  CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, SpriteMaterial, Sprite,
+  CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, SpriteMaterial, Sprite,
   DirectionalLight, HemisphereLight, NeutralToneMapping, SRGBColorSpace, CanvasTexture, Color, Matrix4,
   BackSide, DoubleSide, Euler, type WebGLProgramParametersWithUniforms,
 } from 'three';
