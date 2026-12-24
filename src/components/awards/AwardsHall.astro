@@ -2,7 +2,7 @@
 // ห้องโชว์เหรียญ: เหรียญทองขึ้นก่อนทุกอย่าง แล้วตามด้วยอีก 3 เหรียญและที่มาของสูตร
 // ⚠ ห้ามซ่อนเหรียญหรือข้อความไว้รอแอนิเมชัน (opacity: 0 จนกว่าจะเลื่อนถึง): แบบเดิมทำแบบนั้น ลูกค้าเลื่อนผ่านแล้วไม่เห็นเหรียญเลย
 //   ทุกอย่างต้องเห็นได้ทันทีแม้สคริปต์ยังไม่ทำงาน แอนิเมชันเป็นแค่ของเสริม
-// มือถือ: เหรียญทองค้างอยู่ใต้หัวเว็บ แล้วแผ่นถัดไปเลื่อนขึ้นมาทับ (position: sticky ล้วน ไม่ใช้สคริปต์ ไม่เพิ่มความยาวหน้า)
+// เลื่อนตามปกติทั้งส่วน ไม่ค้างจอและไม่มีแผ่นเลื่อนทับ (เคยลองแล้วลูกค้าไม่ชอบ 24 ธ.ค. 2569)
 // ข้อความ: ชื่อรางวัล ผู้มอบ เวที ปี เท่านั้น (กฎ อย. ดู src/data/awards.ts)
 import { awardList, research, nrct } from '@/data/awards';
 import { labReport } from '@/data/site';
@@ -96,8 +96,7 @@ const others = ['geneva', 'sviif', 'spwir'].map(award);
 </script>
 
 <style>
-  /* clip ไม่ใช่ hidden: hidden ทำให้ position: sticky ข้างในไม่ทำงาน */
-  .hall { position: relative; overflow: hidden; overflow: clip; color: #f3ead6; background: #120b0c; }
+  .hall { position: relative; overflow: hidden; color: #f3ead6; background: #120b0c; }
   .top { position: relative; padding: clamp(20px, 5vw, 72px) 0 clamp(28px, 5vw, 72px); }
   /* แสงทองหลังเหรียญ ภาพนิ่ง */
   .top::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(56% 74% at 30% 50%, rgb(226 165 62 / .42), rgb(150 96 28 / .16) 55%, transparent);
@@ -153,15 +152,12 @@ const others = ['geneva', 'sviif', 'spwir'].map(award);
     .tilt { width: min(74vw, 340px); margin: 0 auto; }
     .kick { font-size: 17px; }
     h2 { margin: 0; font-size: clamp(56px, 18vw, 84px); } h2.en { font-size: clamp(42px, 13.5vw, 64px); }
-    /* แผ่นล่างทึบและอยู่ชั้นบน เลื่อนขึ้นมาทับเหรียญทองที่ค้างอยู่ */
-    .rest { z-index: 1; background: linear-gradient(180deg, #1c1210, #120b14 60%, #1a0f1c); border-radius: 26px 26px 0 0; box-shadow: inset 0 1px 0 rgb(236 199 120 / .55), 0 -18px 36px rgb(0 0 0 / .45); }
+    .rest { padding-top: 20px; }
     .stage { grid-template-columns: 1fr; gap: 20px; text-align: left; }
     .stage li { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; }
     .stage :global(.pic) { width: 112px; } .plaque { margin: 0; }
     .res { grid-template-columns: 1fr; text-align: center; padding: 22px 18px; } .seal { width: 120px; margin: 0 auto; } .chips { justify-content: center; }
   }
-  /* จอเตี้ย (มือถือเล็ก แนวนอน) ไม่ค้าง: ข้อความใต้เหรียญอาจถูกทับก่อนได้อ่าน */
-  @media (max-width: 800px) and (min-height: 600px) { .top { position: sticky; top: var(--hdr, 57px); } }
   :global(html[data-q='low']) .seal .spin { animation: none; }
   @media (prefers-reduced-motion: reduce) { .shine .sheen::before, .seal .spin { animation: none; } .coin { transition: none; } }
 </style>
