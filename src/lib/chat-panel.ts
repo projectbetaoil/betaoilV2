@@ -151,8 +151,8 @@ const chip = (q: string) => h('button', { type: 'button', 'data-ask': q, text: q
 function welcome() {
   const p = productOf(pageProduct());
   return h('div', { class: 'cp-hi' },
-    h('h3', { text: tx('สวัสดีค่ะ อยากรู้เรื่องไหนคะ', 'Hello! What would you like to know?') }),
-    h('p', { text: isEn() ? 'Pick a topic, or type your question below.' : `กดเลือกเรื่อง ${p.shortName} ด้านล่าง หรือพิมพ์ถามเองได้` }),
+    h('h3', { text: tx('สวัสดีค่ะ น้องนุชเองค่ะ', 'Hello, I am Nong Nuch') }),
+    h('p', { text: isEn() ? 'What would you like to know? Pick a topic, or type your question below.' : `อยากรู้เรื่องไหนของ ${p.shortName} กดเลือกหรือพิมพ์ถามได้เลย` }),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q }, svg(x.icon, 24, 1.8), h('span', { text: x.label })))),
     h('p', { class: 'cp-note' }, svg('shield-check', 18), h('span', { text: NOTE })));
 }

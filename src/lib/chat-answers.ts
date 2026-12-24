@@ -142,8 +142,8 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
       return beta ? R(fromFaq('BetaOil คืออะไร'), { links: [more], chips: [C.dose, C.price, C.genuine] })
         : R(t(`${name} ${p.points?.length ? `มี${p.points.join(' ')} ` : ''}${p.contents ? `บรรจุ ${p.contents} ` : ''}เลข อย. ${p.fdaNumber}`, `${name}, Thai FDA no. ${p.fdaNumber}. Details are in Thai on the product page.`), { links: [more], chips: [C.price, C.dose, C.ing] });
     case 'thanks': return R(t('ยินดีค่ะ มีอะไรถามเพิ่มได้ตลอดนะคะ', 'You are welcome. Ask me anything else any time.'));
-    case 'hello': return R(t('สวัสดีค่ะ อยากรู้เรื่องไหน พิมพ์ถามหรือกดเลือกได้เลย', 'Hello! Type a question or pick one below.'), { chips: [C.price, C.dose, C.genuine, C.pay] });
+    case 'hello': return R(t('สวัสดีค่ะ น้องนุชเองค่ะ อยากรู้เรื่องไหน พิมพ์ถามหรือกดเลือกได้เลย', 'Hello! Type a question or pick one below.'), { chips: [C.price, C.dose, C.genuine, C.pay] });
     default:
-      return R(t(`ขอโทษค่ะ เรื่องนี้ดิฉันยังตอบไม่ได้ กดส่งคำถามนี้ให้ทีมงานทาง LINE ${brand.line.id} ได้เลย หรือเลือกเรื่องด้านล่าง`, `Sorry, I cannot answer that yet. You can send this question to our team on LINE ${brand.line.id}, or pick a topic below.`), { card: { kind: 'line', q }, chips: [C.price, C.dose, C.genuine, C.track] });
+      return R(t(`ขอโทษค่ะ เรื่องนี้น้องนุชยังตอบไม่ได้ กดส่งคำถามนี้ให้ทีมงานทาง LINE ${brand.line.id} ได้เลย หรือเลือกเรื่องด้านล่าง`, `Sorry, I cannot answer that yet. You can send this question to our team on LINE ${brand.line.id}, or pick a topic below.`), { card: { kind: 'line', q }, chips: [C.price, C.dose, C.genuine, C.track] });
   }
 }
