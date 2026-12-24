@@ -102,7 +102,8 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
    - ตั้ง secrets: `WORKER_SECRET` (สุ่มยาวๆ), `LINE_CHANNEL_ACCESS_TOKEN` + `LINE_ADMIN_TO` (userId/groupId ของแอดมินใน LINE OA) หรือ `ADMIN_WEBHOOK_URL`, `ADMIN_URL`
    - รัน `supabase/drafts/order_worker_cron.sql` ใน SQL Editor
    - ⚠ LINE OA แพ็กเกจฟรีส่ง push ได้จำกัดต่อเดือน ถ้าออเดอร์เยอะใช้ webhook (Discord/Google Chat) แทนหรือคู่กัน
-   - ยังไม่ตั้ง: งานแจ้งเตือนจะเป็น `skipped` ไม่ค้างคิว ระบบออเดอร์ทำงานปกติ
+   - ยังไม่ตั้งช่องทาง: worker ไม่หยิบงานเลย งานรอในคิวและ `/admin/` ขึ้น "แจ้งเตือนค้าง" ระบบออเดอร์ทำงานปกติ
+   - ⚠ ทันทีที่ cron ทำงานและมีช่องทาง งานเก่าที่ค้างในคิวจะถูกส่งออกทั้งหมด ตัดสินใจเรื่องงานเก่าก่อนเปิด cron
 
 ## ทดสอบ
 

@@ -50,9 +50,9 @@ const ogImage = new URL(image, SITE_URL).href;
 // ภาษา: hreflang บอก Google ว่าหน้านี้มีอีกภาษาที่ URL ไหน (เฉพาะหน้าที่มีครบ 2 ภาษาและไม่ได้ noindex)
 const twin = hasTwin(path) && !/\/404\/?$/.test(path); // หน้า 404 ปุ่มภาษาไปหน้าแรก
 const alternates = twin && !noindex ? (['th', 'en'] as const).map((l) => ({ l, href: new URL(localize(path, l), SITE_URL).href })) : [];
-// ปุ่มสลับภาษา: หน้าที่ยังมีแค่ภาษาไทย (บทความ) ปุ่ม EN พาไปหน้าแรกภาษาอังกฤษ
+// ปุ่มสลับภาษา: หน้าที่ยังมีแค่ภาษาไทย ปุ่ม EN พาไปหน้าแรกภาษาอังกฤษ (หน้าสินค้าพาไปหน้ารวมสินค้าภาษาอังกฤษ)
 const other = lang === 'th' ? 'en' : 'th';
-const switchHref = twin ? localize(path, other) : localize('/', other);
+const switchHref = twin ? localize(path, other) : localize(path.startsWith('/products/') ? '/products/' : '/', other);
 
 const orgLd = {
   '@context': 'https://schema.org',
