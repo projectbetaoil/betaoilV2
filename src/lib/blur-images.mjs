@@ -28,7 +28,7 @@ export function blurImages() {
         for (const f of pages) {
           const html = await readFile(join(root, f), 'utf8'), out = []; let at = 0;
           for (const m of html.matchAll(/<img\s[^>]*>/g)) {
-            const tag = m[0], src = attr(tag, 'src') ?? (attr(tag, 'data-srcset') && attr(tag, 'data-src')), w = +(attr(tag, 'width') ?? 0), first = attr(tag, 'id') === 'm1';
+            const tag = m[0], src = attr(tag, 'src') ?? (attr(tag, 'data-srcset') && attr(tag, 'data-src')), w = +(attr(tag, 'width') ?? 0), first = /^m[01]$/.test(attr(tag, 'id') ?? '');
             if (!src?.startsWith('/') || src.startsWith('//') || /\.svg/.test(src) || (w && w <= 64) || (!w && !first) || /\sdata-(no-)?lq/.test(tag)) continue;
             const lq = await get(src.split('?')[0], first ? 32 : 16); if (!lq) continue;
             const style = attr(tag, 'style'), v = `--lq:${lq}`;
