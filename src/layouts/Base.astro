@@ -36,9 +36,9 @@ const { lang, t, u } = useLang(Astro);
 import { shopHref } from '@/data/products';
 import { isPending } from '@/lib/pending';
 const { brand, store, nav, footerGroups, fdaRecord, chat } = siteFor(lang);
-const bot = !!chat.scriptUrl;
+const bot = chat.mode !== 'line';
 // ค่าที่ src/lib/chat.ts ใช้ (ปุ่มแชตทุกจุด) ไม่มีความลับ
-const chatCfg = JSON.stringify({ bot, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
+const chatCfg = JSON.stringify({ mode: chat.mode, media: chat.media, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
 // ข้อมูลบริษัทที่ยังเป็น "รอข้อมูล" ไม่ทำเป็นปุ่มโทร/อีเมล
 const phone = isPending(brand.company.phone) ? null : brand.company.phone;
 const email = isPending(brand.company.email) ? null : brand.company.email;
@@ -184,6 +184,8 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <script>
     import { layLater } from '@/lib/lay-later';
     import { guardPinch } from '@/lib/pinch';
+    import { initChat } from '@/lib/chat';
+    initChat(); // หน้าที่ซ่อนปุ่มลอย (hideChat) ก็ยังมีปุ่มแชตของตัวเอง
     layLater();
     guardPinch();
     // ท้ายเว็บ: มือถือพับหัวข้อลิงก์ไว้ (แตะเปิด) · จอ ≥ 720px กางทุกกลุ่มเป็นคอลัมน์
@@ -195,7 +197,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   {!hideBuyBar && (
     <div class:list={['buybar', { auto: autoBuyBar }]} data-buybar>
       {bot
-        ? <button type="button" class="btn ask" data-chat-open data-where="buybar" data-chat-anchor><Icon name="sparkles" size={18} />{chat.barLabel}<i class="dot" aria-hidden="true"></i></button>
+        ? <button type="button" class="btn ask" data-chat-open data-where="buybar" data-chat-anchor><Icon name="message-circle" size={20} />{chat.barLabel}</button>
         : <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="buybar" data-chat-anchor>{t('ทัก LINE', 'Chat on LINE')}</a>}
       <a class="btn buy" href={autoBuyBar ? '#order' : u('/') + '#order'} data-buybar-buy>{t('ซื้อเลย', 'Buy now')}</a>
     </div>

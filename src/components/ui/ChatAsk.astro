@@ -8,11 +8,11 @@ interface Props { where?: string }
 const { where = 'faq_ask' } = Astro.props;
 const { lang } = useLang(Astro);
 const { chat } = siteFor(lang);
-const bot = !!chat.scriptUrl;
+const bot = chat.mode !== 'line';
 const id = `ask-${where}`;
 ---
 <form class="chat-ask" data-chat-ask data-where={where}>
-  <span class="ava" aria-hidden="true"><Icon name="sparkles" size={20} /></span>
+  <span class="ava" aria-hidden="true"><Icon name="message-circle" size={20} /></span>
   <div class="txt">
     <label for={id}><b>{chat.askTitle}</b> {chat.askHint}</label>
     <div class="row">

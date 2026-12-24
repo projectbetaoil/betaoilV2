@@ -1,11 +1,12 @@
 // เปิดแชต: จุดเดียวที่ทุกปุ่มแชตบนเว็บเรียกใช้ (ปุ่มลอย, การ์ดทักทาย, ปุ่มแถบซื้อ, ช่องพิมพ์ถามใต้ FAQ)
 // ค่าตั้งอยู่ที่ src/data/site.ts → chat (Base.astro ฝังเป็น JSON ไว้ใน #chat-cfg)
-// - มีบอต: โหลดสคริปต์วิดเจ็ตครั้งแรกที่กด แล้วเรียก chat.openFn(คำถาม) + ยิงอีเวนต์ 'betaoil:chat-open'
-// - ยังไม่มีบอต: เปิด LINE ของร้าน ถ้ามีคำถามจะใส่ไว้ในช่องข้อความให้ (ลูกค้ากดส่งเอง)
+// - mode 'web': โหลดหน้าแชตของเว็บ (chat-panel.ts) ครั้งแรกที่กด แล้วเปิดในหน้าเดิม · โหลดไม่ได้ = ไป LINE แทน
+// - mode 'widget': โหลดสคริปต์วิดเจ็ตครั้งแรกที่กด แล้วเรียก chat.openFn(คำถาม) + ยิงอีเวนต์ 'betaoil:chat-open'
+// - mode 'line': เปิด LINE ของร้าน ถ้ามีคำถามจะใส่ไว้ในช่องข้อความให้ (ลูกค้ากดส่งเอง)
 // ⚠ ห้ามส่งข้อความที่ลูกค้าพิมพ์เข้าระบบวัดผล (อาจเป็นข้อมูลสุขภาพ) ส่งแค่ตำแหน่งปุ่ม
 import { track } from '@/lib/track';
 
-interface Cfg { bot: boolean; src: string | null; attrs: Record<string, string>; load: 'click' | 'interaction'; openFn: string | null; lineId: string; lineUrl: string }
+interface Cfg { mode: 'web' | 'widget' | 'line'; media: boolean; src: string | null; attrs: Record<string, string>; load: 'click' | 'interaction'; openFn: string | null; lineId: string; lineUrl: string }
 
 let cfg: Cfg | null = null;
 let state: 'idle' | 'loading' | 'ready' = 'idle';
@@ -40,7 +41,8 @@ function hand(q: string) {
 /** โหลดสคริปต์วิดเจ็ตล่วงหน้า (ไม่เปิดหน้าต่าง) */
 export function preloadChat() {
   const c = readCfg();
-  if (!c?.bot || state !== 'idle' || !c.src) return;
+  if (c?.mode === 'web') { void import('@/lib/chat-panel').catch(() => {}); return; }
+  if (c?.mode !== 'widget' || state !== 'idle' || !c.src) return;
   state = 'loading';
   const s = document.createElement('script');
   s.src = c.src; s.async = true;
@@ -59,7 +61,7 @@ export function openChat(q = '', where = 'chat_button') {
   if (!c) return;
   q = q.trim().slice(0, 300);
   document.dispatchEvent(new CustomEvent('chat:opened'));
-  if (!c.bot) {
+  if (c.mode === 'line') {
     track('click_line', { location: where });
     // LINE: oaMessage เปิดห้องแชตของร้านพร้อมข้อความ (ต้องมี @ ในไอดี) ไม่มีคำถาม = เปิดหน้าเพิ่มเพื่อนตามปกติ
     const href = q && c.lineId.startsWith('@')
@@ -70,6 +72,10 @@ export function openChat(q = '', where = 'chat_button') {
     return;
   }
   track('chat_open', { location: where });
+  if (c.mode === 'web') {
+    import('@/lib/chat-panel').then((m) => m.openPanel(q, c.media)).catch(() => { location.href = c.lineUrl; });
+    return;
+  }
   if (state === 'ready') { hand(q); return; }
   pending = q;
   preloadChat();
@@ -96,7 +102,9 @@ export function initChat() {
     openChat(inp.value, f.dataset.where || 'ask_box');
     inp.value = '';
   });
-  if (c.bot && c.load === 'interaction') {
+  // ชี้/แตะปุ่มแชต: เริ่มโหลดหน้าแชตทันที กดแล้วเปิดไม่ต้องรอ
+  if (c.mode === 'web') document.addEventListener('pointerover', (e) => { if ((e.target as Element).closest?.('[data-chat-open], [data-chat-ask]')) preloadChat(); }, { passive: true });
+  if (c.mode === 'widget' && c.load === 'interaction') {
     const later = () => ('requestIdleCallback' in window ? requestIdleCallback(preloadChat, { timeout: 4000 }) : setTimeout(preloadChat, 2000));
     ['scroll', 'pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, later, { once: true, passive: true }));
   }

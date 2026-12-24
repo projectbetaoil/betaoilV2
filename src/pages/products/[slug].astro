@@ -30,7 +30,7 @@ const ld = {
   offers: priced.map((k) => ({ '@type': 'Offer', name: k.label, price: k.price, priceCurrency: 'THB', availability: 'https://schema.org/InStock', url: `${url}#buy`, seller: { '@id': `${SITE_URL}/#organization` } })),
 };
 ---
-<Base title={`${item.name} ราคาและรายละเอียด`} description={`${item.shortName}: ${item.tagline} เลข อย. ${item.fdaNumber} สั่งซื้อออนไลน์จากตัวแทนจำหน่าย`} type="product" hideBuyBar hideChat>
+<Base title={`${item.name} ราคาและรายละเอียด`} description={`${item.shortName}: ${item.tagline} เลข อย. ${item.fdaNumber} สั่งซื้อออนไลน์จากตัวแทนจำหน่าย`} type="product" hideBuyBar>
   <JsonLd slot="head" data={ld} />
   <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: item.shortName, href: item.url }]} /></div>
   <ProductHero item={item} />
