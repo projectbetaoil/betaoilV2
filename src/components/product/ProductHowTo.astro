@@ -46,7 +46,7 @@ const facts = [
     <h3>{t('แต่ละชุดทานได้นานแค่ไหน', 'How long each set lasts')}</h3>
     <ul>
       {packs.map((p, i) => { const d = p.boxes * PER_BOX; return (
-        <li><a href="#buy" data-goto-buy={String(i)} aria-label={t(`เลือกชุด ${p.boxes} กล่อง ทานได้ ${d} วัน`, `Choose ${p.boxes} boxes, lasts ${d} days`)}>
+        <li><a href="#buy" data-goto-buy={String(i)}>
           <small>{t(`${p.boxes} กล่อง`, `${p.boxes} ${p.boxes === 1 ? 'box' : 'boxes'}`)}</small>
           <b>{t(`${d} วัน`, `${d} days`)}</b>
           <em>{about(d)}</em>

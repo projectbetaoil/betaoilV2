@@ -64,7 +64,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
       <PromoField compact />
       <dl class="sum cd-sum">
         <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-sum-sub></dd></div>
-        <div class="disc" data-sum-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-sum-dcode></small></dt><dd data-sum-damt></dd></div>
         <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-sum-ship></dd></div>
         <div class="tot"><dt>{t('ยอดรวม', 'Total')}</dt><dd data-sum-total></dd></div>
       </dl>
@@ -78,7 +77,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
 <script>
   import { rows, count, add, onChange, baht } from '@/lib/cart';
-  import { totals, get as promo, onPromoChange, restore as restorePromo } from '@/lib/promo';
+  import { totals, restore as restorePromo } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
   import { tx } from '@/i18n/client';
   import { track, itemOf } from '@/lib/track';
@@ -106,7 +105,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
   // ---------- วาดใหม่เมื่อตะกร้าเปลี่ยน ----------
   const sync = (detail: Record<string, unknown> = {}) => {
-    const r = rows(); const n = count(); const { sub, ship, discount, total } = totals(); const pr = promo();
+    const r = rows(); const n = count(); const { sub, ship, total } = totals();
     renderLines(ul, r);
     $('[data-cd-n]').textContent = n ? tx(`${n} ชิ้น`, `${n} ${n === 1 ? 'item' : 'items'}`) : '';
     $('[data-cd-empty]').hidden = r.length > 0;
@@ -118,8 +117,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     $('[data-sum-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
     $('[data-sum-ship]').textContent = ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship);
     $('[data-sum-total]').textContent = total == null ? tx('รอราคา', 'Price pending') : baht(total);
-    $('[data-sum-disc]').hidden = pr.status !== 'applied';
-    if (pr.status === 'applied') { $('[data-sum-dcode]').textContent = pr.code; $('[data-sum-damt]').textContent = discount ? `−${baht(discount)}` : tx('ส่งฟรี', 'Free shipping'); }
     // ป้ายจำนวนบนปุ่มตะกร้า (หัวเว็บ) และแถบปุ่มล่างจอ
     document.querySelectorAll<HTMLElement>('[data-cart-count]').forEach((b) => {
       b.textContent = n > 99 ? '99+' : String(n); b.hidden = n === 0;
@@ -207,7 +204,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
   bindLines(ul, toast);
   onChange(sync);
-  onPromoChange(() => sync());
   sync();
   restorePromo();
 </script>
@@ -326,7 +322,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .sum dt { color: var(--muted); }
   .sum dd { margin: 0; font-variant-numeric: tabular-nums; }
   .sum .disc dd { color: #1f8a4c; font-weight: 600; }
-  .sum .disc small { font-size: 15px; letter-spacing: .05em; padding: 1px 6px; border-radius: 6px; background: #eefaf2; color: #1f7a45; }
   .sum .disc.pend dd { color: var(--muted); font-weight: 400; }
   .sum .tot { margin-top: 4px; padding-top: 8px; border-top: 1px dashed #eadfce; font-size: 18px; font-weight: 700; }
   .sum .tot dt { color: var(--ink); }
@@ -362,7 +357,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     .cd-more, .cd-trust { display: none; }
   }
   @media (max-width: 719px) and (max-height: 560px) {
-    .cd .cd-foot .promo, .cd-sum.sum div:not(.tot):not(.disc) { display: none; }
+    .cd .cd-foot .promo, .cd-sum.sum div:not(.tot) { display: none; }
   }
 
   @media (min-width: 720px) {

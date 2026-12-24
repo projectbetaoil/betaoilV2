@@ -195,7 +195,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
     mq.addEventListener('change', sync);
   </script>
   {!hideBuyBar && (
-    <div class:list={['buybar', { auto: autoBuyBar }]} data-buybar>
+    <div class:list={['buybar', { auto: autoBuyBar }]} data-buybar role="region" aria-label={t('สั่งซื้อ', 'Order')}>
       {bot
         ? <button type="button" class="btn ask" data-chat-open data-where="buybar" data-chat-anchor><Icon name="message-circle" size={20} />{chat.barLabel}</button>
         : <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="buybar" data-chat-anchor>{t('ทัก LINE', 'Chat on LINE')}</a>}

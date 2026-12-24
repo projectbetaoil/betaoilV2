@@ -231,9 +231,6 @@ export const shop = {
   // แล้วหน้า /orders/ ดึงสถานะจริง + เลขพัสดุที่แอดมินอัปเดตใน /admin/ (ดู docs/BACK-OFFICE.md)
   // เปิดแล้ว 21 ธ.ค. 2026 (ฐานข้อมูล projectbetaoil สิงคโปร์) ปิด = กลับไปส่ง LINE อย่างเดียว
   recordOrders: true,
-  // โค้ดส่วนลด: false = ยังไม่มีระบบตรวจโค้ด ลูกค้ากรอกได้ แล้วร้านตรวจ/หักให้ตอนยืนยันยอดทาง LINE
-  // true = ตรวจผ่าน Supabase check_promo (ร่างอยู่ที่ supabase/drafts/promotions.sql) ห้ามใส่รายการโค้ดในหน้าเว็บ
-  promoLive: false,
   // ค่าส่ง (แสดงในตะกร้า) null = ยังไม่กำหนด หน้าเว็บจะเขียนว่า "ร้านแจ้งยืนยัน" TODO: รอร้านกำหนด
   // ⚠ เมื่อเปิดระบบออเดอร์ ค่าที่ใช้คิดเงินจริงอยู่ใน Supabase > shop_settings ต้องตรงกัน
   shippingFee: null as number | null,

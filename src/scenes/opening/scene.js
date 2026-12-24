@@ -843,5 +843,5 @@ else {
   if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });
 }
-// ใช้ตรวจภาพทีละจังหวะ
-window.scene = { reel: REEL, frame: v => { t = REEL[Math.min(v, REEL.length - 1)]; live = v / 60; render(t); }, pose: v => unbox(v), rate, seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? clip?.on ? 'video ' : 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
+// ใช้ตรวจภาพทีละจังหวะ: มีเฉพาะตอน npm run dev หรือ PUBLIC_LAB=1 npm run build ไม่ขึ้นเว็บจริง
+if (import.meta.env.DEV || import.meta.env.PUBLIC_LAB) window.scene = { reel: REEL, frame: v => { t = REEL[Math.min(v, REEL.length - 1)]; live = v / 60; render(t); }, pose: v => unbox(v), rate, seek: v => { t = v; live = v; render(v); }, hold: (q = 1) => { held = true; cancelAnimationFrame(raf); fences = []; scale = q; sharp = 1; if (ready) to3D(); }, get scale() { return scale; }, get t() { return t; }, get ready() { return upto >= END || locked; }, get upto() { return locked ? -1 : upto; }, get mode() { return (lite ? clip?.on ? 'video ' : 'lite ' : '3d ') + why + ' ' + ready3.toFixed(0) + 'ms'; } };
