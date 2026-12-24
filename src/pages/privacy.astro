@@ -2,11 +2,34 @@
 // /privacy/ นโยบายความเป็นส่วนตัว (ภาษาอังกฤษ: /en/privacy/)
 import Page from '@/components/layout/Page.astro';
 import { useLang } from '@/i18n';
-const { t } = useLang(Astro);
+import { siteFor } from '@/i18n/data';
+const { lang, t } = useLang(Astro);
+const { store } = siteFor(lang);
 ---
 <Page title={t('นโยบายความเป็นส่วนตัว', 'Privacy policy')} description={t('BetaOil เก็บและใช้ข้อมูลส่วนบุคคลอย่างไรตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA)', 'How BetaOil collects and uses personal data under the Thai Personal Data Protection Act (PDPA).')} path="/privacy/" >
 {/* TODO: นโยบาย PDPA ฉบับเต็มที่ฝ่ายกฎหมายตรวจแล้ว */}
-<p>{t('ข้อมูลที่คุณกรอกตอนสั่งซื้อ (ชื่อ เบอร์โทร ที่อยู่) ใช้เพื่อจัดส่งสินค้าและติดต่อเรื่องคำสั่งซื้อเท่านั้น ต้องการสอบถามหรือขอให้ลบข้อมูล ติดต่อทีมงานทาง LINE', 'The details you enter when ordering (name, phone, address) are used only to deliver your order and contact you about it. To ask about or delete your data, contact our team on LINE.')}</p>
+{/* ⚠ ข้อความด้านล่างอธิบายสิ่งที่เว็บทำจริง (src/lib/checkout.ts > payloadOf, src/scenes/addressMap.ts, src/lib/auth.ts, OrderHelp.astro)
+    แก้โค้ดส่วนนั้นหรือแก้หน้านี้ ต้องเปลี่ยน shop.pdpaVersion ใน src/data/site.ts ด้วย
+    TODO ร้าน/ฝ่ายกฎหมาย: ระยะเวลาเก็บข้อมูล ฐานทางกฎหมาย ช่องทางติดต่อนอกจาก LINE และรายชื่อขนส่ง */}
+<p>{t(`ผู้ดูแลข้อมูลคือ ${store.legalName} ซึ่งเป็นผู้ขายสินค้าบนเว็บนี้`, `The data controller is ${store.legalName}, the seller on this website.`)}</p>
+<h2 id="orders">{t('ข้อมูลการสั่งซื้อ', 'Order data')}</h2>
+<ul>
+  <li>{t('เมื่อคุณกดยืนยันคำสั่งซื้อ เว็บจะส่งข้อมูลเข้าระบบของร้านทันที ไม่ต้องส่งทาง LINE ก่อน', 'When you confirm an order, the site sends it to the store\'s system straight away. You do not need to send it on LINE first.')}</li>
+  <li>{t('ข้อมูลที่ส่ง: ชื่อ เบอร์โทร ที่อยู่จัดส่ง อีเมล (ถ้ากรอก) หมายเหตุ หมุดแผนที่ (ถ้าปัก) รายการสินค้า วิธีชำระเงิน โค้ดส่วนลด และการให้ความยินยอมของคุณ', 'What is sent: name, phone, delivery address, email (if given), note, map pin (if placed), items, payment method, discount code and your consent choices.')}</li>
+  <li>{t('ถ้าคุณขอคืนเงิน ร้านจะเก็บบัญชีหรือเลขพร้อมเพย์ที่คุณแจ้งไว้สำหรับโอนคืน', 'If you ask for a refund, the store keeps the bank account or PromptPay number you give for the transfer.')}</li>
+  <li>{t('ร้านใช้ข้อมูลนี้เพื่อยืนยันคำสั่งซื้อ รับชำระเงิน จัดส่ง ติดต่อเรื่องคำสั่งซื้อ และดูแลการยกเลิกหรือคืนเงิน ร้านจะส่งข่าวสารและโปรโมชันเฉพาะเมื่อคุณเลือกรับไว้', 'The store uses this to confirm your order, take payment, deliver it, contact you about it and handle cancellations or refunds. News and promotions are sent only if you opted in.')}</li>
+  <li>{t('ถ้าคุณเลือกส่งคำสั่งซื้อทาง LINE แทน ข้อความเดียวกันจะอยู่ในแชต LINE กับร้านด้วย', 'If you choose to send the order on LINE instead, the same details are also in your LINE chat with the store.')}</li>
+</ul>
+<h2 id="account">{t('บัญชีลูกค้า', 'Customer account')}</h2>
+<p>{t('ถ้าสมัครบัญชี เราเก็บอีเมล ชื่อ เบอร์โทร และที่อยู่ที่คุณบันทึกไว้ เพื่อกรอกแบบฟอร์มและแสดงคำสั่งซื้อของคุณ คุณสั่งซื้อได้โดยไม่ต้องมีบัญชี และลบบัญชีได้เองในหน้าบัญชี การลบบัญชีไม่ได้ลบคำสั่งซื้อที่ร้านบันทึกไว้แล้ว', 'If you create an account, we keep your email and the name, phone and address you save, to fill in the form and show your orders. You can order without an account, and you can delete your account on the account page. Deleting it does not remove orders the store has already recorded.')}</p>
+<h2 id="providers">{t('ผู้ให้บริการที่เกี่ยวข้อง', 'Service providers')}</h2>
+<ul>
+  <li>{t('ระบบคำสั่งซื้อและบัญชีเก็บอยู่กับ Supabase บนเซิร์ฟเวอร์ในสิงคโปร์ และตัวเว็บให้บริการผ่าน Vercel', 'Orders and accounts are stored with Supabase on servers in Singapore. The website itself is hosted by Vercel.')}</li>
+  <li>{t('ร้านส่งชื่อ เบอร์โทร และที่อยู่ผู้รับให้บริษัทขนส่งเพื่อจัดส่งสินค้า', 'The store gives the recipient\'s name, phone and address to the courier for delivery.')}</li>
+  <li>{t('ถ้าคุณเปิดแผนที่ปักหมุด คำค้นหาและตำแหน่งหมุดจะถูกส่งไปที่ OpenStreetMap เพื่อแสดงแผนที่และหาชื่อที่อยู่ ใช้ตำแหน่งของเครื่องเฉพาะเมื่อคุณอนุญาต', 'If you open the map to place a pin, your search text and the pin position go to OpenStreetMap to show the map and look up the address. Your device location is used only if you allow it.')}</li>
+</ul>
+<h2 id="rights">{t('สิทธิ์ของคุณ', 'Your rights')}</h2>
+<p>{t('คุณขอดู แก้ไข ขอสำเนา ขอให้ลบข้อมูล หรือถอนความยินยอมได้ โดยติดต่อทีมงานทาง LINE และแจ้งเลขคำสั่งซื้อหรือเบอร์โทรที่ใช้สั่ง', 'You can ask to see, correct, copy or delete your data, or withdraw your consent. Contact our team on LINE with your order number or the phone number you ordered with.')}</p>
 {/* ส่วนนี้อธิบายการทำงานจริงของ src/lib/track.ts และ ConsentBanner ⚠ ให้ฝ่ายกฎหมายตรวจพร้อมนโยบายฉบับเต็ม */}
 <h2 id="cookies">{t('คุกกี้และการวัดผลการใช้งานเว็บ', 'Cookies and site measurement')}</h2>
 <ul>
@@ -14,6 +37,6 @@ const { t } = useLang(Astro);
   <li>{t('สิ่งที่วัด: การเปิดหน้า การกดปุ่ม ชุดสินค้าและยอดในตะกร้า เพื่อปรับปรุงเว็บ ไม่ส่งชื่อ เบอร์โทร อีเมล ที่อยู่ ข้อความคำสั่งซื้อ หรือข้อมูลสุขภาพ', 'What is measured: page views, button clicks, the sets and amounts in the cart, to improve the site. We never send your name, phone, email, address, order message or health information.')}</li>
   <li>{t('ปิดการใช้เพื่อโฆษณา การทำโปรไฟล์ และ Google Signals', 'Advertising, profiling and Google Signals are turned off.')}</li>
   <li>{t('เปลี่ยนใจได้ทุกเมื่อจากลิงก์ "ตั้งค่าคุกกี้" ท้ายเว็บ เมื่อเลือกไม่ยอมรับ เว็บจะลบคุกกี้ของ Google Analytics ที่เคยตั้งไว้', 'You can change your choice at any time with the "Cookie settings" link at the bottom of the page. If you decline, the site deletes Google Analytics cookies it set before.')}</li>
-  <li>{t('ตะกร้าสินค้าเก็บไว้ในเครื่องของคุณ (localStorage) ไม่ได้ส่งมาที่ร้านจนกว่าคุณจะส่งคำสั่งซื้อทาง LINE เอง', 'Your cart is kept on your device (localStorage). It is not sent to the store until you send the order on LINE yourself.')}</li>
+  <li>{t('ตะกร้าสินค้า เลขคำสั่งซื้อ และรายการที่เคยสั่ง เก็บไว้ในเครื่องของคุณ (localStorage) ตะกร้าจะไม่ถูกส่งมาที่ร้านจนกว่าคุณจะกดยืนยันคำสั่งซื้อ', 'Your cart, order numbers and past items are kept on your device (localStorage). The cart is not sent to the store until you confirm the order.')}</li>
 </ul>
 </Page>

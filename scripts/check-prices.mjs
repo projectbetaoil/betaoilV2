@@ -1,7 +1,7 @@
 // ตรวจว่าราคาที่หน้าเว็บแสดง (src/data/products.ts ทุกสินค้าที่เปิดขาย, src/data/site.ts > shop) ตรงกับราคาที่ระบบคิดเงินจริง (Supabase checkout_config)
 // ราคาจริงอยู่ในฐานข้อมูลที่เดียว หน้าเว็บเป็นแค่ "สำเนาเพื่อแสดงผล" สคริปต์นี้กันไม่ให้สองที่เพี้ยนกันโดยไม่มีใครรู้
 // ใช้: node scripts/check-prices.mjs            (ไม่ตรง = เตือน แต่ไม่ทำให้ build ล้ม · ต่อเน็ตไม่ได้ = ข้าม)
-//      node scripts/check-prices.mjs --strict   (ใช้ใน CI: ราคาไม่ตรง = ล้ม)
+//      node scripts/check-prices.mjs --strict   (ใช้ใน CI: ราคาไม่ตรง หรือเรียกฐานข้อมูลไม่ได้ = ล้ม เพราะยังไม่ได้ตรวจจริง)
 import { shop, backend } from '../src/data/site.ts';
 import { activeProducts } from '../src/data/products.ts';
 
@@ -20,8 +20,8 @@ try {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   cfg = await res.json();
 } catch (e) {
-  console.warn(`[check-prices] ข้าม: เรียกฐานข้อมูลไม่ได้ (${e.message})`);
-  process.exit(0);
+  console.warn(`[check-prices] ${strict ? 'ไม่ผ่าน: ยังไม่ได้เทียบราคา' : 'ข้าม'}: เรียกฐานข้อมูลไม่ได้ (${e.message})`);
+  process.exit(strict ? 1 : 0);
 }
 
 const db = new Map((cfg.packages ?? []).map((p) => [p.sku, p]));
@@ -40,7 +40,9 @@ const money = [['shippingFee', 'shipping_fee'], ['freeShippingMin', 'free_shippi
 for (const [site, col] of money) {
   const a = shop[site], b = cfg[col] == null ? null : Number(cfg[col]);
   if (a != null && a !== b) errors.push(`shop.${site}: หน้าเว็บ ${a} แต่ฐานข้อมูล ${col} = ${b}`);
-  else if (a == null && b != null) notes.push(`shop.${site}: หน้าเว็บยังไม่แสดง แต่ฐานข้อมูลคิด ${b}`);
+  // ฐานข้อมูลเก็บเงินเพิ่มโดยที่หน้าเว็บไม่บอกลูกค้า = ไม่ผ่าน (0 = ร้านยังไม่กำหนด แค่แจ้งไว้)
+  else if (a == null && b > 0 && site !== 'freeShippingMin') errors.push(`shop.${site}: หน้าเว็บยังไม่แสดง แต่ฐานข้อมูลคิดเงินลูกค้า ${b}`);
+  else if (a == null && b != null) notes.push(`shop.${site}: หน้าเว็บยังไม่แสดง แต่ฐานข้อมูลเป็น ${b}`);
 }
 
 for (const n of notes) console.warn(`[check-prices] หมายเหตุ: ${n}`);

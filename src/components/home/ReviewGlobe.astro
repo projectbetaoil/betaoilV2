@@ -24,7 +24,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   )}
   <div class="rg-stage">
     <div class="rg-mapw">
-      <div class="rg-map" aria-label="แผนที่รีวิวลูกค้า แตะรูปเพื่อดูเรื่องของแต่ละคน"></div>
+      <div class="rg-map" role="region" aria-label="แผนที่รีวิวลูกค้า แตะรูปเพื่อดูเรื่องของแต่ละคน"></div>
       {full && <a class="rg-ret" href="/" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="s">กลับ</span><span class="l">กลับไปหน้าเดิม</span></a>}
     </div>
     <p class="rg-poster" aria-hidden="true">กำลังโหลดแผนที่…</p>

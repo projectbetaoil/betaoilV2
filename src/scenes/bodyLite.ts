@@ -116,8 +116,10 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   }
 
   // ---------- โหลดโมเดล ----------
+  let dead = false; // dispose() แล้ว
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   loader.load(URL_MODEL, async (gltf) => {
+    if (dead) return;
     const rootObj = gltf.scene; scene.add(rootObj);
     rootObj.traverse((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
@@ -210,7 +212,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
 
   const onResize = () => { sw = root.clientWidth || 1; sh0 = root.clientHeight || 1; camera.aspect = W() / H(); applyInset(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); if (!flying) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } kick(); };
   addEventListener('resize', onResize);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); kick(); } });
+  const onVisible = () => { if (!document.hidden) { last = performance.now(); kick(); } };
+  document.addEventListener('visibilitychange', onVisible);
   renderer.domElement.addEventListener('pointerdown', () => { flying = false; if (via) { cur = via; via = null; } });
 
   // ออกจากหน้า: หยุดวาดทันที ไม่แย่งเครื่องตอนเบราว์เซอร์สลับกลับหน้าเดิม
@@ -221,8 +224,21 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     renderer.domElement.style.display = 'none'; // ไม่ต้องประกอบภาพ 3D ในเฟรมสุดท้าย
   }
 
-  // กลับมาหน้านี้จากแคชของเบราว์เซอร์ (กดไปข้างหน้า): วาดต่อได้เลย
-  function resume() { if (!gone) return; gone = false; renderer.domElement.style.display = ''; addEventListener('resize', onResize); last = performance.now(); kick(); }
+  // เลิกใช้ถาวร (โหลดไม่สำเร็จ แล้วผู้ใช้กดลองใหม่): คืนหน่วยความจำและการ์ดจอ ไม่ให้ canvas เก่าค้างทุกครั้งที่ลอง
+  function dispose() {
+    if (dead) return; dead = true; release();
+    document.removeEventListener('visibilitychange', onVisible);
+    controls.dispose();
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      m.geometry.dispose();
+      for (const mat of [m.material].flat() as THREE.MeshStandardMaterial[]) { mat.map?.dispose(); mat.dispose(); }
+    });
+    renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
+  }
 
-  return { select, setInset, release, resume, home: () => select('all'), get current() { return cur; } };
+  // กลับมาหน้านี้จากแคชของเบราว์เซอร์ (กดไปข้างหน้า): วาดต่อได้เลย
+  function resume() { if (!gone || dead) return; gone = false; renderer.domElement.style.display = ''; addEventListener('resize', onResize); last = performance.now(); kick(); }
+
+  return { select, setInset, release, dispose, resume, home: () => select('all'), get current() { return cur; } };
 }

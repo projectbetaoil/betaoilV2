@@ -14,7 +14,8 @@
     "icons": "node scripts/build-icons.mjs",
     "check": "astro check",
     "check:prices": "node --experimental-strip-types --no-warnings scripts/check-prices.mjs",
-    "test:db": "bash supabase/tests/run.sh"
+    "test:db": "bash supabase/tests/run.sh",
+    "test:e2e": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
@@ -36,6 +37,7 @@
     "@gltf-transform/cli": "^4.5.1",
     "@types/three": "^0.183.1",
     "lucide-static": "^1.94.0",
+    "playwright": "1.63.0",
     "typescript": "^6.0.3"
   }
 }
