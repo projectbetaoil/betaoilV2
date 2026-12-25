@@ -1,13 +1,15 @@
-// รูปเส้นเลือดของแต่ละอวัยวะในวงซูม (ใช้กับ organVessel.ts) พิกัด -1..1 จากกลางวงซูม y ลง
+// รูปข้างในของแต่ละอวัยวะในวงซูม (ใช้กับ organVessel.ts) พิกัด -1..1 จากกลางวงซูม y ลง
 // ภาพจำลองให้แยกออกด้วยตา อิงลักษณะเด่นจริงของแต่ละที่ ไม่ใช่สัดส่วนจริง
 type G = CanvasRenderingContext2D;
+export type Pt = { x: number; y: number; nx: number; ny: number; r: number };
+export const N = 60; // จำนวนช่วงของเส้นโค้งหนึ่งเส้น
 export interface Scene {
   // แต่ละเส้นลากจากต้นทางถึงปลายทาง (เส้นที่แตกแขนงใช้ต้นทางร่วมกัน) · fat = คราบ: ตำแหน่ง t, ฝั่ง, ความหนา, ความยาว
   routes: { p: number[][]; fat?: { t: number; side: 1 | -1; h: number; w: number }[] }[];
   cells: number;
   tint: string;
   tissue?: (g: G) => void;  // เนื้ออวัยวะรอบเส้นเลือด (ตับ: ไขมันอยู่ในเนื้อตับ)
-  live?: (g: G, grow: number, ball: CanvasImageSource) => void; // วาดทับเส้นเลือดทุกเฟรม (หยดไขมันในตับที่โตตามเวลา, หน่วยไต)
+  live?: (g: G, grow: number, time: number, ball: CanvasImageSource) => void; // วาดทับทุกเฟรม · grow 0→1 = อาการชัดขึ้น, time = วินาที
   outline: (g: G) => void;  // รูปอวัยวะ ใช้เป็นกรอบ
 }
 const blob = (g: G, P: number[][]) => { // เส้นปิดโค้งมนผ่านจุด
@@ -22,29 +24,79 @@ for (let r = -4; r <= 4; r++) for (let q = -3; q <= 3; q++) {
   const s = Math.abs(q * 7 + r * 13); HEX.push({ x, y, d: [[-.07, -.05, .075], [.08, .04, .06], [-.04, .1, .045], [.05, -.1, .04]].map(([a, b, c], i) => [a, b, (s + i) % 5 ? c : c * .4]) });
 }
 
-// คราบที่ขั้วไต อยู่ก่อนทางแยก ทั้งสามเส้นใช้ชุดเดียวกัน
-const HILUM: Scene['routes'][number]['fat'] = [{ t: .4, side: -1, h: .74, w: .046 }, { t: .41, side: 1, h: .66, w: .044 }];
+// เส้นโค้งผ่านจุดควบคุม [x, y, รัศมี] (หน่วย = รัศมีวงซูม)
+export function trace(P: number[][]): Pt[] {
+  const at = (u: number) => {
+    const f = Math.min(P.length - 1.0001, u * (P.length - 1)), i = Math.floor(f), t = f - i, [a, b, c, d] = [P[i - 1] ?? P[i], P[i], P[i + 1], P[i + 2] ?? P[i + 1]];
+    return [0, 1, 2].map((k) => k === 2 ? b[2] + (c[2] - b[2]) * t : .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3));
+  };
+  const raw = Array.from({ length: N + 1 }, (_, i) => at(i / N));
+  return raw.map(([x, y, r], i) => { const a = raw[Math.max(0, i - 1)], b = raw[Math.min(N, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return { x, y, r, nx: -dy / l, ny: dx / l }; });
+}
+
+const path = (g: G, L: Pt[], a = 0, b = N) => { g.beginPath(); for (let i = Math.round(a); i <= b; i++) g.lineTo(L[i].x, L[i].y); };
+const mix = (a: number[], b: number[], k: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(' ')})`;
+// สัญญาณ: จุดสว่างมีแสงรอบ
+const spark = (g: G, x: number, y: number, r: number, a: number) => { if (a <= .02) return; const q = g.createRadialGradient(x, y, 0, x, y, r * 2.6); q.addColorStop(0, `rgb(255 214 64 / ${.85 * a})`); q.addColorStop(1, 'rgb(255 214 64 / 0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r * 2.6, 0, 7); g.fill(); g.fillStyle = `rgb(255 253 235 / ${a})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+
+// เซลล์สมอง: ตัวเซลล์ แขนรอบตัว และเส้นที่ส่งสัญญาณหากัน · weak = เส้นที่สัญญาณอ่อนลง
+const NEURON: [number, number, number][] = [[-.52, -.42, .17], [.42, -.5, .16], [.02, .2, .19], [-.66, .3, .13], [.68, .22, .14]];
+const LINKS: { from: number; to: number; weak: boolean; p: Pt[] }[] = [[0, 1, 1, -.24], [0, 2, 0, .1], [1, 2, 1, -.12], [3, 2, 0, .12], [2, 4, 1, .12], [1, 4, 0, .1], [3, 0, 1, .08]].map(([a, b, w, bend]) => {
+  const [x, y] = NEURON[a], [u, v] = NEURON[b], l = Math.hypot(u - x, v - y), m = [(x + u) / 2 - (v - y) / l * bend, (y + v) / 2 + (u - x) / l * bend];
+  return { from: a, to: b, weak: !!w, p: trace([[x, y, 0], [m[0], m[1], 0], [u, v, 0]]) };
+});
+
+// กล้ามเนื้อคอ: เส้นใยจากท้ายทอยแผ่ลงบ่าสองข้าง · ก้อนตึงอยู่ข้างเดียว (สองก้อนแล้วดูเหมือนดวงตา)
+const KNOT = [[.2, -.1]];
+const FIBER = Array.from({ length: 15 }, (_, i) => { const k = (i - 7) / 7; return trace([[k * .7, -1.2, 0], [k * .56, -.6, 0], [k * .5, 0, 0], [k * .62, .42, 0], [k * 1.25, .85, 0], [k * 1.6, 1.3, 0]]); });
+
+// ไต: หน่วยกรอง 3 หน่วย ตัวแรกยังดี อีกสองตัวค่อยๆ ฝ่อ
+const FILTER: [number, number, number][] = [[.36, -.6, 0], [.68, .06, 1], [.28, .64, .85]];
+const LEAK = Array.from({ length: 16 }, (_, i) => ({ f: 1 + i % 2, a: i * 2.4, s: i / 16 }));
+
+// เส้นประสาทในมือ แยกไปห้านิ้ว
+const NERVE = [
+  [[.02, 1.35, 0], [.02, .7, 0], [-.04, .3, 0], [-.12, -.1, 0], [-.15, -.55, 0], [-.16, -.95, 0]],
+  [[.06, 1.35, 0], [.06, .7, 0], [.12, .3, 0], [.21, -.05, 0], [.25, -.45, 0], [.27, -.84, 0]],
+  [[.1, 1.35, 0], [.1, .7, 0], [.26, .36, 0], [.5, .1, 0], [.61, -.24, 0], [.67, -.55, 0]],
+  [[-.02, 1.35, 0], [-.02, .7, 0], [-.22, .32, 0], [-.43, .04, 0], [-.53, -.36, 0], [-.58, -.76, 0]],
+  [[-.06, 1.35, 0], [-.06, .74, 0], [-.32, .52, 0], [-.62, .42, 0], [-.84, .28, 0], [-.98, .1, 0]],
+].map(trace);
 
 export const SCENES: Record<string, Scene> = {
-  // สมอง: เส้นหลักขึ้นมาแล้วแตกแขนงซ้ายขวาเป็นกิ่งไม้ คดเคี้ยวตามรอยหยัก
+  // สมอง: เซลล์สมองส่งสัญญาณหากัน บางเส้นช้าลงและจางหาย
   brain: {
-    cells: 6, tint: '#f7cfca',
-    routes: [
-      { p: [[0, 1.3, .2], [.02, .75, .2], [0, .3, .19], [.32, -.02, .16], [.68, -.04, .14], [1.25, -.42, .11]], fat: [{ t: .8, side: -1, h: .7, w: .045 }, { t: .8, side: 1, h: .66, w: .055 }] },
-      { p: [[0, 1.3, .2], [.02, .75, .2], [0, .3, .19], [-.34, 0, .15], [-.68, .06, .12], [-1.25, -.2, .1]], fat: [{ t: .84, side: -1, h: .62, w: .05 }] },
-      { p: [[0, 1.3, .2], [.02, .75, .2], [0, .3, .17], [-.12, -.2, .11], [.06, -.6, .09], [-.08, -1.3, .07]] },
-      { p: [[.32, -.02, .1], [.42, -.4, .075], [.36, -.75, .06], [.55, -1.2, .05]] },
-      { p: [[-.4, .0, .09], [-.52, -.4, .07], [-.46, -.7, .06], [-.7, -1.1, .05]] },
-    ],
+    cells: 0, tint: '#f7cfca', routes: [],
+    live: (g, k, t) => {
+      g.lineCap = 'round';
+      for (const l of LINKS) { const f = l.weak ? k : 0; path(g, l.p); g.lineWidth = .06 - .025 * f; g.strokeStyle = mix([122, 88, 168], [196, 182, 190], f); g.stroke(); }
+      for (const [x, y, r] of NEURON) {
+        // แขนสั้นรอบเซลล์ แตกปลายเป็นสองแฉก
+        g.strokeStyle = '#8f6bbd'; for (let i = 0; i < 7; i++) { const a = i * .9 + x * 3, q = r * 1.95, X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; g.lineWidth = .038; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); g.lineWidth = .02; for (const e of [-.5, .5]) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a + e) * r * .6, Y + Math.sin(a + e) * r * .6); g.stroke(); } }
+        const q = g.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r); q.addColorStop(0, '#d9c2f0'); q.addColorStop(1, '#8a62bb'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        g.fillStyle = '#5b3a8c'; g.beginPath(); g.arc(x, y, r * .4, 0, 7); g.fill();
+      }
+      // สัญญาณวิ่งระหว่างเซลล์: เส้นที่อ่อนลงวิ่งช้า แล้วจางหายกลางทาง
+      LINKS.forEach((l, i) => { const f = l.weak ? k : 0, u = (t * .42 * (1 - .55 * f) + i * .29 + .32) % 1, p = l.p[Math.round(u * N)]; spark(g, p.x, p.y, .042, Math.min(1, u * 8, (1 - u) * 8) * (1 - f * Math.min(1, Math.max(0, (u - .25) * 3)))); });
+    },
     outline: (g) => { blob(g, [[-.18, .98], [-.16, .62], [-.5, .8], [-.95, .55], [-.92, .2], [-1.08, -.2], [-.85, -.72], [-.35, -1.0], [0, -.86], [.35, -1.0], [.85, -.72], [1.08, -.2], [.92, .2], [.95, .55], [.5, .8], [.16, .62], [.18, .98]]); },
   },
-  // คอ: เส้นใหญ่เส้นเดียวแยกเป็นสองที่ลำคอ คราบมักเกาะตรงทางแยก
+  // ท้ายทอย: กล้ามเนื้อคอตึงเป็นก้อน
   neck: {
-    cells: 8, tint: '#f6dcc6',
-    routes: [
-      { p: [[0, 1.35, .3], [0, .8, .3], [0, .3, .35], [.27, -.18, .25], [.38, -.65, .19], [.42, -1.35, .18]], fat: [{ t: .5, side: 1, h: .82, w: .1 }] },
-      { p: [[0, 1.35, .3], [0, .8, .3], [0, .3, .35], [-.27, -.2, .19], [-.4, -.65, .15], [-.46, -1.35, .14]], fat: [{ t: .5, side: -1, h: .75, w: .08 }] },
-    ],
+    cells: 0, tint: '#d9756b', routes: [],
+    live: (g, k, t) => {
+      const beat = 1 + .05 * Math.sin(t * 3) * k;
+      // เส้นใยถูกดึงเข้าหาก้อนตึง
+      const pull = (p: Pt) => { const y = p.y; let x = p.x; for (const [a, b] of KNOT) { const d = ((x - a) / .4) ** 2 + ((y - b) / .5) ** 2, w = Math.exp(-d) * k * .5; x += (a - x) * w; } return [x, y] as const; };
+      g.lineCap = 'butt';
+      for (const [w, col] of [[.125, '#b84a45'], [.09, '#e58d80'], [.03, '#f6b9ab']] as const) { g.lineWidth = w; g.strokeStyle = col; for (const f of FIBER) { g.beginPath(); for (const p of f) g.lineTo(...pull(p)); g.stroke(); } }
+      for (const [x, y] of KNOT) {
+        const r = .56 * beat, q = g.createRadialGradient(x, y, .02, x, y, r); q.addColorStop(0, `rgb(150 8 20 / ${.92 * k})`); q.addColorStop(.45, `rgb(196 22 30 / ${.72 * k})`); q.addColorStop(1, 'rgb(214 40 40 / 0)');
+        g.fillStyle = q; g.beginPath(); g.ellipse(x, y, r * .74, r, 0, 0, 7); g.fill();
+        // ขีดสั้นรอบก้อน บอกว่าตึงและปวด
+        g.lineCap = 'round'; g.lineWidth = .035; g.strokeStyle = `rgb(255 240 230 / ${.95 * k})`; for (let i = 0; i < 8; i++) { const a = i * .785 + .39, u = .3 * beat, v = u + .1; g.beginPath(); g.moveTo(x + Math.cos(a) * u * .8, y + Math.sin(a) * u); g.lineTo(x + Math.cos(a) * v * .8, y + Math.sin(a) * v); g.stroke(); }
+      }
+    },
     outline: (g) => { blob(g, [[-1.0, 1.02], [-1.08, .74], [-.62, .56], [-.5, .38], [-.5, .16], [-.72, -.1], [-.78, -.62], [-.45, -1.05], [.45, -1.05], [.78, -.62], [.72, -.1], [.5, .16], [.5, .38], [.62, .56], [1.08, .74], [1.0, 1.02]]); },
   },
   // หัวใจ: เส้นเดียวโค้งโอบกล้ามเนื้อหัวใจ มีแขนงย่อยแยกลงด้านเดียว
@@ -62,36 +114,42 @@ export const SCENES: Record<string, Scene> = {
     cells: 9, tint: '#dfa58c',
     routes: [{ p: [[-1.35, .06, .13], [-.5, -.04, .13], [.4, .05, .13], [1.35, -.05, .13]] }],
     tissue: (g) => { for (const h of HEX) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(h.x + Math.cos(a) * .25, h.y + Math.sin(a) * .25); } g.closePath(); g.fillStyle = '#eec0a8'; g.fill(); g.lineWidth = .03; g.lineJoin = 'round'; g.strokeStyle = '#c98468'; g.stroke(); g.beginPath(); g.arc(h.x + .14, h.y - .08, .036, 0, 7); g.fillStyle = '#a65a47'; g.fill(); } },
-    live: (g, k, ball) => { for (const h of HEX) for (const [x, y, r] of h.d) { const s = r * k * 1.2; g.drawImage(ball, h.x + x - s, h.y + y - s, s * 2, s * 2); } },
+    live: (g, k, _t, ball) => { for (const h of HEX) for (const [x, y, r] of h.d) { const s = r * k * 1.2; g.drawImage(ball, h.x + x - s, h.y + y - s, s * 2, s * 2); } },
     outline: (g) => { blob(g, [[-1.08, .15], [-1.02, -.55], [-.45, -.78], [.2, -.62], [.8, -.6], [1.12, -.42], [1.05, -.05], [.55, .2], [.1, .5], [-.4, .82], [-.9, .75]]); },
   },
-  // ไต: เส้นเข้าทางขั้วไต แตกเป็นพัด ปลายเป็นก้อนกรองเลือด
+  // ไต: เลือดไหลไปหาตัวกรอง ตัวกรองบางส่วนฝ่อและรั่ว
   kidney: {
     cells: 6, tint: '#f1bcae',
     routes: [
-      { p: [[-1.35, .1, .19], [-.7, .05, .19], [-.12, 0, .17], [.14, -.36, .11], [.36, -.62, .07]], fat: HILUM },
-      { p: [[-1.35, .1, .19], [-.7, .05, .19], [-.12, 0, .17], [.25, .0, .11], [.62, -.02, .07]], fat: HILUM },
-      { p: [[-1.35, .1, .19], [-.7, .05, .19], [-.12, 0, .17], [.14, .36, .11], [.36, .64, .07]], fat: HILUM },
+      { p: [[-1.35, .1, .15], [-.7, .05, .15], [-.2, 0, .14], [.06, -.34, .1], [.3, -.56, .07]] },
+      { p: [[-1.35, .1, .15], [-.7, .05, .15], [-.2, 0, .14], [.2, .02, .1], [.6, .06, .07]] },
+      { p: [[-1.35, .1, .15], [-.7, .05, .15], [-.2, 0, .14], [.02, .34, .1], [.24, .6, .07]] },
     ],
-    live: (g) => {
-      for (const [x, y] of [[.4, -.68], [.74, -.02], [.4, .7]]) {
-        g.beginPath(); g.arc(x, y, .2, 0, 7); g.fillStyle = '#fff3ea'; g.fill(); g.lineWidth = .045; g.strokeStyle = '#c96f62'; g.stroke(); g.lineWidth = .014; g.strokeStyle = '#eeb3a8'; g.stroke();
-        // กระจุกเส้นเลือดฝอย: เส้นเข้มเป็นขอบ เส้นแดงทับ แล้วเส้นสว่างให้ดูกลม
-        for (const [w, col] of [[.07, '#a91426'], [.05, '#de2c38'], [.014, '#f79a98']] as const) { g.lineWidth = w; g.strokeStyle = col; for (const [a, b] of [[-.07, -.05], [.07, -.05], [0, .07]]) { g.beginPath(); g.arc(x + a, y + b, .06, 0, 7); g.stroke(); } }
+    live: (g, k, t) => {
+      for (const [x, y, bad] of FILTER) {
+        const f = bad * k, r = .29;
+        g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff3ea'; g.fill(); g.lineWidth = .05; g.strokeStyle = mix([201, 111, 98], [165, 140, 128], f); g.stroke();
+        // กระจุกเส้นเลือดฝอย: ตัวที่เสื่อมจะเล็กลง สีซีด และเหลือที่ว่างรอบๆ
+        const z = 1 - .42 * f;
+        for (const [w, a, b] of [[.085, [169, 20, 38], [128, 104, 94]], [.06, [222, 44, 56], [176, 150, 138]], [.017, [247, 154, 152], [214, 196, 186]]] as const) { g.lineWidth = w * z; g.strokeStyle = mix([...a], [...b], f); for (let i = 0; i < 5; i++) { const q = i * 1.257 - 1.57; g.beginPath(); g.arc(x + Math.cos(q) * .115 * z, y + Math.sin(q) * .115 * z, .075 * z, 0, 7); g.stroke(); } }
       }
+      // กรองได้ไม่ดี: สารที่ควรเก็บไว้รั่วออกมารอบตัวกรอง
+      for (const o of LEAK) { const [x, y] = FILTER[o.f], u = (t * .16 + o.s) % 1, d = .16 + u * .3, a = k * Math.min(1, u * 5, (1 - u) * 4); g.beginPath(); g.arc(x + Math.cos(o.a) * d, y + Math.sin(o.a) * d, .028, 0, 7); g.fillStyle = `rgb(58 110 168 / ${a})`; g.fill(); }
     },
     outline: (g) => { blob(g, [[-.3, -.95], [.35, -1.05], [.95, -.65], [1.05, 0], [.95, .65], [.35, 1.05], [-.3, .95], [-.72, .62], [-.5, .28], [-.42, 0], [-.5, -.28], [-.72, -.62]]); },
   },
-  // มือ: เส้นเล็กยาว แยกไปตามนิ้วทั้งห้า
+  // มือ: เส้นประสาทไปห้านิ้ว ปลายนิ้วรับความรู้สึกได้น้อยลง
   hand: {
-    cells: 4, tint: '#f8d9c4',
-    routes: [
-      { p: [[.02, 1.35, .17], [.02, .68, .16], [-.02, .3, .11], [-.1, .0, .07], [-.14, -.5, .06], [-.16, -1.0, .045]], fat: [{ t: .13, side: -1, h: .72, w: .042 }, { t: .145, side: 1, h: .64, w: .038 }] },
-      { p: [[.02, 1.35, .17], [.02, .68, .16], [.1, .3, .1], [.2, .0, .07], [.24, -.45, .055], [.27, -.9, .04]] },
-      { p: [[.02, 1.35, .17], [.02, .68, .16], [.24, .36, .09], [.5, .14, .06], [.6, -.25, .05], [.66, -.62, .04]] },
-      { p: [[.02, 1.35, .17], [.02, .68, .16], [-.2, .34, .09], [-.42, .08, .065], [-.52, -.35, .055], [-.58, -.8, .04]] },
-      { p: [[.02, 1.35, .17], [.02, .68, .16], [-.28, .5, .08], [-.6, .42, .06], [-.82, .28, .05], [-.98, .06, .04]] },
-    ],
+    cells: 0, tint: '#f8d9c4', routes: [],
+    live: (g, k, t) => {
+      g.lineCap = 'round';
+      // เส้นประสาท: ช่วงปลายนิ้วค่อยๆ ซีดและบางลง
+      for (const [w, a, b] of [[.095, [38, 84, 140], [178, 172, 172]], [.062, [92, 150, 210], [214, 208, 206]], [.018, [214, 234, 250], [236, 232, 230]]] as const) for (const L of NERVE) for (let i = 0; i < N; i += 2) { const f = k * Math.min(1, Math.max(0, (i / N - .5) * 3.2)); path(g, L, i, i + 2); g.lineWidth = w * (1 - .4 * f); g.strokeStyle = mix([...a], [...b], f); g.stroke(); }
+      // ความรู้สึกวิ่งจากปลายนิ้วกลับเข้ามือ เหลือน้อยลงเมื่อปลายประสาทเสื่อม
+      NERVE.forEach((L, i) => { for (const o of [0, .5]) { const u = (t * .3 + i * .23 + o + .1) % 1, p = L[Math.round((1 - u) * N)]; spark(g, p.x, p.y, .036, Math.min(1, u * 8, (1 - u) * 8) * (1 - k * (o ? 1 : .55))); } });
+      // ปลายนิ้วชา: จุดซ่าๆ
+      for (const L of NERVE) { const e = L[N]; for (let i = 0; i < 7; i++) { const a = i * .9 + e.x * 5, d = .06 + .07 * ((i * 37 % 10) / 10); g.beginPath(); g.arc(e.x + Math.cos(a) * d, e.y + .04 + Math.sin(a) * d, .017, 0, 7); g.fillStyle = `rgb(200 40 46 / ${k * (.55 + .45 * Math.sin(t * 5 + i * 1.9))})`; g.fill(); } }
+    },
     outline: (g) => { // ฝ่ามือกับห้านิ้ว: นิ้วเป็นแท่งมนต่อกับฝ่ามือเป็นเส้นรอบรูปเดียว
       const P: number[][] = [[-.3, 1.05], [-.34, .82], [-.74, .62], [-1.1, .22], [-1.05, .0], [-.88, .04], [-.62, .26], [-.6, .1], [-.72, -.78], [-.6, -.92], [-.46, -.8], [-.35, -.12], [-.3, -.95], [-.16, -1.1], [-.02, -.95], [.02, -.12], [.13, -.86], [.28, -1.0], [.4, -.84], [.36, -.06], [.54, -.58], [.68, -.7], [.79, -.55], [.7, .1], [.62, .5], [.36, .82], [.34, 1.05]];
       g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) { const n = P[i + 1]; g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + n[0]) / 2, (P[i][1] + n[1]) / 2); } g.lineTo(.34, 1.05); g.closePath();

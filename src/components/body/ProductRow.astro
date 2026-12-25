@@ -1,25 +1,28 @@
 ---
 // แถวสินค้าในแท็บ "ผลิตภัณฑ์" ของหน้าอวัยวะ: รูป ชื่อ ส่วนประกอบหลัก ราคาเริ่มต้น
 // มีสรรพคุณใน benefits.ts = กดแล้วกางลงมาในที่เดิม (สรรพคุณ ข้อควรระวัง ปุ่มไปหน้าสินค้า) · ไม่มี = กดทั้งแถวไปหน้าสินค้า
+// signs = { ลำดับอาการ: สรรพคุณของอาการนั้น } (OrganTabs.astro ใช้กรอง)
+// when = อาการที่แนะนำสินค้านี้ (ป้ายเหนือแถว) · why = สรรพคุณสั้นๆ แทนส่วนประกอบ
 // note = ข้อความที่ได้รับอนุญาตโฆษณา พร้อมเลข ฆอ. เท่านั้น
 import type { ShopProduct } from '@/data/products';
 import { benefits } from '@/data/benefits';
-interface Props { item: ShopProduct; note?: string }
-const { item, note } = Astro.props;
+interface Props { item: ShopProduct; note?: string; when?: string[]; why?: string; signs?: Record<number, string> }
+const { item, note, when, why, signs } = Astro.props;
 const tone = item.slug === 'beta-oil' ? '#dca200' : item.tone; // tone ของ BetaOil เป็นน้ำตาลเข้ม พอจางลงแล้วหม่น ใช้เหลืองทองของกล่องแทน
 const more = benefits[item.slug];
 const Head = more ? 'summary' : 'a';
 const Wrap = more ? 'details' : Fragment;
 const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
 ---
-<li class="item">
+<li class="item" data-signs={signs && JSON.stringify(signs)}>
+  {when && <p class="when">{when.map((x) => <span>{x}</span>)}</p>}
   <Wrap>
   <Head class="row" href={more ? undefined : item.url}>
     <span class="pic" style={tone && `--tone: ${tone}`}><img src={item.image} alt="" width="76" height="76" loading="lazy" decoding="async" /></span>
     <span class="t">
       <b>{item.shortName}</b>
       {note && <span class="ok">{note}</span>}
-      {item.points && <span class="i">{item.points.map((x, i) => <><span>{x}{i < item.points!.length - 1 && ','}</span>{' '}</>)}</span>}
+      {why ? <span class="y">{why}</span> : item.points && <span class="i">{item.points.map((x, i) => <><span>{x}{i < item.points!.length - 1 && ','}</span>{' '}</>)}</span>}
       {prices.length > 0 && <span class="p">เริ่มต้น {Math.min(...prices).toLocaleString('th-TH')} บาท</span>}
       {more && <span class="see"><span class="o">ดูสรรพคุณ</span><span class="c">ย่อ</span></span>}
     </span>
@@ -40,6 +43,9 @@ const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
 <style>
   .item { border-bottom: 1px solid #eadfc4; }
   .item:last-child { border-bottom: 0; }
+  .when { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+  .when span { padding: 5px 12px; border-radius: 10px; background: #f7e7c1; color: #3a1d0c; font-size: 18px; font-weight: 700; line-height: 1.45; }
+  .y { font-size: 17px; color: #2b2114; }
   .row { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: #2b2114; text-decoration: none; cursor: pointer; list-style: none; font-weight: 400; }
   /* พื้นหลังรูปใช้สีของกล่องแต่ละตัว (tone ใน products.ts) ไล่จากอ่อนไปเข้มขึ้นนิดที่ฐาน ให้กล่องลอยเด่น */
   .pic { flex: none; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 16px; --tone: #8a5e14; background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--tone) 10%, #fff), color-mix(in srgb, var(--tone) 38%, #fff)); }

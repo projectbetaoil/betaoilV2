@@ -16,7 +16,7 @@ import { brand } from '@/data/site';
 
 // คีย์ในฉาก 3D → id หน้าอวัยวะ
 const sceneKey: Record<string, string> = { brain: 'brain', nape: 'neck', heart: 'heart', liver: 'liver', kidney: 'kidney', hand: 'hand' };
-const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, fat: p.fat ?? 'ไขมันเกาะผนัง', vessel: p.vessel }));
+const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
 // แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) ใช้ร่วมทุกจุด
 // SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่แยกตามอาการ
 // true → กรองตามกลุ่มอาการของจุดนั้น และโชว์ก่อน/หลังทาน
@@ -87,7 +87,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     </aside>
 
 
-    <!-- ภาพเคลื่อนไหวไขมันเกาะเส้นเลือด พาดหน้าอวัยวะ (wireframe 3.1a) เฉพาะแท็บ "อาการ" · ดู src/scenes/organVessel.ts -->
+    <!-- ภาพเคลื่อนไหวข้างในอวัยวะ พาดหน้าอวัยวะ (wireframe 3.1a) เฉพาะแท็บ "อาการ" · ดู src/scenes/organVessel.ts -->
     <div class="ib-mo" id="ib-mo">
       <canvas aria-hidden="true"></canvas>
       <p class="ib-cap"><b><span id="ib-cap-f">ไขมันเกาะผนัง</span><span id="ib-cap-n">หลอดเลือด</span></b> ภาพจำลอง</p>
@@ -139,7 +139,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
 
 <script>
   import { createOrganVessel } from '@/scenes/organVessel';
-  type Item = { k: string; id: string; n: number; name: string; x: number; y: number; fat: string; vessel: string };
+  type Item = { k: string; id: string; n: number; name: string; x: number; y: number; cap: [string, string] };
   const data: { items: Item[]; groupsOf: Record<string, string[]> | null } = JSON.parse(document.getElementById('ib-data')!.textContent || '{}');
   const items = data.items;
   const order = ['all', ...items.map((i) => i.k)];
@@ -215,7 +215,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
       if (!s.hidden && !was) s.querySelector('[data-tabs]')?.dispatchEvent(new CustomEvent('ib-reset'));
     });
     sheet.scrollTop = 0;
-    if (it) { mini.style.setProperty('--x', `${it.x}%`); mini.style.setProperty('--y', `${it.y}%`); $('ib-cap-f').textContent = it.fat; $('ib-cap-n').textContent = it.vessel; tab = 'learn'; vessel.reset(k, still); }
+    if (it) { mini.style.setProperty('--x', `${it.x}%`); mini.style.setProperty('--y', `${it.y}%`); [$('ib-cap-f').textContent, $('ib-cap-n').textContent] = it.cap; tab = 'learn'; vessel.reset(k, still); }
     syncMotion();
     setReviews(false);
   };
