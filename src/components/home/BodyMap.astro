@@ -72,6 +72,8 @@ import { organIcons } from '@/data/organIcons';
     .bm-list svg { width: 32px; height: 32px; }
   }
   @media (prefers-reduced-motion: reduce) { .tag, .hot i, .bm-list a { transition: none; } }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  @media (max-width: 319px) { .bm-list { padding: 6px; gap: 6px; } .bm-list a { flex-direction: column; justify-content: center; gap: 0; padding: 4px 2px; line-height: 1.3; } }
 </style>
 
 <script>

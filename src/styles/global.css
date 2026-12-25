@@ -69,8 +69,9 @@ header.site .nav-lang, header.site .nav-acct, header.site .nav-ord { display: no
 .btn.ask .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: none; }
 
 .buybar { position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-.buybar .btn { flex: 1; }
-@media (min-width: 900px) { .buybar { justify-content: flex-end; } .buybar .btn { flex: 0 0 auto; } }
+.buybar .btn { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; } /* ปุ่มกว้างตามข้อความ บรรทัดเดียวเสมอ แถบไม่สูงบังเนื้อหา */
+@media (max-width: 339px) { .buybar { gap: 8px; padding-inline: 10px; } .buybar .btn { padding: 0 8px; font-size: 17px; } .btn.ask { gap: 6px; } }
+@media (min-width: 900px) { .buybar { justify-content: flex-end; } .buybar .btn { flex: 0 0 auto; padding: 0 22px; } }
 
 .crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 20px 0 8px; font-size: 16px; color: var(--muted); }
 .crumbs li + li::before { content: '›'; margin-right: 6px; }

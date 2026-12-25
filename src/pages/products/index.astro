@@ -314,4 +314,7 @@ const tiles = cats.map((c) => {
   .go { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; transition: background-color .3s ease, color .3s ease, transform .3s ease; }
   @media (hover: hover) { .pc:is(:hover, :focus-visible) .go { background: #fff; color: var(--t); transform: translateX(2px); } }
   @media (max-width: 719px) { .go { width: 28px; height: 28px; right: 8px; bottom: 8px; } }
+  /* มือถือ: ชื่อส่วนผสมยาวขึ้นบรรทัดใหม่ ไม่ตัดเป็นจุดไข่ปลา */
+  @media (max-width: 719px) { .pts i { white-space: normal; overflow: visible; } }
+  @media (max-width: 359px) { .off { max-width: calc(100% - 16px); padding: 0 5px; font-size: 14px; white-space: normal; text-align: right; } }
 </style>

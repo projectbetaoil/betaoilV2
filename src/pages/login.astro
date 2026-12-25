@@ -182,7 +182,7 @@ const { t } = useLang(Astro);
   h1 { font-size: clamp(24px, 5vw, 28px); margin: 18px 0 6px; }
   .lead { margin: 0 0 6px; color: var(--muted); }
   .seg { display: flex; padding: 4px; border-radius: 999px; background: #f3f0e8; }
-  .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 18px; color: var(--muted); cursor: pointer; }
+  .seg button { flex: 1 1 auto; padding: 0 8px; white-space: nowrap; min-height: 44px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 18px; color: var(--muted); cursor: pointer; }
   .seg button[aria-selected='true'] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
   .f { display: block; margin-top: 14px; }
   .f > span { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 700; }
@@ -207,4 +207,6 @@ const { t } = useLang(Astro);
   .sent .ic { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-top: 8px; border-radius: 50%; background: var(--color-cream); color: var(--color-navy); }
   .sent p { color: var(--muted); }
   .busy { padding: 32px 0; text-align: center; color: var(--muted); }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  @media (max-width: 339px) { .seg button { font-size: 16px; padding: 0 4px; } }
 </style>

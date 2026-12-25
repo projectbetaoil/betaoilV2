@@ -495,4 +495,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   @keyframes up { from { transform: translateY(40px); opacity: 0; } }
   .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgb(61 40 6 / .08); color: inherit; font-size: 18px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .ring { animation: none !important; } .zoom[open] { animation: none; } }
+  /* มือถือ: รูปเล็ก เลขจุดทับป้าย "ของแท้" ในรูป เลขเดียวกันมีบนแถบ 1-7 และใต้รูปแล้ว */
+  @media (max-width: 719px) { .badge { display: none; } }
 </style>

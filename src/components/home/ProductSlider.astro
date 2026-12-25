@@ -232,4 +232,7 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
     .ps-ar.prev { left: calc(50% - var(--box) / 2 - 84px); }
     .ps-ar.next { right: calc(50% - var(--box) / 2 - 84px); }
   }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  .ps-go { white-space: nowrap; }
+  @media (max-width: 339px) { .ps-buy { gap: 12px; } .ps-pr { font-size: 21px; } .ps-pr small { font-size: 16px; } .ps-go { padding-inline: 16px; } }
 </style>

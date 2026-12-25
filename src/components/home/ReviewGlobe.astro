@@ -386,4 +386,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-card :global(.rg-ph img) { max-height: 34svh; }
   }
   @media (prefers-reduced-motion: reduce) { .rg-story[open] { animation: none; } }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  @media (max-width: 379px) { .rg-ddb { padding: 0 12px; gap: 6px; } .rg-ddb .k { display: none; } .rg-ddb .v { white-space: nowrap; } }
+  @media (max-width: 339px) { .rg-ctrl { gap: 6px; } .rg-dd { flex: 1 0 auto; } .rg-ddb { padding: 0 10px; } .rg-listbtn { padding: 0 9px; gap: 4px; font-size: 15px; } }
 </style>
