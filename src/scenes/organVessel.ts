@@ -9,8 +9,9 @@
 // ⚠ อย.: ภาพบอกเฉพาะที่มาของอาการ ไม่มีสินค้าในภาพ และห้ามทำภาพ "ดีขึ้นหลังทาน" หรือ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
 import { SCENES as ORGANS, N, trace, type Pt, type Scene } from './organVesselScenes';
 import { SIGNS } from './organSignScenes';
+import { MORE } from './organMoreScenes';
 
-const SCENES: Record<string, Scene> = { ...ORGANS, ...SIGNS };
+const SCENES: Record<string, Scene> = { ...ORGANS, ...SIGNS, ...MORE };
 
 const GROW = 4;
 const SPOT = 13; // รัศมีวงเล็กบนอวัยวะ (px)

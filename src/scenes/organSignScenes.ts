@@ -6,25 +6,25 @@ type G = CanvasRenderingContext2D;
 type RGB = [number, number, number];
 
 const { brain, heart, liver, kidney, hand } = SCENES;
-const line = (g: G, w: number, col: string) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
-const fill = (g: G, col: string) => { g.fillStyle = col; g.fill(); };
-const dot = (g: G, x: number, y: number, r: number, col: string) => { g.beginPath(); g.arc(x, y, r, 0, 7); fill(g, col); };
-const shape = (g: G, P: number[][], col: string) => { g.beginPath(); blob(g, P); fill(g, col); };
+export const line = (g: G, w: number, col: string) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+export const fill = (g: G, col: string) => { g.fillStyle = col; g.fill(); };
+export const dot = (g: G, x: number, y: number, r: number, col: string) => { g.beginPath(); g.arc(x, y, r, 0, 7); fill(g, col); };
+export const shape = (g: G, P: number[][], col: string) => { g.beginPath(); blob(g, P); fill(g, col); };
 // แสงฟุ้งวงรี สี c จางออกขอบ
-const glow = (g: G, x: number, y: number, rx: number, ry: number, c: RGB, a: number, turn = 0) => {
+export const glow = (g: G, x: number, y: number, rx: number, ry: number, c: RGB, a: number, turn = 0) => {
   if (a <= .01) return; g.save(); g.translate(x, y); g.rotate(turn); g.scale(rx, ry);
   const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgb(${c.join(' ')} / ${a})`); q.addColorStop(.5, `rgb(${c.join(' ')} / ${a * .7})`); q.addColorStop(1, `rgb(${c.join(' ')} / 0)`);
   g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fillStyle = q; g.fill(); g.restore();
 };
 // ขีดรอบจุดที่ปวด
-const rays = (g: G, x: number, y: number, r: number, a: number, col: RGB = [255, 240, 230]) => { g.lineCap = 'round'; for (let i = 0; i < 8; i++) { const q = i * .785 + .39; g.beginPath(); g.moveTo(x + Math.cos(q) * r, y + Math.sin(q) * r); g.lineTo(x + Math.cos(q) * (r + .1), y + Math.sin(q) * (r + .1)); line(g, .035, `rgb(${col.join(' ')} / ${a})`); } };
+export const rays = (g: G, x: number, y: number, r: number, a: number, col: RGB = [255, 240, 230]) => { g.lineCap = 'round'; for (let i = 0; i < 8; i++) { const q = i * .785 + .39; g.beginPath(); g.moveTo(x + Math.cos(q) * r, y + Math.sin(q) * r); g.lineTo(x + Math.cos(q) * (r + .1), y + Math.sin(q) * (r + .1)); line(g, .035, `rgb(${col.join(' ')} / ${a})`); } };
 // น้ำ: ระดับ y มีคลื่นเบาๆ
-const water = (g: G, y: number, t: number, col: string, top: string) => {
+export const water = (g: G, y: number, t: number, col: string, top: string) => {
   const wave = () => { for (let x = -1.3; x <= 1.31; x += .1) g.lineTo(x, y + Math.sin(x * 5 + t * 1.6) * .025); };
   g.beginPath(); wave(); g.lineTo(1.3, 1.3); g.lineTo(-1.3, 1.3); g.closePath(); fill(g, col); g.beginPath(); wave(); line(g, .035, top);
 };
 // หยดน้ำ
-const drop = (g: G, x: number, y: number, r: number, col: string) => { g.beginPath(); g.moveTo(x, y - r * 1.7); g.quadraticCurveTo(x + r * 1.15, y - r * .2, x + r, y + r * .25); g.arc(x, y + r * .25, r, 0, Math.PI); g.quadraticCurveTo(x - r * 1.15, y - r * .2, x, y - r * 1.7); fill(g, col); dot(g, x - r * .35, y + r * .15, r * .22, 'rgb(255 255 255 / .8)'); };
+export const drop = (g: G, x: number, y: number, r: number, col: string) => { g.beginPath(); g.moveTo(x, y - r * 1.7); g.quadraticCurveTo(x + r * 1.15, y - r * .2, x + r, y + r * .25); g.arc(x, y + r * .25, r, 0, Math.PI); g.quadraticCurveTo(x - r * 1.15, y - r * .2, x, y - r * 1.7); fill(g, col); dot(g, x - r * .35, y + r * .15, r * .22, 'rgb(255 255 255 / .8)'); };
 
 // หลอดเลือดสมอง: เส้นหลักจากล่างแตกขึ้นสองข้าง
 const ARTERY = [
@@ -40,8 +40,8 @@ const TRAP = Array.from({ length: 21 }, (_, i) => { const k = (i - 10) / 10, s =
 // หลอดเลือดหัวใจเส้นหลัก ไว้ให้เม็ดไขมันลอยตาม
 const MAIN = trace(heart.routes[0].p);
 // หลอดลมแตกแขนงในปอด
-const AIRWAY = [[[0, -1.1], [0, -.45]], ...[-1, 1].flatMap((s) => [[[0, -.45], [s * .22, -.22], [s * .46, 0]], [[s * .46, 0], [s * .5, -.3], [s * .52, -.56]], [[s * .46, 0], [s * .7, .08], [s * .84, .3]], [[s * .46, 0], [s * .46, .3], [s * .5, .6]]])].map((P) => trace(P.map(([x, y]) => [x, y, 0])));
-const SACS = [-1, 1].flatMap((s) => [[.52, -.6], [.84, .32], [.5, .64], [.68, -.12]].map(([x, y]) => [s * x, y]));
+export const AIRWAY = [[[0, -1.1], [0, -.45]], ...[-1, 1].flatMap((s) => [[[0, -.45], [s * .22, -.22], [s * .46, 0]], [[s * .46, 0], [s * .5, -.3], [s * .52, -.56]], [[s * .46, 0], [s * .7, .08], [s * .84, .3]], [[s * .46, 0], [s * .46, .3], [s * .5, .6]]])].map((P) => trace(P.map(([x, y]) => [x, y, 0])));
+export const SACS = [-1, 1].flatMap((s) => [[.52, -.6], [.84, .32], [.5, .64], [.68, -.12]].map(([x, y]) => [s * x, y]));
 // ท่อน้ำดี: สองแขนงรวมลงท่อเดียว
 const BILE = [[[-1.1, -.5], [-.5, -.32], [-.1, -.02], [.02, .3], [.04, 1.1]], [[1.1, -.6], [.5, -.4], [.12, -.04], [.02, .3], [.04, 1.1]]].map((P) => trace(P.map(([x, y]) => [x, y, 0])));
 

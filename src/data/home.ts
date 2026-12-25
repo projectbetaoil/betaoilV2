@@ -41,4 +41,4 @@ export const heroVideoDemo: HeroVideo = {
   scrub: true,
 };
 
-// ส่วน 3: ภาพร่างกาย 6 จุด ย้ายไปอยู่ที่ src/data/body.ts (21 ธ.ค. 2569)
+// ส่วน 3: ภาพร่างกายแต่ละจุด ย้ายไปอยู่ที่ src/data/body.ts (21 ธ.ค. 2569)
