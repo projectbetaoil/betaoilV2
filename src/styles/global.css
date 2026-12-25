@@ -32,6 +32,9 @@ h1, h2 { font-weight: 800; letter-spacing: -.01em; }
 h1 { font-size: var(--size-h1); margin: 0 0 .4em; }
 h2 { font-size: var(--size-h2); margin: 1.6em 0 .5em; }
 a { color: inherit; text-underline-offset: 3px; }
+/* ปุ่มและแท็บ: กดแล้วไม่คลุมตัวหนังสือ และไม่มีขีดเหมือนพิมพ์ได้ (ขีดมาจากโหมด F7 ของ Chrome · ลูกค้าแจ้ง 25 ธ.ค. 2569) */
+button, summary, .btn, [role="tab"], [role="button"] { -webkit-user-select: none; user-select: none; caret-color: transparent; }
+:where(button:not(:disabled)) { cursor: pointer; }
 img { max-width: 100%; height: auto; }
 .wrap { max-width: var(--space-max); margin: 0 auto; padding: 0 var(--space-page); }
 .prose { max-width: 70ch; }
