@@ -32,7 +32,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
 
   <section class="panel" id={`${pre}p-learn`} role="tabpanel" aria-labelledby={`${pre}t-learn`}>
     <h2>แตะอาการที่ตรงกับคุณ</h2>
-    <ul class="signs">{p.signs.map((s, i) => <li><button type="button" data-sign={i}>{s.t}<span aria-hidden="true">›</span></button></li>)}</ul>
+    <ul class="signs">{p.signs.map((s, i) => <li><button type="button" data-sign={i} data-pic={s.pic} data-cap={s.cap.join('|')}>{s.t}<span aria-hidden="true">›</span></button></li>)}</ul>
     <p class="hint">อาการเหล่านี้เกิดได้จากหลายสาเหตุ เป็นความรู้ทั่วไป ไม่ใช่การวินิจฉัย</p>
     <h3>เรื่องที่ควรรู้เกี่ยวกับ{p.name}</h3>
     <p>{p.intro}</p>
@@ -108,6 +108,9 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
     // กดอาการ → แท็บผลิตภัณฑ์ เหลือเฉพาะคำตอบของอาการนั้น · อาการที่ต้องพบแพทย์จะไม่มีสินค้าขึ้นคู่
     const pick = root.querySelector<HTMLElement>('.pick')!, pane = pick.parentElement!, first = pane.querySelector<HTMLElement>('[data-first]')!;
     const choose = (s = '', name = '') => {
+      // ภาพซูมเปลี่ยนตามอาการ (หน้า 3d.astro รับไปวาด)
+      const b = s && root.querySelector<HTMLElement>(`button[data-sign="${s}"]`);
+      root.dispatchEvent(new CustomEvent('ib-sign', { bubbles: true, detail: b ? { k: b.dataset.pic, cap: b.dataset.cap!.split('|') } : null }));
       pick.hidden = !s; pick.querySelector('b')!.textContent = name;
       pane.querySelector<HTMLElement>('[data-all]')!.hidden = !!s;
       pane.querySelectorAll<HTMLElement>('[data-for]').forEach((x) => { x.hidden = x.dataset.for !== s; });
