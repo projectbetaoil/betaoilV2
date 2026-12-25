@@ -4,15 +4,16 @@
 import type { ShopProduct } from '@/data/products';
 interface Props { item: ShopProduct; note?: string }
 const { item, note } = Astro.props;
+const tone = item.slug === 'beta-oil' ? '#dca200' : item.tone; // tone ของ BetaOil เป็นน้ำตาลเข้ม พอจางลงแล้วหม่น ใช้เหลืองทองของกล่องแทน
 const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
 ---
 <li>
   <a href={item.url}>
-    <img src={item.image} alt="" width="72" height="72" loading="lazy" decoding="async" />
+    <span class="pic" style={tone && `--tone: ${tone}`}><img src={item.image} alt="" width="76" height="76" loading="lazy" decoding="async" /></span>
     <span class="t">
       <b>{item.shortName}</b>
       {note && <span class="ok">{note}</span>}
-      {item.points && <span class="i">{item.points.join(', ')}</span>}
+      {item.points && <span class="i">{item.points.map((x, i) => <><span>{x}{i < item.points!.length - 1 && ','}</span>{' '}</>)}</span>}
       {prices.length > 0 && <span class="p">เริ่มต้น {Math.min(...prices).toLocaleString('th-TH')} บาท</span>}
     </span>
     <span class="go" aria-hidden="true">›</span>
@@ -21,11 +22,15 @@ const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
 
 <style>
   li { border-bottom: 1px solid #eadfc4; }
+  li:last-child { border-bottom: 0; }
   a { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: #2b2114; text-decoration: none; }
-  img { flex: none; width: 72px; height: 72px; object-fit: contain; }
+  /* พื้นหลังรูปใช้สีของกล่องแต่ละตัว (tone ใน products.ts) ไล่จากอ่อนไปเข้มขึ้นนิดที่ฐาน ให้กล่องลอยเด่น */
+  .pic { flex: none; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 16px; --tone: #8a5e14; background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--tone) 10%, #fff), color-mix(in srgb, var(--tone) 38%, #fff)); }
+  img { width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 5px 5px rgb(40 25 5 / .28)); }
   .t { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.4; }
   b { font-size: 19px; }
-  .i { font-size: 16px; color: #6f5f45; }
+  .i { font-size: 17px; color: #5f5038; }
+  .i span { display: inline-block; } /* ชื่อส่วนประกอบไม่ถูกตัดกลางคำ */
   .p { font-size: 17px; font-weight: 600; }
   .go { flex: none; font-size: 28px; line-height: 1; color: #8a5e14; }
   a:hover b { text-decoration: underline; }
