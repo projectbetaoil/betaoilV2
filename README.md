@@ -92,6 +92,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | เพิ่มสินค้าใหม่ให้ใส่ตะกร้าได้ | `src/data/catalog.ts` (SKU = slug:จำนวนกล่อง) + เพิ่มใน Supabase `products`/`product_packages` |
 | โค้ดส่วนลด | ช่องกรอกอยู่ที่ `src/components/cart/PromoField.astro` ตรรกะที่ `src/lib/promo.ts` (ห้ามใส่รายการโค้ดในหน้าเว็บ) · ร้านตรวจโค้ดและหักส่วนลดให้ทาง LINE · ระบบหลังบ้าน (โค้ดตามวัน %/บาท/ส่งฟรี ยอดขั้นต่ำ เฉพาะสินค้า จำกัดจำนวนครั้ง) ร่างไว้ที่ `supabase/drafts/promotions.sql` |
 | ภาพสินค้าหน้าสินค้า | `public/images/product/` สร้างใหม่ด้วย `node scripts/product-shots/render.cjs` แล้ว `python3 scripts/product-shots/export.py` และ `python3 scripts/product-shots/compose.py` (ภาพแกลเลอรีที่วางคู่ส่วนผสม `*-hero-*`) |
+| ภาพส่วนวิธีรับประทาน | `public/images/product/howto-scene-*` เรนเดอร์ด้วย Blender: `pip install bpy pillow` แล้ว `python scripts/product-shots/howto_scene.py out.png` ตามด้วย `python3 scripts/product-shots/howto_export.py out.png` |
 | ไอคอน (เพิ่ม/เปลี่ยน) | ใส่ชื่อไอคอน Lucide ใน `scripts/build-icons.mjs` แล้วรัน `npm run icons` ใช้ในหน้าด้วย `<Icon name="..." />` (เลือกดูได้ที่ lucide.dev หรือ 21st.dev/community/icons ตระกูล Lucide, license ISC) |
 | หน้าตาตะกร้า / หน้าชำระเงิน | `src/components/cart/CartDrawer.astro` (ลิ้นชักตะกร้า) · `src/pages/cart.astro` · `src/pages/checkout.astro` |
 | ข้อความในส่วนใดส่วนหนึ่งของหน้าแรก | `src/components/home/<ชื่อส่วน>.astro` (ข้อความฉากจากทีมดีไซน์อยู่ที่ `src/data/design.ts`) |

@@ -1,106 +1,121 @@
 ---
-// วิธีรับประทาน (ใต้ส่วนซื้อของหน้าสินค้า) แบบ A ที่ลูกค้าเลือก:
-//   ภาพแผงจริงใหญ่ + ป้ายข้อความตามฉลาก → การ์ด 4 ช่อง (กี่ครั้ง/ครั้งละ/ตอนไหน/1 กล่องกี่วัน)
-//   → การ์ดชุด "ทานได้นานแค่ไหน" ปัดดูได้ (กดแล้วเลือกชุดนั้น) → การเก็บรักษา/ข้อควรระวัง
+// วิธีรับประทาน (ใต้ส่วนซื้อของหน้าสินค้า)
+//   ภาพโต๊ะข้างเตียง (กล่อง แผง แคปซูล แก้วน้ำ) คู่กับข้อความตามฉลากตัวใหญ่ + 3 เรื่องที่ต้องรู้
+//   → รายการ "แต่ละชุดทานได้นานแค่ไหน" แถบยาวตามจำนวนวันจริง (กดแล้วเลือกชุดนั้น) → การเก็บรักษา/ข้อควรระวัง
+//   ภาพ: public/images/product/howto-scene-* สร้างด้วย scripts/product-shots/howto_scene.py
 // ⚠ ฉลากเขียน "รับประทานวันละ 1 แคปซูล ดื่มน้ำตามมากๆ" ไม่ได้กำหนดเวลา
 //   "ก่อนนอน" เป็นคำแนะนำของร้าน (เจ้าของร้านกำหนด 18 ธ.ค. 2026) ต้องบอกว่าเป็นคำแนะนำร้าน
 //   ห้ามเขียนว่าทานก่อนนอนแล้วดีกว่า/ได้ผลกว่า (เป็นคำกล่าวอ้างที่ อย. ไม่ได้อนุญาต)
 //   จำนวนวัน = จำนวนแคปซูล ÷ 1 แคปซูลต่อวัน (ฉลาก: กล่องละ 10 แคปซูล)
+import Icon from '@/components/ui/Icon.astro';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
+import { v } from '@/lib/assetVersion';
 const { lang, t } = useLang(Astro);
 const { product } = siteFor(lang);
 const PER_BOX = 10;
 const packs = product.packs.filter((p) => p.price != null); // ลำดับเดียวกับการ์ดเลือกชุดใน ProductHero
+const maxBoxes = Math.max(...packs.map((p) => p.boxes));
 const about = (d: number) => (d >= 60 ? t(`ราว ${Math.round(d / 30)} เดือน`, `about ${Math.round(d / 30)} months`) : '');
+const boxShot = (n: number) => v(`/images/product/${n === 1 ? 'box-1-480' : [4, 8, 15, 24].includes(n) ? `pack-${n}-trim-240` : 'box-3-trim-240'}.webp`);
 const cautions = product.warnings.slice(2); // ใครไม่ควรทาน (ฉลาก) + คำแนะนำร้าน
+const scene = (ext: 'avif' | 'webp') => [640, 960, 1400].map((w) => `${v(`/images/product/howto-scene-${w}.${ext}`)} ${w}w`).join(', ');
+const SIZES = '(min-width: 1280px) 680px, (min-width: 680px) 50vw, 94vw';
 const facts = [
-  { k: t('ทานวันละ', 'How often'), v: t('1 ครั้ง', 'Once a day') },
-  { k: t('ครั้งละ', 'How many'), v: t('1 แคปซูล', '1 capsule') },
-  { k: t('ทานตอนไหน', 'When'), v: t('ก่อนนอน', 'Before bed'), star: true },
-  { k: t('1 กล่องทานได้', 'One box lasts'), v: t(`${PER_BOX} วัน`, `${PER_BOX} days`) },
-];
+  { icon: 'glass-water', h: t('ดื่มน้ำตามมากๆ', 'Drink plenty of water'), p: t('ตามที่ฉลากข้างกล่องแนะนำ', 'As the label on the box says') },
+  { icon: 'moon', h: t('ทานก่อนนอน', 'Take it before bed'), p: t('คำแนะนำจากร้าน ฉลากไม่ได้กำหนดเวลาทาน ทานเวลาเดิมทุกวันจะช่วยให้ไม่ลืม', 'Our store’s suggestion. The label sets no time. Taking it at the same time every day helps you remember.') },
+  { icon: 'package', h: t(`1 กล่องทานได้ ${PER_BOX} วัน`, `One box lasts ${PER_BOX} days`), p: t(`ในกล่องมี 1 แผง ${PER_BOX} แคปซูล`, `Each box holds one blister of ${PER_BOX} capsules`) },
+] as const;
 ---
 <section id="how-to" class="ht" aria-labelledby="ht-h">
   <h2 id="ht-h">{t('วิธีรับประทาน', 'How to take it')}</h2>
-  <p class="ht-src">{t('ตามฉลากข้างกล่อง', 'As printed on the box')}</p>
-
   <div class="ht-top">
-    <figure class="ht-fig">
-      <picture>
-        <source type="image/avif" srcset="/images/product/blister-hero-480.avif 480w, /images/product/blister-hero-800.avif 800w" sizes="(min-width: 760px) 420px, 92vw" />
-        <img src="/images/product/blister-hero-800.webp" srcset="/images/product/blister-hero-480.webp 480w, /images/product/blister-hero-800.webp 800w" sizes="(min-width: 760px) 420px, 92vw" alt={t('แผง BetaOil 10 แคปซูล', 'A BetaOil blister of 10 softgels')} width="800" height="800" loading="lazy" decoding="async" />
-      </picture>
-      <figcaption>{product.dosage}</figcaption>
-    </figure>
+    <picture class="ht-pic">
+      <source type="image/avif" srcset={scene('avif')} sizes={SIZES} />
+      <img src={v('/images/product/howto-scene-960.webp')} srcset={scene('webp')} sizes={SIZES} width="1400" height="1120" loading="lazy" decoding="async"
+        alt={t('กล่อง BetaOil แผง 10 แคปซูล แคปซูล 1 เม็ดบนจานเล็ก และแก้วน้ำ บนโต๊ะไม้ข้างโคมไฟ', 'A BetaOil box, a blister of 10 softgels, one softgel on a small dish and a glass of water on a wooden table by a lamp')} />
+    </picture>
 
-    <div class="ht-side">
-      <dl class="ht-facts">
-        {facts.map((f) => <div><dt>{f.k}</dt><dd>{f.v}{f.star && <sup aria-hidden="true">*</sup>}</dd></div>)}
-      </dl>
-      <p class="ht-note">{t('* คำแนะนำจากร้าน ฉลากไม่ได้กำหนดเวลาทาน ทานเวลาเดิมทุกวันจะช่วยให้ไม่ลืม', '* Our store’s suggestion. The label sets no time. Taking it at the same time every day helps you remember.')}</p>
+    <div class="ht-copy">
+      <p class="ht-dose">{t('วันละ 1 แคปซูล', '1 capsule a day')}</p>
+      <ul class="ht-facts">
+        {facts.map((f) => <li><span class="ht-ic"><Icon name={f.icon} size={26} stroke={1.75} /></span><div><b>{f.h}</b><p>{f.p}</p></div></li>)}
+      </ul>
     </div>
   </div>
 
   <div class="ht-days">
     <h3>{t('แต่ละชุดทานได้นานแค่ไหน', 'How long each set lasts')}</h3>
+    <p class="ht-hint">{t('แตะชุดที่ต้องการเพื่อเลือกซื้อได้เลย', 'Tap a set to choose it')}</p>
     <ul>
       {packs.map((p, i) => { const d = p.boxes * PER_BOX; return (
         <li><a href="#buy" data-goto-buy={String(i)}>
-          <small>{t(`${p.boxes} กล่อง`, `${p.boxes} ${p.boxes === 1 ? 'box' : 'boxes'}`)}</small>
-          <b>{t(`${d} วัน`, `${d} days`)}</b>
-          <em>{about(d)}</em>
+          <img src={boxShot(p.boxes)} width="76" height="60" alt="" loading="lazy" decoding="async" />
+          <span class="ht-box">{t(`${p.boxes} กล่อง`, `${p.boxes} ${p.boxes === 1 ? 'box' : 'boxes'}`)}</span>
+          <b class="ht-len">{t(`${d} วัน`, `${d} days`)}</b>
+          {about(d) && <small class="ht-mon">{about(d)}</small>}
+          <span class="ht-bar" aria-hidden="true"><i style={`width:${(p.boxes / maxBoxes) * 100}%`}></i></span>
+          <span class="ht-go"><Icon name="chevron-right" size={22} /></span>
         </a></li>
       ); })}
     </ul>
   </div>
 
   <div class="ht-notes">
-    <div><h3>{t('การเก็บรักษา', 'Storage')}</h3><p>{product.storage}</p></div>
-    <div><h3>{t('ข้อควรระวัง', 'Cautions')}</h3><ul>{cautions.map((w) => <li>{w}</li>)}</ul></div>
+    <div><h3><Icon name="thermometer" size={24} stroke={1.75} />{t('การเก็บรักษา', 'Storage')}</h3><p>{product.storage}</p></div>
+    <div><h3><Icon name="triangle-alert" size={24} stroke={1.75} />{t('ข้อควรระวัง', 'Cautions')}</h3><ul>{cautions.map((w) => <li>{w}</li>)}</ul></div>
   </div>
 </section>
 
 <style>
   .ht { margin: 0 0 clamp(56px, 8vw, 96px); scroll-margin-top: 120px; } /* ปลายทางของปุ่ม "วิธีทาน" หน้าแรก */
-  .ht h2 { margin: 0; font-size: var(--size-h2); line-height: 1.25; }
-  .ht-src { margin: 4px 0 0; font-size: 18px; color: var(--muted); }
 
-  .ht-top { display: grid; gap: 12px; margin-top: 18px; }
-  @media (min-width: 760px) { .ht-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; } }
+  /* ----- ภาพ + ข้อความ: มือถือภาพอยู่บน จอกว้างวางคู่กัน ----- */
+  .ht-top { display: grid; gap: 24px; }
+  .ht-pic { display: block; border-radius: 24px; overflow: hidden; background: #d9bf98; aspect-ratio: 5 / 4; }
+  .ht-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ht h2 { margin: 0 0 18px; font-size: var(--size-h2); line-height: 1.25; }
+  .ht-dose { margin: 0; font-family: var(--font-heading); font-size: clamp(38px, 10.5vw, 60px); font-weight: 800; line-height: 1.35; letter-spacing: -.01em; }
+  .ht-facts { list-style: none; margin: 14px 0 0; padding: 0; }
+  .ht-facts li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .ht-facts li:last-child { padding-bottom: 0; }
+  .ht-ic { color: var(--oil); padding-top: 2px; }
+  .ht-ic :global(svg) { display: block; }
+  .ht-facts b { display: block; font-size: 20px; font-weight: 700; line-height: 1.45; }
+  .ht-facts p { margin: 2px 0 0; font-size: 17px; line-height: 1.6; color: var(--muted); }
+  @media (min-width: 680px) {
+    .ht-top { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+    .ht-dose { font-size: clamp(32px, 4.3vw, 56px); }
+  }
 
-  /* ภาพแผงจริง + ป้ายข้อความตามฉลาก */
-  .ht-fig { position: relative; margin: 0; min-height: 300px; border-radius: 28px; overflow: hidden; background: radial-gradient(90% 80% at 50% 30%, #fffdf7, #f3ead6); }
-  .ht-fig img { position: absolute; left: 50%; top: 43%; width: min(92%, 340px); height: auto; transform: translate(-50%, -50%); }
-  @media (min-width: 760px) { .ht-fig { min-height: 340px; } .ht-fig img { width: min(80%, 380px); } }
-  .ht-fig figcaption { position: absolute; left: 14px; right: 14px; bottom: 14px; width: fit-content; max-width: calc(100% - 28px); padding: 8px 14px; border-radius: 16px; background: #fff; font-size: 18px; font-weight: 700; line-height: 1.45; box-shadow: 0 4px 14px rgb(0 0 0 / .08); }
+  /* ----- แต่ละชุดทานได้นานแค่ไหน: แถวเต็มความกว้าง เห็นครบทุกชุดโดยไม่ต้องปัด ----- */
+  .ht-days { margin-top: clamp(40px, 6vw, 64px); }
+  .ht-days h3 { margin: 0; font-size: 24px; line-height: 1.4; }
+  .ht-hint { margin: 2px 0 12px; font-size: 17px; color: var(--muted); }
+  .ht-days ul { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+  .ht-days a { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto 22px; grid-template-areas: 'img box len go' 'img mon len go' 'img bar bar go'; column-gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+  .ht-days img { grid-area: img; width: 76px; height: 60px; object-fit: contain; }
+  .ht-box { grid-area: box; font-size: 18px; white-space: nowrap; }
+  .ht-len { grid-area: len; font-size: 24px; font-weight: 800; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ht-mon { grid-area: mon; font-size: 16px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+  .ht-bar { grid-area: bar; margin-top: 8px; height: 8px; border-radius: 4px; background: var(--color-card); overflow: hidden; }
+  .ht-bar i { display: block; height: 100%; border-radius: 4px; background: var(--color-accent); transition: background-color .15s ease; }
+  @media (max-width: 359px) { .ht-days a { grid-template-columns: 56px minmax(0, 1fr) auto 20px; column-gap: 10px; } .ht-days img { width: 56px; height: 48px; } .ht-len { font-size: 21px; } }
+  .ht-go { grid-area: go; color: var(--muted); }
+  .ht-go :global(svg) { display: block; }
+  .ht-days a:hover .ht-bar i { background: var(--oil); }
+  .ht-days a:hover .ht-go { color: var(--ink); }
+  .ht-days a:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 8px; }
+  @media (min-width: 720px) {
+    .ht-days a { grid-template-columns: 76px 84px minmax(0, 1fr) 88px 104px 22px; grid-template-areas: 'img box bar len mon go'; column-gap: 18px; padding: 10px 0; }
+    .ht-bar { margin-top: 0; height: 10px; border-radius: 5px; }
+    .ht-bar i { border-radius: 5px; }
+  }
 
-  /* การ์ด 4 ช่อง */
-  .ht-side { display: grid; align-content: start; gap: 10px; }
-  .ht-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
-  .ht-facts > div { padding: 14px 16px; border-radius: 20px; background: var(--color-card); }
-  @media (min-width: 760px) { .ht-facts > div { padding: 22px 20px; } }
-  .ht-facts dt { font-size: 16px; color: var(--muted); }
-  .ht-facts dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; line-height: 1.3; }
-  .ht-facts sup { font-size: 16px; color: var(--oil); margin-left: 2px; }
-  .ht-note { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted); }
-
-  /* การ์ดชุด: มือถือปัดดู คอมเรียง 5 ช่อง */
-  .ht-days { margin-top: 32px; }
-  .ht-days h3, .ht-notes h3 { margin: 0 0 10px; font-size: 20px; }
-  .ht-days ul { list-style: none; margin: 0 calc(-1 * var(--space-page)); padding: 4px var(--space-page) 6px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .ht-days ul::-webkit-scrollbar { display: none; }
-  .ht-days li { flex: 0 0 112px; scroll-snap-align: start; }
-  @media (min-width: 760px) { .ht-days ul { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; overflow: visible; } }
-  .ht-days a { display: grid; justify-items: center; height: 100%; padding: 12px 8px 14px; border: 1.5px solid var(--line); border-radius: 20px; color: var(--ink); text-decoration: none; text-align: center; transition: border-color .15s ease; }
-  .ht-days a:hover { border-color: var(--ink); }
-  .ht-days a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-  .ht-days small { font-size: 16px; color: var(--muted); }
-  .ht-days b { font-size: 24px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
-  .ht-days em { min-height: 1.4em; font-style: normal; font-size: 16px; font-weight: 700; color: var(--oil); }
-
-  .ht-notes { display: grid; gap: 24px; margin-top: 36px; }
-  @media (min-width: 760px) { .ht-notes { grid-template-columns: 1fr 1fr; gap: 48px; } }
+  .ht-notes { display: grid; gap: 28px; margin-top: 40px; }
+  @media (min-width: 720px) { .ht-notes { grid-template-columns: 1fr 1fr; gap: 48px; } }
+  .ht-notes h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 20px; }
+  .ht-notes h3 :global(svg) { flex: none; color: var(--oil); }
   .ht-notes p, .ht-notes ul { margin: 0; font-size: 18px; line-height: 1.7; }
   .ht-notes ul { padding-left: 1.1em; }
   .ht-notes li + li { margin-top: 4px; }
