@@ -644,4 +644,12 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     .ph-cta > span, .c-done svg, .ph-toast, .ph-dots button::before { transition: none; } .ph-bar { animation: none; }
     .c-busy i { animation: none; }
   }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  .pk-sv, .pk-t b { white-space: nowrap; }
+  @media (max-width: 379px) { .ph-pack { gap: 6px; padding-right: 6px; } .pk-img { width: 38px; height: 38px; } }
+  @media (max-width: 339px) {
+    .ph-pack { padding-left: 10px; } .pk-img { display: none; }
+    .ph-deal { flex-wrap: wrap; gap: 6px 12px; } .ph-deal-r { flex: none; }
+    .b-cta, .b-now { font-size: 16px; padding: 0 4px; } .b-l { gap: 4px; white-space: nowrap; }
+  }
 </style>

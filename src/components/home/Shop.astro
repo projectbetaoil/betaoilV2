@@ -244,4 +244,8 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
     .notes { grid-area: notes; }
   }
   @media (hover: hover) { .pk:hover { border-color: #d6bf8e; } }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  .add { white-space: nowrap; }
+  @media (max-width: 379px) { .act { gap: 8px; } .add { gap: 6px; padding: 0 10px; font-size: 17px; } }
+  @media (max-width: 349px) { .add .tot { display: none; } .qty button { width: 40px; } }
 </style>

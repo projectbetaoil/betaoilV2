@@ -119,4 +119,7 @@ const facts = [
   .ht-notes p, .ht-notes ul { margin: 0; font-size: 18px; line-height: 1.7; }
   .ht-notes ul { padding-left: 1.1em; }
   .ht-notes li + li { margin-top: 4px; }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  @media (max-width: 719px) { .ht-mon { white-space: normal; } }
+  @media (max-width: 319px) { .ht-days a { grid-template-columns: 44px minmax(0, 1fr) auto 18px; column-gap: 8px; } .ht-days img { width: 44px; } .ht-len { font-size: 19px; } }
 </style>

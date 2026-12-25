@@ -266,4 +266,7 @@ const badges = [
     .rhead dl { grid-template-columns: 1fr 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { .in, .ready .fan li, .seal .spin { animation: none; } }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  .results span, .info h3 { overflow-wrap: break-word; }
+  @media (max-width: 359px) { .results, .rhead dl { grid-template-columns: 1fr; } .awards li { grid-template-columns: 72px minmax(0, 1fr); } .badges li { padding: 14px 12px; } }
 </style>

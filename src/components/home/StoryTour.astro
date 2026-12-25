@@ -446,4 +446,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour.anim .aw.gold span { font-size: clamp(15px, 3.4cqw, 16px); }
   .tour.anim .aw i { font-size: 15px; }
   @media (prefers-reduced-motion: reduce) { .rise { display: none; } .aw, .bob { animation: none; } }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  @media (max-width: 339px) { .cards .ic { display: none; } }
 </style>

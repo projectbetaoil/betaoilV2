@@ -235,4 +235,6 @@ html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;point
 .opening #stage{container-type:size;--u:calc(100cqh/4.4)}
 .opening #m1{aspect-ratio:1000/1461;--p:calc(100cqh/4.4);width:calc(3.35*var(--p));transform:translate(calc(50cqw - 1.777175*var(--p)),calc(50cqh - 1.98*var(--p)))}
 .tall .opening #m1{--p:min(100cqh/4.4,100cqw/3.1);width:calc(3.05*var(--p));transform:translate(calc(50cqw - 1.618025*var(--p)),calc(50cqh - min(11cqh + 1.5*var(--p),47cqh - 38px - 18.5cqw)))}
+/* จอแคบ: ปุ่มเลือกสินค้าขยับซ้าย ไม่ให้ปุ่มขึ้น/ลงทับ */
+@media (max-width:349px){.tall .opening #copy .cta{margin-right:60px}.opening .go{padding-inline:26px;font-size:25px}}
 </style>

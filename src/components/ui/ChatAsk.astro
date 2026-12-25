@@ -40,4 +40,6 @@ const id = `ask-${where}`;
   .st { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 16px; color: #c9c3b6; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
   @media (max-width: 420px) { .chat-ask { padding: 16px 14px; gap: 10px; } .ava { width: 36px; height: 36px; } }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  @media (max-width: 339px) { .ava { display: none; } .btn { padding: 0 14px; } input { padding: 0 12px; } }
 </style>

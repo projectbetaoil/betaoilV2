@@ -103,4 +103,7 @@ const ld = {
   .pd dt { color: var(--muted); }
   .pd dd { margin: 0; font-weight: 700; }
   .warn { padding: 16px 18px; border-radius: 12px; background: #f8f5ed; }
+  /* มือถือ: ช่องหัวข้อแคบลง เลข อย. และขนาดรับประทานไม่ล้นขอบจอ */
+  @media (max-width: 479px) { .pd dl > div { grid-template-columns: 7.5em minmax(0, 1fr); } }
+  @media (max-width: 339px) { .pd dl > div { grid-template-columns: 1fr; gap: 0; } }
 </style>

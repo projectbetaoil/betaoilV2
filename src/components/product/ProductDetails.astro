@@ -251,4 +251,7 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
   .chips small { display: block; font-size: 16px; color: var(--muted); font-weight: 400; }
 
   @media (prefers-reduced-motion: reduce) { .seg { animation: none; } }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  .xn { overflow-wrap: break-word; }
+  @media (max-width: 359px) { .mini { padding: 10px; } .chips-x a, .chips-x div { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; padding-right: 8px; } .chips-x img { width: 32px; height: 32px; } .xn { font-size: 17px; } }
 </style>

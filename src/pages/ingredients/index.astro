@@ -391,4 +391,7 @@ const ld = [
     .stats p:last-child { grid-column: 1 / -1; }
     .obtn { grid-template-columns: 1fr; }
   }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  .tag { border-radius: 14px; }
+  @media (max-width: 439px) { .obtn .btn { font-size: 17px; padding: 0 6px; white-space: nowrap; } }
 </style>
