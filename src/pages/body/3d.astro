@@ -188,7 +188,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   const flat = matchMedia('(min-width: 600px) and (max-width: 899px) and (max-height: 500px)'); // มือถือแนวนอน: ภาพซ้าย ข้อมูลขวา
   let cur = 'all';
   // เปิดมาจากหน้าแรก /body/3d/?p=<id> (หรือหน้าอวัยวะเดิมที่ส่งต่อมา) → เลือกอวัยวะนั้นเลย
-  const initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
+  let initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
   // ---------- ภาพเคลื่อนไหวเส้นเลือด (แท็บ 1 และเมื่อเลือกอาการแล้วในแท็บ 2) ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const moB = $('ib-mo-b'), vessel = createOrganVessel($('ib-mo').querySelector('canvas')!);
@@ -205,12 +205,21 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   };
   const setTab = (t: string) => { tab = t; syncMotion(); reInset(); };
   moB.addEventListener('click', () => { moOn = !moOn; if (moOn && still) vessel.reset(pic?.k ?? cur); syncMotion(); });
+  // ประวัติหน้า: ใต้อวัยวะมีหน้าทั้งร่างรออยู่เสมอ กดกลับ (ลูกศรในหน้า หรือปุ่มกลับของเครื่อง) = ทั้งร่างก่อน แล้วค่อยออกจากหน้า (ลูกค้าแจ้ง 25 ธ.ค. 2569)
+  // ที่อยู่หน้าเปลี่ยนตามอวัยวะ (แชร์ลิงก์ได้ เช่น /body/3d/?p=heart) · เลื่อนไปอวัยวะอื่นไม่เพิ่มประวัติ
+  const setUrl = (k: string) => {
+    const deep = history.state?.ib === 'org', it = byK[k];
+    if (!it) { if (deep) history.back(); return; }
+    if (!deep) { history.replaceState({ ib: 'all' }, '', location.pathname); history.pushState({ ib: 'org' }, '', `?p=${it.id}`); } else history.replaceState({ ib: 'org' }, '', `?p=${it.id}`);
+  };
+  let popping = false;
+  const back = document.querySelector<HTMLAnchorElement>('[data-back]')!;
   const show = (k: string) => {
+    if (k !== cur && !popping) setUrl(k);
     cur = k;
     const it = byK[k];
     $('ib-cur').textContent = it ? it.name : 'ทั้งร่าง';
-    // ที่อยู่หน้าเปลี่ยนตามอวัยวะ (แชร์ลิงก์ได้ เช่น /body/3d/?p=heart)
-    history.replaceState(null, '', it ? `?p=${it.id}` : location.pathname);
+    back.setAttribute('aria-label', it ? 'กลับไปดูทั้งร่าง' : 'กลับ');
     $('ib-home').hidden = !it;
     ib.dataset.sel = k;
     sheet.querySelectorAll<HTMLElement>('.ib-org').forEach((s) => {
@@ -269,8 +278,18 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') { if (!rv.hidden) setReviews(false); else go('all'); }
   });
 
-  // ← กลับ: มาจากหน้าในเว็บเรา = ย้อนกลับไปตำแหน่งเดิม ไม่งั้นไปส่วนร่างกายบนหน้าแรก
-  document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
+  // กดกลับระหว่างที่หุ่นยังโหลดอยู่ = โหลดเสร็จแล้วเปิดทั้งร่าง
+  const toBody = () => { initial = 'all'; delete ib.dataset.direct; };
+  addEventListener('popstate', () => {
+    const k = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
+    if (ib.dataset.state === 'loading') { if (k === 'all') toBody(); else initial = k; }
+    if (k !== cur) { popping = true; go(k); popping = false; }
+  });
+
+  // ← กลับ: อยู่ที่อวัยวะ = กลับไปทั้งร่าง · อยู่ที่ทั้งร่าง = ออกจากหน้านี้ มาจากหน้าในเว็บเรา = ย้อนกลับไปตำแหน่งเดิม ไม่งั้นไปส่วนร่างกายบนหน้าแรก
+  back.addEventListener('click', (e) => {
+    if (cur !== 'all') { e.preventDefault(); go('all'); return; }
+    if (ib.dataset.state === 'loading' && initial !== 'all') { e.preventDefault(); toBody(); setUrl('all'); return; }
     let same = false;
     try { same = !!document.referrer && new URL(document.referrer).origin === location.origin && !new URL(document.referrer).pathname.startsWith('/body/'); } catch { /* อ่าน referrer ไม่ได้ */ }
     // ตอบสนองทันทีที่กด (จางหน้า) และหยุดวาด 3D: ไม่รู้สึกว่ากดไม่ติด และไม่แย่งเครื่องตอนสลับหน้า
@@ -317,7 +336,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   };
   start.addEventListener('click', boot);
   // เปิดมาที่อวัยวะเลย: ไม่โชว์ภาพทั้งร่างระหว่างรอ (ไม่งั้นเห็นทั้งร่างแล้วเปลี่ยนเป็นอวัยวะ ดูเหมือนภาพซ้อน)
-  if (initial !== 'all') ib.dataset.direct = '';
+  if (initial !== 'all') { ib.dataset.direct = ''; setUrl(initial); }
   if (gl && !lowData) boot(); else { ib.dataset.ask = ''; if (initial !== 'all') show(initial); }
 </script>
 
