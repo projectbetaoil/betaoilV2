@@ -1,0 +1,33 @@
+---
+// แถวสินค้าในแท็บ "ผลิตภัณฑ์" ของหน้าอวัยวะ: รูป ชื่อ ส่วนประกอบหลัก ราคาเริ่มต้น กดทั้งแถวไปหน้าสินค้า
+// note = ข้อความที่ได้รับอนุญาตโฆษณา พร้อมเลข ฆอ. เท่านั้น
+import type { ShopProduct } from '@/data/products';
+interface Props { item: ShopProduct; note?: string }
+const { item, note } = Astro.props;
+const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
+---
+<li>
+  <a href={item.url}>
+    <img src={item.image} alt="" width="72" height="72" loading="lazy" decoding="async" />
+    <span class="t">
+      <b>{item.shortName}</b>
+      {note && <span class="ok">{note}</span>}
+      {item.points && <span class="i">{item.points.join(', ')}</span>}
+      {prices.length > 0 && <span class="p">เริ่มต้น {Math.min(...prices).toLocaleString('th-TH')} บาท</span>}
+    </span>
+    <span class="go" aria-hidden="true">›</span>
+  </a>
+</li>
+
+<style>
+  li { border-bottom: 1px solid #eadfc4; }
+  a { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: #2b2114; text-decoration: none; }
+  img { flex: none; width: 72px; height: 72px; object-fit: contain; }
+  .t { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.4; }
+  b { font-size: 19px; }
+  .i { font-size: 16px; color: #6f5f45; }
+  .p { font-size: 17px; font-weight: 600; }
+  .go { flex: none; font-size: 28px; line-height: 1; color: #8a5e14; }
+  a:hover b { text-decoration: underline; }
+  a:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; border-radius: 8px; }
+</style>

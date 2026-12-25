@@ -185,6 +185,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   sheet.querySelectorAll<HTMLElement>('[data-reviews]').forEach((b) => b.addEventListener('click', () => setReviews(true)));
   sheet.querySelectorAll<HTMLElement>('[data-next-point]').forEach((b) => b.addEventListener('click', () => go(items[(items.findIndex((i) => i.k === cur) + 1) % items.length].k)));
   const wide = matchMedia('(min-width: 900px)');
+  const flat = matchMedia('(min-width: 600px) and (max-width: 899px) and (max-height: 500px)'); // มือถือแนวนอน: ภาพซ้าย ข้อมูลขวา
   let cur = 'all';
   // เปิดมาจากหน้าแรก /body/3d/?p=<id> (หรือหน้าอวัยวะเดิมที่ส่งต่อมา) → เลือกอวัยวะนั้นเลย
   const initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
@@ -238,6 +239,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     // อวัยวะ: แท็บ "อาการ" มีวงซูมเส้นเลือดอยู่ขวาล่าง อวัยวะจึงเยื้องซ้าย · แท็บอื่นอยู่กลางพื้นที่ว่าง
     const moving = tab === 'learn';
     if (wide.matches) return [(sheet.offsetWidth + 24) / 2 + (moving ? ib.clientWidth * .08 : 0), moving ? ib.clientHeight * .05 : 0];
+    if (flat.matches) return [sheet.offsetWidth / 2 + (moving ? ib.clientWidth * .1 : 0), moving ? ib.clientHeight * .08 : 0];
     const free = ib.clientHeight - sheet.offsetHeight;
     return [moving ? ib.clientWidth * .16 : 26, ib.clientHeight / 2 - free * (moving ? .4 : .5)];
   };
@@ -504,6 +506,12 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     .ib-credit > p, .ib-credit > details { display: inline; }
     .ib-credit summary { padding: 2px 4px; }
     .ib-credit details[open] { display: block; }
+  }
+  /* มือถือแนวนอน: ภาพซ้าย แผงข้อมูลขวาเต็มความสูง */
+  @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
+    .ib-sheet { left: auto; top: 0; width: 52%; height: auto; border-radius: 20px 0 0 20px; }
+    .ib-mo { right: 52%; bottom: 0; }
+    .ib-mini { right: calc(52% + 12px); }
   }
   @media (min-width: 900px) {
     .ib-intro { inset: 0 auto 0 6vw; width: 420px; align-content: center; justify-items: start; text-align: left; }
