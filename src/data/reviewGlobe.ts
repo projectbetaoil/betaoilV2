@@ -1,6 +1,7 @@
 // ลูกโลกรีวิว (ต้นฉบับจากเว็บแยก betaoil-review-globe.vercel.app ย้ายมาอยู่ในเว็บเรา 17 ธ.ค. 2569)
 // - รายชื่อ เรื่องเล่า พิกัด อยู่ที่ reviewGlobe.json (1 บรรทัด = 1 คน) รูปอยู่ที่ public/images/reviews/<id>.webp และ pin/<id>.webp
 // - เพิ่มคน: เพิ่มบรรทัดใน json + วางรูป 2 ไฟล์ (รูปใหญ่กว้าง ≤ 760px, รูปหมุด 104×104) ชื่อตาม id
+// - organs = จุดในหน้า 3D ที่ตรงกับอาการที่ลูกค้าคนนั้นเล่าเอง (id ใน src/data/body.ts) ไม่ใส่ = ไม่ขึ้นในหน้านั้น · ทุกคนในไฟล์นี้ใช้เบต้าออยล์
 // - nophoto: true = ยังไม่มีรูปจริง (ใช้รูปตัวอักษร "รอรูป" ไปก่อน) จะเรียงไว้ท้าย
 import cases from './reviewGlobe.json';
 
@@ -8,7 +9,7 @@ export interface ReviewCase {
   id: string; name: string; province: string; lng: number; lat: number;
   condition?: string; group?: string; age?: string; job?: string;
   headline?: string; before?: string; after?: string; quote?: string; tags?: string[];
-  ar?: number; pos?: string; nophoto?: boolean; w?: number; h?: number;
+  ar?: number; pos?: string; nophoto?: boolean; organs?: string[]; w?: number; h?: number;
 }
 
 /**
@@ -19,6 +20,10 @@ export interface ReviewCase {
 export const SHOW_HEALTH_STORIES = false; // ปิดไว้ก่อน (อนุมัติ 18 ธ.ค. 2569) จนกว่าเนื้อหาสุขภาพจะผ่านการตรวจตามกฎโฆษณา อย.
 
 export const reviewCases = cases as ReviewCase[];
+
+// รีวิวที่ขึ้นในหน้า 3D: มีรูปจริงและมีคำพูดให้อ่าน · แยกตามอวัยวะที่ลูกค้าพูดถึง ไม่มีก็บอกว่ายังไม่มี ไม่เอาของอวัยวะอื่นมาใส่แทน
+export const bodyReviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH_STORIES && c.after)));
+export const reviewsAt = (organ: string) => bodyReviews.filter((c) => c.organs?.includes(organ));
 
 // ชื่อจังหวัดภาษาอังกฤษ ให้ตรงกับ name ใน public/data/globe-th.json (ใช้ระบายสีจังหวัดที่มีรีวิว)
 export const provinceEn: Record<string, string> = {
