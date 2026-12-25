@@ -7,7 +7,6 @@
 // ⚠ อย.: เป็นความรู้ทั่วไปของแท็บ "อาการ" เท่านั้น ห้ามใช้คู่กับสินค้า และห้ามทำภาพ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
 import { SCENES, type Scene } from './organVesselScenes';
 
-export type VesselStyle = 'shape' | 'tissue' | 'organ';
 const GROW = 6, N = 60;
 const SPOT = 13; // รัศมีวงเล็กบนอวัยวะ (px)
 const WALL = '#ee9a93', LUMEN = '#fdeae6', FAT = '#ffc93c', LINE = '#a3201d';
@@ -25,7 +24,7 @@ function trace(P: number[][]): Pt[] {
   return raw.map(([x, y, r], i) => { const a = raw[Math.max(0, i - 1)], b = raw[Math.min(N, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return { x, y, r, nx: -dy / l, ny: dx / l }; });
 }
 
-export function createOrganVessel(canvas: HTMLCanvasElement, style: VesselStyle = 'tissue') {
+export function createOrganVessel(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d')!;
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   let W = 0, H = 0, L = { x: 0, y: 0, r: 0 }, spot: XY | null = null, base: HTMLCanvasElement | null = null, grow = 0, raf = 0, last = 0, playing = false;
@@ -39,18 +38,18 @@ export function createOrganVessel(canvas: HTMLCanvasElement, style: VesselStyle 
     cells = routes.flatMap((_, k2) => Array.from({ length: scene.cells }, (_, i) => ({ k: k2, t: (i + k2 / routes.length) / scene.cells + rnd(-.01, .01), u: rnd(-.6, .6), a: rnd(0, 6.3), w: rnd(-1, 1) })));
   }
 
-  // กรอบวงซูม: วงกลม หรือรูปอวัยวะ (แบบ organ)
-  const frame2 = (g: CanvasRenderingContext2D) => { g.beginPath(); if (style === 'organ') scene.outline(g); else g.arc(0, 0, 1, 0, 7); };
+  // กรอบภาพซูมเป็นรูปอวัยวะนั้น (ลูกค้าเลือกจาก 3 แบบ 25 ธ.ค. 2569)
+  const outline = (g: CanvasRenderingContext2D) => { g.beginPath(); scene.outline(g); };
   function layout() {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
     const d = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
-    const R = Math.min(W * .235, H * .3, 190) * (style === 'organ' ? 1.08 : 1); L = { x: W - R * (style === 'organ' ? 1.1 : 1) - 10, y: H - R * (style === 'organ' ? 1.06 : 1) - 8, r: R }; canvas.parentElement?.style.setProperty('--lens', `${Math.round(R * 2 + 24)}px`);
+    const R = Math.min(W * .235, H * .3, 190) * 1.08; L = { x: W - R * 1.1 - 10, y: H - R * 1.06 - 8, r: R }; canvas.parentElement?.style.setProperty('--lens', `${Math.round(R * 2 + 24)}px`);
     base = document.createElement('canvas'); base.width = canvas.width; base.height = canvas.height;
     const o = base.getContext('2d')!; o.setTransform(d * R, 0, 0, d * R, d * L.x, d * L.y);
-    frame2(o); o.save(); o.clip();
-    o.fillStyle = style === 'shape' ? '#fbf1ea' : scene.tint; o.fillRect(-1.3, -1.3, 2.6, 2.6);
-    if (style === 'tissue' || scene.always) scene.tissue(o);
+    outline(o); o.save(); o.clip();
+    o.fillStyle = scene.tint; o.fillRect(-1.3, -1.3, 2.6, 2.6);
+    scene.tissue?.(o);
     // ผนังทุกเส้นก่อน แล้วช่องเลือดทุกเส้น: ทางแยกจะเชื่อมกันเนียน
     for (const [col, k] of [[WALL, 1.42], [LUMEN, 1]] as const) for (const r of routes) { ribbon(o, r, k); o.fillStyle = col; o.fill(); }
     scene.over?.(o);
@@ -67,13 +66,13 @@ export function createOrganVessel(canvas: HTMLCanvasElement, style: VesselStyle 
     if (spot) beam();
     c.drawImage(base, 0, 0, W, H);
     c.save(); c.translate(L.x, L.y); c.scale(L.r, L.r);
-    frame2(c); c.save(); c.clip(); blood(); scene.live?.(c, grow); c.restore();
-    frame2(c); c.lineJoin = 'round'; c.lineWidth = 7 / L.r; c.strokeStyle = LINE; c.stroke(); c.lineWidth = 3.5 / L.r; c.strokeStyle = '#fff'; c.stroke();
+    outline(c); c.save(); c.clip(); blood(); scene.live?.(c, grow); c.restore();
+    outline(c); c.lineJoin = 'round'; c.lineWidth = 7 / L.r; c.strokeStyle = LINE; c.stroke(); c.lineWidth = 3.5 / L.r; c.strokeStyle = '#fff'; c.stroke();
     c.restore();
   }
   // ลำแสงโยงจากวงเล็กบนอวัยวะไปวงซูม (เส้นสัมผัสนอกของสองวง)
   function beam() {
-    const p = spot!, r = L.r * (style === 'organ' ? .72 : 1), dx = L.x - p.x, dy = L.y - p.y, D = Math.hypot(dx, dy); if (D < r + SPOT) return;
+    const p = spot!, r = L.r * .72, dx = L.x - p.x, dy = L.y - p.y, D = Math.hypot(dx, dy); if (D < r + SPOT) return;
     const a = Math.atan2(dy, dx), k = Math.acos((SPOT - r) / D), on = (o: XY, q: number, t: number) => [o.x + Math.cos(t) * q, o.y + Math.sin(t) * q] as const;
     c.beginPath(); c.moveTo(...on(p, SPOT, a + k)); c.lineTo(...on(L, r, a + k)); c.lineTo(...on(L, r, a - k)); c.lineTo(...on(p, SPOT, a - k)); c.closePath(); c.fillStyle = 'rgb(255 255 255 / .5)'; c.fill();
     c.beginPath(); c.arc(p.x, p.y, SPOT, 0, 7); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = LINE; c.stroke();

@@ -190,7 +190,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   const initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
   // ---------- ภาพเคลื่อนไหวเส้นเลือด (แท็บ 1 เท่านั้น) ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const moB = $('ib-mo-b'), vessel = createOrganVessel($('ib-mo').querySelector('canvas')!, ({ a: 'shape', b: 'tissue', c: 'organ' } as const)[new URLSearchParams(location.search).get('v') as 'a'] ?? 'tissue');
+  const moB = $('ib-mo-b'), vessel = createOrganVessel($('ib-mo').querySelector('canvas')!);
   let tab = 'learn', moOn = !still;
   const syncMotion = () => {
     const on = cur !== 'all' && tab === 'learn';
