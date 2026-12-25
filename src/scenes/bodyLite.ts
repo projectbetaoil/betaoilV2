@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { applyLook, faceZones, ARTERY, type Look } from './organLook';
 import arteries from '@/data/organArteries.json';
 
 export type BodyKey = 'all' | 'brain' | 'neck' | 'heart' | 'liver' | 'kidney' | 'hand';
@@ -17,19 +18,22 @@ interface Opts {
   hotspots?: Record<string, HTMLElement>;
   onSelect?: (k: BodyKey) => void;
   onReady?: () => void;
+  // หน้าตาอวัยวะ (organLook.ts)
+  look?: Look;
   onError?: (e: unknown) => void;
   // จุดบนเส้นเลือดของอวัยวะที่เลือกอยู่ (px ในพื้นที่วาด) ให้หน้าเว็บวาดวงซูมต่อจากจุดนี้ · null = ไม่ได้ดูอวัยวะ · view = ภาพฉาก อ่านได้เฉพาะตอนถูกเรียก
-  onSpot?: (p: { x: number; y: number } | null, view: HTMLCanvasElement) => void;
+  // name = ที่ว่างบนอวัยวะสำหรับวางเลข 1 (แบบเข้าใจง่าย)
+  onSpot?: (p: { x: number; y: number } | null, view: HTMLCanvasElement, name?: { x: number; y: number }) => void;
 }
 
 const URL_MODEL = '/models/body/body-lite.glb';
 // ส่วนที่ไฮไลต์เมื่อเลือกแต่ละจุด + ความทึบของผิวในมุมนั้น
 const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; radius?: number }> = {
-  brain: { parts: ['Brain', 'brainArt'], skin: 0 },
+  brain: { parts: ['Brain', 'brainArt', 'BrainFace'], skin: 0 },
   neck: { parts: ['HeadArteries', 'ArteryBranches', 'Artery'], skin: .3, radius: .16 },
-  heart: { parts: ['Heart', 'heartArt'], skin: 0 },
-  liver: { parts: ['Liver', 'liverArt'], skin: 0 },
-  kidney: { parts: ['Kidney', 'Adrenal', 'kidneyArt'], skin: 0 },
+  heart: { parts: ['Heart', 'heartArt', 'HeartFace'], skin: 0 },
+  liver: { parts: ['Liver', 'liverArt', 'LiverFace'], skin: 0 },
+  kidney: { parts: ['Kidney', 'Adrenal', 'kidneyArt', 'KidneyFace'], skin: 0 },
   hand: { parts: ['LimbArteries'], skin: .3, radius: .22 },
 };
 
@@ -37,15 +41,35 @@ const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; r
 const SPOTS: Partial<Record<BodyKey, THREE.Vector3>> = { neck: new THREE.Vector3(.0285, 1.478, -.128), hand: new THREE.Vector3(.435, 1.1, -.01) };
 for (const [k, a] of Object.entries(arteries)) SPOTS[k as BodyKey] = new THREE.Vector3().fromArray(a.focus!).multiplyScalar(1e-4);
 
+// ที่วางเลข 1 บนอวัยวะ (แบบเข้าใจง่าย)
+const NAMES: Record<Exclude<BodyKey, 'all'>, THREE.Vector3> = { brain: new THREE.Vector3(-.024, 1.715, -.1), neck: new THREE.Vector3(-.045, 1.46, -.1), heart: new THREE.Vector3(-.012, 1.31, -.07), liver: new THREE.Vector3(.055, 1.205, -.09), kidney: new THREE.Vector3(-.075, 1.14, -.12), hand: new THREE.Vector3(.5, 1.03, 0) };
 // เส้นเลือดแตกแขนงบนผิวอวัยวะ: พิกัดเตรียมไว้แล้ว (scripts/bake-organ-arteries.mjs) ที่นี่แค่ทำเป็นท่อปลายเรียวแล้วรวมเป็นชิ้นเดียว
-function arteryMesh(lines: { r: number[]; p: number[] }[]) {
+type Line = { r: number[]; p: number[] };
+// การ์ตูน: ตัดช่วงเส้นเลือดที่พาดทับหน้าออก
+function aroundFace(lines: Line[], zones: ReturnType<typeof faceZones>, min: number): Line[] {
+  const hit = (x: number, y: number) => zones.some((z) => ((x * 1e-4 - z.x) / z.rx) ** 2 + ((y * 1e-4 - z.y) / z.ry) ** 2 < 1);
+  return lines.filter((l) => l.r[0] >= min).flatMap((l) => {
+    const out: Line[] = []; let run: number[] = [];
+    const end = () => { if (run.length >= 12) out.push({ r: l.r, p: run }); run = []; };
+    for (let i = 0; i < l.p.length; i += 3) { if (hit(l.p[i], l.p[i + 1])) end(); else run.push(l.p[i], l.p[i + 1], l.p[i + 2]); }
+    end(); return out;
+  });
+}
+// จุดกลางเส้นเลือดที่ใกล้จุดเดิมที่สุด (หลังตัดช่วงที่ทับหน้าออก)
+function nearest(lines: Line[], to: THREE.Vector3) {
+  const best = to.clone(), p = new THREE.Vector3(); let d = Infinity;
+  for (const l of lines) for (let i = 3; i < l.p.length - 3; i += 3) { p.fromArray(l.p, i).multiplyScalar(1e-4); const e = p.distanceTo(to); if (e < d) { d = e; best.copy(p); } }
+  return best;
+}
+function arteryMesh(all: { r: number[]; p: number[] }[], k: number, min: number) {
+  const lines = all.filter((l) => l.r[0] >= min);
   const geos = lines.map(({ r, p }) => {
     const pts = Array.from({ length: p.length / 3 }, (_, i) => new THREE.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).multiplyScalar(1e-4));
     const seg = pts.length * 2, sides = 6, curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, seg, 1, sides);
     // TubeGeometry รัศมีเท่ากันทั้งเส้น: ย่อแต่ละวงเข้าหาแกนให้ปลายเรียว
     const pos = g.attributes.position, nor = g.attributes.normal, c = new THREE.Vector3();
     for (let i = 0; i <= seg; i++) {
-      const rad = (r[0] + (r[1] - r[0]) * i / seg) * 1e-5; curve.getPointAt(i / seg, c);
+      const rad = (r[0] + (r[1] - r[0]) * i / seg) * 1e-5 * k; curve.getPointAt(i / seg, c);
       for (let j = 0; j <= sides; j++) { const n = i * (sides + 1) + j; pos.setXYZ(n, c.x + nor.getX(n) * rad, c.y + nor.getY(n) * rad, c.z + nor.getZ(n) * rad); }
     }
     return g;
@@ -57,12 +81,13 @@ function arteryMesh(lines: { r: number[]; p: number[] }[]) {
 export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // ขนาดพื้นที่วาด: จำไว้ อัปเดตตอนเปลี่ยนขนาดจอเท่านั้น (อ่านขนาดหลังขยับจุดกระพริบทุกเฟรมจะบังคับให้เบราว์เซอร์คำนวณหน้าใหม่ = กระตุก)
+  const look: Look = opts.look ?? 'real';
   let sw = root.clientWidth || 1, sh0 = root.clientHeight || 1;
   const W = () => sw, H = () => sh0;
-  const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' });
-  // มือถือ/แท็บเล็ต (จอสัมผัส) จอละเอียดมาก: วาดที่ 1.25 เท่าพอ ภาพยังคม แต่การ์ดจอทำงานน้อยลงราวหนึ่งในสาม
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // มือถือ/แท็บเล็ต (จอสัมผัส) จอละเอียดมาก: วาดที่ 1.5 เท่าพอ (ลบรอยหยักขอบด้วย antialias) วาดเฉพาะตอนมีอะไรขยับ
   const touch = matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.25 : 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 1.75));
   renderer.setSize(W(), H());
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -172,9 +197,16 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       groupMeshes.get(grp)!.push(m);
     });
     for (const [k, a] of Object.entries(arteries)) {
-      const m = new THREE.Mesh(arteryMesh(a.lines), new THREE.MeshStandardMaterial({ color: 0xd8262a, emissive: 0x6a0808, roughness: .35, metalness: 0 }));
+      const { k: thick, min } = ARTERY[look], G = k[0].toUpperCase() + k.slice(1);
+      const lines = look === 'toon' ? aroundFace(a.lines, faceZones(G, groupMeshes.get(G) ?? []), min) : a.lines;
+      if (look === 'toon') SPOTS[k as BodyKey] = nearest(lines, SPOTS[k as BodyKey]!);
+      const m = new THREE.Mesh(arteryMesh(lines, thick, min), new THREE.MeshStandardMaterial({ color: 0xd8262a }));
       m.renderOrder = 6; m.userData.grp = `${k}Art`; m.userData.op = 1;
       scene.add(m); allParts.push(m); groupMeshes.set(`${k}Art`, [m]);
+    }
+    for (const { mesh, grp, only } of applyLook(look, { scene, renderer, groups: groupMeshes, onTexture: () => kick() })) {
+      mesh.renderOrder = grp.endsWith('Face') ? 7 : 5; mesh.userData.grp = grp; mesh.userData.op = only ? 0 : 1; mesh.userData.only = only;
+      scene.add(mesh); allParts.push(mesh);
     }
     bodyBox = skin ? new THREE.Box3().setFromObject(skin) : new THREE.Box3().setFromObject(rootObj);
     const A = (rootObj.userData.anchors || gltf.parser.json.scenes?.[0]?.extras?.anchors || {}) as Record<string, number[]>;
@@ -217,7 +249,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       skin!.visible = u.value > .01;
     }
     for (const m of allParts) {
-      const to = !g || g.parts.includes(m.userData.grp) ? 1 : .07;
+      const on = g ? g.parts.includes(m.userData.grp) : !m.userData.only;
+      const to = on ? 1 : m.userData.only ? 0 : .07;
       let op = m.userData.op as number;
       if (Math.abs(op - to) > .005) { op += (to - op) * kf; busy = true; } else op = to;
       m.userData.op = op;
@@ -239,7 +272,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     const spot = cur === 'all' ? null : SPOTS[cur];
     if (opts.onSpot) {
       if (!spot) opts.onSpot(null, renderer.domElement);
-      else { tmp.copy(spot).project(camera); opts.onSpot({ x: (tmp.x + 1) / 2 * W(), y: (1 - tmp.y) / 2 * H() }, renderer.domElement); }
+      else { const px = (v: THREE.Vector3) => { tmp.copy(v).project(camera); return { x: (tmp.x + 1) / 2 * W(), y: (1 - tmp.y) / 2 * H() }; }; opts.onSpot(px(spot), renderer.domElement, px(NAMES[cur as Exclude<BodyKey, 'all'>])); }
     }
     if (busy) settleFrames = 30; else settleFrames--;
     if (settleFrames > 0 && !document.hidden && !gone) requestAnimationFrame(frame); else running = false;
