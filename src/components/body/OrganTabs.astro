@@ -1,29 +1,34 @@
 ---
-// แท็บ 3 ส่วนของอวัยวะ ตาม wireframe ของทีม (23 ธ.ค. 2569): 1 · อาการ / 2 · สรรพคุณ / 3 · รีวิว
-// แท็บ 2 ชื่อ "สรรพคุณ" ตามแบบ แต่ข้างในใช้ข้อมูลตามฉลากไปก่อน · ได้ข้อความที่ได้รับอนุญาตโฆษณา (ฆอ.) แล้ว ใส่ที่ approved ของจุดนั้นใน src/data/body.ts จะแสดงแทนเอง
+// แท็บ 3 ส่วนของอวัยวะ: อาการ / ผลิตภัณฑ์ / รีวิว (wireframe 23 ธ.ค. 2569 · แท็บ 2 เดิมชื่อ "สรรพคุณ" เปลี่ยนเป็นรายการสินค้าของร้านเมื่อ 25 ธ.ค. 2569)
 // ใช้ในแผงข้อมูลของหน้า 3D (/body/3d/) · pre = คำนำหน้า id กันซ้ำเมื่อมีหลายอวัยวะในหน้าเดียว
 // ท้ายแต่ละส่วนมีปุ่ม "ต่อไป" พาไปส่วนถัดไป · แท็บ 3 เปิดแผ่นรีวิวเลื่อนขึ้นทับ (อยู่ในหน้า 3d.astro ใช้ร่วมทุกจุด)
-// ⚠ กฎ อย.: แท็บ 1 เป็นความรู้ทั่วไป ไม่พูดถึงสินค้า · แท็บ 2 มีแต่ข้อมูลตามฉลาก (ข้อความสรรพคุณใน wireframe ยังไม่มีเลข ฆอ. ดู src/data/body.ts)
+// ⚠ กฎ อย. (ประกาศหลักเกณฑ์การโฆษณาอาหาร พ.ศ. 2564 ข้อ 4 และบัญชี 1): ห้ามสื่อว่าสินค้าเหมาะกับอาการหรืออวัยวะใด รวมถึงคำว่า "บำรุงสมอง ตับ ไต" และภาพที่สื่อแบบเดียวกัน
+//   แท็บ 1 จึงไม่พูดถึงสินค้า · แท็บ 2 เป็นรายการเดียวกันทุกจุด มีแต่ชื่อ ส่วนประกอบ และราคา ใช้ points ไม่ใช้ tagline (บางตัวพูดถึงอวัยวะ)
 // ไม่มี JS = ทั้ง 3 ส่วนเรียงลงมาให้อ่านครบ
-import Disclaimer from '@/components/ui/Disclaimer.astro';
+import Row from './ProductRow.astro';
 import type { BodyPoint } from '@/data/body';
-import { ingredients, others } from '@/data/ingredients';
-import { product, brand } from '@/data/site';
+import { products, findProduct } from '@/data/products';
+import { brand } from '@/data/site';
 import { allArticles } from '@/lib/articles';
 
-interface Props { p: BodyPoint; pre?: string; next?: { n: number; name: string } }
+interface Props { p: BodyPoint; pre?: string; next?: { name: string } }
 const { p, pre = '', next } = Astro.props;
 const arts = (await allArticles()).filter((a) => p.articles.includes(a.id));
-const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], ['voice', 'รีวิว']];
+const tabs = [['learn', 'อาการ'], ['label', 'ผลิตภัณฑ์'], ['voice', 'รีวิว']];
+// สินค้าที่ขายอยู่ ลำดับเดียวกันทุกจุด โชว์ 4 ตัวแรก ที่เหลือกดดูเพิ่ม
+const FIRST = 4;
+const shop = products.filter((x) => x.status === 'active');
+// จับคู่สินค้ากับจุดนี้ได้เฉพาะข้อความที่มีเลข ฆอ. (approved ใน src/data/body.ts)
+const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug); return item ? [{ ...a, item }] : []; });
 ---
 <div class="tw" data-tabs>
   <div class="tabs" role="tablist" aria-label={`เรื่องของ${p.name}`} hidden>
-    {tabs.map(([k, l], j) => <button type="button" role="tab" id={`${pre}t-${k}`} aria-controls={`${pre}p-${k}`} aria-selected={j === 0 ? 'true' : 'false'} tabindex={j === 0 ? 0 : -1} data-tab={k}>{j + 1} · {l}</button>)}
+    {tabs.map(([k, l], j) => <button type="button" role="tab" id={`${pre}t-${k}`} aria-controls={`${pre}p-${k}`} aria-selected={j === 0 ? 'true' : 'false'} tabindex={j === 0 ? 0 : -1} data-tab={k}>{l}</button>)}
   </div>
 
   <section class="panel" id={`${pre}p-learn`} role="tabpanel" aria-labelledby={`${pre}t-learn`}>
     <h2>อาการที่พบ</h2>
-    <ul class="chips">{p.signs.map((s) => <li>{s}</li>)}</ul>
+    <ul class="signs">{p.signs.map((s) => <li>{s}</li>)}</ul>
     <p class="hint">อาการเหล่านี้เกิดได้จากหลายสาเหตุ เป็นความรู้ทั่วไป ไม่ใช่การวินิจฉัย</p>
     <h3>เรื่องที่ควรรู้เกี่ยวกับ{p.name}</h3>
     <p>{p.intro}</p>
@@ -39,23 +44,21 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
       <ul class="rel">{arts.map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.title}</a></li>)}</ul>
     </>}
     <p class="src">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำวินิจฉัยหรือคำแนะนำในการรักษา ถ้ามีอาการหรือสงสัย ควรปรึกษาแพทย์</p>
-    <button type="button" class="nx" data-go="label" hidden>เลื่อนต่อ: สรรพคุณ <span aria-hidden="true">⌄</span></button>
+    <button type="button" class="nx" data-go="label" hidden>เลื่อนต่อ: ผลิตภัณฑ์ <span aria-hidden="true">⌄</span></button>
   </section>
 
   <section class="panel" id={`${pre}p-label`} role="tabpanel" aria-labelledby={`${pre}t-label`}>
-    <h2>สรรพคุณ <small class="sub">ข้อมูลตามฉลาก BetaOil</small></h2>
-    {p.approved
-      ? <p class="ok">{p.approved.copy} <small>(ฆอ. {p.approved.adNo})</small></p>
-      : <p>ข้อมูลส่วนนี้เหมือนกันทุกจุด เป็นข้อมูลบนฉลากผลิตภัณฑ์ ไม่ได้บอกผลต่อ{p.name}หรืออวัยวะใด</p>}
-    <ul class="chk">
-      <li><b>เลขสารบบอาหาร</b> {product.fdaNumber}</li>
-      <li><b>ขนาด</b> {product.packSize}</li>
-      <li><b>วิธีรับประทาน</b> {product.dosage}</li>
-    </ul>
-    <h3>ส่วนประกอบใน 1 แคปซูล</h3>
-    <ul class="ing">{ingredients.map((g) => <li><a href={`/ingredients/${g.slug}/`}>{g.name}</a><span>{g.mg} มก.</span></li>)}{others.map((g) => <li>{g.title}<span>{g.mg} มก.</span></li>)}</ul>
-    <Disclaimer />
-    <p class="more"><a href="/products/beta-oil/">ดูรายละเอียดสินค้าทั้งหมด →</a></p>
+    <h2>ผลิตภัณฑ์ที่ Relife จำหน่าย</h2>
+    {ok.length > 0 && <ul class="pd">{ok.map((a) => <Row item={a.item} note={`${a.copy} (ฆอ. ${a.adNo})`} />)}</ul>}
+    <p class="hint">รายการเดียวกันทุกจุด ไม่ได้แยกตามอาการ</p>
+    <ul class="pd">{shop.slice(0, FIRST).map((x) => <Row item={x} />)}</ul>
+    {shop.length > FIRST && (
+      <details class="pd-more">
+        <summary>ดูอีก {shop.length - FIRST} รายการ</summary>
+        <ul class="pd">{shop.slice(FIRST).map((x) => <Row item={x} />)}</ul>
+      </details>
+    )}
+    <p class="src">อ่านคำเตือนในฉลากก่อนบริโภค ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค ผู้มีโรคประจำตัวหรือใช้ยาเป็นประจำ ควรปรึกษาแพทย์หรือเภสัชกรก่อน</p>
     <button type="button" class="nx" data-go="voice" hidden>เลื่อนต่อ: รีวิวจากลูกค้า <span aria-hidden="true">⌄</span></button>
   </section>
 
@@ -68,7 +71,7 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
       <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ปรึกษาทาง LINE</a>
       <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
     </div>
-    {next && <button type="button" class="nx" data-next-point>ถัดไป: จุด {next.n} {next.name} <span aria-hidden="true">→</span></button>}
+    {next && <button type="button" class="nx" data-next-point>ถัดไป: {next.name} <span aria-hidden="true">→</span></button>}
   </section>
 
 </div>
@@ -100,19 +103,19 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
 </script>
 
 <style>
-  /* แท็บ 3 ปุ่มแถวเดียว กว้างเท่ากัน (wireframe) */
-  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; }
-  .tabs button { min-height: 48px; padding: 0 4px; border-radius: 12px; border: 1.5px solid #e0cfa6; background: none; font: inherit; font-size: 17px; font-weight: 600; color: #5a4526; cursor: pointer; white-space: nowrap; }
-  .tabs button[aria-selected="true"] { background: #3a1d0c; border-color: #3a1d0c; color: #fff; font-weight: 700; }
-  .tabs button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
-  @media (max-width: 379px) { .tabs button { font-size: 16px; } }
+  /* แท็บ 3 ช่องกว้างเท่ากัน (wireframe) เป็นตัวหนังสือกับเส้นใต้ ไม่มีกรอบ */
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px; border-bottom: 1.5px solid #eadfc4; }
+  .tabs button { min-height: 48px; margin-bottom: -1.5px; padding: 0 4px; border: 0; border-bottom: 4px solid transparent; background: none; font: inherit; font-size: 19px; font-weight: 600; color: #6f5f45; cursor: pointer; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { border-color: #b3261e; color: #2b1509; font-weight: 700; }
+  .tabs button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: -3px; }
 
   .panel h2 { margin: 0 0 12px; font-size: 20px; }
   .panel h3 { margin: 18px 0 8px; font-size: 18px; }
   .panel p { margin: 0 0 10px; line-height: 1.65; }
-  .chips { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips li { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; border: 1.5px solid #c9a65c; font-weight: 600; }
-  .panel h2 .sub { display: block; font-size: 16px; font-weight: 600; color: #6f5f45; }
+  /* อาการ: รายการอ่านอย่างเดียว ไม่ทำเป็นปุ่ม */
+  .signs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 14px; font-size: 19px; line-height: 1.4; font-weight: 600; }
+  .signs li { position: relative; padding-left: 20px; }
+  .signs li::before { content: ''; position: absolute; left: 0; top: .5em; width: 9px; height: 9px; border-radius: 50%; background: #d9483b; }
   .hint { font-size: 15px; color: #6f5f45; }
   .facts { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
   .doc { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: #fbf6ec; }
@@ -122,18 +125,17 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
   .doc.urgent h3 { color: #b3261e; }
   .rel { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   .src { margin-top: 14px !important; font-size: 15px; color: #6f5f45; }
-  .chk { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
-  .chk li { position: relative; padding-left: 32px; line-height: 1.55; }
-  .chk li::before { content: '✓'; position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #e7f3e4; color: #2d6a1f; font-weight: 700; font-size: 15px; }
-  .chk b { color: #6f5f45; font-weight: 600; margin-right: 4px; }
-  .ing { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .ing li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #eeddb8; }
-  .ing span { flex: none; font-weight: 600; }
-  .ok small { color: #6f5f45; }
-  .more { margin-top: 12px !important; }
+  .pd { list-style: none; margin: 0; padding: 0; }
+  .pd-more summary { display: flex; align-items: center; justify-content: center; min-height: 52px; border: 1.5px solid #d9c391; border-radius: 14px; font-weight: 700; color: #3a1d0c; cursor: pointer; list-style: none; }
+  .pd-more summary::-webkit-details-marker { display: none; }
+  .pd-more summary:hover { background: #fbf6ec; }
+  .pd-more summary:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+  .pd + .pd-more { margin-top: 12px; }
+  .pd-more[open] { margin-top: 0 !important; border-top: 1px solid #eadfc4; }
+  .pd-more[open] summary { display: none; }
   .all { margin-left: 10px; font-weight: 600; }
-  /* ปุ่ม "เลื่อนต่อ" (wireframe): ติดขอบล่างของแผงตลอด เห็นทางไปต่อโดยไม่ต้องเลื่อนอ่านจนจบ */
-  .nx { position: sticky; bottom: 12px; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 14px; background: #f3dda8; color: #3a1d0c; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 12px #fffdf6, 0 -14px 14px 6px #fffdf6; }
+  /* ปุ่ม "เลื่อนต่อ" (wireframe) อยู่ท้ายเนื้อหา ไม่ลอยบังตัวหนังสือ */
+  .nx { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 14px; background: #f3dda8; color: #3a1d0c; font: inherit; font-weight: 700; cursor: pointer; }
   .nx[hidden] { display: none; }
   .nx:hover { background: #ecd08d; }
   .nx:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }

@@ -19,9 +19,8 @@ interface Opts {
   onSelect?: (k: BodyKey) => void;
   onReady?: () => void;
   onError?: (e: unknown) => void;
-  // จุดบนเส้นเลือดของอวัยวะที่เลือกอยู่ (px ในพื้นที่วาด) ให้หน้าเว็บวาดวงซูมต่อจากจุดนี้ · null = ไม่ได้ดูอวัยวะ · view = ภาพฉาก อ่านได้เฉพาะตอนถูกเรียก
-  // name = ที่ว่างบนอวัยวะสำหรับวางเลข 1 (แบบเข้าใจง่าย)
-  onSpot?: (p: { x: number; y: number } | null, view: HTMLCanvasElement, name?: { x: number; y: number }) => void;
+  // จุดบนเส้นเลือดของอวัยวะที่เลือกอยู่ (px ในพื้นที่วาด) ให้หน้าเว็บวาดวงซูมต่อจากจุดนี้ · null = ไม่ได้ดูอวัยวะ
+  onSpot?: (p: { x: number; y: number } | null) => void;
 }
 
 const URL_MODEL = '/models/body/body-lite.glb';
@@ -39,8 +38,6 @@ const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; r
 const SPOTS: Partial<Record<BodyKey, THREE.Vector3>> = { neck: new THREE.Vector3(.0285, 1.478, -.128), hand: new THREE.Vector3(.435, 1.1, -.01) };
 for (const [k, a] of Object.entries(arteries)) SPOTS[k as BodyKey] = new THREE.Vector3().fromArray(a.focus!).multiplyScalar(1e-4);
 
-// ที่วางเลข 1 บนอวัยวะ (แบบเข้าใจง่าย)
-const NAMES: Record<Exclude<BodyKey, 'all'>, THREE.Vector3> = { brain: new THREE.Vector3(-.024, 1.715, -.1), neck: new THREE.Vector3(-.045, 1.46, -.1), heart: new THREE.Vector3(-.012, 1.31, -.07), liver: new THREE.Vector3(.055, 1.205, -.09), kidney: new THREE.Vector3(-.075, 1.14, -.12), hand: new THREE.Vector3(.5, 1.03, 0) };
 // เส้นเลือดแตกแขนงบนผิวอวัยวะ: พิกัดเตรียมไว้แล้ว (scripts/bake-organ-arteries.mjs) ที่นี่แค่ทำเป็นท่อปลายเรียวแล้วรวมเป็นชิ้นเดียว
 function arteryMesh(lines: { r: number[]; p: number[] }[]) {
   const geos = lines.filter((l) => l.r[0] >= ARTERY.min).map(({ r, p }) => {
@@ -115,7 +112,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     else for (const n of g.parts) for (const m of groupMeshes.get(n) || []) box.expandByObject(m);
     if (box.isEmpty()) return homeView();
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-    const fh = Math.max(.3, (H() - 2 * inset.y - (inset.y ? 90 : 0)) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
+    const fh = Math.max(.3, (H() - 2 * inset.y - (inset.y ? 36 : 0)) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
     const tanV = Math.tan(camera.fov * Math.PI / 360);
     const d = Math.max(s.y * .62 / (tanV * fh), s.x * .62 / (tanV * camera.aspect * fw), .32) + s.z / 2;
     goal.tgt.copy(c); goal.pos.set(c.x, c.y + s.y * .08, c.z + d);
@@ -222,7 +219,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       skin!.visible = u.value > .01;
     }
     for (const m of allParts) {
-      const to = !g || g.parts.includes(m.userData.grp) ? 1 : .07;
+      const to = !g || g.parts.includes(m.userData.grp) ? 1 : g.skin ? .07 : 0; // ดูอวัยวะเดี่ยว: ซ่อนส่วนอื่นให้หมด ภาพจะไม่รก
       let op = m.userData.op as number;
       if (Math.abs(op - to) > .005) { op += (to - op) * kf; busy = true; } else op = to;
       m.userData.op = op;
@@ -243,8 +240,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     }
     const spot = cur === 'all' ? null : SPOTS[cur];
     if (opts.onSpot) {
-      if (!spot) opts.onSpot(null, renderer.domElement);
-      else { const px = (v: THREE.Vector3) => { tmp.copy(v).project(camera); return { x: (tmp.x + 1) / 2 * W(), y: (1 - tmp.y) / 2 * H() }; }; opts.onSpot(px(spot), renderer.domElement, px(NAMES[cur as Exclude<BodyKey, 'all'>])); }
+      if (!spot) opts.onSpot(null);
+      else { tmp.copy(spot).project(camera); opts.onSpot({ x: (tmp.x + 1) / 2 * W(), y: (1 - tmp.y) / 2 * H() }); }
     }
     if (busy) settleFrames = 30; else settleFrames--;
     if (settleFrames > 0 && !document.hidden && !gone) requestAnimationFrame(frame); else running = false;
