@@ -3,6 +3,7 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
+import ProductBenefits from '@/components/product/ProductBenefits.astro';
 import { HERO_SIZES, trimAvif } from '@/lib/product-shot';
 import ProductValueBar from '@/components/product/ProductValueBar.astro';
 import ProductHowTo from '@/components/product/ProductHowTo.astro';
@@ -44,6 +45,7 @@ const productLd = {
   <ProductHero />
   <div class="wrap">
     <ProductValueBar />
+    {lang === 'th' && <ProductBenefits slug="beta-oil" name="BetaOil" />}
     <ProductHowTo />
     <ProductDetails />
     <ProductMore />

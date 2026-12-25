@@ -1,0 +1,39 @@
+---
+// หน้าสินค้า: สรรพคุณและข้อควรระวัง ใต้ส่วนซื้อ · ข้อความมาจาก src/data/benefits.ts ที่เดียวกับแท็บผลิตภัณฑ์ของหน้าอวัยวะ
+import { benefits } from '@/data/benefits';
+import Icon from '@/components/ui/Icon.astro';
+interface Props { slug: string; name: string }
+const { slug, name } = Astro.props;
+const b = benefits[slug];
+const cream = slug === 'beta-care-cream'; // ครีมทาผิว ไม่เกี่ยวกับยากินประจำ
+---
+{b && (
+  <section class="bn" aria-labelledby="bn-h">
+    <div>
+      <h2 id="bn-h">สรรพคุณของ{name}</h2>
+      <ul class="good">{b.good.map((x) => <li><Icon name="check" size={22} stroke={2.75} /><span>{x}</span></li>)}</ul>
+    </div>
+    <div class="care">
+      <h3>ข้อควรระวัง</h3>
+      {!cream && <p><b>ห้ามหยุดยาที่แพทย์สั่ง</b> ถ้าใช้ยาประจำ ปรึกษาแพทย์หรือเภสัชกรก่อนทานผลิตภัณฑ์</p>}
+      <ul>{b.care.map((x) => <li>{x}</li>)}</ul>
+    </div>
+  </section>
+)}
+
+<style>
+  .bn { display: grid; gap: 20px; padding-block: 32px 12px; }
+  h2 { margin: 0 0 14px; font-size: 22px; }
+  h3 { margin: 0 0 8px; font-size: 20px; }
+  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  li { font-size: 18px; line-height: 1.6; color: #2f2b25; }
+  .good li { display: flex; gap: 10px; align-items: flex-start; }
+  .good :global(svg) { flex: none; margin-top: 4px; color: #2f6b35; }
+  .care { padding: 18px; border-radius: 14px; background: #fff1e6; }
+  .care p { margin: 0 0 12px; font-size: 18px; line-height: 1.6; color: #2f2b25; }
+  .care b { display: block; color: #9c3412; }
+  .care ul { gap: 8px; }
+  .care li { position: relative; padding-left: 18px; }
+  .care li::before { content: ''; position: absolute; left: 2px; top: .68em; width: 7px; height: 7px; border-radius: 50%; background: #b4431c; }
+  @media (min-width: 900px) { .bn { grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; } .care { padding: 22px 24px; } }
+</style>

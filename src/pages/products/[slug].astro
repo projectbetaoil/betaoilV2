@@ -1,10 +1,11 @@
 ---
 // /products/<slug>/ แม่แบบหน้าสินค้าสำหรับสินค้าทุกตัวนอกจาก BetaOil (BetaOil มีหน้าของตัวเอง: beta-oil.astro)
 // ข้อมูลทั้งหมดมาจาก src/data/products.ts · สร้างหน้าเฉพาะสินค้าที่ status = 'active'
-// ⚠ กฎ อย.: เนื้อหาบนหน้านี้ห้ามอ้างว่ารักษา ป้องกัน หรือลดโรค
+// ⚠ กฎ อย.: เนื้อหาบนหน้านี้ห้ามอ้างว่ารักษา ป้องกัน หรือลดโรค ยกเว้นสรรพคุณใน src/data/benefits.ts ที่เจ้าของงานให้ใส่ (ดูหมายเหตุในไฟล์นั้น)
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
+import ProductBenefits from '@/components/product/ProductBenefits.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { activeProducts, type ShopProduct } from '@/data/products';
@@ -36,6 +37,7 @@ const ld = {
   <JsonLd slot="head" data={ld} />
   <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: item.shortName, href: item.url }]} /></div>
   <ProductHero item={item} />
+  <div class="wrap"><ProductBenefits slug={item.slug} name={item.shortName} /></div>
   {item.highlights?.length ? (
     <section class="wrap hl" aria-labelledby="hl-h">
       <h2 id="hl-h">จุดเด่นของ{item.shortName}</h2>
