@@ -3,12 +3,16 @@
 // - แต่ละจุดเป็นปัญหาของอวัยวะนั้นเอง (ลูกค้าท้วง 25 ธ.ค. 2569 "ทุกอวัยวะเป็นแค่ไขมันอุดตันอย่างเดียวเลยหรอ")
 //   สมอง: เซลล์สมองส่งสัญญาณช้าลง · ท้ายทอย: กล้ามเนื้อคอตึงเป็นก้อน · หัวใจ: ไขมันเกาะหลอดเลือด · ตับ: ไขมันสะสมในเนื้อตับ
 //   ไต: ตัวกรองเสื่อม · ปลายมือ: เส้นประสาทส่งความรู้สึกได้น้อยลง
-// - อาการของแต่ละภาพค่อยๆ ชัดขึ้นราว 6 วิ แล้วค้างไว้
+// - กดอาการแล้วภาพเปลี่ยนเป็นเรื่องของอาการนั้น (organSignScenes.ts · ลูกค้าขอ 25 ธ.ค. 2569 "แต่ละอาการกับภาพต้องสัมพันธ์กัน")
+// - อาการของแต่ละภาพค่อยๆ ชัดขึ้นราว 4 วิ แล้วค้างไว้
 // - พื้นกับผนังวาดเก็บไว้ครั้งเดียว วาดใหม่เฉพาะเม็ดเลือดกับคราบ ไม่เกิน 30 เฟรม/วิ · หยุดวาดเมื่อซ่อนหรือสลับแท็บ
-// ⚠ อย.: เป็นความรู้ทั่วไปของแท็บ "อาการ" เท่านั้น ห้ามใช้คู่กับสินค้า และห้ามทำภาพ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
-import { SCENES, N, trace, type Pt, type Scene } from './organVesselScenes';
+// ⚠ อย.: ภาพบอกเฉพาะที่มาของอาการ ไม่มีสินค้าในภาพ และห้ามทำภาพ "ดีขึ้นหลังทาน" หรือ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
+import { SCENES as ORGANS, N, trace, type Pt, type Scene } from './organVesselScenes';
+import { SIGNS } from './organSignScenes';
 
-const GROW = 6;
+const SCENES: Record<string, Scene> = { ...ORGANS, ...SIGNS };
+
+const GROW = 4;
 const SPOT = 13; // รัศมีวงเล็กบนอวัยวะ (px)
 const LINE = '#a3201d';
 // ผนังหลอดเลือดจากนอกเข้าใน: ขอบ ชั้นนอก ชั้นใน ช่องเลือด กลางช่องสว่าง (สี, สัดส่วนรัศมี)
@@ -52,7 +56,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
     const d = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
-    const R = Math.min(W * .235, H * .3, 190) * 1.08; L = { x: W - R * 1.1 - 10, y: H - R * 1.06 - 8, r: R }; canvas.parentElement?.style.setProperty('--lens', `${Math.round(R * 2 + 24)}px`);
+    const R = Math.min(W * .235, H * .3, 190) * 1.08; L = { x: W - R * 1.1 - 10, y: H - R * 1.13 - 6, r: R }; canvas.parentElement?.style.setProperty('--lens', `${Math.round(R * 2 + 24)}px`);
     base = document.createElement('canvas'); base.width = canvas.width; base.height = canvas.height;
     const o = base.getContext('2d')!; o.setTransform(d * R, 0, 0, d * R, d * L.x, d * L.y);
     outline(o); o.save(); o.clip();
@@ -70,7 +74,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
   function draw() {
     if (!W || !base) return;
     c.clearRect(0, 0, W, H);
-    if (spot) beam();
+    if (spot && !scene.away) beam();
     c.drawImage(base, 0, 0, W, H);
     c.save(); c.translate(L.x, L.y); c.scale(L.r, L.r);
     outline(c); c.save(); c.clip(); blood(); scene.live?.(c, grow, clock, fatBall()); c.restore();
@@ -86,11 +90,12 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
   }
 
   function blood() {
-    for (const q of cells) {
+    cells.forEach((q, i) => {
+      const on = 1 - grow * (1 - (scene.keep?.(q.t, i) ?? 1)); if (on < .02) return;
       const R = routes[q.k], p = at(R, q.t), up = p.r - thick(R, q.t, -1, p.r), dn = p.r - thick(R, q.t, 1, p.r), r = Math.min(.08, p.r * .46, (up + dn) * .44);
       const lo = -up + r, hi = dn - r, off = lo + (hi - lo) * (q.u + 1) / 2;
-      c.save(); c.translate(p.x + p.nx * off, p.y + p.ny * off); c.rotate(q.a); c.drawImage(redCell(), -r, -r, r * 2, r * 2); c.restore();
-    }
+      c.save(); c.translate(p.x + p.nx * off, p.y + p.ny * off); c.rotate(q.a); c.globalAlpha = on; c.drawImage(redCell(), -r, -r, r * 2, r * 2); c.restore();
+    });
     // เส้นที่ใช้ต้นทางร่วมกันใช้คราบชุดเดียวกัน วาดครั้งเดียว
     if (grow > .02) {
       c.save(); c.beginPath(); for (const R of routes) ribbon(c, R, 1.04, true); c.clip(); // คราบแนบผนังพอดี ไม่ล้นออกนอกเส้น

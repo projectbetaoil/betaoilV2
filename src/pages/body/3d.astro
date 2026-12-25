@@ -90,7 +90,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     <!-- ภาพเคลื่อนไหวข้างในอวัยวะ พาดหน้าอวัยวะ (wireframe 3.1a) เฉพาะแท็บ "อาการ" · ดู src/scenes/organVessel.ts -->
     <div class="ib-mo" id="ib-mo">
       <canvas aria-hidden="true"></canvas>
-      <p class="ib-cap"><b><span id="ib-cap-f">ไขมันเกาะผนัง</span><span id="ib-cap-n">หลอดเลือด</span></b> ภาพจำลอง</p>
+      <p class="ib-cap"><b><span id="ib-cap-f">ไขมันเกาะผนัง</span><span id="ib-cap-n">หลอดเลือด</span></b> <span>ภาพจำลอง<i id="ib-cap-w" hidden>ตัวอย่าง</i></span></p>
       <button type="button" id="ib-mo-b" aria-label="หยุดภาพเคลื่อนไหว"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path class="pa" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /><path class="pl" d="M8 5l11 7-11 7z" /></svg></button>
     </div>
 
@@ -189,18 +189,22 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   let cur = 'all';
   // เปิดมาจากหน้าแรก /body/3d/?p=<id> (หรือหน้าอวัยวะเดิมที่ส่งต่อมา) → เลือกอวัยวะนั้นเลย
   const initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
-  // ---------- ภาพเคลื่อนไหวเส้นเลือด (แท็บ 1 เท่านั้น) ----------
+  // ---------- ภาพเคลื่อนไหวเส้นเลือด (แท็บ 1 และเมื่อเลือกอาการแล้วในแท็บ 2) ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const moB = $('ib-mo-b'), vessel = createOrganVessel($('ib-mo').querySelector('canvas')!);
-  let tab = 'learn', moOn = !still;
+  // pic = ภาพของอาการที่กด ไม่มี = ภาพหลักของอวัยวะ
+  let tab = 'learn', moOn = !still, pic: { k: string; cap: string[] } | null = null;
+  const lens = () => cur !== 'all' && (tab === 'learn' || (tab === 'label' && !!pic));
+  const drawPic = () => { const it = byK[cur]; if (!it) return; [$('ib-cap-f').textContent, $('ib-cap-n').textContent] = pic?.cap ?? it.cap; $('ib-cap-w').hidden = !pic; vessel.reset(pic?.k ?? cur, still); };
+  sheet.addEventListener('ib-sign', (e) => { const d = (e as CustomEvent).detail; if (!d && !pic) return; pic = d; drawPic(); });
   const syncMotion = () => {
-    const on = cur !== 'all' && tab === 'learn';
-    ib.dataset.tab = tab;
+    const on = lens();
+    ib.toggleAttribute('data-lens', on);
     if (on && moOn) { vessel.play(); ib.dataset.moving = ''; } else { vessel.pause(); delete ib.dataset.moving; }
     moB.setAttribute('aria-label', moOn ? 'หยุดภาพเคลื่อนไหว' : 'เล่นภาพเคลื่อนไหว');
   };
   const setTab = (t: string) => { tab = t; syncMotion(); reInset(); };
-  moB.addEventListener('click', () => { moOn = !moOn; if (moOn && still) vessel.reset(cur); syncMotion(); });
+  moB.addEventListener('click', () => { moOn = !moOn; if (moOn && still) vessel.reset(pic?.k ?? cur); syncMotion(); });
   const show = (k: string) => {
     cur = k;
     const it = byK[k];
@@ -215,7 +219,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
       if (!s.hidden && !was) s.querySelector('[data-tabs]')?.dispatchEvent(new CustomEvent('ib-reset'));
     });
     sheet.scrollTop = 0;
-    if (it) { mini.style.setProperty('--x', `${it.x}%`); mini.style.setProperty('--y', `${it.y}%`); [$('ib-cap-f').textContent, $('ib-cap-n').textContent] = it.cap; tab = 'learn'; vessel.reset(k, still); }
+    if (it) { mini.style.setProperty('--x', `${it.x}%`); mini.style.setProperty('--y', `${it.y}%`); tab = 'learn'; drawPic(); }
     syncMotion();
     setReviews(false);
   };
@@ -236,8 +240,8 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     // มือถือ ทั้งร่าง: แผงเลือก 6 จุดอยู่ครึ่งล่าง → หุ่นย่อลงอยู่ในพื้นที่ด้านบน ไม่ถูกบัง
     // มือถือ ทั้งร่าง: หุ่นอยู่ในพื้นที่ระหว่างแถบปุ่มกลับ (64px ดู homeView) กับแถบ ‹ ทั้งร่าง › ด้านล่าง ไม่ถูกบัง
     if (k === 'all') return wide.matches ? [0, 0] : [0, (ib.clientHeight - nav.getBoundingClientRect().top + ib.getBoundingClientRect().top + 4 - 64) / 2];
-    // อวัยวะ: แท็บ "อาการ" มีวงซูมเส้นเลือดอยู่ขวาล่าง อวัยวะจึงเยื้องซ้าย · แท็บอื่นอยู่กลางพื้นที่ว่าง
-    const moving = tab === 'learn';
+    // อวัยวะ: ตอนมีภาพซูมอยู่ขวาล่าง อวัยวะเยื้องซ้าย · ไม่มีภาพซูมอยู่กลางพื้นที่ว่าง
+    const moving = lens();
     if (wide.matches) return [(sheet.offsetWidth + 24) / 2 + (moving ? ib.clientWidth * .08 : 0), moving ? ib.clientHeight * .05 : 0];
     if (flat.matches) return [sheet.offsetWidth / 2 + (moving ? ib.clientWidth * .1 : 0), moving ? ib.clientHeight * .08 : 0];
     const free = ib.clientHeight - sheet.offsetHeight;
@@ -432,17 +436,18 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
 
   /* ภาพเคลื่อนไหวเส้นเลือด: วางครึ่งล่างของพื้นที่ภาพ ลากหมุนอวัยวะผ่านได้ ยกเว้นปุ่มเล่น/หยุด */
   .ib-mo { position: absolute; z-index: 2; left: 0; right: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s; }
-  .ib:is([data-state="ready"], [data-state="failed"]):not([data-sel="all"])[data-tab="learn"] .ib-mo { opacity: 1; visibility: visible; }
+  .ib:is([data-state="ready"], [data-state="failed"]):not([data-sel="all"])[data-lens] .ib-mo { opacity: 1; visibility: visible; }
   .ib-mo canvas { display: block; width: 100%; height: 100%; }
   /* คำบรรยายภาพ: ข้อความเดียว ไม่มีกล่อง ขอบเรืองสีพื้นให้อ่านออกแม้ทับภาพ */
   .ib-cap { position: absolute; z-index: 0; left: 16px; bottom: 12px; margin: 0; font-size: 15px; line-height: 1.35; color: #6f5f45; text-shadow: 0 0 6px #fbf1dc, 0 0 6px #fbf1dc, 0 0 3px #fbf1dc; }
   .ib-cap::before { content: ''; position: absolute; inset: -14px -22px; z-index: -1; background: radial-gradient(closest-side, rgb(250 238 214 / .92) 55%, transparent); }
   .ib-cap b, .ib-cap span { display: block; }
+  .ib-cap i { font-style: normal; }
   .ib-cap b { font-size: 18px; color: #3a1d0c; }
   .ib-mo button { position: absolute; right: 12px; bottom: 10px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #3a1d0c; box-shadow: 0 4px 14px -4px rgb(90 60 10 / .5); pointer-events: auto; cursor: pointer; }
   .ib:not([data-moving]) .ib-mo .pa, .ib[data-moving] .ib-mo .pl { display: none; }
 
-  @media (max-width: 379px) { .ib-cap b { font-size: 17px; } }
+  @media (max-width: 379px) { .ib-cap i { display: none; } .ib-cap b { font-size: 17px; } }
   /* จอเตี้ย: แผงข้อมูลเตี้ยลงนิด ให้อวัยวะกับวงซูมมีที่พอ */
   @media (max-width: 899px) and (max-height: 700px) { .ib { --sh: 51% !important; } }
 
