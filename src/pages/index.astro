@@ -16,7 +16,7 @@ import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ร�
 import ProductFacts from '@/components/home/ProductFacts.astro';       // 5.5 ข้อมูลบนฉลาก: ส่วนประกอบ วิธีทาน ข้อควรระวัง มาตรฐาน (ต่อจากวงล้อ)
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
 import HowToTake from '@/components/home/HowToTake.astro';           // 10 วันละ 1 แคปซูล ก่อนนอน + ปุ่มวิธีทาน (ตามดีไซน์ ต่อจากลูกโลกรีวิว)
-import BodyMap from '@/components/home/BodyMap.astro';                 // 11 ร่างกาย 6 จุด → หน้า 3D /body/3d/?p=<id> (ภาษาไทยอย่างเดียว)
+import BodyMap from '@/components/home/BodyMap.astro';                 // 7.5 ร่างกาย 6 จุด → หน้า 3D /body/3d/?p=<id> (ภาษาไทยอย่างเดียว)
 import Shop from '@/components/home/Shop.astro';                       // 3 เลือกชุด ใส่ตะกร้า (ย้ายขึ้นมาจากลำดับ 10)
 import DealerTrust from '@/components/home/DealerTrust.astro';         // 3 ก่อนสั่งกับเรา + เช็กรหัสตัวแทนในเว็บ: HOPEFUL x RELIFE · บัตรตัวแทน VIP0083 · สินค้ามี อย.
 import RealSitePopup from '@/components/home/RealSitePopup.astro';     // 3 ป๊อปอัป "นี่คือเว็บจริง" เด้งเมื่อเลื่อนมาถึงภาพบริษัทใน DealerTrust
@@ -47,9 +47,10 @@ const { t, en } = useLang(Astro);
   <BloodFlow />
   <Marquee />
   <div class="seam marq-out" aria-hidden="true"></div>
-  <HowToTake />
-  {/* ร่างกาย 6 จุดเป็นความรู้สุขภาพภาษาไทย หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ */}
+  {/* ร่างกาย 6 จุดต่อจากฉากเส้นเลือดเลย (ย้ายขึ้นจากใต้วิธีทาน 25 ธ.ค. 2569) แทนการ์ดเล็ก "แตะดูร่างกาย 3D" ที่เคยอยู่ใต้ฉาก
+      เป็นความรู้สุขภาพภาษาไทย หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ */}
   {!en && <BodyMap />}
+  <HowToTake />
   {/* หน้าสินค้าตัวอื่นๆ ยังมีแค่ภาษาไทย จึงไม่แสดงในหน้าแรกอังกฤษ */}
   {!en && <ProductSlider />}
   <Faq />
