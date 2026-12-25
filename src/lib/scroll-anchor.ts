@@ -11,8 +11,13 @@ const headH = () => document.querySelector('header.site')?.getBoundingClientRect
 export function capture(): Anchor {
   const line = headH() + 1;
   const els = marks();
-  let i = -1;
-  els.forEach((el, k) => { if (el.getBoundingClientRect().top <= line && shown(el)) i = k; });
+  // หาจากท้ายหน้าขึ้นมา และข้ามทั้งส่วนที่ยังอยู่ใต้จอ: การวัดของข้างในส่วนที่พักไว้ (content-visibility) ทำให้เบราว์เซอร์จัดวางส่วนนั้นใหม่ หน้าค้างแวบหนึ่งทุกครั้งที่หยุดเลื่อน
+  const below = [...document.querySelectorAll<HTMLElement>('main > *')].filter((el) => el.getBoundingClientRect().top > line);
+  let i = els.length - 1;
+  for (; i >= 0; i--) {
+    const el = els[i];
+    if (!below.some((b) => b.contains(el)) && el.getBoundingClientRect().top <= line && shown(el)) break;
+  }
   const r = els[i]?.getBoundingClientRect();
   const max = document.documentElement.scrollHeight - innerHeight;
   return { n: els.length, i, f: r && r.height ? (line - r.top) / r.height : 0, o: r ? line - r.top : 0, p: max > 0 ? scrollY / max : 0, y: scrollY };
