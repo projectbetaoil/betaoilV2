@@ -1,7 +1,7 @@
 ---
-// ส่วน 3: ภาพร่างกาย 6 จุด (ตามต้นแบบที่ลูกค้าส่งมา 21 ธ.ค. 2569) แตะจุดบนร่างกายหรือปุ่ม → หน้า 3D /body/3d/?p=<id> เปิดที่อวัยวะนั้น
+// ส่วน 3: ภาพร่างกาย ทุกจุด (ตามต้นแบบที่ลูกค้าส่งมา 21 ธ.ค. 2569) แตะจุดบนร่างกายหรือปุ่ม → หน้า 3D /body/3d/?p=<id> เปิดที่อวัยวะนั้น
 // (21 ธ.ค. 2569: ลูกค้าขอให้หน้าแรกกับหน้า 3D ต่อกันเป็นเรื่องเดียว หน้าอวัยวะแยก /body/<id>/ ยกเลิก ส่งต่อไปหน้า 3D ใน vercel.json)
-// หน้าตา (25 ธ.ค. 2569): จัดวางตาม wireframe 3.0 (ร่างกายเต็มตัว ปุ่ม 3×2 ด้านล่าง ไล่ทีละจุด 1 → 6) + ดีไซน์ Website Beta Oil.pdf
+// หน้าตา (25 ธ.ค. 2569): จัดวางตาม wireframe 3.0 (ร่างกายเต็มตัว ปุ่ม 3 คอลัมน์ ด้านล่าง ไล่ทีละจุด แรกถึงสุดท้าย) + ดีไซน์ Website Beta Oil.pdf
 // (พื้นครีมไล่ทอง จุดแก้วบนตัว ป้ายหัวลูกศรชี้จุดที่เลือก แผงกระจกฝ้า ไอคอนอวัยวะ)
 // หน้านี้ไม่โหลด 3D เลย เป็นภาพนิ่ง
 // ข้อมูล ตำแหน่งจุด และกฎ อย. ของส่วนนี้: src/data/body.ts
@@ -17,8 +17,8 @@ import { organIcons } from '@/data/organIcons';
     <p class="bm-sub">แตะอวัยวะ แล้วหมุนดูแบบ 3D ได้เลย</p>
     <div class="bm-fig">
       <Pic class="bm-img" name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="(max-width: 519px) 100vw, 480px" alt="ภาพร่างกายคนแสดงหัวใจและหลอดเลือด" />
-      {bodyPoints.map((p) => (
-        <a class:list={['hot', { on: p.id === 'heart' }]} data-p={p.id} href={`/body/3d/?p=${p.id}`} style={`left:${p.x}%;top:${p.y}%`} aria-label={`ดู${p.name}แบบ 3D`} tabindex="-1">
+      {bodyPoints.filter((p) => !p.off).map((p) => (
+        <a class:list={['hot', { on: p.id === 'heart', flip: p.x < 35 }]} data-p={p.id} href={`/body/3d/?p=${p.id}`} style={`left:${p.x}%;top:${p.y}%`} aria-label={`ดู${p.name}แบบ 3D`} tabindex="-1">
           <span class="tag" aria-hidden="true"><svg viewBox={`0 0 ${organIcons[p.id].box} ${organIcons[p.id].box}`} width="28" height="28" set:html={organIcons[p.id].body} />{p.name}</span>
           <i aria-hidden="true"></i>
         </a>
@@ -30,8 +30,8 @@ import { organIcons } from '@/data/organIcons';
           <svg viewBox={`0 0 ${organIcons[p.id].box} ${organIcons[p.id].box}`} width="28" height="28" aria-hidden="true" set:html={organIcons[p.id].body} />{p.name}
         </a></li>
       ))}
+      <li style={`grid-column:span ${3 - bodyPoints.length % 3}`}><a class="bm-3d" href="/body/3d/">ดูทั้งร่าง</a></li>
     </ul>
-    <a class="bm-3d" href="/body/3d/">หมุนดูทั้งร่างแบบ 3D</a>
     <p class="bm-note">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์</p>
   </div>
 </section>
@@ -47,20 +47,22 @@ import { organIcons } from '@/data/organIcons';
   .bm-img :global(img) { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
 
   /* จุดแก้วบนตัว: จุดเห็นเล็ก แต่พื้นที่แตะ 48px · จุดที่เลือก (.on) มีป้ายหัวลูกศรชี้จากด้านซ้าย ป้ายก็แตะได้ */
-  .hot { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; border-radius: 50%; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .hot { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: grid; place-items: center; border-radius: 50%; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .hot.on { z-index: 1; }
-  .hot i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, #fff 0 24%, rgb(120 132 150 / .55) 62%, rgb(120 132 150 / .4) 100%); box-shadow: 0 0 0 2px rgb(255 255 255 / .9), 0 2px 8px rgb(40 60 100 / .3); transition: transform .25s; }
+  .hot i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #fff 0 24%, rgb(120 132 150 / .55) 62%, rgb(120 132 150 / .4) 100%); box-shadow: 0 0 0 2px rgb(255 255 255 / .9), 0 2px 8px rgb(40 60 100 / .3); transition: transform .25s; }
   .hot.on i { transform: scale(1.18); background: radial-gradient(circle, #fff 0 30%, #b5802f 34% 100%); }
   .tag { position: absolute; right: 42px; top: 50%; translate: 10px -50%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 28px 0 12px; background: #fff; color: #2b1a0c; font-size: 20px; font-weight: 700; white-space: nowrap; border-radius: 12px 0 0 12px; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s; }
+  /* จุดริมซ้าย: ป้ายไปอยู่ขวา ไม่ล้นจอ */
+  .hot.flip .tag { right: auto; left: 42px; clip-path: none; padding: 0 16px 0 12px; border-radius: 14px; }
   .hot.on .tag { opacity: 1; translate: 0 -50%; pointer-events: auto; }
 
-  /* แผงกระจกฝ้า 3×2 วางเกยปลายภาพ (wireframe 3.0) */
+  /* แผงกระจกฝ้า 3 คอลัมน์ วางเกยปลายภาพ (wireframe 3.0) */
   .bm-list { list-style: none; position: relative; margin: -22px 0 0; padding: 8px; width: min(100% - 20px, 720px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-radius: 22px; background: rgb(255 255 255 / .42); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7), 0 14px 30px -18px rgb(110 70 10 / .5); }
   .bm-list a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 0 6px; border-radius: 15px; background: rgb(255 255 255 / .6); color: #2b1a0c; font-size: 17px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: background .25s, box-shadow .25s; }
   .bm-list a.on, .bm-list a:active { background: #fff; box-shadow: 0 3px 12px -3px rgb(110 70 10 / .4); }
   .bm-list svg { flex: none; color: #8a5a1a; }
-  .bm-3d { display: inline-flex; align-items: center; min-height: 52px; margin-top: 18px; padding: 0 28px; border-radius: 14px; background: #3a1d0c; color: #fff; font-size: 18px; font-weight: 700; text-decoration: none; }
-  .bm-3d:hover { background: #57300f; }
+  .bm-list .bm-3d { background: #3a1d0c; color: #fff; }
+  .bm-list .bm-3d:hover { background: #57300f; }
   .hot:focus-visible, .bm-list a:focus-visible, .bm-3d:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
   .bm-note { margin: 14px 16px 0; font-size: 16px; color: #5a4526; text-align: center; text-wrap: balance; }
 
@@ -82,14 +84,14 @@ import { organIcons } from '@/data/organIcons';
   // ข้าม: เปิดประหยัดดาต้า เน็ตช้า (2G/3G) หรือเครื่องไม่มี WebGL — หน้า 3D จะถามก่อนโหลดเองอยู่แล้ว
   const sec = document.getElementById('body');
 
-  // ป้ายไล่ชี้ทีละจุด 1 → 6 รอบเดียวตอนเลื่อนมาถึง แล้วหยุดที่หัวใจ (ให้รู้ว่าแต่ละปุ่มคือตรงไหน) · ชี้เมาส์/โฟกัส/แตะเมื่อไร หยุดไล่ทันที
+  // ป้ายไล่ชี้ทีละจุด แรกถึงสุดท้าย รอบเดียวตอนเลื่อนมาถึง แล้วหยุดที่หัวใจ (ให้รู้ว่าแต่ละปุ่มคือตรงไหน) · ชี้เมาส์/โฟกัส/แตะเมื่อไร หยุดไล่ทันที
   if (sec) {
     const links = [...sec.querySelectorAll<HTMLElement>('[data-p]')];
     const ids = [...new Set(links.map((a) => a.dataset.p!))];
     const show = (id: string) => links.forEach((a) => a.classList.toggle('on', a.dataset.p === id));
     let timer = 0;
     const stop = () => { clearTimeout(timer); tour?.disconnect(); };
-    const step = (i: number) => { show(ids[i] ?? 'heart'); if (i < ids.length) timer = window.setTimeout(step, 1500, i + 1); };
+    const step = (i: number) => { show(ids[i] ?? 'heart'); if (i < ids.length) timer = window.setTimeout(step, 1100, i + 1); };
     const tour = matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window) ? null
       : new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { tour!.disconnect(); step(0); } }, { threshold: .6 });
     const fig = sec.querySelector('.bm-fig');

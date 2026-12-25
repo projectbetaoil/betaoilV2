@@ -11,14 +11,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { applyLook, ARTERY } from './organLook';
-import arteries from '@/data/organArteries.json';
+import baked from '@/data/organArteries.json';
+import { extraArteries, extraParts } from './organExtras';
 
-export type BodyKey = 'all' | 'brain' | 'neck' | 'heart' | 'liver' | 'kidney' | 'hand';
+const arteries = { ...baked, ...extraArteries };
+
+export type BodyKey = 'all' | 'brain' | 'neck' | 'heart' | 'lung' | 'stomach' | 'liver' | 'pancreas' | 'kidney' | 'knee' | 'hand' | 'skin';
 interface Opts {
-  hotspots?: Record<string, HTMLElement>;
   onSelect?: (k: BodyKey) => void;
   onReady?: () => void;
   onError?: (e: unknown) => void;
+  // ตำแหน่งบนจอของทุกจุดในมุมทั้งร่าง (ทุกเฟรมที่ฉากขยับ) ให้หน้าเว็บลากเส้นไปหาป้ายชื่อ
+  onHots?: (p: Record<string, { x: number; y: number }>) => void;
   // จุดบนเส้นเลือดของอวัยวะที่เลือกอยู่ (px ในพื้นที่วาด) ให้หน้าเว็บวาดวงซูมต่อจากจุดนี้ · null = ไม่ได้ดูอวัยวะ
   onSpot?: (p: { x: number; y: number } | null) => void;
 }
@@ -32,11 +36,21 @@ const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; r
   liver: { parts: ['Liver', 'liverArt'], skin: 0 },
   kidney: { parts: ['Kidney', 'Adrenal', 'kidneyArt'], skin: 0 },
   hand: { parts: ['LimbArteries'], skin: .3, radius: .22 },
+  lung: { parts: ['Lungs', 'Airway', 'lungArt'], skin: 0 },
+  stomach: { parts: ['Stomach', 'Esophagus', 'stomachArt'], skin: 0 },
+  pancreas: { parts: ['Pancreas', 'Duodenum', 'pancreasArt'], skin: 0 },
+  knee: { parts: ['Bone', 'Cartilage'], skin: .3, radius: .13 },
+  skin: { parts: ['LimbArteries'], skin: 1, radius: .13 },
 };
 
+// อวัยวะที่ปั้นเพิ่มซ้อนกับของเดิม: มุมทั้งร่างให้จางหรือซ่อนไว้ จะได้ไม่บังหัวใจและตับ
+const HOME_OP: Record<string, number> = { Lungs: .28, Airway: .5, lungArt: 0, Esophagus: 0, Duodenum: 0, stomachArt: 0, pancreasArt: 0, Bone: 0, Cartilage: 0 };
+// ตำแหน่งจุดที่ไม่มีในไฟล์หุ่น (จุดของไตเลื่อนลงให้พ้นตับและตับอ่อน)
+const ANCHORS: Record<string, [number, number, number]> = { lung: [-.078, 1.36, -.05], stomach: [.062, 1.21, -.06], pancreas: [-.012, 1.138, -.09], kidney: [-.066, 1.088, -.125], knee: [.137, .5, -.08], skin: [-.31, 1.225, -.09] };
+
 // จุดที่ซูมเข้าไปในเส้นเลือด: สมอง หัวใจ ตับ ไต มาจาก organArteries.json · ท้ายทอยกับมือใช้เส้นเลือดที่มีในหุ่นอยู่แล้ว
-const SPOTS: Partial<Record<BodyKey, THREE.Vector3>> = { neck: new THREE.Vector3(.0285, 1.478, -.128), hand: new THREE.Vector3(.435, 1.1, -.01) };
-for (const [k, a] of Object.entries(arteries)) SPOTS[k as BodyKey] = new THREE.Vector3().fromArray(a.focus!).multiplyScalar(1e-4);
+const SPOTS: Partial<Record<BodyKey, THREE.Vector3>> = { neck: new THREE.Vector3(.0285, 1.478, -.128), hand: new THREE.Vector3(.435, 1.1, -.01), knee: new THREE.Vector3(.137, .492, -.095), skin: new THREE.Vector3(-.29, 1.235, -.09) };
+for (const [k, a] of Object.entries(arteries)) SPOTS[k as BodyKey] = new THREE.Vector3().fromArray(a.focus!).multiplyScalar(k in extraArteries ? 1 : 1e-4);
 
 // เส้นเลือดแตกแขนงบนผิวอวัยวะ: พิกัดเตรียมไว้แล้ว (scripts/bake-organ-arteries.mjs) ที่นี่แค่ทำเป็นท่อปลายเรียวแล้วรวมเป็นชิ้นเดียว
 function arteryMesh(lines: { r: number[]; p: number[] }[]) {
@@ -172,6 +186,11 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       if (!groupMeshes.has(grp)) groupMeshes.set(grp, []);
       groupMeshes.get(grp)!.push(m);
     });
+    for (const [g, geo] of extraParts()) {
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial());
+      m.renderOrder = 5; m.userData.grp = g; m.userData.op = 1;
+      scene.add(m); allParts.push(m); groupMeshes.set(g, [...(groupMeshes.get(g) ?? []), m]);
+    }
     for (const [k, a] of Object.entries(arteries)) {
       const m = new THREE.Mesh(arteryMesh(a.lines), new THREE.MeshStandardMaterial());
       m.renderOrder = 6; m.userData.grp = `${k}Art`; m.userData.op = 1;
@@ -180,7 +199,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     applyLook(groupMeshes);
     bodyBox = skin ? new THREE.Box3().setFromObject(skin) : new THREE.Box3().setFromObject(rootObj);
     const A = (rootObj.userData.anchors || gltf.parser.json.scenes?.[0]?.extras?.anchors || {}) as Record<string, number[]>;
-    for (const k in A) anchors[k] = new THREE.Vector3().fromArray(A[k]);
+    for (const [k, v] of Object.entries({ ...A, ...ANCHORS })) anchors[k] = new THREE.Vector3().fromArray(v);
     homeView(); camera.position.copy(goal.pos); controls.target.copy(goal.tgt); controls.update();
     // คอมไพล์ shader ทั้งหมดก่อนโชว์ (เครื่องที่รองรับจะคอมไพล์ขนานกัน ไม่ค้างจอ)
     // คอมไพล์ทั้งแบบทึบและแบบโปร่ง (ตอนเลือกอวัยวะ ส่วนอื่นจะจางเป็นแบบโปร่ง ถ้าไม่เตรียมไว้ มือถือจะค้างตอนกดครั้งแรก)
@@ -219,7 +238,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       skin!.visible = u.value > .01;
     }
     for (const m of allParts) {
-      const to = !g || g.parts.includes(m.userData.grp) ? 1 : g.skin ? .07 : 0; // ดูอวัยวะเดี่ยว: ซ่อนส่วนอื่นให้หมด ภาพจะไม่รก
+      const to = !g ? HOME_OP[m.userData.grp] ?? 1 : g.parts.includes(m.userData.grp) ? 1 : g.skin ? .07 : 0; // ดูอวัยวะเดี่ยว: ซ่อนส่วนอื่นให้หมด ภาพจะไม่รก
       let op = m.userData.op as number;
       if (Math.abs(op - to) > .005) { op += (to - op) * kf; busy = true; } else op = to;
       m.userData.op = op;
@@ -229,14 +248,11 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       mat.opacity = op; m.visible = op > .02;
     }
     renderer.render(scene, camera);
-    // จุดกระพริบ (ฉายตำแหน่ง 3D ลงจอ) แสดงเฉพาะมุมทั้งร่าง
-    const hs = opts.hotspots;
-    if (hs) for (const k in hs) {
-      const el = hs[k], a = anchors[k];
-      if (!a || cur !== 'all') { el.hidden = true; continue; }
-      tmp.copy(a).project(camera); el.hidden = tmp.z > 1;
-      const tf = `translate(${((tmp.x + 1) / 2 * W()).toFixed(1)}px,${((1 - tmp.y) / 2 * H()).toFixed(1)}px)`;
-      if (el.style.transform !== tf) el.style.transform = tf;
+    // ตำแหน่งจุดบนตัว (ฉายตำแหน่ง 3D ลงจอ) เฉพาะมุมทั้งร่าง
+    if (opts.onHots && cur === 'all') {
+      const at: Record<string, { x: number; y: number }> = {};
+      for (const k in anchors) { tmp.copy(anchors[k]).project(camera); at[k] = { x: (tmp.x + 1) / 2 * W(), y: (1 - tmp.y) / 2 * H() }; }
+      opts.onHots(at);
     }
     const spot = cur === 'all' ? null : SPOTS[cur];
     if (opts.onSpot) {

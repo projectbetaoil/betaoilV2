@@ -15,8 +15,8 @@ import { reviewCases, SHOW_HEALTH_STORIES, reviewNote } from '@/data/reviewGlobe
 import { brand } from '@/data/site';
 
 // คีย์ในฉาก 3D → id หน้าอวัยวะ
-const sceneKey: Record<string, string> = { brain: 'brain', nape: 'neck', heart: 'heart', liver: 'liver', kidney: 'kidney', hand: 'hand' };
-const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id], id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
+const sceneKey: Record<string, string> = { nape: 'neck' }; // ที่เหลือใช้ชื่อเดียวกัน
+const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id] ?? p.id, id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
 // แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) ใช้ร่วมทุกจุด
 // SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่แยกตามอาการ
 // true → กรองตามกลุ่มอาการของจุดนั้น และโชว์ก่อน/หลังทาน
@@ -49,13 +49,10 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
       <p class="ib-status" id="ib-status" role="status" aria-live="polite"></p>
     </section>
 
-    <!-- จุดกระพริบบนหุ่น (ตำแหน่งมาจากฉาก 3D ทุกเฟรม) -->
+    <!-- ป้ายชื่ออวัยวะเรียงสองข้างหุ่น มีเส้นลากไปหาจุดบนตัว (ตำแหน่งมาจากฉาก 3D ทุกเฟรม) · มีหลายจุดแต่ป้ายไม่ทับกัน -->
     <div class="ib-hots" id="ib-hots">
-      {items.map((it) => (
-        <button type="button" class="ib-hot" data-k={it.k} hidden aria-label={`ซูมดู${it.name}`}>
-          <i aria-hidden="true"></i><span aria-hidden="true">{it.name}</span>
-        </button>
-      ))}
+      <svg aria-hidden="true">{items.map((it) => <g data-k={it.k}><line /><circle r="5.5" /></g>)}</svg>
+      {items.map((it) => <button type="button" class="ib-hot" data-k={it.k} aria-label={`ซูมดู${it.name}`}>{it.name}</button>)}
     </div>
 
     <!-- การ์ดข้อมูลของส่วนที่เลือก + ‹ › สลับส่วน -->
@@ -300,10 +297,53 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   // กดไปข้างหน้ากลับมาหน้านี้จากแคชของเบราว์เซอร์: เอาหน้าจางออก วาดต่อ
   addEventListener('pageshow', (e) => { if (e.persisted) { delete ib.dataset.leaving; api?.resume(); } });
 
-  const hotspots: Record<string, HTMLElement> = {};
-  document.querySelectorAll<HTMLButtonElement>('.ib-hot').forEach((b) => {
-    hotspots[b.dataset.k!] = b;
-    b.addEventListener('click', () => go(b.dataset.k!));
+  // ป้ายชื่อสองข้างหุ่น: ข้างซ้าย/ขวาคงที่ เรียงตามความสูงของอวัยวะ ห่างกันพอให้แตะง่าย แล้วลากเส้นไปหาจุดบนตัว
+  const hots = $('ib-hots'), LEFT = ['brain', 'lung', 'liver', 'pancreas', 'kidney', 'skin'];
+  const tags = [...hots.querySelectorAll<HTMLButtonElement>('.ib-hot')].map((el) => { const g = hots.querySelector(`g[data-k="${el.dataset.k}"]`)!; return { k: el.dataset.k!, el, line: g.querySelector('line')!, dot: g.querySelector('circle')! }; });
+  type P = { x: number; y: number };
+  let spots: Record<string, P> = {}, ends: Record<string, P> = {}, laid = '';
+  tags.forEach((t) => t.el.addEventListener('click', () => go(t.k)));
+  const layTags = () => {
+    const W = ib.clientWidth, base = ib.getBoundingClientRect().top, top = document.querySelector('.ib-top')!.getBoundingClientRect().bottom - base + 30;
+    const bottom = (wide.matches ? ib.clientHeight - 150 : nav.getBoundingClientRect().top - base) - 28, gap = 50, rows = Math.max(1, Math.floor((bottom - top) / gap) + 1), cx = W / 2;
+    // จอเตี้ย (มือถือแนวนอน) ป้ายไม่พอที่: ซ่อนป้าย เหลือจุดให้แตะกับปุ่มรายการ
+    const lay = [-1, 1].map((s) => ({ s, list: tags.filter((t) => LEFT.includes(t.k) === (s < 0)).sort((a, b) => spots[a.k].y - spots[b.k].y) }));
+    hots.toggleAttribute('data-tight', lay.some((l) => l.list.length > rows));
+    ends = {};
+    for (const { s, list } of lay) {
+      const off = Math.min(cx - 10, 300);
+      // จอแคบ: ฝ่ามืออยู่ใต้แถวป้ายฝั่งขวา เว้นที่ตรงมือไว้ แล้ววางป้าย "ปลายมือ" ใต้มือพอดี
+      const hand = spots.hand, over = s > 0 && hand.x > cx + off - 110;
+      if (over) { const k = list.findIndex((t) => t.k === 'hand'), [h] = list.splice(k, 1); list.splice(list.findIndex((t) => t.k === 'stomach') + 1, 0, h); }
+      let y = top - gap;
+      const ys = list.map((t) => (y = Math.max(y + gap, Math.min(bottom, spots[t.k].y - 12))));
+      for (let i = ys.length - 1, lim = bottom; i >= 0; i--, lim -= gap) ys[i] = Math.min(ys[i], lim);
+      if (over) {
+        const h = list.findIndex((t) => t.k === 'hand'), zs = [...ys]; zs[h] = hand.y + 40;
+        for (let i = h - 1; i >= 0; i--) zs[i] = Math.min(zs[i], i === h - 1 ? hand.y - 40 : zs[i + 1] - gap);
+        for (let i = h + 1; i < zs.length; i++) zs[i] = Math.max(zs[i], zs[i - 1] + gap);
+        if (zs[0] >= top && zs[zs.length - 1] <= bottom) ys.splice(0, ys.length, ...zs);
+      }
+      list.forEach((t, i) => {
+        const w = t.el.offsetWidth, x = s < 0 ? cx - off : cx + off - w, Y = ys[i];
+        t.el.style.transform = `translate(${x.toFixed(1)}px,${(Y - 22).toFixed(1)}px)`;
+        ends[t.k] = over && t.k === 'hand' ? { x: Math.max(x + 14, Math.min(x + w - 14, hand.x)), y: Y - 20 } : { x: s < 0 ? x + w - 4 : x + 4, y: Y };
+      });
+    }
+  };
+  const onHots = (at: Record<string, P>) => {
+    spots = at;
+    // จัดป้ายใหม่เมื่อจอหรือแผงเปลี่ยนขนาด ไม่จัดตอนหมุนหุ่น (ป้ายอยู่นิ่ง เส้นขยับตาม)
+    const key = [ib.clientWidth, ib.clientHeight, nav.offsetTop, document.fonts?.status].join(); if (key !== laid) { laid = key; layTags(); }
+    for (const t of tags) { const a = at[t.k], b = ends[t.k]; t.line.setAttribute('x1', a.x.toFixed(1)); t.line.setAttribute('y1', a.y.toFixed(1)); t.line.setAttribute('x2', b.x.toFixed(1)); t.line.setAttribute('y2', b.y.toFixed(1)); t.dot.setAttribute('cx', a.x.toFixed(1)); t.dot.setAttribute('cy', a.y.toFixed(1)); }
+  };
+  // แตะบนตัวหุ่นตรงอวัยวะ = เลือกจุดที่ใกล้ที่สุด (ลากหมุนหุ่นไม่นับ)
+  const stage = $('ib-stage'); let down: P | null = null;
+  stage.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  stage.addEventListener('pointerup', (e) => {
+    if (!down || cur !== 'all' || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return;
+    const b = stage.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, near = tags.map((t) => ({ k: t.k, d: spots[t.k] ? Math.hypot(spots[t.k].x - x, spots[t.k].y - y) : 1e9 })).sort((p, q) => p.d - q.d)[0];
+    if (near && near.d < 26) go(near.k);
   });
 
   let pending = 'all';
@@ -315,7 +355,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     try {
       const { mountBodyLite } = await import('@/scenes/bodyLite');
       api = mountBodyLite($('ib-stage'), {
-        hotspots,
+        onHots,
         // วงซูมเส้นเลือด: โยงจากเส้นเลือดบนอวัยวะ 3D (ตามไปทุกเฟรมที่ฉากขยับ)
         onSpot: (p) => { const mo = $('ib-mo'); vessel.aim(p && { x: p.x - mo.offsetLeft, y: p.y - mo.offsetTop }); },
         onSelect: (k) => { if (ib.dataset.state === 'ready') show(k); },
@@ -378,23 +418,18 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   /* พร้อมแล้ว: ข้อความเปิดและภาพรอโหลดหายทันที แล้วหุ่น 3D ค่อย ๆ ปรากฏแทน (ไม่ให้สองภาพจางซ้อนกัน) */
   .ib[data-state="ready"] .ib-intro { visibility: hidden; pointer-events: none; }
 
-  /* จุดกระพริบ: ปุ่ม 44px วงขาวเต้นเป็นจังหวะ ชื่อโผล่ตอนชี้ */
-  .ib-hots { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-  .ib-hot { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; pointer-events: auto; will-change: transform; }
-  .ib-hot[hidden] { display: none; }
-  .ib-hots { transition: opacity .6s ease-in .15s; }
-  .ib:not([data-state="ready"]) .ib-hots { opacity: 0; visibility: hidden; } /* จุดค่อยโผล่ตามหุ่น ไม่ลอยมาก่อน */
-  .ib-hot i { position: relative; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #fff 0 34%, rgb(255 255 255 / .5) 36% 100%); box-shadow: 0 0 0 3px rgb(255 255 255 / .55), 0 2px 8px rgb(40 60 100 / .25); }
-  /* วงเต้น: ขยาย/จางด้วย transform + opacity (การ์ดจอทำเอง ไม่ต้องวาดหน้าใหม่ทุกเฟรมเหมือน box-shadow) */
-  .ib-hot i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #fff; opacity: 0; }
-  .ib-hot span { position: absolute; bottom: calc(100% - 2px); padding: 3px 12px; border-radius: 99px; background: rgb(255 255 255 / .95); font-size: 16px; font-weight: 600; white-space: nowrap; color: #1f2440; box-shadow: 0 4px 14px rgb(60 60 90 / .18); opacity: 0; transition: opacity .2s; }
-  .ib-hot:hover span, .ib-hot:focus-visible span { opacity: 1; }
-  .ib-hot:focus-visible { outline: 3px solid #2b2114; border-radius: 50%; }
-  @media (prefers-reduced-motion: no-preference) {
-    .ib-hot i::after { animation: ib-ping 2.2s ease-out infinite; }
-    .ib-hot:nth-child(2n) i::after { animation-delay: .6s; } .ib-hot:nth-child(3n) i::after { animation-delay: 1.2s; }
-  }
-  @keyframes ib-ping { 0% { transform: scale(1); opacity: .95; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+  /* ป้ายชื่ออวัยวะสองข้างหุ่น + เส้นลากไปหาจุดบนตัว */
+  .ib-hots { position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: opacity .6s ease-in .15s; }
+  .ib:not([data-state="ready"]) .ib-hots { opacity: 0; visibility: hidden; } /* ป้ายค่อยโผล่ตามหุ่น ไม่ลอยมาก่อน */
+  .ib:not([data-sel="all"]) .ib-hots { opacity: 0; visibility: hidden; transition: none; }
+  .ib-hots svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ib-hots line { stroke: #a8732a; stroke-width: 1.5; stroke-opacity: .75; }
+  .ib-hots circle { fill: #fff; stroke: #b3261e; stroke-width: 3; }
+  .ib-hots[data-tight] :is(line, .ib-hot) { display: none; }
+  .ib-hot { position: absolute; left: 0; top: 0; min-height: 44px; padding: 0 13px; border: 0; border-radius: 99px; background: #fff; color: #2b1a0c; font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 10px rgb(60 40 0 / .2); cursor: pointer; pointer-events: auto; }
+  .ib-hot:hover { background: #fff3da; }
+  .ib-hot:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+  @media (max-width: 359px) { .ib-hot { padding: 0 10px; font-size: 17px; } }
 
   .ib-ui { position: absolute; left: 16px; right: 16px; bottom: 44px; display: grid; gap: 10px; justify-items: center; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .5s .2s; }
   .ib[data-state="ready"] .ib-ui, .ib[data-state="failed"] .ib-ui { opacity: 1; pointer-events: auto; }
@@ -409,6 +444,8 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   .ib-pick a span { margin-left: auto; color: #a8732a; }
   .ib-pick a:hover { background: #fff7e6; }
   @media (min-width: 900px) { .ib-card { width: min(100%, 460px); } .ib-pick { grid-template-columns: repeat(3, 1fr); } }
+  /* มือถือแนวนอน: รายการ 6 คอลัมน์ 2 แถว ไม่ล้นขึ้นไปทับหัวเว็บ */
+  @media (max-height: 480px) { .ib-card { width: min(100%, 800px); padding: 10px 12px; } .ib-card h2 { font-size: 20px; } .ib-card h2 ~ p, .ib-pick a span { display: none; } .ib-pick { grid-template-columns: repeat(6, 1fr); margin-top: 6px; } .ib-pick a { justify-content: center; padding: 0 6px; } .ib-pick a b { display: none; } }
   .ib-x { margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f3e6c8; color: #2b2114; font-size: 18px; cursor: pointer; }
   .ib-card p { margin: 0; font-size: 16px; line-height: 1.6; color: #3c4160; }
   .ib-nav { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 99px; background: rgb(255 255 255 / .9); border: 1px solid #fff; }
@@ -419,12 +456,6 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   @media (max-width: 379px) { .ib-cur { min-width: 4.5em; } }
   .ib-list { display: none; place-items: center; white-space: nowrap; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .ib-list[aria-expanded="true"] { background: #8a5e14; }
-  /* ชื่ออวัยวะติดข้างจุดตลอด (ผู้สูงอายุไม่ต้องเดาว่าวงไหนคืออะไร) · วางซ้าย/ขวาสลับกันไม่ให้ชื่อทับกัน */
-  .ib-hot span { opacity: 1; bottom: auto; top: 50%; left: calc(100% - 6px); translate: 0 -50%; padding: 5px 14px; font-size: 18px; box-shadow: 0 3px 10px rgb(60 40 0 / .22); }
-  .ib-hot:is([data-k="brain"], [data-k="neck"], [data-k="liver"]) span { left: auto; right: calc(100% - 6px); }
-  /* ปลายมือ: จุดอยู่ริมจอ ชื่อวางใต้จุด ไม่ไปทับชื่อ "หัวใจ"/"ไต" */
-  .ib-hot[data-k="hand"] span { left: auto; right: -8px; top: calc(100% - 4px); translate: 0 0; }
-
   /* แผงข้อมูลอวัยวะ */
   .ib-sheet { position: absolute; z-index: 4; overflow-y: auto; overscroll-behavior: contain; background: #fffdf6; border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 20px 50px -20px rgb(80 60 20 / .35); color: #2b2114; display: none; }
   .ib:is([data-state="ready"], [data-state="failed"]):not([data-sel="all"]) .ib-sheet { display: block; }

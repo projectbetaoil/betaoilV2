@@ -8,6 +8,7 @@ export const ARTERY = { k: 1.6, min: 70 };
 //            สีสว่าง     สีเงา
 const COLORS: Record<string, [string, string]> = {
   Brain: ['#fbd9d3', '#e9b3ab'], Heart: ['#f9c3bd', '#e5958f'], Liver: ['#eec0a8', '#d2957c'], Kidney: ['#f0bfb0', '#d59484'],
+  Lungs: ['#f8ccd0', '#e09aa2'], Stomach: ['#f6bfae', '#d98f7c'], Pancreas: ['#f8dda6', '#dfae68'], Duodenum: ['#f0bcb2', '#cf8f84'], Bone: ['#fdf4e0', '#dcc69c'], Cartilage: ['#a9d4f0', '#7fb0d6'],
   artery: ['#e0202c', '#b01020'], vein: ['#86aee8', '#5c86c6'], other: ['#f6e2bd', '#dfc18c'],
 };
 
