@@ -1,34 +1,143 @@
 ---
-// แถบข้อมูลสินค้าพื้นเข้ม จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.s-dark)
-// ป้ายมาตรฐาน + ส่วนประกอบ / วิธีรับประทาน / ข้อควรระวัง แบบกดเปิด-ปิด (details ทำงานได้โดยไม่ต้องใช้ JS)
+// ข้อมูลบนฉลาก: ส่วนประกอบใน 1 แคปซูล · วิธีรับประทาน · การเก็บรักษา · ข้อควรระวัง · มาตรฐาน (ออกแบบใหม่ 25 ธ.ค. 2569)
+// พื้นครีมชุดเดียวกับหน้าเว็บ วางต่อจากวงล้อ 9 สารสกัด (เดิมเป็นแถบน้ำตาลเข้มใต้แถบตัวหนังสือวิ่ง)
+// แถบสี = สัดส่วนน้ำหนักจริงใน 1 แคปซูล · รายการที่มีลูกศรกดดูส่วนย่อยได้ (details ทำงานได้โดยไม่ต้องใช้ JS)
 // ข้อมูลดึงจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ไม่ต้องแก้ที่ไฟล์นี้
+import Icon from '@/components/ui/Icon.astro';
 import { siteFor, ingredientsFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-const { lang, t } = useLang(Astro);
+const { lang, t, u } = useLang(Astro);
 const { product } = siteFor(lang);
 const { ingredients, others, inactive } = ingredientsFor(lang);
 const mg = t('มก.', 'mg');
-const rows = [...ingredients, ...others].map((i) => ({ name: 'plain' in i ? `${i.name} (${i.plain})` : i.name, mg: i.mg }));
-const shell = inactive.map((i) => i.name).join(' / ');
-const shellMg = inactive.map((i) => i.mg).join(' / ');
+type Item = { name: string; mg: number; plain?: string };
+const full = (i: Item) => (i.plain ? `${i.name} (${i.plain})` : i.name);
+const sum = (list: Item[]) => list.reduce((n, i) => n + i.mg, 0);
+const oils: Item[] = ingredients.filter((i) => i.slug.endsWith('-oil'));
+const extras: Item[] = [...ingredients.filter((i) => !i.slug.endsWith('-oil')), ...others];
+const shell: Item[] = inactive;
+const colors = ['#e0b02c', '#8a9440', '#b9772f'];
+const rows: { name: string; mg: number; color: string; parts?: Item[] }[] = [
+  ...oils.map((o, i) => ({ name: o.name, mg: o.mg, color: colors[i] })),
+  { name: t(`สารสกัดจากข้าว วิตามิน และอื่นๆ รวม ${extras.length} ชนิด`, `Rice extract, vitamins and others, ${extras.length} in total`), mg: sum(extras), color: '#6b4f12', parts: extras },
+  { name: t('เปลือกแคปซูล', 'Capsule shell'), mg: sum(shell), color: '#e6d6b0', parts: shell },
+];
+const total = sum(rows);
 ---
-<section class="facts" aria-label={t('ข้อมูลผลิตภัณฑ์', 'Product information')}>
-  <div class="chips"><span>{t('อย.', 'Thai FDA')} {product.fdaNumber}</span>{product.certifications.map((c) => <span title={c.detail}>{c.name}</span>)}</div>
-  <details><summary>{t('ส่วนประกอบใน 1 แคปซูล (800 มก.)', 'Ingredients per capsule (800 mg)')}</summary><ul>
-    {rows.map((r) => <li><span>{r.name}</span><span>{r.mg} {mg}</span></li>)}
-    <li><span>{shell}</span><span>{shellMg} {mg}</span></li>
-  </ul></details>
-  <details><summary>{t('วิธีรับประทานและการเก็บ', 'How to take and store')}</summary><p>{product.dosage} · {product.storage}</p></details>
-  <details><summary>{t('ข้อควรระวัง', 'Warnings')}</summary><ul class="warn">{product.warnings.map((w) => <li>{w}</li>)}</ul></details>
+<section class="lb" aria-labelledby="lb-h">
+  <div class="lb-in">
+    <h2 id="lb-h">{t(<>ข้อมูล<i>บนฉลาก</i></>, <>What’s <i>on the label</i></>)}</h2>
+
+    <div class="lb-main">
+      <div class="lb-pic">
+        <picture>
+          <source type="image/avif" srcset="/images/product/box-1-trim-480.avif 480w, /images/product/box-1-trim-800.avif 800w" sizes="(min-width: 900px) 430px, 260px" />
+          <img src="/images/product/box-1-trim-800.webp" srcset="/images/product/box-1-trim-480.webp 480w, /images/product/box-1-trim-800.webp 800w" sizes="(min-width: 900px) 430px, 260px" width="800" height="789" alt={t('กล่อง BetaOil 10 แคปซูล', 'A box of BetaOil, 10 softgels')} loading="lazy" decoding="async" />
+        </picture>
+        <p>{product.packSize}</p>
+      </div>
+
+      <div class="lb-mix">
+        <h3>{t('ส่วนประกอบใน 1 แคปซูล', 'Ingredients per capsule')} <span>{total} {mg}</span></h3>
+        <div class="lb-bar" aria-hidden="true">{rows.map((r) => <i style={`flex:${r.mg};background:${r.color}`}></i>)}</div>
+        <ul class="lb-rows">
+          {rows.map((r) => (
+            <li>
+              {r.parts ? (
+                <details>
+                  <summary><i style={`background:${r.color}`} aria-hidden="true"></i><span>{r.name}<Icon name="chevron-down" size={18} /></span><b>{r.mg} {mg}</b></summary>
+                  <ul>{r.parts.map((p) => <li><span>{full(p)}</span><span>{p.mg} {mg}</span></li>)}</ul>
+                </details>
+              ) : (
+                <div class="lb-row"><i style={`background:${r.color}`} aria-hidden="true"></i><span>{r.name}</span><b>{r.mg} {mg}</b></div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="lb-use">
+      <div>
+        <h3><Icon name="glass-water" size={24} />{t('วิธีรับประทาน', 'How to take')}</h3>
+        <p>{product.dosage}</p>
+        <h3><Icon name="sun" size={24} />{t('การเก็บรักษา', 'How to store')}</h3>
+        <p>{product.storage}</p>
+      </div>
+      <div>
+        <h3><Icon name="triangle-alert" size={24} />{t('ข้อควรระวัง', 'Warnings')}</h3>
+        <ul>{product.warnings.map((w) => <li>{w}</li>)}</ul>
+      </div>
+    </div>
+
+    <dl class="lb-certs">
+      <div><dt>{t('เลข อย.', 'Thai FDA no.')}</dt><dd>{product.fdaNumber}</dd></div>
+      {product.certifications.map((c) => <div><dt>{c.name}</dt><dd>{c.detail}</dd></div>)}
+    </dl>
+    <p class="lb-more"><a href={u('/certifications/')}>{t('ดูใบรับรองและผลตรวจ', 'See certificates and lab results')}<Icon name="arrow-right" size={18} /></a></p>
+  </div>
 </section>
 <style>
-  .facts { position: relative; padding: 13svh 7vw; background: #1c1305; color: #f6ecd0; }
-  .chips { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 6svh; }
-  .chips span { border: 1px solid currentColor; border-radius: 99px; padding: 8px 22px; font-size: clamp(16px, 1.5vw, 18px); }
-  details { max-width: 820px; margin: 0 auto; border-bottom: 1px solid rgb(246 236 208 / .25); }
-  summary { cursor: pointer; padding: 22px 0; font-size: clamp(20px, 2.4vw, 28px); font-weight: 500; min-height: 44px; }
-  details ul { list-style: none; margin: 0; padding: 0 0 18px; }
-  details li { display: flex; justify-content: space-between; gap: 20px; padding: 7px 0; font-weight: 400; }
-  .warn li { display: list-item; list-style: disc inside; }
-  details p { margin: 0; font-weight: 400; line-height: 1.8; padding-bottom: 22px; }
+  .lb { padding: clamp(32px, 5vw, 72px) var(--space-page); color: #4a3a17; }
+  .lb-in { max-width: 1040px; margin-inline: auto; }
+  .lb h2 { margin: 0 0 clamp(16px, 2.5vw, 32px); text-align: center; font-size: var(--size-h2); line-height: 1.25; color: #6b4f12; }
+  .lb h2 i { font-style: normal; color: #b0841f; }
+  .lb h3 { margin: 0; font-size: 20px; line-height: 1.4; color: #4a3a17; }
+  .lb ul { list-style: none; margin: 0; padding: 0; }
+  .lb p { margin: 0; }
+
+  .lb-pic { text-align: center; }
+  .lb-pic img { display: block; width: min(68vw, 260px); height: auto; margin-inline: auto; }
+  .lb-pic p { font-size: 16px; color: #75591c; }
+
+  .lb-mix { margin-top: 24px; }
+  .lb-mix h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+  .lb-mix h3 span { color: #8a5f0e; font-variant-numeric: tabular-nums; }
+  /* แถบสัดส่วนทรงแคปซูล */
+  .lb-bar { display: flex; gap: 2px; height: 28px; margin: 12px 0 8px; border-radius: 99px; overflow: hidden; }
+  .lb-rows > li + li { border-top: 1px solid rgb(176 132 31 / .22); }
+  .lb-row, .lb summary { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; font-size: 18px; font-weight: 400; line-height: 1.45; }
+  .lb-row > i, .lb summary > i { width: 14px; height: 14px; border-radius: 50%; }
+  .lb-rows b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lb details { border: 0; padding: 0; }
+  .lb summary { cursor: pointer; list-style: none; }
+  .lb summary::-webkit-details-marker { display: none; }
+  .lb summary:hover span { color: #8a5f0e; }
+  .lb summary:focus-visible { outline: 3px solid #8a5f0e; outline-offset: 2px; border-radius: 8px; }
+  .lb summary :global(svg) { display: inline-block; margin-left: 6px; vertical-align: -3px; color: #8a5f0e; transition: transform .2s ease; }
+  .lb details[open] summary :global(svg) { transform: rotate(180deg); }
+  .lb details ul { padding: 0 0 14px 26px; }
+  .lb details li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 16px; line-height: 1.5; color: #5e4b22; }
+  .lb details li span:last-child { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .lb-use { display: grid; gap: 24px; margin-top: 28px; padding: 24px 20px; border-radius: 18px; background: #f4e6c6; }
+  .lb-use h3 { display: flex; align-items: center; gap: 10px; }
+  .lb-use h3 :global(svg) { flex: none; color: #8a5f0e; }
+  .lb-use p { margin: 4px 0 0 34px; font-size: 18px; line-height: 1.65; }
+  .lb-use p + h3 { margin-top: 20px; }
+  .lb-use ul { margin: 4px 0 0 34px; }
+  .lb-use li { font-size: 18px; line-height: 1.6; }
+  .lb-use li + li { margin-top: 8px; }
+
+  .lb-certs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin: 28px 0 0; }
+  .lb-certs > div:first-child { grid-column: 1 / -1; }
+  .lb-certs dt { font-size: 18px; font-weight: 700; color: #6b4f12; }
+  .lb-certs dd { margin: 0; font-size: 16px; line-height: 1.45; color: #5e4b22; }
+  .lb-more { text-align: center; }
+  .lb-more a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin-top: 12px; font-size: 18px; font-weight: 600; color: #8a5f0e; }
+
+  @media (min-width: 720px) {
+    .lb-use { grid-template-columns: 1fr 1fr; gap: 40px; padding: 32px; }
+    .lb-certs { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+  }
+  @media (min-width: 900px) {
+    .lb-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; }
+    .lb-pic img { width: min(100%, 430px); }
+    .lb-mix { margin-top: 44px; }
+    .lb-mix h3 { font-size: 24px; }
+    .lb-use { margin-top: 40px; }
+    .lb-certs { grid-template-columns: repeat(5, auto); }
+    .lb-certs > div:first-child { grid-column: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .lb summary :global(svg) { transition: none; } }
 </style>
