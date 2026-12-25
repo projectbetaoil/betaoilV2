@@ -1,19 +1,19 @@
-// วงซูม "ข้างในเส้นเลือดของอวัยวะนี้" ในหน้าอวัยวะ (wireframe 3.1a) canvas 2D ไม่ใช้ Three.js
+// วงซูม "ข้างในอวัยวะนี้" ในหน้าอวัยวะ (wireframe 3.1a) canvas 2D ไม่ใช้ Three.js
 // - วงเล็กบนเส้นเลือดของอวัยวะ 3D → ลำแสงโยง → วงซูม ให้เห็นว่าเป็นเส้นเดียวกัน (ลูกค้าขอ 25 ธ.ค. 2569 "ให้มันสื่อว่าเส้นเลือดในสมอง")
-// - เส้นเลือดแต่ละที่หน้าตาต่างกัน (ลูกค้าขอ 25 ธ.ค. 2569 "มองแล้วรู้เลย"): สมองแตกแขนงซ้ายขวา · คอเส้นใหญ่แยกสอง · หัวใจโค้งโอบกล้ามเนื้อ
-//   ตับเป็นเนื้อตับที่มีหยดไขมัน (ไขมันพอกตับ ไม่ใช่คราบในเส้นเลือด) · ไตแตกแขนงไปหาหน่วยไต · มือแยกไปตามนิ้ว
-// - เม็ดเลือดไหลผ่าน คราบค่อยๆ หนาขึ้นราว 6 วิ แล้วค้างไว้ ทางไหลแคบลงและไหลช้าลง
+// - แต่ละจุดเป็นปัญหาของอวัยวะนั้นเอง (ลูกค้าท้วง 25 ธ.ค. 2569 "ทุกอวัยวะเป็นแค่ไขมันอุดตันอย่างเดียวเลยหรอ")
+//   สมอง: เซลล์สมองส่งสัญญาณช้าลง · ท้ายทอย: กล้ามเนื้อคอตึงเป็นก้อน · หัวใจ: ไขมันเกาะหลอดเลือด · ตับ: ไขมันสะสมในเนื้อตับ
+//   ไต: ตัวกรองเสื่อม · ปลายมือ: เส้นประสาทส่งความรู้สึกได้น้อยลง
+// - อาการของแต่ละภาพค่อยๆ ชัดขึ้นราว 6 วิ แล้วค้างไว้
 // - พื้นกับผนังวาดเก็บไว้ครั้งเดียว วาดใหม่เฉพาะเม็ดเลือดกับคราบ ไม่เกิน 30 เฟรม/วิ · หยุดวาดเมื่อซ่อนหรือสลับแท็บ
 // ⚠ อย.: เป็นความรู้ทั่วไปของแท็บ "อาการ" เท่านั้น ห้ามใช้คู่กับสินค้า และห้ามทำภาพ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
-import { SCENES, type Scene } from './organVesselScenes';
+import { SCENES, N, trace, type Pt, type Scene } from './organVesselScenes';
 
-const GROW = 6, N = 60;
+const GROW = 6;
 const SPOT = 13; // รัศมีวงเล็กบนอวัยวะ (px)
 const LINE = '#a3201d';
 // ผนังหลอดเลือดจากนอกเข้าใน: ขอบ ชั้นนอก ชั้นใน ช่องเลือด กลางช่องสว่าง (สี, สัดส่วนรัศมี)
 const LAYERS = [['#d4766f', 1.5], ['#ee9a93', 1.43], ['#f8c3ba', 1.14], ['#fbdcd6', 1], ['#fff1ee', .66]] as const;
 type XY = { x: number; y: number };
-type Pt = XY & { nx: number; ny: number; r: number };
 type Fat = { t: number; side: 1 | -1; h: number; w: number };
 type Route = { pts: Pt[]; fat: Fat[] };
 
@@ -30,20 +30,10 @@ const redCell = sprite((g) => {
   g.beginPath(); g.ellipse(.06, .1, .36, .24, 0, 0, 7); g.fillStyle = '#cb2434'; g.fill();
 });
 
-// เส้นโค้งผ่านจุดควบคุม [x, y, รัศมี] (หน่วย = รัศมีวงซูม)
-function trace(P: number[][]): Pt[] {
-  const at = (u: number) => {
-    const f = Math.min(P.length - 1.0001, u * (P.length - 1)), i = Math.floor(f), t = f - i, [a, b, c, d] = [P[i - 1] ?? P[i], P[i], P[i + 1], P[i + 2] ?? P[i + 1]];
-    return [0, 1, 2].map((k) => k === 2 ? b[2] + (c[2] - b[2]) * t : .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3));
-  };
-  const raw = Array.from({ length: N + 1 }, (_, i) => at(i / N));
-  return raw.map(([x, y, r], i) => { const a = raw[Math.max(0, i - 1)], b = raw[Math.min(N, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return { x, y, r, nx: -dy / l, ny: dx / l }; });
-}
-
 export function createOrganVessel(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d')!;
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-  let W = 0, H = 0, L = { x: 0, y: 0, r: 0 }, spot: XY | null = null, base: HTMLCanvasElement | null = null, grow = 0, raf = 0, last = 0, playing = false;
+  let W = 0, H = 0, L = { x: 0, y: 0, r: 0 }, spot: XY | null = null, base: HTMLCanvasElement | null = null, grow = 0, clock = 0, raf = 0, last = 0, playing = false;
   let scene: Scene = SCENES.brain, routes: Route[] = [], cells: { k: number; t: number; u: number; a: number; w: number }[] = [];
   const at = (R: Route, t: number): Pt => { const f = Math.min(N, Math.max(0, t * N)), i = Math.min(N - 1, Math.floor(f)), k = f - i, a = R.pts[i], b = R.pts[i + 1]; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, r: a.r + (b.r - a.r) * k, nx: a.nx, ny: a.ny }; };
   const thick = (R: Route, t: number, side: number, r: number) => R.fat.reduce((s, f) => f.side === side ? Math.max(s, f.h * Math.exp(-(((t - f.t) / f.w) ** 2))) : s, 0) * r * grow;
@@ -83,7 +73,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     if (spot) beam();
     c.drawImage(base, 0, 0, W, H);
     c.save(); c.translate(L.x, L.y); c.scale(L.r, L.r);
-    outline(c); c.save(); c.clip(); blood(); scene.live?.(c, grow, fatBall()); c.restore();
+    outline(c); c.save(); c.clip(); blood(); scene.live?.(c, grow, clock, fatBall()); c.restore();
     outline(c); c.lineJoin = 'round'; c.lineWidth = 7 / L.r; c.strokeStyle = LINE; c.stroke(); c.lineWidth = 3.5 / L.r; c.strokeStyle = '#fff'; c.stroke();
     c.restore();
   }
@@ -130,7 +120,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     raf = requestAnimationFrame(frame);
     if (now - last < 32) return;
     const dt = Math.min(.06, (now - last) / 1000); last = now;
-    grow = Math.min(1, grow + dt / GROW);
+    grow = Math.min(1, grow + dt / GROW); clock += dt;
     for (const q of cells) { q.t += dt * .13 * (1 - .6 * grow); q.a += q.w * dt; if (q.t > 1) { q.t -= 1; } }
     draw();
   }
@@ -141,7 +131,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     play() { playing = true; run(); },
     pause() { playing = false; run(); },
     // เปิดจุดใหม่ (k = คีย์ในฉาก 3D) เริ่มจากยังไม่มีคราบ · still = ภาพนิ่งที่คราบเต็มแล้ว (ลดการเคลื่อนไหว)
-    reset(k: string, still = false) { load(k); grow = still ? 1 : 0; layout(); draw(); },
+    reset(k: string, still = false) { load(k); grow = still ? 1 : 0; clock = 0; layout(); draw(); },
     // จุดบนเส้นเลือดของอวัยวะ (px ใน canvas นี้) ที่วงซูมโยงมา
     aim(p: XY | null) { spot = p; if (!raf) draw(); },
   };
