@@ -3,7 +3,7 @@
 // ใช้ในแผงข้อมูลของหน้า 3D (/body/3d/) · pre = คำนำหน้า id กันซ้ำเมื่อมีหลายอวัยวะในหน้าเดียว
 // ท้ายแต่ละส่วนมีปุ่ม "ต่อไป" พาไปส่วนถัดไป · แท็บ 3 เปิดแผ่นรีวิวเลื่อนขึ้นทับ (อยู่ในหน้า 3d.astro ใช้ร่วมทุกจุด)
 // ⚠ กฎ อย. (ประกาศหลักเกณฑ์การโฆษณาอาหาร พ.ศ. 2564 ข้อ 4 และบัญชี 1): ห้ามสื่อว่าสินค้าเหมาะกับอาการหรืออวัยวะใด รวมถึงคำว่า "บำรุงสมอง ตับ ไต" และภาพที่สื่อแบบเดียวกัน
-//   แท็บ 1 จึงไม่พูดถึงสินค้า · แท็บ 2 เป็นรายการเดียวกันทุกจุด ไม่จับคู่กับอาการ
+//   แท็บ 1 จึงไม่พูดถึงสินค้า · แท็บ 2 แนะนำสินค้าตามอาการตามที่เจ้าของงานสั่ง (25 ธ.ค. 2569) อาการที่ต้องพบแพทย์ขึ้นก่อนและไม่มีสินค้าคู่ (ดู src/data/body.ts)
 //   ข้อยกเว้น: สรรพคุณใน src/data/benefits.ts เจ้าของงานให้ใส่ตามเอกสารบริษัท (25 ธ.ค. 2569)
 // ไม่มี JS = ทั้ง 3 ส่วนเรียงลงมาให้อ่านครบ
 import Row from './ProductRow.astro';
@@ -16,10 +16,10 @@ interface Props { p: BodyPoint; pre?: string; next?: { name: string } }
 const { p, pre = '', next } = Astro.props;
 const arts = (await allArticles()).filter((a) => p.articles.includes(a.id));
 const tabs = [['learn', 'อาการ'], ['label', 'ผลิตภัณฑ์'], ['voice', 'รีวิว']];
-// สินค้าที่ขายอยู่ ลำดับเดียวกันทุกจุด โชว์ 4 ตัวแรก ที่เหลือกดดูเพิ่ม
-const FIRST = 4;
-const shop = products.filter((x) => x.status === 'active');
-// จับคู่สินค้ากับจุดนี้ได้เฉพาะข้อความที่มีเลข ฆอ. (approved ใน src/data/body.ts)
+// แนะนำสินค้าตามอาการของจุดนี้ (recommend ใน src/data/body.ts) ที่เหลือกดดูเพิ่ม
+const picks = p.recommend.flatMap((r) => { const item = findProduct(r.slug); return item?.status === 'active' ? [{ ...r, item }] : []; });
+const others = products.filter((x) => x.status === 'active' && !picks.some((k) => k.slug === x.slug));
+// ข้อความที่มีเลข ฆอ. แล้ว ขึ้นก่อน (approved ใน src/data/body.ts)
 const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug); return item ? [{ ...a, item }] : []; });
 ---
 <div class="tw" data-tabs>
@@ -49,17 +49,15 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   </section>
 
   <section class="panel" id={`${pre}p-label`} role="tabpanel" aria-labelledby={`${pre}t-label`}>
-    <h2>ผลิตภัณฑ์ที่ Relife จำหน่าย</h2>
+    <h2>ผลิตภัณฑ์แนะนำเรื่อง{p.name}</h2>
+    <p class:list={['first', { urgent: p.first.urgent }]}><b>{p.first.urgent ? <>ถ้ามีอาการนี้ <a href="tel:1669">โทร 1669 ทันที</a></> : 'ถ้ามีอาการนี้ ไปพบแพทย์ก่อน'}</b>{p.first.text}</p>
     {ok.length > 0 && <ul class="pd">{ok.map((a) => <Row item={a.item} note={`${a.copy} (ฆอ. ${a.adNo})`} />)}</ul>}
-    <p class="hint">รายการเดียวกันทุกจุด ไม่ได้แยกตามอาการ</p>
+    <ul class="pd">{picks.map((x) => <Row item={x.item} when={x.when} why={x.why} />)}</ul>
     <p class="keep"><b>ห้ามหยุดยาที่แพทย์สั่ง</b> ถ้าใช้ยาประจำ ปรึกษาแพทย์หรือเภสัชกรก่อนทานผลิตภัณฑ์</p>
-    <ul class="pd">{shop.slice(0, FIRST).map((x) => <Row item={x} />)}</ul>
-    {shop.length > FIRST && (
-      <details class="pd-more">
-        <summary>ดูอีก {shop.length - FIRST} รายการ</summary>
-        <ul class="pd">{shop.slice(FIRST).map((x) => <Row item={x} />)}</ul>
-      </details>
-    )}
+    <details class="pd-more">
+      <summary>ดูผลิตภัณฑ์อื่นอีก {others.length} ตัว</summary>
+      <ul class="pd">{others.map((x) => <Row item={x} />)}</ul>
+    </details>
     <p class="src">อ่านคำเตือนในฉลากก่อนบริโภค ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค ผู้มีโรคประจำตัวหรือใช้ยาเป็นประจำ ควรปรึกษาแพทย์หรือเภสัชกรก่อน</p>
     <button type="button" class="nx" data-go="voice" hidden>เลื่อนต่อ: รีวิวจากลูกค้า <span aria-hidden="true">⌄</span></button>
   </section>
@@ -129,7 +127,12 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   .doc.urgent h3 { color: #b3261e; }
   .rel { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   .src { margin-top: 14px !important; font-size: 15px; color: #6f5f45; }
-  .keep { margin: 12px 0 4px !important; padding: 12px 14px; border-radius: 14px; background: #fff1e6; color: #2b2114; font-size: 17px; line-height: 1.5; }
+  .first { margin: 0 0 6px !important; padding: 12px 14px; border-radius: 14px; background: #fbf6ec; font-size: 17px; line-height: 1.5; }
+  .first b { display: block; font-size: 18px; }
+  .first.urgent { background: #fdecea; border: 1px solid #f3c1bc; }
+  .first.urgent b, .first a { color: #b3261e; }
+  .first a { display: inline-block; padding: 6px 0; }
+  .keep { margin: 12px 0 14px !important; padding: 12px 14px; border-radius: 14px; background: #fff1e6; color: #2b2114; font-size: 17px; line-height: 1.5; }
   .keep b { display: block; font-size: 18px; color: #9c3412; }
   .pd { list-style: none; margin: 0; padding: 0; }
   .pd-more > summary { display: flex; align-items: center; justify-content: center; min-height: 52px; border: 1.5px solid #d9c391; border-radius: 14px; font-weight: 700; color: #3a1d0c; cursor: pointer; list-style: none; }
