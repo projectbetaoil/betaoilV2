@@ -3,13 +3,16 @@
 export type Anchor = { n: number; i: number; f: number; o?: number; p: number; y: number }; // f = สัดส่วนในหัวข้อ, o = ระยะพิกเซลจากหัวข้อ
 
 const marks = () => [...document.querySelectorAll<HTMLElement>('main section, main h2, main h3, main .wrap')];
+// หัวข้อที่ซ่อนอยู่ (display: none เช่น แบบคอมที่ไม่แสดงบนมือถือ) วัดตำแหน่งได้ 0 เสมอ ถ้าเอามาใช้ หน้าจะเด้งไปบนสุดตอนกดกลับ
+// ยังนับลำดับรวมไว้ เพื่อให้ลำดับที่จำไว้ตรงกันทุกครั้ง แต่ไม่ใช้เป็นจุดอ้างอิง
+const shown = (el: HTMLElement) => el.getClientRects().length > 0;
 const headH = () => document.querySelector('header.site')?.getBoundingClientRect().height ?? 0;
 
 export function capture(): Anchor {
   const line = headH() + 1;
   const els = marks();
   let i = -1;
-  els.forEach((el, k) => { if (el.getBoundingClientRect().top <= line) i = k; });
+  els.forEach((el, k) => { if (el.getBoundingClientRect().top <= line && shown(el)) i = k; });
   const r = els[i]?.getBoundingClientRect();
   const max = document.documentElement.scrollHeight - innerHeight;
   return { n: els.length, i, f: r && r.height ? (line - r.top) / r.height : 0, o: r ? line - r.top : 0, p: max > 0 ? scrollY / max : 0, y: scrollY };
@@ -20,7 +23,7 @@ export function capture(): Anchor {
 export function anchorY(s: Anchor, px = false): number {
   const els = marks();
   const el = s.i >= 0 && els.length === s.n ? els[s.i] : null;
-  if (el) { const r = el.getBoundingClientRect(); return Math.max(0, scrollY + r.top + (px && s.o != null ? s.o : s.f * r.height) - headH() - 1); }
+  if (el && shown(el)) { const r = el.getBoundingClientRect(); return Math.max(0, scrollY + r.top + (px && s.o != null ? s.o : s.f * r.height) - headH() - 1); }
   return Math.max(0, s.p * (document.documentElement.scrollHeight - innerHeight));
 }
 
