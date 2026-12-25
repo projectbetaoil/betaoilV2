@@ -10,7 +10,7 @@ const cream = slug === 'beta-care-cream'; // ครีมทาผิว ไม�
 {b && (
   <section class="bn" aria-labelledby="bn-h">
     <div>
-      <h2 id="bn-h">สรรพคุณของ{name}</h2>
+      <h2 id="bn-h">สรรพคุณของ{/^[A-Za-z]/.test(name) ? ` ${name}` : name}</h2>
       <ul class="good">{b.good.map((x) => <li><Icon name="check" size={22} stroke={2.75} /><span>{x}</span></li>)}</ul>
     </div>
     <div class="care">
