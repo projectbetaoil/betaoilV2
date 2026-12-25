@@ -3,7 +3,8 @@
 // ใช้ในแผงข้อมูลของหน้า 3D (/body/3d/) · pre = คำนำหน้า id กันซ้ำเมื่อมีหลายอวัยวะในหน้าเดียว
 // ท้ายแต่ละส่วนมีปุ่ม "ต่อไป" พาไปส่วนถัดไป · แท็บ 3 เปิดแผ่นรีวิวเลื่อนขึ้นทับ (อยู่ในหน้า 3d.astro ใช้ร่วมทุกจุด)
 // ⚠ กฎ อย. (ประกาศหลักเกณฑ์การโฆษณาอาหาร พ.ศ. 2564 ข้อ 4 และบัญชี 1): ห้ามสื่อว่าสินค้าเหมาะกับอาการหรืออวัยวะใด รวมถึงคำว่า "บำรุงสมอง ตับ ไต" และภาพที่สื่อแบบเดียวกัน
-//   แท็บ 1 จึงไม่พูดถึงสินค้า · แท็บ 2 เป็นรายการเดียวกันทุกจุด มีแต่ชื่อ ส่วนประกอบ และราคา ใช้ points ไม่ใช้ tagline (บางตัวพูดถึงอวัยวะ)
+//   แท็บ 1 จึงไม่พูดถึงสินค้า · แท็บ 2 เป็นรายการเดียวกันทุกจุด ไม่จับคู่กับอาการ
+//   ข้อยกเว้น: สรรพคุณใน src/data/benefits.ts เจ้าของงานให้ใส่ตามเอกสารบริษัท (25 ธ.ค. 2569)
 // ไม่มี JS = ทั้ง 3 ส่วนเรียงลงมาให้อ่านครบ
 import Row from './ProductRow.astro';
 import type { BodyPoint } from '@/data/body';
@@ -51,6 +52,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
     <h2>ผลิตภัณฑ์ที่ Relife จำหน่าย</h2>
     {ok.length > 0 && <ul class="pd">{ok.map((a) => <Row item={a.item} note={`${a.copy} (ฆอ. ${a.adNo})`} />)}</ul>}
     <p class="hint">รายการเดียวกันทุกจุด ไม่ได้แยกตามอาการ</p>
+    <p class="keep"><b>ห้ามหยุดยาที่แพทย์สั่ง</b> ถ้าใช้ยาประจำ ปรึกษาแพทย์หรือเภสัชกรก่อนทานผลิตภัณฑ์</p>
     <ul class="pd">{shop.slice(0, FIRST).map((x) => <Row item={x} />)}</ul>
     {shop.length > FIRST && (
       <details class="pd-more">
@@ -88,6 +90,8 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
       if (user) root.dispatchEvent(new CustomEvent('ib-tab', { bubbles: true, detail: t.dataset.tab }));
     };
     list.hidden = false;
+    // กางสรรพคุณแล้วเลื่อนแถวนั้นขึ้นบนสุด จอเล็กจะได้เห็นเนื้อหาเลย
+    root.querySelectorAll<HTMLDetailsElement>('.pd details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }));
     root.querySelectorAll<HTMLElement>('.nx[data-go]').forEach((b) => { b.hidden = false; b.addEventListener('click', () => show(tabs.find((t) => t.dataset.tab === b.dataset.go)!, false, true)); });
     show(tabs[0]);
     tabs.forEach((t, i) => {
@@ -125,14 +129,16 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   .doc.urgent h3 { color: #b3261e; }
   .rel { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
   .src { margin-top: 14px !important; font-size: 15px; color: #6f5f45; }
+  .keep { margin: 12px 0 4px !important; padding: 12px 14px; border-radius: 14px; background: #fff1e6; color: #2b2114; font-size: 17px; line-height: 1.5; }
+  .keep b { display: block; font-size: 18px; color: #9c3412; }
   .pd { list-style: none; margin: 0; padding: 0; }
-  .pd-more summary { display: flex; align-items: center; justify-content: center; min-height: 52px; border: 1.5px solid #d9c391; border-radius: 14px; font-weight: 700; color: #3a1d0c; cursor: pointer; list-style: none; }
-  .pd-more summary::-webkit-details-marker { display: none; }
-  .pd-more summary:hover { background: #fbf6ec; }
-  .pd-more summary:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+  .pd-more > summary { display: flex; align-items: center; justify-content: center; min-height: 52px; border: 1.5px solid #d9c391; border-radius: 14px; font-weight: 700; color: #3a1d0c; cursor: pointer; list-style: none; }
+  .pd-more > summary::-webkit-details-marker { display: none; }
+  .pd-more > summary:hover { background: #fbf6ec; }
+  .pd-more > summary:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
   .pd + .pd-more { margin-top: 12px; }
   .pd-more[open] { margin-top: 0 !important; border-top: 1px solid #eadfc4; }
-  .pd-more[open] summary { display: none; }
+  .pd-more[open] > summary { display: none; }
   .all { margin-left: 10px; font-weight: 600; }
   /* ปุ่ม "เลื่อนต่อ" (wireframe) อยู่ท้ายเนื้อหา ไม่ลอยบังตัวหนังสือ */
   .nx { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 14px; background: #f3dda8; color: #3a1d0c; font: inherit; font-weight: 700; cursor: pointer; }

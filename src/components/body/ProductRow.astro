@@ -1,29 +1,46 @@
 ---
-// แถวสินค้าในแท็บ "ผลิตภัณฑ์" ของหน้าอวัยวะ: รูป ชื่อ ส่วนประกอบหลัก ราคาเริ่มต้น กดทั้งแถวไปหน้าสินค้า
+// แถวสินค้าในแท็บ "ผลิตภัณฑ์" ของหน้าอวัยวะ: รูป ชื่อ ส่วนประกอบหลัก ราคาเริ่มต้น
+// มีสรรพคุณใน benefits.ts = กดแล้วกางลงมาในที่เดิม (สรรพคุณ ข้อควรระวัง ปุ่มไปหน้าสินค้า) · ไม่มี = กดทั้งแถวไปหน้าสินค้า
 // note = ข้อความที่ได้รับอนุญาตโฆษณา พร้อมเลข ฆอ. เท่านั้น
 import type { ShopProduct } from '@/data/products';
+import { benefits } from '@/data/benefits';
 interface Props { item: ShopProduct; note?: string }
 const { item, note } = Astro.props;
 const tone = item.slug === 'beta-oil' ? '#dca200' : item.tone; // tone ของ BetaOil เป็นน้ำตาลเข้ม พอจางลงแล้วหม่น ใช้เหลืองทองของกล่องแทน
+const more = benefits[item.slug];
+const Head = more ? 'summary' : 'a';
+const Wrap = more ? 'details' : Fragment;
 const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
 ---
-<li>
-  <a href={item.url}>
+<li class="item">
+  <Wrap>
+  <Head class="row" href={more ? undefined : item.url}>
     <span class="pic" style={tone && `--tone: ${tone}`}><img src={item.image} alt="" width="76" height="76" loading="lazy" decoding="async" /></span>
     <span class="t">
       <b>{item.shortName}</b>
       {note && <span class="ok">{note}</span>}
       {item.points && <span class="i">{item.points.map((x, i) => <><span>{x}{i < item.points!.length - 1 && ','}</span>{' '}</>)}</span>}
       {prices.length > 0 && <span class="p">เริ่มต้น {Math.min(...prices).toLocaleString('th-TH')} บาท</span>}
+      {more && <span class="see"><span class="o">ดูสรรพคุณ</span><span class="c">ย่อ</span></span>}
     </span>
     <span class="go" aria-hidden="true">›</span>
-  </a>
+  </Head>
+  {more && (
+    <div class="more">
+      <h3>สรรพคุณ</h3>
+      <ul class="good">{more.good.map((x) => <li>{x}</li>)}</ul>
+      <h3>ข้อควรระวัง</h3>
+      <ul class="care">{more.care.map((x) => <li>{x}</li>)}</ul>
+      <a class="buy" href={item.url}>ดูรายละเอียด {item.shortName}</a>
+    </div>
+  )}
+  </Wrap>
 </li>
 
 <style>
-  li { border-bottom: 1px solid #eadfc4; }
-  li:last-child { border-bottom: 0; }
-  a { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: #2b2114; text-decoration: none; }
+  .item { border-bottom: 1px solid #eadfc4; }
+  .item:last-child { border-bottom: 0; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: #2b2114; text-decoration: none; cursor: pointer; list-style: none; font-weight: 400; }
   /* พื้นหลังรูปใช้สีของกล่องแต่ละตัว (tone ใน products.ts) ไล่จากอ่อนไปเข้มขึ้นนิดที่ฐาน ให้กล่องลอยเด่น */
   .pic { flex: none; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 16px; --tone: #8a5e14; background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--tone) 10%, #fff), color-mix(in srgb, var(--tone) 38%, #fff)); }
   img { width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 5px 5px rgb(40 25 5 / .28)); }
@@ -33,6 +50,23 @@ const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
   .i span { display: inline-block; } /* ชื่อส่วนประกอบไม่ถูกตัดกลางคำ */
   .p { font-size: 17px; font-weight: 600; }
   .go { flex: none; font-size: 28px; line-height: 1; color: #8a5e14; }
-  a:hover b { text-decoration: underline; }
-  a:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; border-radius: 8px; }
+  .row:hover b { text-decoration: underline; }
+  .row:focus-visible, .buy:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; border-radius: 8px; }
+  .item details { padding: 0; border: 0; } /* ล้างค่ากลางของ details ใน global.css */
+  .row::-webkit-details-marker { display: none; }
+  details .go { transform: rotate(90deg); transition: transform .2s; }
+  details[open] .go { transform: rotate(-90deg); }
+  .see { font-size: 17px; font-weight: 600; color: #7a4f0c; text-decoration: underline; text-underline-offset: 4px; }
+  .c, details[open] .o { display: none; }
+  details[open] .c { display: inline; }
+  .more { padding: 4px 0 20px; }
+  h3 { margin: 12px 0 6px; font-size: 18px; color: #2b2114; }
+  .more ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 17px; line-height: 1.5; }
+  .more li { position: relative; padding-left: 28px; }
+  .good li::before { content: ''; position: absolute; left: 6px; top: 5px; width: 7px; height: 12px; border: solid #2f6b35; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  .care { padding: 14px !important; border-radius: 14px; background: #fff1e6; }
+  .care li { padding-left: 18px; }
+  .care li::before { content: ''; position: absolute; left: 2px; top: 10px; width: 7px; height: 7px; border-radius: 50%; background: #b4431c; }
+  .buy { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 16px; padding: 6px 14px; border-radius: 14px; background: #3a1d0c; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
+  @media (prefers-reduced-motion: reduce) { details .go { transition: none; } }
 </style>
