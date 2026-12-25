@@ -1,10 +1,13 @@
-// ภาพเคลื่อนไหว "ไขมันเกาะผนังเส้นเลือด" ในหน้าอวัยวะ (wireframe 3.1a) canvas 2D ไม่ใช้ Three.js
-// - เส้นเลือดผ่าครึ่งพาดเฉียงหน้าอวัยวะ เม็ดเลือดไหลผ่าน คราบค่อยๆ หนาขึ้นราว 6 วิ แล้วค้างไว้ ทางไหลแคบลงและไหลช้าลง
+// วงซูม "ข้างในเส้นเลือดของอวัยวะนี้" ในหน้าอวัยวะ (wireframe 3.1a) canvas 2D ไม่ใช้ Three.js
+// - วงเล็กบนเส้นเลือดของอวัยวะ 3D → เส้นโยง → วงซูมใหญ่ ให้เห็นว่าเป็นเส้นเดียวกัน (ลูกค้าขอ 25 ธ.ค. 2569 "ให้มันสื่อว่าเส้นเลือดในสมอง")
+//   พื้นในวงซูม = ภาพขยายของผิวอวัยวะตรงนั้นจากฉาก 3D จริง
+// - ในวง: เส้นเลือดผ่าครึ่ง เม็ดเลือดไหลผ่าน คราบค่อยๆ หนาขึ้นราว 6 วิ แล้วค้างไว้ ทางไหลแคบลงและไหลช้าลง
 // - เม็ดเลือด/ไขมันใช้รูปชุดเดียวกับฉากเส้นเลือดหน้าแรก (particles.webp ดู bloodFlat.ts)
 // - ท่อวาดเก็บไว้ครั้งเดียว วาดใหม่เฉพาะเม็ดเลือดกับคราบ ไม่เกิน 30 เฟรม/วิ · หยุดวาดเมื่อซ่อนหรือสลับแท็บ
 // ⚠ อย.: เป็นความรู้ทั่วไปของแท็บ "อาการ" เท่านั้น ห้ามใช้คู่กับสินค้า และห้ามทำภาพ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
 const ATLAS = '/images/design/flow/particles.webp';
 const CELL = 128, FILL = 0.69, GROW = 6;
+const SPOT = 13; // รัศมีวงเล็กบนอวัยวะ (px)
 type Pt = { x: number; y: number; nx: number; ny: number };
 
 export function createOrganVessel(canvas: HTMLCanvasElement) {
@@ -15,7 +18,9 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
   // เม็ดไขมันในคราบ: ตำแหน่งตามแนวท่อ (t) ฝั่งบน/ล่าง และความลึกจากผนัง
   const beads = Array.from({ length: 150 }, () => ({ t: rnd(.31, .69), side: Math.random() < .5 ? -1 : 1, d: Math.random(), s: rnd(.75, 1.25) })).sort((a, b) => b.d - a.d);
 
-  let W = 0, H = 0, lum = 0, pts: Pt[] = [], tube: HTMLCanvasElement | null = null, grow = 0, raf = 0, last = 0, playing = false;
+  let W = 0, H = 0, lum = 0, L = { x: 0, y: 0, r: 0 }, spot: { x: number; y: number } | null = null, pts: Pt[] = [], tube: HTMLCanvasElement | null = null, grow = 0, raf = 0, last = 0, playing = false;
+  // ภาพขยายผิวอวัยวะ เก็บเล็กๆ แล้วยืด ภาพจะนุ่มเหมือนฉากหลังหลุดโฟกัส
+  const skin = document.createElement('canvas'); skin.width = skin.height = 40; const sk = skin.getContext('2d')!; let hasSkin = false;
   const N = 90;
   const at = (t: number): Pt => { const f = Math.min(N, Math.max(0, t * N)), i = Math.min(N - 1, Math.floor(f)), k = f - i, a = pts[i], b = pts[i + 1]; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, nx: a.nx, ny: a.ny }; };
   const profile = (t: number, side: number) => { const m = side < 0 ? .47 : .54; return Math.exp(-(((t - m) / .1) ** 2)); };
@@ -25,8 +30,9 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
     const d = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
-    const r = Math.min(H * .26, 62); lum = r * .7;
-    const P = [[-r, H * .54], [W * .3, H * .66], [W * .6, H * .26], [W + r, H * .3]];
+    const R = Math.min(W * .235, H * .3, 190); L = { x: W - R - 12, y: H - R - 8, r: R }; canvas.parentElement?.style.setProperty('--lens', `${Math.round(R * 2 + 24)}px`);
+    const r = R * .5; lum = r * .72;
+    const P = [[L.x - R * 1.25, L.y + R * .5], [L.x - R * .35, L.y + R * .42], [L.x + R * .35, L.y - R * .42], [L.x + R * 1.25, L.y - R * .5]];
     pts = Array.from({ length: N + 1 }, (_, i) => {
       const t = i / N, q = 1 - t, b = [q * q * q, 3 * q * q * t, 3 * q * t * t, t * t * t], g = [-3 * q * q, 3 * q * q - 6 * q * t, 6 * q * t - 3 * t * t, 3 * t * t];
       const x = b.reduce((s, k, j) => s + k * P[j][0], 0), y = b.reduce((s, k, j) => s + k * P[j][1], 0);
@@ -53,8 +59,29 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
 
   function draw() {
     if (!W || !tube) return;
-    c.clearRect(0, 0, W, H); c.drawImage(tube, 0, 0, W, H);
-    if (!img.complete || !img.naturalWidth) return;
+    c.clearRect(0, 0, W, H);
+    if (spot) beam();
+    c.save(); c.beginPath(); c.arc(L.x, L.y, L.r, 0, 7); c.clip();
+    c.fillStyle = '#d99a86'; c.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+    if (hasSkin) c.drawImage(skin, L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+    c.drawImage(tube, 0, 0, W, H);
+    if (img.complete && img.naturalWidth) blood();
+    c.restore();
+    c.beginPath(); c.arc(L.x, L.y, L.r - 1.5, 0, 7); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke();
+    c.beginPath(); c.arc(L.x, L.y, L.r + 1.5, 0, 7); c.lineWidth = 2; c.strokeStyle = '#a3201d'; c.stroke();
+  }
+
+  // ลำแสงโยงจากวงเล็กบนอวัยวะไปวงซูม (เส้นสัมผัสนอกของสองวง)
+  function beam() {
+    const p = spot!, dx = L.x - p.x, dy = L.y - p.y, D = Math.hypot(dx, dy); if (D < L.r + SPOT) return;
+    const a = Math.atan2(dy, dx), k = Math.acos((SPOT - L.r) / D), on = (o: { x: number; y: number }, r: number, t: number) => [o.x + Math.cos(t) * r, o.y + Math.sin(t) * r] as const;
+    const A = on(p, SPOT, a + k), B = on(L, L.r, a + k), C = on(L, L.r, a - k), E = on(p, SPOT, a - k);
+    c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.lineTo(...C); c.lineTo(...E); c.closePath(); c.fillStyle = 'rgb(255 255 255 / .42)'; c.fill();
+    c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.moveTo(...E); c.lineTo(...C); c.lineWidth = 1.5; c.strokeStyle = 'rgb(163 32 29 / .75)'; c.stroke();
+    c.beginPath(); c.arc(p.x, p.y, SPOT, 0, 7); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#a3201d'; c.stroke();
+  }
+
+  function blood() {
     for (const q of cells) {
       const p = at(q.t), up = lum - thick(q.t, -1), dn = lum - thick(q.t, 1), r = lum * (q.fat ? .2 : .27);
       const lo = -up + r, hi = dn - r, off = lo < hi ? lo + (hi - lo) * (q.u + 1) / 2 : (dn - up) / 2;
@@ -85,5 +112,11 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     pause() { playing = false; run(); },
     // เริ่มใหม่จากเส้นเลือดโล่ง (เปิดจุดใหม่) · still = ภาพนิ่งที่คราบเต็มแล้ว (ลดการเคลื่อนไหว)
     reset(still = false) { grow = still ? 1 : 0; layout(); draw(); },
+    // จุดบนเส้นเลือดของอวัยวะ (px ใน canvas นี้) + ภาพฉาก 3D กับตำแหน่งจุดในภาพนั้น (px ของภาพ) เรียกทันทีหลังวาดฉาก
+    aim(p: { x: number; y: number } | null, from?: HTMLCanvasElement, sx = 0, sy = 0, half = 0) {
+      spot = p; hasSkin = false;
+      if (p && from) { sk.fillStyle = '#d99a86'; sk.fillRect(0, 0, 40, 40); sk.drawImage(from, sx - half, sy - half, half * 2, half * 2, 0, 0, 40, 40); hasSkin = true; }
+      if (!raf) draw();
+    },
   };
 }

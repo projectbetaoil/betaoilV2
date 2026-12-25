@@ -90,7 +90,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     <!-- ภาพเคลื่อนไหวไขมันเกาะเส้นเลือด พาดหน้าอวัยวะ (wireframe 3.1a) เฉพาะแท็บ "อาการ" · ดู src/scenes/organVessel.ts -->
     <div class="ib-mo" id="ib-mo">
       <canvas aria-hidden="true"></canvas>
-      <p>ภาพจำลอง: ไขมันเกาะผนัง<span id="ib-mo-n">หลอดเลือด</span></p>
+      <p><b>ข้างใน<span id="ib-mo-n">หลอดเลือด</span></b><br />ไขมันเกาะผนัง (ภาพจำลอง)</p>
       <button type="button" id="ib-mo-b" aria-label="หยุดภาพเคลื่อนไหว"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path class="pa" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /><path class="pl" d="M8 5l11 7-11 7z" /></svg></button>
     </div>
 
@@ -235,12 +235,11 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     // มือถือ ทั้งร่าง: แผงเลือก 6 จุดอยู่ครึ่งล่าง → หุ่นย่อลงอยู่ในพื้นที่ด้านบน ไม่ถูกบัง
     // มือถือ ทั้งร่าง: หุ่นอยู่ในพื้นที่ระหว่างแถบปุ่มกลับ (64px ดู homeView) กับแถบ ‹ ทั้งร่าง › ด้านล่าง ไม่ถูกบัง
     if (k === 'all') return wide.matches ? [0, 0] : [0, (ib.clientHeight - nav.getBoundingClientRect().top + ib.getBoundingClientRect().top + 4 - 64) / 2];
-    // อวัยวะ: แท็บ "อาการ" มีเส้นเลือดพาดด้านล่าง อวัยวะจึงขยับขึ้นไปอยู่เหนือเส้นเลือด · แท็บอื่นอยู่กลางพื้นที่ว่าง
+    // อวัยวะ: แท็บ "อาการ" มีวงซูมเส้นเลือดอยู่ขวาล่าง อวัยวะจึงเยื้องซ้าย · แท็บอื่นอยู่กลางพื้นที่ว่าง
     const moving = tab === 'learn';
-    if (wide.matches) return [(sheet.offsetWidth + 24) / 2, moving ? ib.clientHeight * .12 : 0];
+    if (wide.matches) return [(sheet.offsetWidth + 24) / 2 + (moving ? ib.clientWidth * .08 : 0), moving ? ib.clientHeight * .05 : 0];
     const free = ib.clientHeight - sheet.offsetHeight;
-    // เยื้องซ้ายเล็กน้อย ไม่ให้อวัยวะกว้างๆ (ไต) ไปอยู่ใต้หุ่นจิ๋วมุมขวา
-    return [26, ib.clientHeight / 2 - free * (moving ? .37 : .5)];
+    return [moving ? ib.clientWidth * .16 : 26, ib.clientHeight / 2 - free * (moving ? .42 : .5)];
   };
   const go = (k: string, instant = false) => {
     setList(false);
@@ -292,6 +291,12 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
       const { mountBodyLite } = await import('@/scenes/bodyLite');
       api = mountBodyLite($('ib-stage'), {
         hotspots,
+        // วงซูมเส้นเลือด: โยงจากเส้นเลือดบนอวัยวะ 3D (ตามไปทุกเฟรมที่ฉากขยับ)
+        onSpot: (p, view) => {
+          if (!p) return vessel.aim(null);
+          const mo = $('ib-mo'), d = view.width / (view.clientWidth || 1);
+          vessel.aim({ x: p.x - mo.offsetLeft, y: p.y - mo.offsetTop }, view, p.x * d, p.y * d, 22 * d);
+        },
         onSelect: (k) => { if (ib.dataset.state === 'ready') show(k); },
         onReady: () => {
           clearTimeout(slow); ib.dataset.state = 'ready'; status.textContent = '';
@@ -417,7 +422,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   .ib-of button:focus-visible { outline: 3px solid #2b4fb0; border-radius: 10px; }
 
   /* หุ่นจิ๋วบอกจุด (มุมขวาบนของพื้นที่ภาพ) */
-  .ib-mini { position: absolute; top: 12px; right: 12px; width: 66px; z-index: 3; padding: 5px 5px 3px; border-radius: 12px; background: rgb(255 255 255 / .92); border: 0; box-shadow: 0 4px 14px -4px rgb(90 60 10 / .4); display: none; font: inherit; color: #3a1d0c; cursor: pointer; }
+  .ib-mini { position: absolute; top: 8px; right: 12px; width: 54px; z-index: 3; padding: 5px 5px 3px; border-radius: 12px; background: rgb(255 255 255 / .92); border: 0; box-shadow: 0 4px 14px -4px rgb(90 60 10 / .4); display: none; font: inherit; color: #3a1d0c; cursor: pointer; }
   .ib-mini b { display: block; font-size: 15px; line-height: 1.3; font-weight: 600; white-space: nowrap; }
   .ib-mini:focus-visible, .ib-mo button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
   .ib-mini :global(img) { display: block; width: 100%; height: auto; }
@@ -476,7 +481,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     /* ใต้แถบบนของเว็บ (wireframe) · ภาพ 44% แผงข้อมูล 56% ของพื้นที่ที่เหลือ */
     .ib { top: var(--hd, 56px); z-index: 1; --sh: calc((100svh - var(--hd, 56px)) * .56); }
     .ib-sheet { left: 0; right: 0; bottom: 0; height: var(--sh); border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px -14px rgb(80 60 20 / .4); }
-    .ib-mo { bottom: var(--sh); height: calc((100svh - var(--hd, 56px)) * .24); }
+    .ib-mo { top: 0; bottom: var(--sh); }
     .ib:not([data-sel="all"]) :is(.ib-ui, .ib-brand) { display: none; }
     .ib:not([data-sel="all"]) .ib-credit { display: none; }
     .ib-ui { bottom: 130px; }
@@ -500,8 +505,8 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     .ib-sheet { top: 16px; right: 16px; bottom: 16px; width: min(460px, 42vw); border-radius: 24px; }
     .ib-rv { top: 16px; right: 16px; bottom: 16px; left: auto; width: min(460px, 42vw); max-height: none; border-radius: 24px; box-sizing: border-box; }
     .ib-mini { right: calc(min(460px, 42vw) + 32px); top: 20px; width: 78px; }
-    .ib-mo { right: calc(min(460px, 42vw) + 16px); bottom: 96px; height: 32%; }
-    .ib-mo p { left: 28px; font-size: 16px; } .ib-mo button { right: 20px; }
+    .ib-mo { right: calc(min(460px, 42vw) + 16px); top: 0; bottom: 96px; }
+    .ib-mo p { left: auto; right: var(--lens, 400px); bottom: 22px; font-size: 17px; } .ib-mo button { right: 20px; }
     .ib:not([data-sel="all"]) .ib-nav { display: none; } /* สลับจุดที่หัวแผงข้อมูล กลับทั้งร่างที่หุ่นจิ๋ว */
     .ib:not([data-sel="all"]) .ib-credit { left: 24px; right: calc(min(460px, 42vw) + 40px); width: auto; text-align: center; }
     .ib-nav { position: fixed; left: 50%; bottom: 48px; translate: -50% 0; }
