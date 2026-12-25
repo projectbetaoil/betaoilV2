@@ -11,17 +11,15 @@ import Base from '@/layouts/Base.astro';
 import Pic from '@/components/ui/Pic.astro';
 import { bodyPoints, bodyImage } from '@/data/body';
 import OrganTabs from '@/components/body/OrganTabs.astro';
-import { reviewCases, SHOW_HEALTH_STORIES, reviewNote } from '@/data/reviewGlobe';
+import { bodyReviews, SHOW_HEALTH_STORIES, reviewNote } from '@/data/reviewGlobe';
 import { brand } from '@/data/site';
 
 // คีย์ในฉาก 3D → id หน้าอวัยวะ
 const sceneKey: Record<string, string> = { nape: 'neck' }; // ที่เหลือใช้ชื่อเดียวกัน
 const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id] ?? p.id, id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
-// แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) ใช้ร่วมทุกจุด
-// SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่แยกตามอาการ
-// true → กรองตามกลุ่มอาการของจุดนั้น และโชว์ก่อน/หลังทาน
-const groupsOf: Record<string, string[]> = { brain: ['สโตรก', 'เวียนหัว'], nape: ['ไขมัน / ความดัน', 'เวียนหัว'], heart: ['ไขมัน / ความดัน'], liver: ['ไขมัน / ความดัน'], kidney: ['ไขมัน / ความดัน'], hand: ['มือเท้าชา', 'สโตรก'] };
-const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH_STORIES && c.after)));
+// แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) แยกตามจุดที่ลูกค้าพูดถึง
+// SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่บอกชื่ออาการ
+const reviews = bodyReviews;
 ---
 <Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page">
   <!-- เริ่มโหลดหุ่น 3D ทันทีที่เบราว์เซอร์อ่านหัวหน้า (ขอ 23 ธ.ค. 2569 "โหลดเร็วกว่านี้"): ไม่ต้องรอโค้ด three.js โหลดเสร็จก่อนแล้วค่อยขอไฟล์หุ่น
@@ -107,10 +105,10 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
         <button type="button" class="ib-rv-arr" data-d="-1" aria-label="รีวิวก่อนหน้า">‹</button>
         <ol class="ib-rv-track" id="ib-rv-track">
           {reviews.map((c) => (
-            <li class="ib-rv-c" data-g={c.group || ''}>
+            <li class="ib-rv-c" data-o={(c.organs ?? []).join(' ')}>
               <img src={`/images/reviews/${c.id}.webp`} width={c.w || 760} height={c.h || 507} alt={`รูปของ${c.name}`} loading="lazy" decoding="async" />
               <h3>{c.name}</h3>
-              <p class="ib-rv-m">{[c.age && `${c.age} ปี`, `จ.${c.province}`].filter(Boolean).join(' · ')}</p>
+              <p class="ib-rv-m">{[c.age && `${c.age} ปี`, `จ.${c.province}`, 'ทานเบต้าออยล์'].filter(Boolean).join(' · ')}</p>
               {SHOW_HEALTH_STORIES && (c.before || c.after)
                 ? <dl class="ib-rv-ba">{c.before && <><dt>ก่อนกิน</dt><dd>{c.before}</dd></>}{c.after && <><dt>หลังกิน</dt><dd>{c.after}</dd></>}</dl>
                 : c.quote && <blockquote>“{c.quote}”</blockquote>}
@@ -131,13 +129,13 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
       <details><summary>ที่มาของโมเดล 3 มิติ</summary><p>3D models (CC BY 4.0, modified): body “James” by StormierTunic16 · “Realistic Human Heart” by neshallads · “Human liver and gallbladder” by ElliotSS · “Human Kidney” by Liam_Pernell · “Human brain, Cerebrum &amp; Brainstem” by FrankJohansson, all via Sketchfab · Vessels: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 JP</p></details>
     </div>
   </div>
-  <script type="application/json" id="ib-data" set:html={JSON.stringify({ items, groupsOf: SHOW_HEALTH_STORIES ? groupsOf : null })} />
+  <script type="application/json" id="ib-data" set:html={JSON.stringify({ items })} />
 </Base>
 
 <script>
   import { createOrganVessel } from '@/scenes/organVessel';
   type Item = { k: string; id: string; n: number; name: string; x: number; y: number; cap: [string, string] };
-  const data: { items: Item[]; groupsOf: Record<string, string[]> | null } = JSON.parse(document.getElementById('ib-data')!.textContent || '{}');
+  const data: { items: Item[] } = JSON.parse(document.getElementById('ib-data')!.textContent || '{}');
   const items = data.items;
   const order = ['all', ...items.map((i) => i.k)];
   const byK = Object.fromEntries(items.map((i) => [i.k, i]));
@@ -166,10 +164,8 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
     if (on) {
       const it = byK[cur];
       $('ib-rv-org').textContent = it ? ` · ${it.name}` : '';
-      // เปิดเรื่องสุขภาพแล้ว: เฉพาะรีวิวของกลุ่มอาการที่ตรงกับจุดนี้ (ไม่มีเลยก็โชว์ทั้งหมด)
-      const gs = data.groupsOf && it ? data.groupsOf[it.id] : null;
-      const hit = gs ? cards.filter((c) => gs.includes(c.dataset.g || '')) : cards;
-      cards.forEach((c) => { c.hidden = gs && hit.length ? !hit.includes(c) : false; });
+      // เฉพาะลูกค้าที่เล่าถึงอาการของจุดนี้ (organs ใน src/data/reviewGlobe.json)
+      cards.forEach((c) => { c.hidden = !!it && !c.dataset.o!.split(' ').includes(it.id); });
       track.scrollLeft = 0; count();
       rvFrom = document.activeElement as HTMLElement; $('ib-rv-x').focus({ preventScroll: true });
     } else if (rvFrom && document.contains(rvFrom)) { rvFrom.focus({ preventScroll: true }); rvFrom = null; }
@@ -178,7 +174,7 @@ const reviews = reviewCases.filter((c) => !c.nophoto && (c.quote || (SHOW_HEALTH
   rv.querySelectorAll<HTMLButtonElement>('.ib-rv-arr').forEach((b) => b.addEventListener('click', () => track.scrollBy({ left: Number(b.dataset.d) * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
   $('ib-rv-x').addEventListener('click', () => setReviews(false));
   // แท็บในแผงอวัยวะ: เปลี่ยนแท็บ = เลื่อนแผงกลับบนสุด · แท็บ 3 รีวิว = เปิดแผ่นรีวิว
-  sheet.addEventListener('ib-tab', (e) => { sheet.scrollTop = 0; setTab((e as CustomEvent).detail); if ((e as CustomEvent).detail === 'voice') setReviews(true); });
+  sheet.addEventListener('ib-tab', (e) => { sheet.scrollTop = 0; setTab((e as CustomEvent).detail); if ((e as CustomEvent).detail === 'voice' && (e.target as HTMLElement).querySelector('[data-reviews]')) setReviews(true); });
   sheet.querySelectorAll<HTMLElement>('[data-reviews]').forEach((b) => b.addEventListener('click', () => setReviews(true)));
   sheet.querySelectorAll<HTMLElement>('[data-next-point]').forEach((b) => b.addEventListener('click', () => go(items[(items.findIndex((i) => i.k === cur) + 1) % items.length].k)));
   const wide = matchMedia('(min-width: 900px)');

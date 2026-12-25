@@ -1,7 +1,7 @@
 ---
 // แท็บ 3 ส่วนของอวัยวะ: อาการ / ผลิตภัณฑ์ / รีวิว (wireframe 23 ธ.ค. 2569 · แท็บ 2 เดิมชื่อ "สรรพคุณ" เปลี่ยนเป็นรายการสินค้าของร้านเมื่อ 25 ธ.ค. 2569)
 // ใช้ในแผงข้อมูลของหน้า 3D (/body/3d/) · pre = คำนำหน้า id กันซ้ำเมื่อมีหลายอวัยวะในหน้าเดียว
-// ท้ายแต่ละส่วนมีปุ่ม "ต่อไป" พาไปส่วนถัดไป · แท็บ 3 เปิดแผ่นรีวิวเลื่อนขึ้นทับ (อยู่ในหน้า 3d.astro ใช้ร่วมทุกจุด)
+// ท้ายแต่ละส่วนมีปุ่ม "ต่อไป" พาไปส่วนถัดไป · แท็บ 3 เปิดแผ่นรีวิวของจุดนั้นเลื่อนขึ้นทับ ไม่มีรีวิวที่ตรง = บอกว่ายังไม่มี (อยู่ในหน้า 3d.astro ใช้ร่วมทุกจุด)
 // ⚠ กฎ อย. (ประกาศหลักเกณฑ์การโฆษณาอาหาร พ.ศ. 2564 ข้อ 4 และบัญชี 1): ห้ามสื่อว่าสินค้าเหมาะกับอาการหรืออวัยวะใด รวมถึงคำว่า "บำรุงสมอง ตับ ไต" และภาพที่สื่อแบบเดียวกัน
 //   แท็บ 1 จึงไม่พูดถึงสินค้า · แท็บ 2 แนะนำสินค้าตามอาการตามที่เจ้าของงานสั่ง (25 ธ.ค. 2569) อาการที่ต้องพบแพทย์ขึ้นก่อนและไม่มีสินค้าคู่ (ดู src/data/body.ts)
 //   ข้อยกเว้น: สรรพคุณใน src/data/benefits.ts เจ้าของงานให้ใส่ตามเอกสารบริษัท (25 ธ.ค. 2569)
@@ -10,11 +10,13 @@ import Row from './ProductRow.astro';
 import type { BodyPoint } from '@/data/body';
 import { products, findProduct } from '@/data/products';
 import { brand } from '@/data/site';
+import { reviewsAt } from '@/data/reviewGlobe';
 import { allArticles } from '@/lib/articles';
 
 interface Props { p: BodyPoint; pre?: string; next?: { name: string } }
 const { p, pre = '', next } = Astro.props;
 const arts = (await allArticles()).filter((a) => p.articles.includes(a.id));
+const nReviews = reviewsAt(p.id).length;
 const tabs = [['learn', 'อาการ'], ['label', 'ผลิตภัณฑ์'], ['voice', 'รีวิว']];
 // แนะนำสินค้าตามอาการของจุดนี้ (signs ใน src/data/body.ts) สินค้าเดียวกันหลายอาการ = แถวเดียว ที่เหลือกดดูเพิ่ม
 const picks = [...new Set(p.signs.flatMap((x) => x.slug ?? []))].flatMap((slug) => {
@@ -77,13 +79,19 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   </section>
 
   <section class="panel" id={`${pre}p-voice`} role="tabpanel" aria-labelledby={`${pre}t-voice`}>
-    <h2>รีวิวจากลูกค้า</h2>
-    <p>เสียงจากลูกค้าจริงที่ยินยอมให้เผยแพร่ ปัดซ้าย-ขวาเพื่อดูคนถัดไป</p>
-    <p><button type="button" class="btn ghost" data-reviews>เปิดดูรีวิว</button> <a class="all" href="/reviews/">ดูทั้งหมด →</a></p>
-    <p class="src">ผลลัพธ์ของแต่ละคนแตกต่างกัน ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค</p>
+    {nReviews > 0 ? <>
+      <h2>รีวิวจากลูกค้าที่ทานเบต้าออยล์</h2>
+      <p>ลูกค้า {nReviews} คนที่เล่าถึงอาการเรื่อง{p.name}</p>
+      <p><button type="button" class="btn ghost" data-reviews>เปิดดูรีวิว</button> <a class="all" href="/reviews/">ดูทั้งหมด →</a></p>
+      <p class="src">ผลลัพธ์ของแต่ละคนแตกต่างกัน ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค</p>
+    </> : <>
+      <h2>ยังไม่มีรีวิวเรื่อง{p.name}</h2>
+      <p>รีวิวที่มีตอนนี้เป็นของเบต้าออยล์ ซึ่งไม่ตรงกับเรื่อง{p.name}</p>
+      <p><a class="all lone" href="/reviews/">ดูรีวิวเบต้าออยล์ทั้งหมด →</a></p>
+    </>}
     <div class="cta">
       <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ปรึกษาทาง LINE</a>
-      <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
+      {nReviews > 0 ? <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a> : <button type="button" class="btn buy" data-go="label" hidden>ดูผลิตภัณฑ์แนะนำ</button>}
     </div>
     {next && <button type="button" class="nx" data-next-point>ถัดไป: {next.name} <span aria-hidden="true">→</span></button>}
   </section>
@@ -104,7 +112,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
     list.hidden = false;
     // กางสรรพคุณแล้วเลื่อนแถวนั้นขึ้นบนสุด จอเล็กจะได้เห็นเนื้อหาเลย
     root.querySelectorAll<HTMLDetailsElement>('.pd details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }));
-    root.querySelectorAll<HTMLElement>('.nx[data-go]').forEach((b) => { b.hidden = false; b.addEventListener('click', () => show(tabs.find((t) => t.dataset.tab === b.dataset.go)!, false, true)); });
+    root.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => { b.hidden = false; b.addEventListener('click', () => show(tabs.find((t) => t.dataset.tab === b.dataset.go)!, false, true)); });
     // กดอาการ → แท็บผลิตภัณฑ์ เหลือเฉพาะคำตอบของอาการนั้น · อาการที่ต้องพบแพทย์จะไม่มีสินค้าขึ้นคู่
     const pick = root.querySelector<HTMLElement>('.pick')!, pane = pick.parentElement!, first = pane.querySelector<HTMLElement>('[data-first]')!;
     const choose = (s = '', name = '') => {
@@ -192,6 +200,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   .pd-more[open] { margin-top: 0 !important; border-top: 1px solid #eadfc4; }
   .pd-more[open] > summary { display: none; }
   .all { margin-left: 10px; font-weight: 600; }
+  .all.lone { display: inline-flex; align-items: center; min-height: 48px; margin-left: 0; }
   /* ปุ่ม "เลื่อนต่อ" (wireframe) อยู่ท้ายเนื้อหา ไม่ลอยบังตัวหนังสือ */
   .nx { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 14px; background: #f3dda8; color: #3a1d0c; font: inherit; font-weight: 700; cursor: pointer; }
   .nx[hidden] { display: none; }
