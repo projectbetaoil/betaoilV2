@@ -94,7 +94,7 @@ function build(withMedia: boolean) {
   const more = menu(moreBtn, h('div', { class: 'cp-menu cp-menu-top' },
     h('a', { href: brand.line.url, target: '_blank', rel: 'noopener', 'data-track-line': 'chat_menu' }, svg('message-circle', 22), tx('คุยกับทีมงานทาง LINE', 'Talk to our team on LINE')), reset));
   const add = media && menu(media.plus, media.menu);
-  const dlg = h('dialog', { class: 'cp', 'aria-labelledby': 'cp-h' },
+  const dlg = h('dialog', { class: 'chat-panel', 'aria-labelledby': 'cp-h' },
     h('header', { class: 'cp-head' },
       h('button', { type: 'button', class: 'cp-ib cp-back', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('chevron-left', 28)),
       face('cp-face-l'),

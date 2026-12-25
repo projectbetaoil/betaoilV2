@@ -1,33 +1,34 @@
 /* หน้าแชต (src/lib/chat-panel.ts) โหลดพร้อมหน้าแชตเท่านั้น
-   พื้นขาว ฟองเทา/เขียวตามโลโก้ RELIFE: ให้เหมือนแอปแชตที่ลูกค้าใช้อยู่แล้ว */
+   พื้นขาว ฟองเทา/เขียวตามโลโก้ RELIFE: ให้เหมือนแอปแชตที่ลูกค้าใช้อยู่แล้ว
+   ⚠ ชื่อคลาสหลักต้องเป็น .chat-panel ไม่ใช่ .cp: ไฟล์นี้มีผลทั้งเว็บ และ .cp ซ้ำกับหน้ารางวัล ป้ายคุกกี้ และปุ่มคัดลอก (เคยดูดทั้งหน้ารางวัลไปอยู่ในกรอบแชต) */
 html.chat-full, html.chat-full body { overflow: hidden; }
 html.chat-open .chat-fab { visibility: hidden; }
 
-.cp { --c-main: #0a7558; --c-soft: #e3f3ed; --c-bubble: #f0f1f3; --c-line: #e4e6ea; --c-sub: #5b616b;
+.chat-panel { --c-main: #0a7558; --c-soft: #e3f3ed; --c-bubble: #f0f1f3; --c-line: #e4e6ea; --c-sub: #5b616b;
   position: fixed; z-index: 30; margin: 0; padding: 0; border: 0; max-width: none; max-height: none; background: #fff; color: #17191c; font: 18px/1.55 var(--font-body); overflow: hidden; overflow: clip; }
-.cp[open] { display: flex; flex-direction: column; }
-.cp [hidden] { display: none !important; }
-.cp button, .cp textarea { font: inherit; color: inherit; }
-.cp button { cursor: pointer; }
-.cp :focus-visible { outline: 3px solid var(--c-main); outline-offset: 2px; }
+.chat-panel[open] { display: flex; flex-direction: column; }
+.chat-panel [hidden] { display: none !important; }
+.chat-panel button, .chat-panel textarea { font: inherit; color: inherit; }
+.chat-panel button { cursor: pointer; }
+.chat-panel :focus-visible { outline: 3px solid var(--c-main); outline-offset: 2px; }
 .cp-i { display: inline-grid; flex: none; }
 .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* แท็บเล็ต/คอม: หน้าต่างลอย */
 @media (min-width: 720px) and (min-height: 560px) {
-  .cp { inset: auto 24px var(--cp-b, 24px) auto; width: 400px; height: min(660px, calc(100dvh - var(--cp-b, 24px) - 24px)); border-radius: 18px; box-shadow: 0 12px 48px rgb(15 23 30 / .24), 0 0 0 1px rgb(15 23 30 / .07); animation: cp-in .22s cubic-bezier(.2, .8, .2, 1); }
-  .cp .cp-back { display: none; }
+  .chat-panel { inset: auto 24px var(--cp-b, 24px) auto; width: 400px; height: min(660px, calc(100dvh - var(--cp-b, 24px) - 24px)); border-radius: 18px; box-shadow: 0 12px 48px rgb(15 23 30 / .24), 0 0 0 1px rgb(15 23 30 / .07); animation: cp-in .22s cubic-bezier(.2, .8, .2, 1); }
+  .chat-panel .cp-back { display: none; }
 }
 /* มือถือ: เต็มจอ */
 @media (max-width: 719px), (max-height: 559px) {
-  .cp { inset: var(--cp-t, 0) 0 auto 0; width: 100%; height: var(--cp-h, 100dvh); animation: cp-in .22s cubic-bezier(.2, .8, .2, 1); }
-  .cp .cp-x { display: none; }
+  .chat-panel { inset: var(--cp-t, 0) 0 auto 0; width: 100%; height: var(--cp-h, 100dvh); animation: cp-in .22s cubic-bezier(.2, .8, .2, 1); }
+  .chat-panel .cp-x { display: none; }
 }
 @keyframes cp-in { from { opacity: 0; transform: translateY(24px); } }
 
 /* ปุ่มไอคอน 48px */
 .cp-ib, .cp-send { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
-.cp .cp-ib { color: #3a3f47; }
+.chat-panel .cp-ib { color: #3a3f47; }
 .cp-ib:hover, .cp-ib[aria-expanded=true] { background: var(--c-bubble); }
 
 /* หัว */
@@ -49,7 +50,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 /* ข้อความ */
 .cp-log { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px max(12px, env(safe-area-inset-right)) 14px max(12px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 6px; }
 .cp-log > * { flex: none; }
-.cp .cp-log:focus-visible { outline-offset: -3px; }
+.chat-panel .cp-log:focus-visible { outline-offset: -3px; }
 .cp-note, .cp-state { margin: 0 0 10px; font-size: 15px; line-height: 1.45; text-align: center; color: var(--c-sub); text-wrap: balance; }
 .cp-state { margin: 0; text-align: right; }
 .cp-me { align-self: flex-end; max-width: 80%; margin: 12px 0 4px; padding: 9px 15px; border-radius: 20px 20px 5px 20px; background: var(--c-main); color: #fff; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -69,7 +70,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 /* คำถามลัด: มีเฉพาะตอนเริ่ม */
 .cp-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0 40px; }
 .cp-topics button { min-height: 48px; padding: 0 16px; border: 1.5px solid var(--c-main); border-radius: 24px; background: #fff; }
-.cp .cp-topics button { color: var(--c-main); font-weight: 600; }
+.chat-panel .cp-topics button { color: var(--c-main); font-weight: 600; }
 .cp-topics button:hover { background: var(--c-soft); }
 
 /* แถวพิมพ์ */
@@ -77,9 +78,9 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-form { display: flex; align-items: flex-end; gap: 2px; }
 .cp-form textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 132px; margin: 0 2px; padding: 9px 16px; border: 1px solid transparent; border-radius: 24px; background: var(--c-bubble); line-height: 1.55; resize: none; overflow-y: auto; scrollbar-width: none; }
 .cp-form textarea::placeholder { color: var(--c-sub); opacity: 1; }
-.cp .cp-form textarea:focus-visible { outline: none; border-color: var(--c-main); }
-.cp .cp-send { background: var(--c-main); color: #fff; }
-.cp .cp-send:disabled { background: transparent; color: #7b828d; cursor: default; }
+.chat-panel .cp-form textarea:focus-visible { outline: none; border-color: var(--c-main); }
+.chat-panel .cp-send { background: var(--c-main); color: #fff; }
+.chat-panel .cp-send:disabled { background: transparent; color: #7b828d; cursor: default; }
 
 /* รูป เสียง ไฟล์ (src/lib/chat-media.ts) */
 .cp-tray { list-style: none; display: flex; gap: 12px; margin: 0; padding: 6px 8px 12px; overflow-x: auto; }
@@ -94,7 +95,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-file span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-voice { display: flex; align-items: center; gap: 8px; }
 .cp-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; }
-.cp .cp-play { color: var(--c-main); }
+.chat-panel .cp-play { color: var(--c-main); }
 .cp-play svg { fill: currentColor; }
 .cp-wave, .cp-live { display: flex; align-items: center; gap: 2px; height: 28px; }
 .cp-wave i, .cp-live i { flex: none; width: 3px; border-radius: 2px; background: currentColor; }
@@ -116,4 +117,4 @@ html.chat-open .chat-fab { visibility: hidden; }
 
 @media (max-width: 374px) { .cp-bot .cp-face { display: none; } .cp-bot { max-width: 96%; } .cp-topics { margin-left: 0; } }
 @media (max-height: 559px) { .cp-head { padding-top: 0; padding-bottom: 0; } .cp-head p { display: none; } .cp-bot, .cp-me { max-width: 640px; } }
-@media (prefers-reduced-motion: reduce) { .cp, .cp-wait i, .cp-recbar b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chat-panel, .cp-wait i, .cp-recbar b { animation: none; } }
