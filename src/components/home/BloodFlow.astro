@@ -8,7 +8,7 @@
 // - ข้อความ: bloodInfo / bloodIntro ใน src/data/design.ts
 // ⚠ อย.: ฉากนี้ผูกสินค้ากับหลอดเลือด คงไว้ตามที่เจ้าของงานสั่ง ให้ทีมตรวจก่อนเปิดเว็บจริง
 import Pic from '@/components/ui/Pic.astro';
-import { bodyImage, bodyPoints } from '@/data/body';
+import { bodyPoints } from '@/data/body';
 import { designFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
@@ -100,24 +100,27 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       </div>
     </div>
   </div>
-  {/* ทางเข้าหน้าร่างกาย 3D (ขอ 25 ธ.ค. 2569: ใช้ง่ายและสวยกว่าการ์ดเล็กเดิม) ภาพร่างกายบนพื้นดำต่อจากฉากเส้นเลือด
-      แตะชื่ออวัยวะ จุด หรือเส้นชี้ = เปิดหน้า 3D ที่อวัยวะนั้นเลย · ภาพนิ่ง ไม่โหลด 3D ในหน้าแรก (แตะแล้วค่อยโหลด ดู src/layouts/Base.astro)
-      อวัยวะและข้อความ: ช่อง fat ใน src/data/body.ts · ภาษาไทยอย่างเดียว (หน้า 3D ยังไม่มีภาษาอังกฤษ) */}
+  {/* ทางเข้าหน้าร่างกาย 3D (ขอ 25 ธ.ค. 2569: ใช้ง่ายและสวยกว่าการ์ดเล็กเดิม) หัวใจใหญ่บนพื้นดำต่อจากฉากเส้นเลือด + รายการอวัยวะ
+      แตะแถวไหน = เปิดหน้า 3D ที่อวัยวะนั้นเลย · ภาพนิ่งเรนเดอร์จากโมเดลของหน้า 3D ไม่โหลด 3D ในหน้าแรก (แตะแล้วค่อยโหลด ดู src/layouts/Base.astro)
+      ข้อความ: ช่อง fat ใน src/data/body.ts · ภาพ: public/images/design/organs/ · ภาษาไทยอย่างเดียว (หน้า 3D ยังไม่มีภาษาอังกฤษ) */}
   {lang === 'th' && (
     <div class="b3">
-      <h3>ไขมันเกี่ยวกับอวัยวะไหนบ้าง?</h3>
-      <p class="b3-sub">แตะอวัยวะที่อยากรู้ เพื่อเปิดดูแบบ 3D</p>
-      <div class="b3-fig">
-        <Pic name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="(max-width: 899px) 300px, 400px" alt="" class="b3-img" />
+      <div class="b3-big"><Pic dir="design/organs" name="heart-big" w={560} h={825} sizes="(max-width: 899px) 210px, 420px" alt="" /></div>
+      <div class="b3-tx">
+        <h3>ไขมันเกี่ยวกับอวัยวะไหนบ้าง?</h3>
+        <p class="b3-sub">เลือกอวัยวะ เพื่อหมุนดูแบบ 3D</p>
         <ul>
           {bodyPoints.map((p) => p.fat && (
-            <li><a class:list={['co', p.fat.side, { up: p.fat.up }]} href={`/body/3d/?p=${p.id}`} style={`--x:${p.x / 100};--y:${p.y}%`}>
-              <span class="co-t"><b>{p.name}</b><small>{p.fat.text}</small></span><i class="co-l" aria-hidden="true"></i><i class="co-d" aria-hidden="true"></i>
+            <li><a href={`/body/3d/?p=${p.id}`}>
+              <Pic dir="design/organs" name={p.id} w={160} h={160} sizes="72px" alt="" class="b3-th" />
+              <span><b>{p.name}</b><small>{p.fat}</small></span>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
             </a></li>
           ))}
         </ul>
+        <a class="b3-go" href="/body/3d/">หมุนดูทั้งร่างแบบ 3D</a>
+        <a class="b3-src" href="/body/3d/#credit">ที่มาของโมเดล 3 มิติ</a>
       </div>
-      <a class="b3-go" href="/body/3d/">หมุนดูทั้งร่างแบบ 3D</a>
     </div>
   )}
   {flow.notes.map((n) => <p class="fnote">{n}</p>)}
@@ -482,40 +485,38 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .src a { color: #c9c9c9; text-decoration: underline; text-underline-offset: 2px; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 16px; }
   .links a { color: #ffe28a; text-underline-offset: 3px; }
-  /* ทางเข้าร่างกาย 3D: ภาพอยู่กลาง ป้ายชื่ออยู่สองข้าง มีเส้นชี้ไปที่อวัยวะ (แบบภาพประกอบกายวิภาค)
-     --f = ความกว้างภาพ · --x/--y = ตำแหน่งอวัยวะบนภาพ · ทั้งป้าย+เส้น+จุดเป็นลิงก์เดียว แตะตรงไหนก็ได้ */
-  .b3 { --f: 300px; padding: 40px 16px 12px; }
-  .b3 h3 { margin: 0; font-size: clamp(24px, 3vw, 36px); line-height: 1.4; text-wrap: balance; }
-  .b3-sub { margin: 4px 0 0; font-size: 18px; color: #d6d6d6; }
-  .b3-fig { position: relative; max-width: 420px; margin: 24px auto 0; }
-  .b3-fig :global(.b3-img img) { display: block; width: var(--f); height: auto; margin: 0 auto; -webkit-mask-image: linear-gradient(#000 74%, transparent 98%); mask-image: linear-gradient(#000 74%, transparent 98%); }
-  .b3-fig ul { list-style: none; margin: 0; padding: 0; }
-  .co { position: absolute; top: var(--y); height: 48px; margin-top: -24px; display: flex; align-items: center; color: #fff; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-  .co.l { left: 0; right: calc(50% + (.5 - var(--x)) * var(--f) - 11px); }
-  .co.r { right: 0; left: calc(50% + (var(--x) - .5) * var(--f) - 11px); flex-direction: row-reverse; }
-  .co-t { flex: none; position: relative; }
-  .co b { display: grid; place-items: center; min-width: 76px; min-height: 48px; padding: 4px 16px 0; border-radius: 999px; background: #000; border: 1.5px solid #ffd04a; font-size: 18px; font-weight: 700; transition: background .2s, color .2s; }
-  .co small { display: none; }
-  .co-l { flex: 1; height: 2px; background: #ffd04a; box-shadow: 0 0 0 1px #0006; }
-  .co-d { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #ffd04a; border: 5px solid #000; box-shadow: 0 0 0 2px #ffd04a; transition: scale .2s; }
-  .co:active b { background: #ffd04a; color: #000; }
-  .co:focus-visible { outline: none; }
-  .co:focus-visible b { outline: 3px solid #fff; outline-offset: 3px; }
-  @media (hover: hover) { .co:hover b { background: #ffd04a; color: #000; } .co:hover .co-d { scale: 1.35; } }
-  .b3-go { position: relative; display: inline-grid; place-items: center; min-height: 56px; margin-top: -20px; padding: 3px 30px 0; border-radius: 999px; background: #ffd04a; color: #1c1300; font-size: 18px; font-weight: 700; text-decoration: none; transition: background .2s; }
+  /* ทางเข้าร่างกาย 3D: คอม = หัวใจใหญ่ซ้าย รายการขวา · มือถือ = หัวใจบน รายการล่าง */
+  .b3 { padding: 28px 20px 12px; }
+  .b3-big { width: 210px; margin: 0 auto; }
+  .b3-big :global(img) { display: block; width: 100%; height: auto; }
+  .b3 h3 { margin: 8px 0 0; font-size: clamp(25px, 3vw, 42px); line-height: 1.4; text-wrap: balance; }
+  .b3-sub { margin: 4px 0 0; font-size: 18px; color: #cfc8c4; }
+  .b3 ul { list-style: none; margin: 14px auto 22px; padding: 0; max-width: 560px; text-align: left; }
+  .b3 li + li { border-top: 1px solid #ffffff26; }
+  .b3 li a { display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 10px 0; color: #fff; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .b3 :global(.b3-th) { flex: none; width: 72px; transition: scale .3s cubic-bezier(.2, .8, .3, 1); }
+  .b3 :global(.b3-th img) { display: block; width: 100%; height: auto; }
+  .b3 li span { flex: 1; min-width: 0; }
+  .b3 li b { display: block; font-size: 23px; line-height: 1.4; transition: color .2s; }
+  .b3 li small { display: block; font-size: 16px; line-height: 1.5; color: #cfc8c4; text-wrap: balance; }
+  .b3 li svg { flex: none; fill: none; stroke: #ffd04a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: translate .2s; }
+  .b3 li a:active b { color: #ffd04a; }
+  .b3 a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 12px; }
+  @media (hover: hover) { .b3 li a:hover b { color: #ffd04a; } .b3 li a:hover svg { translate: 5px 0; } .b3 li a:hover :global(.b3-th) { scale: 1.14; } }
+  .b3-go { display: grid; place-items: center; min-height: 56px; max-width: 560px; margin: 0 auto; padding: 3px 30px 0; border-radius: 999px; background: #ffd04a; color: #1c1300; font-size: 18px; font-weight: 700; text-decoration: none; transition: background .2s; }
   .b3-go:hover { background: #ffe08a; }
-  .b3-go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  /* จอกว้าง: มีที่ข้างภาพ แสดงคำอธิบายสั้นใต้ชื่อ */
-  @media (min-width: 720px) {
-    .b3-fig { max-width: 880px; }
-    .co-t { width: 210px; display: flex; }
-    .l .co-t { justify-content: flex-end; }
-    .co small { display: block; position: absolute; top: calc(100% + 6px); width: 210px; font-size: 16px; line-height: 1.5; color: #d6d6d6; text-wrap: balance; }
-    .up small { top: auto; bottom: calc(100% + 6px); }
-    .l small { right: 0; text-align: right; } .r small { left: 0; text-align: left; }
+  .b3 .b3-go:focus-visible { border-radius: 999px; }
+  .b3-src { display: inline-block; margin-top: 10px; padding: 8px 0; font-size: 15px; color: #a8a8a8; text-underline-offset: 3px; }
+  @media (min-width: 900px) {
+    .b3 { display: grid; grid-template-columns: 1fr minmax(0, 540px); align-items: center; gap: clamp(32px, 6vw, 96px); max-width: 1180px; margin: 0 auto; padding: 48px 40px 24px; text-align: left; }
+    .b3-big { width: min(100%, 420px); }
+    .b3 ul { margin: 14px 0 24px; }
+    .b3-go { display: inline-grid; margin: 0 20px 0 0; }
   }
-  @media (min-width: 900px) { .b3 { --f: clamp(320px, 46vh, 400px); padding-top: 56px; } .b3-fig { max-width: 1000px; } .co-t, .co small { width: 240px; } }
-  @media (prefers-reduced-motion: reduce) { .co b, .co-d, .b3-go { transition: none; } }
+  /* หัวใจเต้นเบาๆ (ขยายด้วยการ์ดจออย่างเดียว) · ปิดบนเครื่องสเปกต่ำและเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว */
+  @media (prefers-reduced-motion: no-preference) { :global(:root:not([data-q='low'])) .b3-big { animation: beat 1.8s ease-in-out infinite; } }
+  @keyframes beat { 0%, 45%, 100% { transform: scale(1); } 12% { transform: scale(1.03); } 22% { transform: scale(1.005); } 32% { transform: scale(1.02); } }
+  @media (prefers-reduced-motion: reduce) { .b3 li svg, .b3 li b, .b3 :global(.b3-th) { transition: none; } }
   .fnote { font-size: 15px; opacity: .55; margin: 0; padding: 8px 20px 0; }
   .flow .fnote:first-of-type { padding-top: 16px; }
 
