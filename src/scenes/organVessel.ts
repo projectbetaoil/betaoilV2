@@ -9,10 +9,26 @@ import { SCENES, type Scene } from './organVesselScenes';
 
 const GROW = 6, N = 60;
 const SPOT = 13; // รัศมีวงเล็กบนอวัยวะ (px)
-const WALL = '#ee9a93', LUMEN = '#fdeae6', FAT = '#ffc93c', LINE = '#a3201d';
+const LINE = '#a3201d';
+// ผนังหลอดเลือดจากนอกเข้าใน: ขอบ ชั้นนอก ชั้นใน ช่องเลือด กลางช่องสว่าง (สี, สัดส่วนรัศมี)
+const LAYERS = [['#d4766f', 1.5], ['#ee9a93', 1.43], ['#f8c3ba', 1.14], ['#fbdcd6', 1], ['#fff1ee', .66]] as const;
 type XY = { x: number; y: number };
 type Pt = XY & { nx: number; ny: number; r: number };
-type Route = { pts: Pt[]; fat: { t: number; side: number; h: number; w: number }[] };
+type Fat = { t: number; side: 1 | -1; h: number; w: number };
+type Route = { pts: Pt[]; fat: Fat[] };
+
+// ก้อนกลมมีแสงเงา วาดเก็บไว้ครั้งเดียวแล้วแปะซ้ำ (ไขมันและเม็ดเลือด)
+const sprite = (paint: (g: CanvasRenderingContext2D) => void) => { let s: HTMLCanvasElement | null = null; return () => { if (!s) { s = document.createElement('canvas'); s.width = s.height = 96; const g = s.getContext('2d')!; g.translate(48, 48); g.scale(46, 46); paint(g); } return s; }; };
+const shade = (g: CanvasRenderingContext2D, stops: [number, string][]) => { const q = g.createRadialGradient(-.32, -.36, .05, 0, 0, 1); for (const [k, col] of stops) q.addColorStop(k, col); return q; };
+const fatBall = sprite((g) => {
+  g.beginPath(); g.arc(0, 0, .96, 0, 7); g.fillStyle = shade(g, [[0, '#fff3bd'], [.38, '#ffd95e'], [.78, '#f9b92f'], [1, '#dd8f14']]); g.fill();
+  g.beginPath(); g.ellipse(-.36, -.42, .24, .15, -.7, 0, 7); g.fillStyle = 'rgb(255 255 255 / .85)'; g.fill();
+});
+const redCell = sprite((g) => {
+  g.beginPath(); g.ellipse(0, 0, .96, .8, 0, 0, 7); g.fillStyle = shade(g, [[0, '#f4666a'], [.5, '#de2c38'], [1, '#a91426']]); g.fill();
+  g.beginPath(); g.ellipse(.02, .03, .46, .35, 0, 0, 7); g.fillStyle = '#b5182b'; g.fill();
+  g.beginPath(); g.ellipse(.06, .1, .36, .24, 0, 0, 7); g.fillStyle = '#cb2434'; g.fill();
+});
 
 // เส้นโค้งผ่านจุดควบคุม [x, y, รัศมี] (หน่วย = รัศมีวงซูม)
 function trace(P: number[][]): Pt[] {
@@ -35,7 +51,9 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
   function load(k: string) {
     scene = SCENES[k] ?? SCENES.brain;
     routes = scene.routes.map((r) => ({ pts: trace(r.p), fat: r.fat ?? [] }));
-    cells = routes.flatMap((_, k2) => Array.from({ length: scene.cells }, (_, i) => ({ k: k2, t: (i + k2 / routes.length) / scene.cells + rnd(-.01, .01), u: rnd(-.6, .6), a: rnd(0, 6.3), w: rnd(-1, 1) })));
+    // เรียงสลับสองเลน เม็ดเลือดของหลายเส้นที่ใช้ต้นทางร่วมกันจึงไม่ซ้อนกัน
+    const n = routes.length;
+    cells = routes.flatMap((_, k2) => Array.from({ length: scene.cells }, (_, i) => ({ k: k2, t: (i + k2 / n) / scene.cells + rnd(-.004, .004), u: ((i * n + k2) % 2 ? 1 : -1) * rnd(.6, .9), a: rnd(0, 6.3), w: rnd(-1, 1) })));
   }
 
   // กรอบภาพซูมเป็นรูปอวัยวะนั้น (ลูกค้าเลือกจาก 3 แบบ 25 ธ.ค. 2569)
@@ -51,12 +69,11 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     o.fillStyle = scene.tint; o.fillRect(-1.3, -1.3, 2.6, 2.6);
     scene.tissue?.(o);
     // ผนังทุกเส้นก่อน แล้วช่องเลือดทุกเส้น: ทางแยกจะเชื่อมกันเนียน
-    for (const [col, k] of [[WALL, 1.42], [LUMEN, 1]] as const) for (const r of routes) { ribbon(o, r, k); o.fillStyle = col; o.fill(); }
-    scene.over?.(o);
+    for (const [col, k] of LAYERS) for (const r of routes) { ribbon(o, r, k); o.fillStyle = col; o.fill(); }
     o.restore();
   }
-  function ribbon(g: CanvasRenderingContext2D, R: Route, k: number) {
-    g.beginPath(); R.pts.forEach((p, i) => { const x = p.x + p.nx * p.r * k, y = p.y + p.ny * p.r * k; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+  function ribbon(g: CanvasRenderingContext2D, R: Route, k: number, add = false) {
+    if (!add) g.beginPath(); R.pts.forEach((p, i) => { const x = p.x + p.nx * p.r * k, y = p.y + p.ny * p.r * k; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
     for (let i = N; i >= 0; i--) { const p = R.pts[i]; g.lineTo(p.x - p.nx * p.r * k, p.y - p.ny * p.r * k); } g.closePath();
   }
 
@@ -66,7 +83,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     if (spot) beam();
     c.drawImage(base, 0, 0, W, H);
     c.save(); c.translate(L.x, L.y); c.scale(L.r, L.r);
-    outline(c); c.save(); c.clip(); blood(); scene.live?.(c, grow); c.restore();
+    outline(c); c.save(); c.clip(); blood(); scene.live?.(c, grow, fatBall()); c.restore();
     outline(c); c.lineJoin = 'round'; c.lineWidth = 7 / L.r; c.strokeStyle = LINE; c.stroke(); c.lineWidth = 3.5 / L.r; c.strokeStyle = '#fff'; c.stroke();
     c.restore();
   }
@@ -80,18 +97,32 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
 
   function blood() {
     for (const q of cells) {
-      const R = routes[q.k], p = at(R, q.t), up = p.r - thick(R, q.t, -1, p.r), dn = p.r - thick(R, q.t, 1, p.r), r = Math.min(.085, p.r * .5);
-      const lo = -up + r, hi = dn - r, off = lo < hi ? lo + (hi - lo) * (q.u + 1) / 2 : (dn - up) / 2;
-      c.save(); c.translate(p.x + p.nx * off, p.y + p.ny * off); c.rotate(q.a);
-      c.beginPath(); c.ellipse(0, 0, r, r * .8, 0, 0, 7); c.fillStyle = '#dd2a35'; c.fill();
-      c.beginPath(); c.ellipse(0, 0, r * .48, r * .36, 0, 0, 7); c.fillStyle = '#b3172a'; c.fill(); c.restore();
+      const R = routes[q.k], p = at(R, q.t), up = p.r - thick(R, q.t, -1, p.r), dn = p.r - thick(R, q.t, 1, p.r), r = Math.min(.08, p.r * .46, (up + dn) * .44);
+      const lo = -up + r, hi = dn - r, off = lo + (hi - lo) * (q.u + 1) / 2;
+      c.save(); c.translate(p.x + p.nx * off, p.y + p.ny * off); c.rotate(q.a); c.drawImage(redCell(), -r, -r, r * 2, r * 2); c.restore();
     }
-    if (grow > .02) for (const R of routes) for (const f of R.fat) {
-      const a = Math.max(0, f.t - f.w * 2.2), b = Math.min(1, f.t + f.w * 2.2);
-      c.beginPath();
-      for (let i = 0; i <= 30; i++) { const p = at(R, a + (b - a) * i / 30), h = p.r * 1.02 * f.side; if (i) c.lineTo(p.x + p.nx * h, p.y + p.ny * h); else c.moveTo(p.x + p.nx * h, p.y + p.ny * h); }
-      for (let i = 30; i >= 0; i--) { const t = a + (b - a) * i / 30, p = at(R, t), h = (p.r - thick(R, t, f.side, p.r) * (1 + .1 * Math.sin(i * 1.9))) * f.side; c.lineTo(p.x + p.nx * h, p.y + p.ny * h); }
-      c.closePath(); c.fillStyle = FAT; c.fill();
+    // เส้นที่ใช้ต้นทางร่วมกันใช้คราบชุดเดียวกัน วาดครั้งเดียว
+    if (grow > .02) {
+      c.save(); c.beginPath(); for (const R of routes) ribbon(c, R, 1.04, true); c.clip(); // คราบแนบผนังพอดี ไม่ล้นออกนอกเส้น
+      const done = new Set<Fat[]>(); for (const R of routes) if (!done.has(R.fat)) { done.add(R.fat); for (const f of R.fat) plaque(R, f); }
+      c.restore();
+    }
+  }
+  // คราบไขมัน: เนื้อคราบติดผนัง แล้วเม็ดไขมันกลมๆ เรียงซ้อนอยู่บนผิว ก้อนใหญ่ตรงกลางและเล็กลงไปทางปลาย
+  function plaque(R: Route, f: Fat) {
+    const a = Math.max(0, f.t - f.w * 1.9), b = Math.min(1, f.t + f.w * 1.9), M = 32;
+    const on = (t: number, d: number) => { const p = at(R, t), h = (p.r * 1.06 - d) * f.side; return [p.x + p.nx * h, p.y + p.ny * h] as const; };
+    const end = (t: number) => Math.sqrt(Math.max(0, Math.sin(Math.PI * (t - a) / (b - a)))); // ปลายสองข้างเรียวหายไปกับผนัง
+    const H = (t: number) => (thick(R, t, f.side, at(R, t).r) + at(R, t).r * .06) * end(t), deep = (t: number) => at(R, t).r * .3 * end(t);
+    const body = (k: number) => { c.beginPath(); for (let i = 0; i <= M; i++) { const t = a + (b - a) * i / M; c.lineTo(...on(t, -deep(t))); } for (let i = M; i >= 0; i--) { const t = a + (b - a) * i / M; c.lineTo(...on(t, H(t) * k)); } c.closePath(); };
+    body(1.14); c.fillStyle = 'rgb(150 60 30 / .16)'; c.fill();
+    body(.9); c.fillStyle = '#eda524'; c.fill();
+    let len = 0; for (let i = 1; i <= M; i++) { const p = on(a + (b - a) * (i - 1) / M, 0), q = on(a + (b - a) * i / M, 0); len += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+    const n = Math.max(6, Math.round(len / .062)), ball = fatBall();
+    for (let row = 5; row >= 0; row--) for (let i = 0; i <= n; i++) {
+      const t = a + (b - a) * (i + (row % 2 ? .5 : 0)) / n; if (t > b) continue;
+      const h = H(t), s = Math.min(.05, h * .5) * (.84 + .16 * Math.sin(i * 2.4 + row * 1.7)), d = h - s - row * .07; if (s < .01 || d < -deep(t)) continue;
+      const [x, y] = on(t, d); c.drawImage(ball, x - s, y - s, s * 2, s * 2);
     }
   }
 
@@ -100,7 +131,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     if (now - last < 32) return;
     const dt = Math.min(.06, (now - last) / 1000); last = now;
     grow = Math.min(1, grow + dt / GROW);
-    for (const q of cells) { q.t += dt * .13 * (1 - .6 * grow); q.a += q.w * dt; if (q.t > 1) { q.t -= 1; q.u = rnd(-.6, .6); } }
+    for (const q of cells) { q.t += dt * .13 * (1 - .6 * grow); q.a += q.w * dt; if (q.t > 1) { q.t -= 1; } }
     draw();
   }
   const run = () => { const on = playing && !document.hidden; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } };
