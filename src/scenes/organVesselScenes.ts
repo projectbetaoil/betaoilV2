@@ -87,7 +87,7 @@ export const SCENES: Record<string, Scene> = {
     live: (g, k, t) => {
       const beat = 1 + .05 * Math.sin(t * 3) * k;
       // เส้นใยถูกดึงเข้าหาก้อนตึง
-      const pull = (p: Pt) => { let { x, y } = p; for (const [a, b] of KNOT) { const d = ((x - a) / .4) ** 2 + ((y - b) / .5) ** 2, w = Math.exp(-d) * k * .5; x += (a - x) * w; } return [x, y] as const; };
+      const pull = (p: Pt) => { const y = p.y; let x = p.x; for (const [a, b] of KNOT) { const d = ((x - a) / .4) ** 2 + ((y - b) / .5) ** 2, w = Math.exp(-d) * k * .5; x += (a - x) * w; } return [x, y] as const; };
       g.lineCap = 'butt';
       for (const [w, col] of [[.125, '#b84a45'], [.09, '#e58d80'], [.03, '#f6b9ab']] as const) { g.lineWidth = w; g.strokeStyle = col; for (const f of FIBER) { g.beginPath(); for (const p of f) g.lineTo(...pull(p)); g.stroke(); } }
       for (const [x, y] of KNOT) {
