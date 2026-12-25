@@ -34,8 +34,8 @@ const provOptions = en
     <nav class="co-steps" aria-label={t('ขั้นตอนการสั่งซื้อ', 'Checkout steps')}>
       <ol>
         <li class="done"><a href="/cart/">{t('ตะกร้า', 'Cart')}</a></li>
-        <li class="now" aria-current="step">{t('ข้อมูลจัดส่ง', 'Delivery details')}</li>
-        <li data-step-confirm>{t('ยืนยันคำสั่งซื้อ', 'Confirm order')}</li>
+        <li class="now" aria-current="step"><span class="lb"><span>{t('ข้อมูล', 'Delivery ')}</span><span>{t('จัดส่ง', 'details')}</span></span></li>
+        <li data-step-confirm><span class="lb"><span>{t('ยืนยัน', 'Confirm ')}</span><span>{t('คำสั่งซื้อ', 'order')}</span></span></li>
       </ol>
     </nav>
 
@@ -48,8 +48,11 @@ const provOptions = en
       <!-- สรุปคำสั่งซื้อ: มือถือพับไว้ด้านบน · คอมอยู่ขวาติดจอ -->
       <aside class="co-sum" aria-labelledby="sum-h">
         <button type="button" class="sum-toggle" aria-expanded="false" aria-controls="sum-body" data-sum-toggle>
-          <span class="t"><Icon name="shopping-bag" size={18} /><span data-sum-label>{t('ดูรายการสินค้า', 'Show items')}</span><svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
-          <strong data-total-top></strong>
+          <span class="s-h"><span data-sum-label></span><span class="s-act"><span data-sum-act>{t('ดูทั้งหมด', 'View all')}</span><svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></span>
+          <span class="s-pv">
+            <img alt="" width="96" height="76" data-sum-img />
+            <span class="s-t"><span class="n" data-sum-name></span><small data-sum-more></small><strong>{t('รวม', 'Total')} <span data-total-top></span></strong></span>
+          </span>
         </button>
         <div class="sum-body" id="sum-body" data-sum-body>
           <h2 id="sum-h">{t('สรุปคำสั่งซื้อ', 'Order summary')}</h2>
@@ -318,6 +321,19 @@ const provOptions = en
   .co-steps .now { color: var(--ink); font-weight: 700; }
   .co-steps .now::before { background: var(--color-cart); border-color: var(--color-cart); color: #fff; }
   .co-steps a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; padding-right: 6px; }
+  /* ตัดบรรทัดได้เฉพาะระหว่างคำ ไม่ตัดกลางคำว่า "จัดส่ง" */
+  .co-steps .lb > span { display: inline-block; white-space: pre; }
+  /* มือถือ: 3 ช่องเท่ากัน เลขอยู่บน ชื่ออยู่ล่าง มีเส้นเชื่อม (เขียว = ผ่านแล้ว) */
+  @media (max-width: 559px) {
+    .co-steps ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 14px 0; }
+    .co-steps li { position: relative; flex-direction: column; gap: 6px; text-align: center; line-height: 1.4; }
+    .co-steps li + li { padding-left: 0; border-left: 0; }
+    .co-steps li::before { box-sizing: border-box; width: 32px; height: 32px; font-size: 17px; }
+    .co-steps li + li::after { content: ''; position: absolute; top: 15px; left: calc(-50% + 22px); width: calc(100% - 44px); height: 2px; border-radius: 1px; background: #d9cbb8; }
+    .co-steps .done + li::after { background: #2e8b57; }
+    .co-steps a { min-height: 0; padding-right: 0; }
+    .co-steps a::after { content: ''; position: absolute; inset: -4px 0; } /* แตะได้ทั้งช่อง รวมวงกลม */
+  }
 
   .co-empty { text-align: center; padding: 48px 16px; border-radius: 20px; background: #fff; }
   .co-empty .h { font-size: 20px; font-weight: 700; }
@@ -465,19 +481,27 @@ const provOptions = en
   .form-err { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #fff0f0; color: #a3121a; font-weight: 600; }
 
   /* สรุปคำสั่งซื้อ */
-  .co-sum { background: #fff; border: 1px solid #f0e6d8; border-radius: 20px; overflow: hidden; }
-  .sum-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 16px; border: 0; background: #fffaf3; color: var(--ink); font: inherit; cursor: pointer; }
-  .sum-toggle .t { display: inline-flex; align-items: center; gap: 8px; color: var(--color-navy); font-weight: 600; font-size: 18px; }
+  .co-sum { background: #fff; border: 1px solid #ebe1d2; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 16px rgb(60 40 10 / .07); }
+  /* ตอนย่อ (มือถือ): หัวข้อกับปุ่มดูทั้งหมดอยู่บน สินค้าชิ้นแรกกับยอดรวมอยู่ล่าง แตะได้ทั้งการ์ด · ตอนเปิดเหลือแค่หัวข้อ ปุ่มจึงไม่ขยับ */
+  .sum-toggle { display: block; width: 100%; padding: 0 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .sum-toggle:focus-visible { outline-offset: -3px; border-radius: 20px; }
+  .s-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 18px; font-weight: 700; }
+  .s-act { display: inline-flex; flex: none; align-items: center; gap: 4px; font-size: 16px; font-weight: 600; color: var(--color-oil); }
+  .s-pv { display: flex; align-items: center; gap: 16px; padding: 2px 0 16px; }
+  .co-sum.open .s-pv { display: none; }
+  .s-pv img { flex: none; width: 96px; height: 76px; object-fit: contain; }
+  .s-t { display: grid; flex: 1; min-width: 0; line-height: 1.35; font-size: 17px; }
+  .s-t small { font-size: 16px; color: var(--muted); }
+  .s-t strong { margin-top: 4px; font-size: 19px; color: var(--color-price); font-variant-numeric: tabular-nums; }
   .sum-toggle .chev { transition: transform .2s ease; }
   .co-sum.open .chev { transform: rotate(180deg); }
-  .sum-toggle strong { font-size: 18px; color: var(--color-price); }
-  .sum-body { display: none; padding: 4px 16px 16px; }
+  .sum-body { display: none; margin: 0 16px; padding: 8px 0 16px; border-top: 1px solid #efe6d9; }
   .co-sum.open .sum-body { display: block; }
   .sum-body h2 { display: none; }
   .edit { display: inline-block; margin: 2px 0 10px; font-size: 16px; color: var(--color-link); }
   .trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 15px; color: var(--muted); text-align: center; }
   .trust .nw { white-space: nowrap; }
-  .trust svg { color: #2e8b57; flex: none; }
+  .trust :global(svg) { color: #2e8b57; flex: none; }
   .co-sum :global(.co-submit-wrap.desk) { display: none; }
 
   .mini { list-style: none; margin: 0; padding: 0; }
@@ -544,7 +568,7 @@ const provOptions = en
     .co-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
     .co-sum { order: 2; position: sticky; top: 124px; }
     .sum-toggle { display: none; }
-    .sum-body { display: block; padding: 18px; }
+    .sum-body { display: block; margin: 0; padding: 18px; border-top: 0; }
     .sum-body h2 { display: block; margin: 0 0 8px; font-size: 18px; }
     .co-sum :global(.co-submit-wrap.desk) { display: block; margin-top: 14px; --dp-h: 54px; }
     .co-bar { display: none !important; }
