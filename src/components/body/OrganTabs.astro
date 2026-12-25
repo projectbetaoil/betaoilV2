@@ -16,8 +16,11 @@ interface Props { p: BodyPoint; pre?: string; next?: { name: string } }
 const { p, pre = '', next } = Astro.props;
 const arts = (await allArticles()).filter((a) => p.articles.includes(a.id));
 const tabs = [['learn', 'อาการ'], ['label', 'ผลิตภัณฑ์'], ['voice', 'รีวิว']];
-// แนะนำสินค้าตามอาการของจุดนี้ (recommend ใน src/data/body.ts) ที่เหลือกดดูเพิ่ม
-const picks = p.recommend.flatMap((r) => { const item = findProduct(r.slug); return item?.status === 'active' ? [{ ...r, item }] : []; });
+// แนะนำสินค้าตามอาการของจุดนี้ (signs ใน src/data/body.ts) สินค้าเดียวกันหลายอาการ = แถวเดียว ที่เหลือกดดูเพิ่ม
+const picks = [...new Set(p.signs.flatMap((x) => x.slug ?? []))].flatMap((slug) => {
+  const item = findProduct(slug), on = p.signs.flatMap((x, i) => x.slug === slug ? [{ ...x, i }] : []);
+  return item?.status === 'active' ? [{ slug, item, when: on.map((x) => x.t), why: [...new Set(on.map((x) => x.why))].join(' '), signs: Object.fromEntries(on.map((x) => [x.i, x.why])) }] : [];
+});
 const others = products.filter((x) => x.status === 'active' && !picks.some((k) => k.slug === x.slug));
 // ข้อความที่มีเลข ฆอ. แล้ว ขึ้นก่อน (approved ใน src/data/body.ts)
 const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug); return item ? [{ ...a, item }] : []; });
@@ -28,8 +31,8 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   </div>
 
   <section class="panel" id={`${pre}p-learn`} role="tabpanel" aria-labelledby={`${pre}t-learn`}>
-    <h2>อาการที่พบ</h2>
-    <ul class="signs">{p.signs.map((s) => <li>{s}</li>)}</ul>
+    <h2>แตะอาการที่ตรงกับคุณ</h2>
+    <ul class="signs">{p.signs.map((s, i) => <li><button type="button" data-sign={i}>{s.t}<span aria-hidden="true">›</span></button></li>)}</ul>
     <p class="hint">อาการเหล่านี้เกิดได้จากหลายสาเหตุ เป็นความรู้ทั่วไป ไม่ใช่การวินิจฉัย</p>
     <h3>เรื่องที่ควรรู้เกี่ยวกับ{p.name}</h3>
     <p>{p.intro}</p>
@@ -49,12 +52,23 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   </section>
 
   <section class="panel" id={`${pre}p-label`} role="tabpanel" aria-labelledby={`${pre}t-label`}>
-    <h2>ผลิตภัณฑ์แนะนำเรื่อง{p.name}</h2>
-    <p class:list={['first', { urgent: p.first.urgent }]}><b>{p.first.urgent ? <>ถ้ามีอาการนี้ <a href="tel:1669">โทร 1669 ทันที</a></> : 'ถ้ามีอาการนี้ ไปพบแพทย์ก่อน'}</b>{p.first.text}</p>
+    <h2 data-all>ผลิตภัณฑ์แนะนำเรื่อง{p.name}</h2>
+    <div class="pick" hidden><p>อาการ<b></b></p><button type="button">เปลี่ยนอาการ</button></div>
+    <div aria-live="polite">
+      {p.signs.map((x, i) => x.see && (
+        <div class:list={['ans', x.see]} data-for={i} hidden>
+          <b>{x.see === 'urgent' ? 'อาการนี้อันตราย โทรทันที' : x.see === 'soon' ? 'อาการนี้ควรไปพบแพทย์ก่อน' : 'วิธีดูแลเบื้องต้น'}</b>
+          <p>{x.note}</p>
+          {x.see === 'urgent' && <a class="call" href="tel:1669">โทร 1669</a>}
+        </div>
+      ))}
+    </div>
+    <p data-first class:list={['first', { urgent: p.first.urgent }]}><b>{p.first.urgent ? <>ถ้ามีอาการนี้ <a href="tel:1669">โทร 1669 ทันที</a></> : 'ถ้ามีอาการนี้ ไปพบแพทย์ก่อน'}</b>{p.first.text}</p>
     {ok.length > 0 && <ul class="pd">{ok.map((a) => <Row item={a.item} note={`${a.copy} (ฆอ. ${a.adNo})`} />)}</ul>}
-    <ul class="pd">{picks.map((x) => <Row item={x.item} when={x.when} why={x.why} />)}</ul>
-    <p class="keep"><b>ห้ามหยุดยาที่แพทย์สั่ง</b> ถ้าใช้ยาประจำ ปรึกษาแพทย์หรือเภสัชกรก่อนทานผลิตภัณฑ์</p>
-    <details class="pd-more">
+    <ul class="pd" data-picks>{picks.map((x) => <Row item={x.item} when={x.when} why={x.why} signs={x.signs} />)}</ul>
+    {p.signs.map((x, i) => x.slug && x.note && <p class="nt" data-for={i} hidden>{x.note}</p>)}
+    <p class="keep" data-shop><b>ห้ามหยุดยาที่แพทย์สั่ง</b> ถ้าใช้ยาประจำ ปรึกษาแพทย์หรือเภสัชกรก่อนทานผลิตภัณฑ์</p>
+    <details class="pd-more" data-shop>
       <summary>ดูผลิตภัณฑ์อื่นอีก {others.length} ตัว</summary>
       <ul class="pd">{others.map((x) => <Row item={x} />)}</ul>
     </details>
@@ -91,6 +105,21 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
     // กางสรรพคุณแล้วเลื่อนแถวนั้นขึ้นบนสุด จอเล็กจะได้เห็นเนื้อหาเลย
     root.querySelectorAll<HTMLDetailsElement>('.pd details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }));
     root.querySelectorAll<HTMLElement>('.nx[data-go]').forEach((b) => { b.hidden = false; b.addEventListener('click', () => show(tabs.find((t) => t.dataset.tab === b.dataset.go)!, false, true)); });
+    // กดอาการ → แท็บผลิตภัณฑ์ เหลือเฉพาะคำตอบของอาการนั้น · อาการที่ต้องพบแพทย์จะไม่มีสินค้าขึ้นคู่
+    const pick = root.querySelector<HTMLElement>('.pick')!, pane = pick.parentElement!, first = pane.querySelector<HTMLElement>('[data-first]')!;
+    const choose = (s = '', name = '') => {
+      pick.hidden = !s; pick.querySelector('b')!.textContent = name;
+      pane.querySelector<HTMLElement>('[data-all]')!.hidden = !!s;
+      pane.querySelectorAll<HTMLElement>('[data-for]').forEach((x) => { x.hidden = x.dataset.for !== s; });
+      const rows = [...pane.querySelectorAll<HTMLElement>('[data-signs]')], why = (x: HTMLElement): Record<string, string> => JSON.parse(x.dataset.signs!), hit = rows.filter((x) => !s || s in why(x));
+      // เลือกอาการแล้ว = บอกเฉพาะสรรพคุณของอาการนั้น
+      rows.forEach((x) => { x.hidden = !hit.includes(x); x.querySelector('.y')!.textContent = s ? why(x)[s] ?? '' : [...new Set(Object.values(why(x)))].join(' '); const d = x.querySelector('details'); if (d) d.open = false; });
+      pane.querySelectorAll<HTMLElement>('[data-shop], [data-first]').forEach((x) => { x.hidden = !hit.length; });
+      if (s) pane.querySelector('.keep')!.before(first); else pane.querySelector('[data-picks]')!.before(first); // เลือกอาการแล้ว = เห็นคำตอบก่อน คำเตือนอยู่ถัดลงมา
+      pane.toggleAttribute('data-one', !!s);
+    };
+    root.querySelectorAll<HTMLButtonElement>('button[data-sign]').forEach((b) => b.addEventListener('click', () => { choose(b.dataset.sign, b.firstChild!.textContent!); show(tabs[1], false, true); }));
+    pick.querySelector('button')!.addEventListener('click', () => { choose(); show(tabs[0], true, true); });
     show(tabs[0]);
     tabs.forEach((t, i) => {
       t.addEventListener('click', () => show(t, false, true));
@@ -100,7 +129,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
       });
     });
     // กลับมาเปิดจุดนี้ใหม่ = เริ่มที่แท็บ 1
-    root.addEventListener('ib-reset', () => show(tabs[0]));
+    root.addEventListener('ib-reset', () => { choose(); show(tabs[0]); });
   });
 </script>
 
@@ -114,10 +143,27 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   .panel h2 { margin: 0 0 12px; font-size: 20px; }
   .panel h3 { margin: 18px 0 8px; font-size: 18px; }
   .panel p { margin: 0 0 10px; line-height: 1.65; }
-  /* อาการ: รายการอ่านอย่างเดียว ไม่ทำเป็นปุ่ม */
-  .signs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 14px; font-size: 19px; line-height: 1.4; font-weight: 600; }
-  .signs li { position: relative; padding-left: 20px; }
-  .signs li::before { content: ''; position: absolute; left: 0; top: .5em; width: 9px; height: 9px; border-radius: 50%; background: #d9483b; }
+  /* อาการ: ปุ่มเต็มแถว แตะแล้วไปแท็บผลิตภัณฑ์ของอาการนั้น */
+  .signs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+  .signs button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 1.5px solid #e3d2a8; border-radius: 14px; background: #fff; color: #2b1509; font: inherit; font-size: 19px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
+  .signs button span { font-size: 26px; line-height: 1; color: #b3261e; }
+  .signs button:hover { background: #fbf6ec; }
+  .signs button:focus-visible, .pick button:focus-visible, .call:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+  /* แท็บผลิตภัณฑ์: อาการที่เลือกไว้ */
+  .pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .pick[hidden] { display: none; }
+  .pick p { margin: 0; font-size: 16px; line-height: 1.35; color: #6f5f45; }
+  .pick b { display: block; font-size: 21px; color: #2b1509; }
+  .pick button { flex: none; min-height: 48px; padding: 6px 14px; border: 1.5px solid #d9c391; border-radius: 12px; background: #fff; color: #3a1d0c; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .ans { padding: 16px; border-radius: 14px; background: #fbf6ec; font-size: 18px; }
+  .ans b { display: block; margin-bottom: 4px; font-size: 20px; }
+  .ans p { margin: 0; line-height: 1.6; }
+  .ans.urgent { background: #fdecea; border: 1px solid #f3c1bc; }
+  .ans.urgent b { color: #b3261e; }
+  .call { display: flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 12px; border-radius: 14px; background: #b3261e; color: #fff; font-size: 21px; font-weight: 700; text-decoration: none; }
+  .nt { margin: 4px 0 0 !important; font-size: 17px; font-weight: 600; }
+  [data-one] :global(.when) { display: none; }
+  [data-one] .first { margin-top: 14px !important; }
   .hint { font-size: 15px; color: #6f5f45; }
   .facts { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
   .doc { margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: #fbf6ec; }

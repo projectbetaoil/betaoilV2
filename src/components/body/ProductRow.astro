@@ -1,19 +1,20 @@
 ---
 // แถวสินค้าในแท็บ "ผลิตภัณฑ์" ของหน้าอวัยวะ: รูป ชื่อ ส่วนประกอบหลัก ราคาเริ่มต้น
 // มีสรรพคุณใน benefits.ts = กดแล้วกางลงมาในที่เดิม (สรรพคุณ ข้อควรระวัง ปุ่มไปหน้าสินค้า) · ไม่มี = กดทั้งแถวไปหน้าสินค้า
+// signs = { ลำดับอาการ: สรรพคุณของอาการนั้น } (OrganTabs.astro ใช้กรอง)
 // when = อาการที่แนะนำสินค้านี้ (ป้ายเหนือแถว) · why = สรรพคุณสั้นๆ แทนส่วนประกอบ
 // note = ข้อความที่ได้รับอนุญาตโฆษณา พร้อมเลข ฆอ. เท่านั้น
 import type { ShopProduct } from '@/data/products';
 import { benefits } from '@/data/benefits';
-interface Props { item: ShopProduct; note?: string; when?: string[]; why?: string }
-const { item, note, when, why } = Astro.props;
+interface Props { item: ShopProduct; note?: string; when?: string[]; why?: string; signs?: Record<number, string> }
+const { item, note, when, why, signs } = Astro.props;
 const tone = item.slug === 'beta-oil' ? '#dca200' : item.tone; // tone ของ BetaOil เป็นน้ำตาลเข้ม พอจางลงแล้วหม่น ใช้เหลืองทองของกล่องแทน
 const more = benefits[item.slug];
 const Head = more ? 'summary' : 'a';
 const Wrap = more ? 'details' : Fragment;
 const prices = item.packs.flatMap((k) => (k.price == null ? [] : [k.price]));
 ---
-<li class="item">
+<li class="item" data-signs={signs && JSON.stringify(signs)}>
   {when && <p class="when">{when.map((x) => <span>{x}</span>)}</p>}
   <Wrap>
   <Head class="row" href={more ? undefined : item.url}>
