@@ -1,11 +1,10 @@
 // วงซูม "ข้างในเส้นเลือดของอวัยวะนี้" ในหน้าอวัยวะ (wireframe 3.1a) canvas 2D ไม่ใช้ Three.js
 // - วงเล็กบนเส้นเลือดของอวัยวะ 3D → เส้นโยง → วงซูมใหญ่ ให้เห็นว่าเป็นเส้นเดียวกัน (ลูกค้าขอ 25 ธ.ค. 2569 "ให้มันสื่อว่าเส้นเลือดในสมอง")
-//   พื้นในวงซูม = ภาพขยายของผิวอวัยวะตรงนั้นจากฉาก 3D จริง
 // - ในวง: เส้นเลือดผ่าครึ่ง เม็ดเลือดไหลผ่าน คราบค่อยๆ หนาขึ้นราว 6 วิ แล้วค้างไว้ ทางไหลแคบลงและไหลช้าลง
-// - วาดเป็นภาพแบนสีเรียบ ชุดเดียวกับอวัยวะแบบเข้าใจง่าย (organLook.ts) มีเลข 1 2 3 กำกับ
+// - วาดเป็นภาพแบนสีเรียบ ชุดเดียวกับอวัยวะแบบเข้าใจง่าย (organLook.ts) ไม่มีตัวเลขหรือลวดลายเสริม (ลูกค้าขอ "อ่านง่ายแล้วไม่รก")
 // - ท่อวาดเก็บไว้ครั้งเดียว วาดใหม่เฉพาะเม็ดเลือดกับคราบ ไม่เกิน 30 เฟรม/วิ · หยุดวาดเมื่อซ่อนหรือสลับแท็บ
 // ⚠ อย.: เป็นความรู้ทั่วไปของแท็บ "อาการ" เท่านั้น ห้ามใช้คู่กับสินค้า และห้ามทำภาพ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
-const GROW = 6, CELLS = 11;
+const GROW = 6, CELLS = 8;
 const SPOT = 13; // รัศมีวงเล็กบนอวัยวะ (px)
 type Pt = { x: number; y: number; nx: number; ny: number };
 
@@ -14,9 +13,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const cells = Array.from({ length: CELLS }, (_, i) => ({ t: i / CELLS + rnd(-.01, .01), u: rnd(-.8, .8), a: rnd(0, 6.3), w: rnd(-1, 1) }));
 
-  let W = 0, H = 0, lum = 0, L = { x: 0, y: 0, r: 0 }, spot: { x: number; y: number } | null = null, organ: { x: number; y: number } | null = null, pts: Pt[] = [], tube: HTMLCanvasElement | null = null, grow = 0, raf = 0, last = 0, playing = false;
-  // ภาพขยายผิวอวัยวะ เก็บเล็กๆ แล้วยืด ภาพจะนุ่มเหมือนฉากหลังหลุดโฟกัส
-  const skin = document.createElement('canvas'); skin.width = skin.height = 40; const sk = skin.getContext('2d')!; let hasSkin = false;
+  let W = 0, H = 0, lum = 0, L = { x: 0, y: 0, r: 0 }, spot: { x: number; y: number } | null = null, pts: Pt[] = [], tube: HTMLCanvasElement | null = null, grow = 0, raf = 0, last = 0, playing = false;
   const N = 90;
   const at = (t: number): Pt => { const f = Math.min(N, Math.max(0, t * N)), i = Math.min(N - 1, Math.floor(f)), k = f - i, a = pts[i], b = pts[i + 1]; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, nx: a.nx, ny: a.ny }; };
   const profile = (t: number, side: number) => { const m = side < 0 ? .47 : .54; return Math.exp(-(((t - m) / .1) ** 2)); };
@@ -54,21 +51,12 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     c.clearRect(0, 0, W, H);
     if (spot) beam();
     c.save(); c.beginPath(); c.arc(L.x, L.y, L.r, 0, 7); c.clip();
-    c.fillStyle = '#d99a86'; c.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
-    if (hasSkin) c.drawImage(skin, L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+    c.fillStyle = '#fbeee6'; c.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
     c.drawImage(tube, 0, 0, W, H);
     blood();
     c.restore();
     c.beginPath(); c.arc(L.x, L.y, L.r - 1.5, 0, 7); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke();
     c.beginPath(); c.arc(L.x, L.y, L.r + 1.5, 0, 7); c.lineWidth = 2; c.strokeStyle = '#a3201d'; c.stroke();
-    // เลขกำกับ 1 = อวัยวะ 2 = เส้นเลือดบนอวัยวะ 3 = ไขมันข้างใน (คำอ่านอยู่มุมซ้ายล่างของภาพ)
-    if (organ) badge('1', organ.x, organ.y);
-    if (spot) badge('2', spot.x - SPOT - 8, spot.y - SPOT - 4);
-    badge('3', L.x - L.r * .72, L.y - L.r * .72);
-  }
-  function badge(n: string, x: number, y: number) {
-    c.beginPath(); c.arc(x, y, 14, 0, 7); c.fillStyle = '#3a1d0c'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
-    c.fillStyle = '#fff'; c.font = '700 17px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y + 1);
   }
 
   // ลำแสงโยงจากวงเล็กบนอวัยวะไปวงซูม (เส้นสัมผัสนอกของสองวง)
@@ -76,8 +64,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     const p = spot!, dx = L.x - p.x, dy = L.y - p.y, D = Math.hypot(dx, dy); if (D < L.r + SPOT) return;
     const a = Math.atan2(dy, dx), k = Math.acos((SPOT - L.r) / D), on = (o: { x: number; y: number }, r: number, t: number) => [o.x + Math.cos(t) * r, o.y + Math.sin(t) * r] as const;
     const A = on(p, SPOT, a + k), B = on(L, L.r, a + k), C = on(L, L.r, a - k), E = on(p, SPOT, a - k);
-    c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.lineTo(...C); c.lineTo(...E); c.closePath(); c.fillStyle = 'rgb(255 255 255 / .34)'; c.fill();
-    c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.moveTo(...E); c.lineTo(...C); c.lineWidth = 1.5; c.strokeStyle = 'rgb(163 32 29 / .75)'; c.stroke();
+    c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.lineTo(...C); c.lineTo(...E); c.closePath(); c.fillStyle = 'rgb(255 255 255 / .5)'; c.fill();
     c.beginPath(); c.arc(p.x, p.y, SPOT, 0, 7); c.lineWidth = 5; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#a3201d'; c.stroke();
   }
 
@@ -109,11 +96,7 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     pause() { playing = false; run(); },
     // เริ่มใหม่จากเส้นเลือดโล่ง (เปิดจุดใหม่) · still = ภาพนิ่งที่คราบเต็มแล้ว (ลดการเคลื่อนไหว)
     reset(still = false) { grow = still ? 1 : 0; layout(); draw(); },
-    // จุดบนเส้นเลือดของอวัยวะ (px ใน canvas นี้) + ภาพฉาก 3D กับตำแหน่งจุดในภาพนั้น (px ของภาพ) เรียกทันทีหลังวาดฉาก
-    aim(p: { x: number; y: number } | null, from?: HTMLCanvasElement, sx = 0, sy = 0, half = 0, name: { x: number; y: number } | null = null) {
-      spot = p; organ = name; hasSkin = false;
-      if (p && from) { sk.fillStyle = '#d99a86'; sk.fillRect(0, 0, 40, 40); sk.drawImage(from, sx - half, sy - half, half * 2, half * 2, 0, 0, 40, 40); hasSkin = true; }
-      if (!raf) draw();
-    },
+    // จุดบนเส้นเลือดของอวัยวะ (px ใน canvas นี้) ที่วงซูมโยงมา
+    aim(p: { x: number; y: number } | null) { spot = p; if (!raf) draw(); },
   };
 }
