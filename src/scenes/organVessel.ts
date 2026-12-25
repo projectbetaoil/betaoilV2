@@ -1,0 +1,89 @@
+// ภาพเคลื่อนไหว "ไขมันเกาะผนังเส้นเลือด" ในหน้าอวัยวะ (wireframe 3.1a) canvas 2D ไม่ใช้ Three.js
+// - เส้นเลือดผ่าครึ่งพาดเฉียงหน้าอวัยวะ เม็ดเลือดไหลผ่าน คราบค่อยๆ หนาขึ้นราว 6 วิ แล้วค้างไว้ ทางไหลแคบลงและไหลช้าลง
+// - เม็ดเลือด/ไขมันใช้รูปชุดเดียวกับฉากเส้นเลือดหน้าแรก (particles.webp ดู bloodFlat.ts)
+// - ท่อวาดเก็บไว้ครั้งเดียว วาดใหม่เฉพาะเม็ดเลือดกับคราบ ไม่เกิน 30 เฟรม/วิ · หยุดวาดเมื่อซ่อนหรือสลับแท็บ
+// ⚠ อย.: เป็นความรู้ทั่วไปของแท็บ "อาการ" เท่านั้น ห้ามใช้คู่กับสินค้า และห้ามทำภาพ "ไขมันลดลง" จนกว่าจะได้เลข ฆอ.
+const ATLAS = '/images/design/flow/particles.webp';
+const CELL = 128, FILL = 0.69, GROW = 6;
+type Pt = { x: number; y: number; nx: number; ny: number };
+
+export function createOrganVessel(canvas: HTMLCanvasElement) {
+  const c = canvas.getContext('2d')!;
+  const img = new Image(); img.src = ATLAS; img.onload = () => { if (!raf) draw(); };
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const cells = Array.from({ length: 30 }, (_, i) => ({ t: i / 30 + rnd(-.01, .01), u: rnd(-.8, .8), v: rnd(.8, 1.2), a: rnd(0, 6.3), w: rnd(-1, 1), tilt: rnd(0, 6.3), fat: i % 6 === 5 }));
+  // เม็ดไขมันในคราบ: ตำแหน่งตามแนวท่อ (t) ฝั่งบน/ล่าง และความลึกจากผนัง
+  const beads = Array.from({ length: 150 }, () => ({ t: rnd(.31, .69), side: Math.random() < .5 ? -1 : 1, d: Math.random(), s: rnd(.75, 1.25) })).sort((a, b) => b.d - a.d);
+
+  let W = 0, H = 0, lum = 0, pts: Pt[] = [], tube: HTMLCanvasElement | null = null, grow = 0, raf = 0, last = 0, playing = false;
+  const N = 90;
+  const at = (t: number): Pt => { const f = Math.min(N, Math.max(0, t * N)), i = Math.min(N - 1, Math.floor(f)), k = f - i, a = pts[i], b = pts[i + 1]; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, nx: a.nx, ny: a.ny }; };
+  const profile = (t: number, side: number) => { const m = side < 0 ? .47 : .54; return Math.exp(-(((t - m) / .1) ** 2)); };
+  const thick = (t: number, side: number) => lum * .68 * profile(t, side) * grow;
+
+  function layout() {
+    W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
+    const d = Math.min(devicePixelRatio, 2);
+    canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
+    const r = Math.min(H * .26, 62); lum = r * .7;
+    const P = [[-r, H * .54], [W * .3, H * .66], [W * .6, H * .26], [W + r, H * .3]];
+    pts = Array.from({ length: N + 1 }, (_, i) => {
+      const t = i / N, q = 1 - t, b = [q * q * q, 3 * q * q * t, 3 * q * t * t, t * t * t], g = [-3 * q * q, 3 * q * q - 6 * q * t, 6 * q * t - 3 * t * t, 3 * t * t];
+      const x = b.reduce((s, k, j) => s + k * P[j][0], 0), y = b.reduce((s, k, j) => s + k * P[j][1], 0);
+      const dx = g.reduce((s, k, j) => s + k * P[j][0], 0), dy = g.reduce((s, k, j) => s + k * P[j][1], 0), l = Math.hypot(dx, dy) || 1;
+      return { x, y, nx: -dy / l, ny: dx / l };
+    });
+    tube = document.createElement('canvas'); tube.width = canvas.width; tube.height = canvas.height;
+    const o = tube.getContext('2d')!; o.setTransform(d, 0, 0, d, 0, 0);
+    const line = (off: number, w: number, col: string) => { o.beginPath(); pts.forEach((p, i) => { const x = p.x + p.nx * off, y = p.y + p.ny * off; if (i) o.lineTo(x, y); else o.moveTo(x, y); }); o.lineWidth = w; o.strokeStyle = col; o.stroke(); };
+    o.save(); o.shadowColor = 'rgb(90 40 10 / .35)'; o.shadowBlur = 16; o.shadowOffsetY = 8; line(0, r * 2, '#8f2320'); o.restore();
+    // ผนังท่อ: ไล่จากขอบเข้มเข้าหาเนื้อสีสว่าง แล้วเป็นช่องเลือดสีเข้ม
+    for (let i = 0; i <= 10; i++) { const k = i / 10; line(-r * .04 * k, r * 2 - k * (r - lum) * 1.9, `rgb(${148 + 84 * k} ${38 + 78 * k} ${36 + 66 * k})`); }
+    for (let i = 0; i <= 14; i++) { const k = i / 14; line(0, lum * 2 * (1 - k * .85), `rgb(${74 + 92 * k} ${10 + 18 * k} ${14 + 18 * k})`); }
+    line(-(r * .9), r * .07, 'rgb(255 225 210 / .6)');
+  }
+
+  function plaque(side: number) {
+    if (grow < .02) return;
+    c.beginPath();
+    for (let i = 0; i <= 44; i++) { const t = .2 + .6 * i / 44, p = at(t); const x = p.x + p.nx * side * (lum + 1), y = p.y + p.ny * side * (lum + 1); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
+    for (let i = 44; i >= 0; i--) { const t = .2 + .6 * i / 44, p = at(t), h = lum - thick(t, side); c.lineTo(p.x + p.nx * side * h, p.y + p.ny * side * h); }
+    c.closePath(); c.fillStyle = '#e8a93a'; c.fill();
+  }
+
+  function draw() {
+    if (!W || !tube) return;
+    c.clearRect(0, 0, W, H); c.drawImage(tube, 0, 0, W, H);
+    if (!img.complete || !img.naturalWidth) return;
+    for (const q of cells) {
+      const p = at(q.t), up = lum - thick(q.t, -1), dn = lum - thick(q.t, 1), r = lum * (q.fat ? .2 : .27);
+      const lo = -up + r, hi = dn - r, off = lo < hi ? lo + (hi - lo) * (q.u + 1) / 2 : (dn - up) / 2;
+      const face = q.fat ? 6 : Math.min(5, Math.floor(Math.acos(Math.abs(Math.cos(q.tilt))) / (Math.PI / 2) * 6)), s = 2 * r / FILL;
+      c.save(); c.translate(p.x + p.nx * off, p.y + p.ny * off); c.rotate(q.a); c.drawImage(img, face * CELL, 0, CELL, CELL, -s / 2, -s / 2, s, s); c.restore();
+    }
+    plaque(-1); plaque(1);
+    for (const b of beads) {
+      const h = thick(b.t, b.side), r = lum * .13 * b.s; if (h < r * 1.1) continue;
+      const p = at(b.t), off = b.side * (lum - r * .6 - b.d * (h - r)), s = 2 * r / FILL;
+      c.drawImage(img, 6 * CELL, 0, CELL, CELL, p.x + p.nx * off - s / 2, p.y + p.ny * off - s / 2, s, s);
+    }
+  }
+
+  function frame(now: number) {
+    raf = requestAnimationFrame(frame);
+    if (now - last < 32) return;
+    const dt = Math.min(.06, (now - last) / 1000); last = now;
+    grow = Math.min(1, grow + dt / GROW);
+    for (const q of cells) { q.t += dt * .13 * q.v * (1 - .6 * grow); q.a += q.w * dt; q.tilt += dt * .7 * q.v; if (q.t > 1) { q.t -= 1; q.u = rnd(-.8, .8); } }
+    draw();
+  }
+  const run = () => { const on = playing && !document.hidden; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } };
+  document.addEventListener('visibilitychange', run);
+  new ResizeObserver(() => { layout(); draw(); }).observe(canvas);
+  return {
+    play() { playing = true; run(); },
+    pause() { playing = false; run(); },
+    // เริ่มใหม่จากเส้นเลือดโล่ง (เปิดจุดใหม่) · still = ภาพนิ่งที่คราบเต็มแล้ว (ลดการเคลื่อนไหว)
+    reset(still = false) { grow = still ? 1 : 0; layout(); draw(); },
+  };
+}

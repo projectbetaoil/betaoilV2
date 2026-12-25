@@ -18,7 +18,7 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
 ---
 <div class="tw" data-tabs>
   <div class="tabs" role="tablist" aria-label={`เรื่องของ${p.name}`} hidden>
-    {tabs.map(([k, l], j) => <button type="button" role="tab" id={`${pre}t-${k}`} aria-controls={`${pre}p-${k}`} aria-selected={j === 0 ? 'true' : 'false'} tabindex={j === 0 ? 0 : -1} data-tab={k}><b>{j + 1}</b>{l}</button>)}
+    {tabs.map(([k, l], j) => <button type="button" role="tab" id={`${pre}t-${k}`} aria-controls={`${pre}p-${k}`} aria-selected={j === 0 ? 'true' : 'false'} tabindex={j === 0 ? 0 : -1} data-tab={k}>{j + 1} · {l}</button>)}
   </div>
 
   <section class="panel" id={`${pre}p-learn`} role="tabpanel" aria-labelledby={`${pre}t-learn`}>
@@ -64,13 +64,13 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
     <p>เสียงจากลูกค้าจริงที่ยินยอมให้เผยแพร่ ปัดซ้าย-ขวาเพื่อดูคนถัดไป</p>
     <p><button type="button" class="btn ghost" data-reviews>เปิดดูรีวิว</button> <a class="all" href="/reviews/">ดูทั้งหมด →</a></p>
     <p class="src">ผลลัพธ์ของแต่ละคนแตกต่างกัน ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค</p>
+    <div class="cta">
+      <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ปรึกษาทาง LINE</a>
+      <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
+    </div>
     {next && <button type="button" class="nx" data-next-point>ถัดไป: จุด {next.n} {next.name} <span aria-hidden="true">→</span></button>}
   </section>
 
-  <div class="cta">
-    <a class="btn line" href={brand.line.url} rel="noopener" data-track-line={`body_${p.id}`}>ปรึกษาทาง LINE</a>
-    <a class="btn buy" href="/products/beta-oil/">สั่งซื้อเลย</a>
-  </div>
 </div>
 
 <script>
@@ -100,22 +100,18 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
 </script>
 
 <style>
-  /* แท็บ 3 ปุ่มแถวเดียวเต็มความกว้าง (wireframe) */
-  /* กว้างตามข้อความ (สรรพคุณยาวกว่า) แล้วแบ่งที่เหลือเท่าๆ กัน: ตัวหนังสือไม่ชิดขอบปุ่ม */
-  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-  .tabs button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 12px; border-radius: 14px; border: 1.5px solid #eeddb8; background: #fff; font: inherit; font-size: 17px; font-weight: 700; color: #2b2114; cursor: pointer; white-space: nowrap; }
-  .tabs button b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #f6e7c8; font-size: 15px; }
-  .tabs button[aria-selected="true"] { background: #2b2114; border-color: #2b2114; color: #fff; }
-  .tabs button[aria-selected="true"] b { background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; }
+  /* แท็บ 3 ปุ่มแถวเดียว กว้างเท่ากัน (wireframe) */
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; }
+  .tabs button { min-height: 48px; padding: 0 4px; border-radius: 12px; border: 1.5px solid #e0cfa6; background: none; font: inherit; font-size: 17px; font-weight: 600; color: #5a4526; cursor: pointer; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { background: #3a1d0c; border-color: #3a1d0c; color: #fff; font-weight: 700; }
   .tabs button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
-  @media (max-width: 379px) { .tabs { gap: 4px; } .tabs button { font-size: 16px; gap: 5px; padding: 0 8px; } .tabs button b { width: 22px; height: 22px; font-size: 14px; } }
+  @media (max-width: 379px) { .tabs button { font-size: 16px; } }
 
-  .panel { background: #fff; border: 1px solid #eeddb8; border-radius: 22px; padding: 20px; margin-bottom: 14px; }
-  .panel h2 { margin: 0 0 10px; font-size: 22px; }
+  .panel h2 { margin: 0 0 12px; font-size: 20px; }
   .panel h3 { margin: 18px 0 8px; font-size: 18px; }
   .panel p { margin: 0 0 10px; line-height: 1.65; }
   .chips { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips li { padding: 8px 14px; border-radius: 99px; background: #fbf1dc; border: 1px solid #eeddb8; font-weight: 600; }
+  .chips li { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; border: 1.5px solid #c9a65c; font-weight: 600; }
   .panel h2 .sub { display: block; font-size: 16px; font-weight: 600; color: #6f5f45; }
   .hint { font-size: 15px; color: #6f5f45; }
   .facts { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
@@ -136,11 +132,12 @@ const tabs = [['learn', 'อาการ'], ['label', 'สรรพคุณ'], 
   .ok small { color: #6f5f45; }
   .more { margin-top: 12px !important; }
   .all { margin-left: 10px; font-weight: 600; }
-  /* ปุ่ม "เลื่อนต่อ" ท้ายส่วน (wireframe) */
-  .nx { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 16px; border: 1.5px dashed #d9bf86; border-radius: 14px; background: #fffaf0; color: #6b4a10; font: inherit; font-weight: 700; cursor: pointer; }
+  /* ปุ่ม "เลื่อนต่อ" (wireframe): ติดขอบล่างของแผงตลอด เห็นทางไปต่อโดยไม่ต้องเลื่อนอ่านจนจบ */
+  .nx { position: sticky; bottom: 12px; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 14px; background: #f3dda8; color: #3a1d0c; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 12px #fffdf6, 0 -14px 14px 6px #fffdf6; }
   .nx[hidden] { display: none; }
-  .nx:hover { background: #fff3da; }
-  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .nx:hover { background: #ecd08d; }
+  .nx:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+  .cta { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
   .cta .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; white-space: nowrap; text-align: center; }
   @media (max-width: 359px) { .cta .btn { font-size: 16px; padding-inline: 8px; } }
 </style>
