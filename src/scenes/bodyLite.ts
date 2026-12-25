@@ -8,7 +8,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { applyLook, ARTERY } from './organLook';
+import arteries from '@/data/organArteries.json';
 
 export type BodyKey = 'all' | 'brain' | 'neck' | 'heart' | 'liver' | 'kidney' | 'hand';
 interface Opts {
@@ -16,28 +19,54 @@ interface Opts {
   onSelect?: (k: BodyKey) => void;
   onReady?: () => void;
   onError?: (e: unknown) => void;
+  // จุดบนเส้นเลือดของอวัยวะที่เลือกอยู่ (px ในพื้นที่วาด) ให้หน้าเว็บวาดวงซูมต่อจากจุดนี้ · null = ไม่ได้ดูอวัยวะ · view = ภาพฉาก อ่านได้เฉพาะตอนถูกเรียก
+  // name = ที่ว่างบนอวัยวะสำหรับวางเลข 1 (แบบเข้าใจง่าย)
+  onSpot?: (p: { x: number; y: number } | null, view: HTMLCanvasElement, name?: { x: number; y: number }) => void;
 }
 
 const URL_MODEL = '/models/body/body-lite.glb';
 // ส่วนที่ไฮไลต์เมื่อเลือกแต่ละจุด + ความทึบของผิวในมุมนั้น
 const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; radius?: number }> = {
-  brain: { parts: ['Brain'], skin: 0 },
+  brain: { parts: ['Brain', 'brainArt'], skin: 0 },
   neck: { parts: ['HeadArteries', 'ArteryBranches', 'Artery'], skin: .3, radius: .16 },
-  heart: { parts: ['Heart'], skin: 0 },
-  liver: { parts: ['Liver'], skin: 0 },
-  kidney: { parts: ['Kidney', 'Adrenal'], skin: 0 },
+  heart: { parts: ['Heart', 'heartArt'], skin: 0 },
+  liver: { parts: ['Liver', 'liverArt'], skin: 0 },
+  kidney: { parts: ['Kidney', 'Adrenal', 'kidneyArt'], skin: 0 },
   hand: { parts: ['LimbArteries'], skin: .3, radius: .22 },
 };
+
+// จุดที่ซูมเข้าไปในเส้นเลือด: สมอง หัวใจ ตับ ไต มาจาก organArteries.json · ท้ายทอยกับมือใช้เส้นเลือดที่มีในหุ่นอยู่แล้ว
+const SPOTS: Partial<Record<BodyKey, THREE.Vector3>> = { neck: new THREE.Vector3(.0285, 1.478, -.128), hand: new THREE.Vector3(.435, 1.1, -.01) };
+for (const [k, a] of Object.entries(arteries)) SPOTS[k as BodyKey] = new THREE.Vector3().fromArray(a.focus!).multiplyScalar(1e-4);
+
+// ที่วางเลข 1 บนอวัยวะ (แบบเข้าใจง่าย)
+const NAMES: Record<Exclude<BodyKey, 'all'>, THREE.Vector3> = { brain: new THREE.Vector3(-.024, 1.715, -.1), neck: new THREE.Vector3(-.045, 1.46, -.1), heart: new THREE.Vector3(-.012, 1.31, -.07), liver: new THREE.Vector3(.055, 1.205, -.09), kidney: new THREE.Vector3(-.075, 1.14, -.12), hand: new THREE.Vector3(.5, 1.03, 0) };
+// เส้นเลือดแตกแขนงบนผิวอวัยวะ: พิกัดเตรียมไว้แล้ว (scripts/bake-organ-arteries.mjs) ที่นี่แค่ทำเป็นท่อปลายเรียวแล้วรวมเป็นชิ้นเดียว
+function arteryMesh(lines: { r: number[]; p: number[] }[]) {
+  const geos = lines.filter((l) => l.r[0] >= ARTERY.min).map(({ r, p }) => {
+    const pts = Array.from({ length: p.length / 3 }, (_, i) => new THREE.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).multiplyScalar(1e-4));
+    const seg = pts.length * 2, sides = 6, curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, seg, 1, sides);
+    // TubeGeometry รัศมีเท่ากันทั้งเส้น: ย่อแต่ละวงเข้าหาแกนให้ปลายเรียว
+    const pos = g.attributes.position, nor = g.attributes.normal, c = new THREE.Vector3();
+    for (let i = 0; i <= seg; i++) {
+      const rad = (r[0] + (r[1] - r[0]) * i / seg) * 1e-5 * ARTERY.k; curve.getPointAt(i / seg, c);
+      for (let j = 0; j <= sides; j++) { const n = i * (sides + 1) + j; pos.setXYZ(n, c.x + nor.getX(n) * rad, c.y + nor.getY(n) * rad, c.z + nor.getZ(n) * rad); }
+    }
+    return g;
+  });
+  const out = mergeGeometries(geos); geos.forEach((g) => g.dispose());
+  return out;
+}
 
 export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // ขนาดพื้นที่วาด: จำไว้ อัปเดตตอนเปลี่ยนขนาดจอเท่านั้น (อ่านขนาดหลังขยับจุดกระพริบทุกเฟรมจะบังคับให้เบราว์เซอร์คำนวณหน้าใหม่ = กระตุก)
   let sw = root.clientWidth || 1, sh0 = root.clientHeight || 1;
   const W = () => sw, H = () => sh0;
-  const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' });
-  // มือถือ/แท็บเล็ต (จอสัมผัส) จอละเอียดมาก: วาดที่ 1.25 เท่าพอ ภาพยังคม แต่การ์ดจอทำงานน้อยลงราวหนึ่งในสาม
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // มือถือ/แท็บเล็ต (จอสัมผัส) จอละเอียดมาก: วาดที่ 1.5 เท่าพอ (ลบรอยหยักขอบด้วย antialias) วาดเฉพาะตอนมีอะไรขยับ
   const touch = matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.25 : 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 1.75));
   renderer.setSize(W(), H());
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -146,6 +175,12 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       if (!groupMeshes.has(grp)) groupMeshes.set(grp, []);
       groupMeshes.get(grp)!.push(m);
     });
+    for (const [k, a] of Object.entries(arteries)) {
+      const m = new THREE.Mesh(arteryMesh(a.lines), new THREE.MeshStandardMaterial());
+      m.renderOrder = 6; m.userData.grp = `${k}Art`; m.userData.op = 1;
+      scene.add(m); allParts.push(m); groupMeshes.set(`${k}Art`, [m]);
+    }
+    applyLook(groupMeshes);
     bodyBox = skin ? new THREE.Box3().setFromObject(skin) : new THREE.Box3().setFromObject(rootObj);
     const A = (rootObj.userData.anchors || gltf.parser.json.scenes?.[0]?.extras?.anchors || {}) as Record<string, number[]>;
     for (const k in A) anchors[k] = new THREE.Vector3().fromArray(A[k]);
@@ -205,6 +240,11 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       tmp.copy(a).project(camera); el.hidden = tmp.z > 1;
       const tf = `translate(${((tmp.x + 1) / 2 * W()).toFixed(1)}px,${((1 - tmp.y) / 2 * H()).toFixed(1)}px)`;
       if (el.style.transform !== tf) el.style.transform = tf;
+    }
+    const spot = cur === 'all' ? null : SPOTS[cur];
+    if (opts.onSpot) {
+      if (!spot) opts.onSpot(null, renderer.domElement);
+      else { const px = (v: THREE.Vector3) => { tmp.copy(v).project(camera); return { x: (tmp.x + 1) / 2 * W(), y: (1 - tmp.y) / 2 * H() }; }; opts.onSpot(px(spot), renderer.domElement, px(NAMES[cur as Exclude<BodyKey, 'all'>])); }
     }
     if (busy) settleFrames = 30; else settleFrames--;
     if (settleFrames > 0 && !document.hidden && !gone) requestAnimationFrame(frame); else running = false;
