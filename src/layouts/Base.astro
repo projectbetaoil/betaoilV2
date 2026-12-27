@@ -7,6 +7,7 @@ import JsonLd from '@/components/seo/JsonLd.astro';
 import ChatSlot from '@/components/layout/ChatSlot.astro';
 import CartDrawer from '@/components/cart/CartDrawer.astro';
 import ConsentBanner from '@/components/layout/ConsentBanner.astro';
+import JourneyMenu from '@/components/home/JourneyMenu.astro';
 // ฟอนต์หลัก 3 ไฟล์ (เนื้อหา 400 · ตัวหนา 700 · หัวข้อ 800) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด (ไฟล์เดียวมีทั้งไทยและอังกฤษ)
 import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
 import boldFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
@@ -110,6 +111,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <header class="site">
     <div class="wrap top">
       <a href="/" class="home"><img src={store.logo} alt={t(`${store.name} ตัวแทนจำหน่าย BetaOil`, `${store.name}, BetaOil dealer`)} width="132" height="34" /></a>
+      {bodyClass === 'page-home' && <JourneyMenu />}
       <a class="hbtn dealer" href={lang === "en" ? "/en/#dealer-check" : "/#dealer-check"}><Icon name="check" size={16} /> <span>{t(<>ตรวจ<span class="long">สอบ</span>ตัวแทน</>, <>Verify<span class="long"> dealer</span></>)}</span></a>
       <a class="hbtn lang" href={switchHref} data-lang-switch hreflang={other} lang={other} aria-label={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย')}><Icon name="languages" size={16} />{t('EN', 'ไทย')}</a>
       <a class="hbtn ord" href="/orders/" data-orders-link hidden aria-label={t('คำสั่งซื้อของฉัน', 'My orders')} title={t('คำสั่งซื้อของฉัน', 'My orders')}><Icon name="package" size={18} /><span class="lbl" aria-hidden="true">{t('คำสั่งซื้อ', 'Orders')}</span></a>

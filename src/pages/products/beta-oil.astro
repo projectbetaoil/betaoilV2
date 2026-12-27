@@ -1,7 +1,7 @@
 ---
 // /products/beta-oil/ หน้าสินค้า BetaOil: รูป/3D ราคา ส่วนประกอบ FAQ + ข้อมูล Product ให้ Google
 import Base from '@/layouts/Base.astro';
-import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import ProductTop from '@/components/product/ProductTop.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
 import ProductBenefits from '@/components/product/ProductBenefits.astro';
 import { HERO_SIZES, trimAvif } from '@/lib/product-shot';
@@ -41,7 +41,7 @@ const productLd = {
 <Base title={t('BetaOil ซอฟต์เจลน้ำมันพืชผสมสารสกัดจากข้าว ราคาและส่วนผสม', 'BetaOil plant oil softgels with rice extract: price and ingredients')} description={t('ข้อมูล BetaOil ครบในหน้าเดียว: ส่วนผสมต่อเม็ด เลขสารบบอาหาร วิธีรับประทาน คำเตือน และสั่งซื้อออนไลน์', 'Everything about BetaOil on one page: ingredients per softgel, Thai FDA number, how to take it, warnings and online ordering.')} type="product" hideBuyBar>
   <link slot="head" rel="preload" as="image" type="image/avif" imagesrcset={trimAvif('box-1')} imagesizes={HERO_SIZES} fetchpriority="high" />
   <JsonLd slot="head" data={productLd} />
-  <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} /></div>
+  <ProductTop items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} />
   <ProductHero />
   <div class="wrap">
     <ProductValueBar />
@@ -51,9 +51,4 @@ const productLd = {
     <ProductMore />
   </div>
 </Base>
-
-<style>
-  /* มือถือ: ซ่อนเส้นทางหน้า (ยังมีในข้อมูลให้ Google) เพื่อให้ภาพและการเลือกชุดขึ้นมาในจอแรก */
-  @media (max-width: 599px) { .pdp-crumbs { display: none; } }
-</style>
 

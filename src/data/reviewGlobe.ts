@@ -57,6 +57,29 @@ export const regionOrder = ['ภาคเหนือ', 'ภาคอีสา�
 export const filterOf = (c: ReviewCase) => (SHOW_HEALTH_STORIES ? c.group || 'อื่นๆ' : regionName(c));
 
 export const ALL = 'ทั้งหมด';
+
+// หมวดโรค/อาการในรายชื่อ: จับคำจาก condition + tags ที่เจ้าตัวเล่าเอง (1 คนอยู่ได้หลายหมวด) ไม่เดาโรคจากอาการ
+// เป็นสิ่งที่ลูกค้าเล่าว่าเป็น ไม่ใช่สรรพคุณของสินค้า ห้ามตั้งชื่อหมวดเป็นคำว่ารักษา/ลด/แก้
+export const symptomGroups: { name: string; re: RegExp }[] = [
+  { name: 'ไขมันสูง', re: /ไขมัน|คอเลสเตอรอล/ },
+  { name: 'ความดัน', re: /ความดัน/ },
+  { name: 'สโตรก เส้นเลือดสมอง', re: /สโตรก|เส้นเลือดสมอง/ },
+  { name: 'เบาหวาน', re: /เบาหวาน/ },
+  { name: 'หัวใจ ใจสั่น', re: /หัวใจ|ใจสั่น|ใจเต้น/ },
+  { name: 'เวียนหัว หน้ามืด', re: /เวียน|บ้านหมุน|มึนหัว|มึนงง|มึนศีรษะ|หน้ามืด|วูบ|หัวทิ่ม/ },
+  { name: 'ปวดหัว ปวดเมื่อย', re: /ปวด|ตึง/ },
+  { name: 'มือเท้าชา ตะคริว', re: /ชา|ตะคริว/ },
+  { name: 'อ่อนแรง เดินลำบาก', re: /แรง|เดิน|ลุกไม่|ลุกนั่งไม่|ขยับ|ยกมือ|ยกแขน|หลุดมือ|อัมพฤกษ์|ติดเตียง|ล้ม|ขาแข็ง/ },
+  { name: 'พูดไม่ชัด ปากเบี้ยว', re: /พูด|ปากเบี้ยว|ลิ้นแข็ง|นึกคำ/ },
+  { name: 'นอนไม่หลับ', re: /นอนไม่หลับ|หลับยาก|นอนสะดุ้ง/ },
+  { name: 'เหนื่อยง่าย', re: /เหนื่อย|อ่อนเพลีย|หายใจไม่อิ่ม/ },
+  { name: 'ขี้ลืม', re: /ขี้ลืม|ความจำ|จำคนไม่ได้/ },
+];
+/** คำที่เจ้าตัวเล่าซึ่งตรงกับหมวดนี้ (ว่าง = ไม่อยู่ในหมวด) */
+export const symptomsIn = (c: ReviewCase, name: string) => {
+  const g = SHOW_CONDITIONS && symptomGroups.find((x) => x.name === name);
+  return g ? [...(c.condition?.split(' ') ?? []), ...(c.tags ?? [])].filter((t) => g.re.test(t)) : [];
+};
 export const reviewFilters = [ALL, ...new Set(reviewCases.map(filterOf))];
 
 export const reviewNote =
@@ -69,11 +92,12 @@ export const careHeadline = { lead: 'ขายไปแล้วกว่า', n
 
 // ระดับสีบนแผนที่: นับจำนวนรีวิวต่อจังหวัด (ไม่ใช่ยอดขาย) ยิ่งเยอะยิ่งเข้ม
 // ใช้ทั้งแผนที่ (src/scenes/reviewGlobe.ts) และคำอธิบายสี (ReviewGlobe.astro) · min = จำนวนต่ำสุดของช่วง
+export const noReviewColor = '#fff4b0'; // จังหวัดที่ยังไม่มีรีวิว: เหลืองอ่อนสุด (ทุกพื้นที่ในไทยเป็นสีเหลือง) แตะแล้วบอกว่ายังไม่มีรีวิว
 export const reviewLevels = [
-  { min: 1, label: '1', color: '#ffee8a' },
-  { min: 2, label: '2-3', color: '#ffd91f' },
-  { min: 4, label: '4-5', color: '#fab900' },
-  { min: 6, label: '6+', color: '#ec9c00' },
+  { min: 1, label: '1', color: '#ffe552' },
+  { min: 2, label: '2-3', color: '#ffcf0a' },
+  { min: 4, label: '4-5', color: '#f8b000' },
+  { min: 6, label: '6+', color: '#ea9300' },
 ];
 /** จังหวัดที่มีรีวิวมากที่สุด เรียงจากมากไปน้อย */
 export const topProvinces = [...reviewCases.reduce((m, c) => m.set(c.province, (m.get(c.province) ?? 0) + 1), new Map<string, number>())]

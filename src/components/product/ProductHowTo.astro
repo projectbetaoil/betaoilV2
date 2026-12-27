@@ -24,7 +24,7 @@ const SIZES = '(min-width: 1280px) 680px, (min-width: 680px) 50vw, 94vw';
 const facts = [
   { icon: 'glass-water', h: t('ดื่มน้ำตามมากๆ', 'Drink plenty of water'), p: t('ตามที่ฉลากข้างกล่องแนะนำ', 'As the label on the box says') },
   { icon: 'moon', h: t('ทานก่อนนอน', 'Take it before bed'), p: t('คำแนะนำจากร้าน ฉลากไม่ได้กำหนดเวลาทาน ทานเวลาเดิมทุกวันจะช่วยให้ไม่ลืม', 'Our store’s suggestion. The label sets no time. Taking it at the same time every day helps you remember.') },
-  { icon: 'package', h: t(`1 กล่องทานได้ ${PER_BOX} วัน`, `One box lasts ${PER_BOX} days`), p: t(`ในกล่องมี 1 แผง ${PER_BOX} แคปซูล`, `Each box holds one blister of ${PER_BOX} capsules`) },
+  { icon: 'package', h: t(`1 กล่องทานได้ ${PER_BOX} วัน`, `One box lasts ${PER_BOX} days`), p: t(`ในกล่องมี 1 แผง ${PER_BOX} เม็ด`, `Each box holds one blister of ${PER_BOX} capsules`) },
 ] as const;
 ---
 <section id="how-to" class="ht" aria-labelledby="ht-h">
@@ -33,11 +33,11 @@ const facts = [
     <picture class="ht-pic">
       <source type="image/avif" srcset={scene('avif')} sizes={SIZES} />
       <img src={v('/images/product/howto-scene-960.webp')} srcset={scene('webp')} sizes={SIZES} width="1400" height="1120" loading="lazy" decoding="async"
-        alt={t('กล่อง BetaOil แผง 10 แคปซูล แคปซูล 1 เม็ดบนจานเล็ก และแก้วน้ำ บนโต๊ะไม้ข้างโคมไฟ', 'A BetaOil box, a blister of 10 softgels, one softgel on a small dish and a glass of water on a wooden table by a lamp')} />
+        alt={t('กล่อง BetaOil แผง 10 เม็ด ซอฟต์เจล 1 เม็ดบนจานเล็ก และแก้วน้ำ บนโต๊ะไม้ข้างโคมไฟ', 'A BetaOil box, a blister of 10 softgels, one softgel on a small dish and a glass of water on a wooden table by a lamp')} />
     </picture>
 
     <div class="ht-copy">
-      <p class="ht-dose">{t('วันละ 1 แคปซูล', '1 capsule a day')}</p>
+      <p class="ht-dose">{t('วันละ 1 เม็ด', '1 capsule a day')}</p>
       <ul class="ht-facts">
         {facts.map((f) => <li><span class="ht-ic"><Icon name={f.icon} size={26} stroke={1.75} /></span><div><b>{f.h}</b><p>{f.p}</p></div></li>)}
       </ul>

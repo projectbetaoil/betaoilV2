@@ -1,7 +1,7 @@
 ---
 // เรื่องเล่า 3 บทแบบค้างจอ (บทงานวิจัย+เหรียญ ย้ายไปเป็นส่วน AwardsHall แยก 18 ธ.ค. 2569)
 // เดิม 4 บท จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.tour)
-// 1 เปปไทด์จากข้าวหอมมะลิและข้าวหอมนิล (ทุ่งนา + ประกายลอยขึ้น) · 2 งานวิจัย วว. + เหรียญรางวัล 3 เวที · 3 น้ำมัน 3 ชนิด (เม็ดหมุน + ตัวนับ 509 มก.) · 4 เหมาะกับใคร
+// 1 เปปไทด์จากข้าวหอมมะลิและข้าวหอมนิล (ทุ่งนา + ประกายลอยขึ้น) · 2 งานวิจัย วว. + เหรียญรางวัล 3 เวที · 3 น้ำมัน 3 ชนิด (เม็ดกับสายน้ำมันและวัตถุดิบด้านข้าง + ตัวนับ 509 มก.) · 4 เหมาะกับใคร
 // แต่ละบทค้างไว้ แล้วเลื่อนต่อจึงเปลี่ยนบท (ลอยขึ้น + ย่อ + จาง) สีพื้นเปลี่ยนตามบท
 // บทเปปไทด์ (ออกแบบใหม่ 17 ธ.ค. 2569): ทุ่งนาซูมเข้าช้า ๆ · แสงอาทิตย์อุ่นขึ้น · ภาพข้าว+น้ำมันลอยขึ้นมาแล้วโยกเบา ๆ
 //   · หยดน้ำมันลอยขึ้น · ตัวหนังสือเผยทีละบรรทัด
@@ -19,16 +19,22 @@ const mg = t(' มก.', ' mg');
 const { peptide, oils, who } = tour;
 const askLine = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(t('สอบถามเรื่อง BETA OIL', 'Question about BETA OIL'))}`;
 const chapters = [peptide, oils, who];
-// คำในเครื่องหมายคำพูดท้ายย่อหน้า (“เปปไทด์”) ไม่ให้ถูกตัดครึ่งบรรทัด
-const pText = peptide.text.split('“');
-// น้ำมัน 3 ชนิด แยกชื่อ/มก. จากข้อความเดิม + สีประจำแต่ละชนิด (วงแหวนสัดส่วนรอบเม็ด)
-const oilColors = ['#d9780f', '#5f7d24', '#6b2c4f'];
-let acc = 0;
+// วลีท้าย “ไขมันในเลือดและความดัน” อยู่บรรทัดเดียวกัน ไม่ถูกตัดเป็น ไข|มัน (ภาษาอังกฤษไม่มีคำนี้ จึงแสดงทั้งย่อหน้า)
+const pText = peptide.text.split('ไขมัน');
+// น้ำมัน 3 ชนิด แยกชื่อ/มก. จากข้อความเดิม + ภาพวัตถุดิบ + ข้อเท็จจริงสั้น ๆ ของวัตถุดิบ (oils.facts)
+const oilPics = ['wheel-canola-oil', 'wheel-olive-oil', 'wheel-rice-bran-oil'];
 const oilItems = oils.list.map((l, i) => {
   const m = l.match(/^(.*?)\s*(\d+)\s*(?:มก\.?|mg)$/);
-  const mg = m ? Number(m[2]) : 0, start = acc; acc += mg;
-  return { name: m ? m[1] : l, mg, start, i, c: oilColors[i % 3] };
+  return { name: m ? m[1] : l, mg: m ? Number(m[2]) : 0, fact: oils.facts[i], i, pic: oilPics[i] };
 });
+// ชุดภาพรอบเม็ด เรียงจากหลังไปหน้า: ชื่อ, กว้าง, สูง (px), ซ้าย %, บน %, กว้าง %, ระยะขยับตามการเลื่อน (px), หน่วงเวลาตอนโผล่ (วิ)
+// ภาพและตำแหน่งสร้างจาก scripts/oilset.py
+const oilSet: [string, number, number, number, number, number, number, number][] = [
+  ['olive-b', 299, 188, 68.4, 2.1, 24.9, 46, 0.5], ['flower-b', 285, 196, 24.6, 7.6, 23.8, 34, 0.6],
+  ['ring', 1000, 996, 6.25, 10.8, 94.2, 0, 0], ['gel', 688, 832, 29.9, 7.1, 57.3, 0, 0], ['ring', 1000, 996, 6.25, 10.8, 94.2, 0, 0],
+  ['olive-a', 370, 273, 1.5, 64.7, 30.8, -40, 0.7], ['flower-a', 286, 356, 73.3, 56.2, 23.8, -58, 0.85], ['rice', 349, 275, 36.1, 76.7, 29.1, -30, 1],
+  ['drop-1', 79, 65, 21, 37, 5.4, 60, 0.9], ['drop-2', 59, 53, 27.5, 32, 3.2, 90, 1.1], ['drop-1', 79, 65, 27, 92, 4.6, -70, 1.2], ['drop-2', 59, 53, 91, 39, 3.6, 80, 1],
+];
 // ไอคอนเส้นของแต่ละกลุ่ม (เหมาะกับใคร): กระทะของทอด · รองเท้าวิ่ง · ใบตรวจสุขภาพ · หยดน้ำมัน
 const whoIcons = [
   'M3 11h13a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Zm13 0 5-3M7 8c0-1.5 1-1.5 1-3M11 8c0-1.5 1-1.5 1-3',
@@ -36,11 +42,6 @@ const whoIcons = [
   'M8 4h8v3H8zM6 5.5H5v15h14v-15h-1M9 13l2 2 4-4',
   'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Zm-2.5 11.5a2.5 2.5 0 0 0 2.5 2.5',
 ];
-// ป้ายตัวเลขรอบวงแหวน (กลางแต่ละส่วน เริ่มนับจากด้านบน ตามเข็มนาฬิกา)
-const oilLabels = oilItems.map((o) => {
-  const a = ((o.start + o.mg / 2) / oils.total) * Math.PI * 2, R = 51.5;
-  return { ...o, x: (50 + R * Math.sin(a)).toFixed(1), y: (50 - R * Math.cos(a)).toFixed(1) };
-});
 // หยดน้ำมันสีทองที่ลอยขึ้นจากทุ่งนา (ตำแหน่งสุ่มแบบคงที่ ทุก build เหมือนเดิม)
 // 18 หยด (มือถือแสดง 10) · แสงเรืองวาดไว้ในสีพื้นแล้ว ไม่ใช้ filter: ขยับด้วย transform/opacity ล้วน ลื่นบนมือถือ
 const r = (i: number, n: number) => { const v = Math.sin((i + 1) * n) * 43758.5; return v - Math.floor(v); };
@@ -49,7 +50,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   return `left:${(40 + r(i, 1.7) * 56).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--t:${(6 + r(i, 5.3) * 6).toFixed(2)}s;--d:${(-r(i, 7.9) * 12).toFixed(2)}s;--x:${((r(i, 9.1) - 0.5) * 120).toFixed(0)}px`;
 });
 ---
-<section class="tour" data-tour aria-label={t('ที่มาของ BETA OIL', 'The story of BETA OIL')}>
+<section class="tour" id="story" data-tour aria-label={t('ที่มาของ BETA OIL', 'The story of BETA OIL')}>
   <div class="pin" style={`background:${peptide.bg}`}>
     <div class="ch field" data-bg={peptide.bg}>
       <div class="paddy" style={`--lq:${paddyLq}`}></div>
@@ -59,27 +60,21 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       <div class="txt">
         <small class="rv">{peptide.kicker}</small>
         <h2><span class="ln"><span class="rv">{peptide.title}</span></span><span class="ln"><i class="rv">{peptide.em}</i></span></h2>
-        <p class="rv">{pText[0]}{pText[1] && <span class="nw">“{pText[1]}</span>}</p>
+        <p class="rv">{pText[0]}{pText[1] && <span class="nw">ไขมัน{pText[1]}</span>}</p>
         <ol class="flow rv" aria-label={t('ขั้นตอนจากข้าวสู่เปปไทด์', 'From rice to peptides')}><li>{t('ข้าวหอมมะลิ + หอมนิล', 'Hom Mali + Hom Nil rice')}</li><li>{t('รำข้าว', 'Rice bran')}</li><li>{t('เปปไทด์', 'Peptides')}</li></ol>
       </div>
     </div>
     <div class="ch ink oil" data-bg={oils.bg}>
-      <div class="obj">
-        <div class="halo" aria-hidden="true"></div>
-        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="track" cx="50" cy="50" r="46" />
-          {oilItems.map((o) => <circle class="seg" cx="50" cy="50" r="46" pathLength={oils.total} style={`--len:${o.mg - 5};--off:${-o.start};--c:${o.c};--dl:${o.i * 0.18 + 0.15}s`} />)}
-        </svg>
-        {oilLabels.map((o) => <span class="tag" style={`left:${o.x}%;top:${o.y}%;--c:${o.c};--dl:${o.i * 0.18 + 0.7}s`} aria-hidden="true">{o.mg}<small>{mg}</small></span>)}
-        <div class="pool" aria-hidden="true"></div>
-        <div class="bob"><img class="spinc" src="/images/design/unbox/gel@3x.webp" alt={t('เม็ดซอฟเจล', 'Softgel')} width="570" height="357" loading="lazy" decoding="async" /></div>
-      </div>
+      <div class="obj"><div class="set">{oilSet.map(([name, w, h, l, tp, s, dy, dl], i) => <picture class={name === 'gel' ? 'gel' : name === 'ring' ? `ring ${i < 3 ? 'back' : 'front'}` : 'bit'} style={`left:${l}%;top:${tp}%;width:${s}%;--dy:${dy}px;--dl:${dl}s;--f:${(5 + (i * 1.7) % 3).toFixed(1)}s`}>
+        {!name.startsWith('drop') && <source type="image/avif" srcset={`/images/design/oilset/${name}.avif`} />}
+        <img src={`/images/design/oilset/${name}.webp`} width={w} height={h} loading="lazy" decoding="async" alt={name === 'gel' ? t('ซอฟต์เจล BETA OIL กับสายน้ำมัน มะกอก ดอกคาโนลา และรวงข้าว', 'BETA OIL softgel with flowing oil, olives, canola flowers and rice') : ''} />
+      </picture>)}</div></div>
       <div class="txt">
         <small class="rv">{oils.kicker}</small>
-        <h2><span class="ln"><span class="rv">{oils.title}</span></span> <span class="ln"><i class="rv">{oils.em}</i></span></h2>
-        <ul class="legend rv">{oilItems.map((o) => <li style={`--c:${o.c};--w:${(o.mg / oils.total).toFixed(3)};--dl:${o.i * 0.12 + 0.45}s`}><i></i><span>{o.name}</span><b>{o.mg}<small>{mg}</small></b><em aria-hidden="true"></em></li>)}</ul>
-        <div class="total rv"><span>{t('รวมในเม็ดเดียว', 'Total in one softgel')}</span><b><span class="num">{oils.total}</span><small>{mg}</small></b></div>
-        <p class="rv">{oils.text}</p>
+        <h2><span class="ln"><span class="rv">{oils.title}</span></span><span class="ln"><i class="rv">{oils.em}</i></span></h2>
+        <p class="lead rv">{oils.lead.map(([b, rest]) => <><b>{b}</b> <span class="nw">{rest}</span>{' '}</>)}</p>
+        <div class="amt"><ul class="legend">{oilItems.map((o) => <li class="rv" style={`--dl:${(o.i * 0.1 + 0.4).toFixed(1)}s`}><Pic dir="design/ingredients" name={o.pic} w={160} h={160} sizes="56px" alt="" /><span class="nm">{o.name}<em>{o.fact}</em></span><b>{o.mg}<small>{mg}</small></b></li>)}</ul>
+        <div class="total rv"><span>{t('รวม', 'Total')}</span><b><span class="num">{oils.total}</span><small>{mg}</small></b></div></div>
       </div>
     </div>
     <div class="ch ink who flip" data-bg={who.bg}>
@@ -91,7 +86,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       <div class="txt">
         <small class="rv">{who.kicker}</small>
         <h2><span class="ln"><span class="rv">{who.title}</span></span><span class="ln"><i class="rv">{who.em}</i></span></h2>
-        <ul class="cards rv">{who.list.map((l, i) => <li style={`--dl:${i * 0.08 + 0.3}s`}><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={whoIcons[i % 4]} /></svg></span><span>{l.includes(' ') ? l.split(' ').map((w, k) => <>{k > 0 && ' '}<span class="nw">{w}</span></>) : l}</span></li>)}</ul>
+        <ul class="cards rv">{who.list.map((l, i) => <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={whoIcons[i % 4]} /></svg></span><span>{l.includes(' ') ? l.split(' ').map((w, k) => <>{k > 0 && ' '}<span class="nw">{w}</span></>) : l}</span></li>)}</ul>
         <p class="note rv"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5V12l3 2" /></svg></span><span><span class="take">{who.text}</span> <b>{who.care}</b> <a class="ask" href={askLine} target="_blank" rel="noopener" data-track-line="home_who">{t('ถามเราทาง LINE', 'Ask us on LINE')}</a></span></p>
       </div>
     </div>
@@ -113,16 +108,19 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     }));
     const dots = [...sec.querySelectorAll<HTMLElement>('.dots b')];
     const paddy = sec.querySelector<HTMLElement>('.paddy')!, rise = sec.querySelector<HTMLElement>('.rise')!, glow = sec.querySelector<HTMLElement>('.glow')!;
-    const capsule = sec.querySelector<HTMLElement>('.spinc')!, num = sec.querySelector<HTMLElement>('.num')!;
+    const oilSet = sec.querySelector<HTMLElement>('.set')!, oilCh = ch[1]!, num = sec.querySelector<HTMLElement>('.num')!;
     // NaN/อนันต์ → 0 (กันค่าพังตอนหน้ายังวัดขนาดไม่เสร็จ)
     const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0), ease = (v: number) => v * v * (3 - 2 * v), mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const outCubic = (v: number) => 1 - (1 - v) ** 3;
     const rgb = ch.map((c) => [1, 3, 5].map((k) => parseInt(c.bg.substr(k, 2), 16)));
     const total = Number(num.textContent);
     let lastNum = -1, lastBg = '';
+    // น้ำมันไหลรอบเม็ด (WebGL โหลดทีหลัง) วาดเฉพาะตอนบทน้ำมันอยู่บนจอ
+    let flow: { run: (on: boolean) => void } | null = null, live = false, shown = false;
+    const syncFlow = () => { shown ||= oilCh.on; flow?.run(live && shown && oilCh.vis); };
     // ค่าที่ต้องวัด วัดเฉพาะตอนจอเปลี่ยนขนาด (refresh) ไม่วัดระหว่างเลื่อน: ไม่มี layout กระตุก
     const M = { vh: innerHeight, enter: 0.3 };
-    const S = { p: 0 };
+    const S = { p: 0 }, tall = matchMedia('(orientation: portrait)');
     const draw = () => {
       // ช่วงแรก (e) = ฉากกำลังเลื่อนขึ้นมาถึงหัวเว็บ · ช่วงหลัง (p) = ค้างจอ เปลี่ยนบท
       const e = clamp(S.p / M.enter), p = clamp((S.p - M.enter) / (1 - M.enter));
@@ -140,6 +138,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
         // บทเข้า-ออก: ลอยขึ้นนุ่ม ๆ + ย่อเล็กน้อย (ไม่หมุนแรงแบบเดิม) · ตัวหนังสือหายก่อนบทใหม่มาทับ
         let y = d * 0.34 * M.vh, sc = 1 - ad * 0.16, op = clamp(1 - ad * 1.8);
         if (n === 0) { const u = outCubic(e); y += (1 - u) * 0.28 * M.vh; sc *= 0.82 + u * 0.18; op *= clamp(e * 1.6); }
+        if (n === 1 && tall.matches) y = d * 70;      // จอแนวตั้ง ภาพอยู่ระหว่างข้อความสองช่วง: เลื่อนพร้อมข้อความ ไม่ชนกันตอนเปลี่ยนบท
         c.obj.style.transform = `translate3d(0,${y.toFixed(1)}px,0) scale(${sc.toFixed(4)})`;
         c.obj.style.opacity = op.toFixed(3);
         c.txt.style.transform = `translate3d(0,${(d * 70).toFixed(1)}px,0)`;
@@ -154,8 +153,9 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       }
       paddy.style.opacity = rise.style.opacity = fade.toFixed(3);
       sec.classList.toggle('dim', fade <= 0);
-      // บทน้ำมันคือบทที่ 2 (ลำดับ 1): เม็ดเอียงตามการเลื่อน · ตัวเลขรวมนับขึ้นตอนข้อความเริ่มเห็น และครบก่อนบทเข้าที่
-      if (at > 0.2) capsule.style.transform = `rotate(${((x - 1) * 36 - 10).toFixed(1)}deg)`;
+      // บทน้ำมันคือบทที่ 2 (ลำดับ 1): มะกอก ดอกไม้ รวงข้าว ขยับต่างระยะกันตามการเลื่อน ให้ภาพมีมิติ · ตัวเลขรวมนับขึ้นตอนข้อความเริ่มเห็น และครบก่อนบทเข้าที่
+      if (at > 0.2) oilSet.style.setProperty('--sx', (1 - x).toFixed(3));
+      syncFlow();
       const v = Math.round(total * clamp((at - 0.6) / 0.3));
       if (v !== lastNum) { num.textContent = String(v); lastNum = v; }
       dots.forEach((b, n) => (b.style.transform = `scaleX(${clamp(p * ch.length - n).toFixed(3)})`));
@@ -164,10 +164,22 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     // มือถือแนวตั้ง: วัดขอบบนของข้อความแต่ละบท ให้ CSS วางภาพกึ่งกลางพื้นที่ว่างด้านบน (วัดเฉพาะตอนเปลี่ยนขนาดจอ/ฟอนต์โหลด ไม่วัดระหว่างเลื่อน)
     const narrow = matchMedia('(max-width: 800px) and (orientation: portrait)');
     const place = () => narrow.matches && ch.map((c) => c.txt.offsetTop).forEach((y, n) => ch[n]!.el.style.setProperty('--ot', `${y}px`));      // อ่านให้ครบก่อนค่อยเขียน หน้าจึงจัดวางครั้งเดียว
-    void laid.then(() => { place(); document.fonts?.ready.then(place); });
+    // บทน้ำมันจอแนวตั้ง: ภาพอยู่ในช่องว่างระหว่างข้อความ (--pt) กับแถวปริมาณ (--pb) พอดี ไม่ทับกันทุกขนาดจอ
+    const lead = oilCh.txt.querySelector<HTMLElement>('.lead')!, amt = oilCh.txt.querySelector<HTMLElement>('.amt')!;
+    const placeOil = () => {
+      if (!tall.matches) return;
+      const y = oilCh.txt.offsetTop, a = y + lead.offsetTop + lead.offsetHeight, b = y + amt.offsetTop;
+      oilCh.el.style.setProperty('--pt', `${a}px`); oilCh.el.style.setProperty('--pb', `${b}px`);
+    };
+    void laid.then(() => { place(); placeOil(); document.fonts?.ready.then(() => { place(); placeOil(); }); });
     new IntersectionObserver(([en]) => en.isIntersecting && sec.classList.add('near'), { rootMargin: '100% 0px' }).observe(sec);
-    new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(sec);
+    new IntersectionObserver(([en]) => { live = en.isIntersecting; sec.classList.toggle('live', live); syncFlow(); }).observe(sec);
     draw();
+    new IntersectionObserver(([en], io) => {
+      if (!en.isIntersecting) return;
+      io.disconnect();
+      void import('@/scenes/oilRing').then((m) => m.oilRing(oilSet, oilSet.querySelector('.ring img')!, oilSet.querySelector('.gel img')!)).then((f) => { flow = f; syncFlow(); }).catch((e) => console.warn('oilRing', e));
+    }, { rootMargin: '60% 0px' }).observe(sec);
     whenNear(sec, async () => {
       const { gsap } = await loadGsap();
       gsap.to(S, {
@@ -175,7 +187,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
         scrollTrigger: {
           trigger: sec, start: 'top bottom', end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true,
           onRefresh: (st) => {
-            M.vh = innerHeight; place();
+            M.vh = innerHeight; place(); placeOil();
             M.enter = Math.min(0.9, Math.max(0.05, clamp((innerHeight - headerH()) / Math.max(1, st.end - st.start))));
             draw();
           },
@@ -191,14 +203,13 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .pin { position: relative; overflow: hidden; }
   .ch { position: relative; display: grid; gap: 20px; justify-items: center; padding: 48px 7vw; }
   .ch[data-bg="#1c0f22"] { background: #1c0f22; } .ch[data-bg='#10203a'] { background: #10203a; }
-  .ch[data-bg='#f4c61c'] { background: #f4c61c; } .ch[data-bg='#f6ecd0'] { background: #f6ecd0; }
+  .ch[data-bg='#fffaf0'] { background: #fffaf0; } .ch[data-bg='#f6ecd0'] { background: #f6ecd0; }
   .ch.ink { color: #3d2806; }
   .ch.ink h2 i { color: #8a5f00; }
   .paddy, .rise, .glow, .dots, .halo { display: none; }
   .ln { display: block; }
   .obj { position: relative; width: min(78vw, 440px); aspect-ratio: 1; }
   .obj :global(picture), .obj :global(img), .obj > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 40px rgb(0 0 0 / .35)); }
-  .spinc { height: 80% !important; top: 0 !important; }
   .txt { max-width: 560px; }
   .txt small { display: block; font-size: 16px; opacity: .8; margin-bottom: 14px; }
   .txt h2 { margin: 0; font-size: clamp(34px, 5vw, 74px); line-height: 1.18; font-weight: 700; }
@@ -214,26 +225,38 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour .txt .flow li:not(:last-child)::after { content: ""; position: absolute; right: -18px; top: 50%; width: 12px; height: 1px; background: #ffd45e; }
   @media (max-width: 460px) { .flow { gap: 8px 14px; } .tour .txt .flow li { padding: 5px 7px; font-size: 15px; } .tour .txt .flow li:not(:last-child)::after { right: -12px; width: 8px; } }
   .tour .txt .flow li:last-child { background: #ffd45e; border-color: #ffd45e; color: #2a1406; font-weight: 600; }
-  /* ===== บทน้ำมัน 3 ชนิด: เม็ดซอฟเจล + วงแหวนสัดส่วน · ตารางน้ำมันแบบมีจุดสี ===== */
-  .ring { position: absolute; inset: 4%; width: 92%; height: 92%; transform: rotate(-90deg); overflow: visible; }
-  .ring circle { fill: none; stroke-width: 1.7; }
-  .ring .track { stroke: rgb(61 40 6 / .12); stroke-width: .6; }
-  .ring .seg { stroke: var(--c); stroke-linecap: round; stroke-dasharray: var(--len) 1000; stroke-dashoffset: var(--off); }
-  .oil .spinc { width: 62% !important; height: auto !important; left: 19% !important; top: 50% !important; translate: 0 -50%; filter: drop-shadow(0 22px 26px rgb(120 70 0 / .35)) !important; }
-  /* แสงครีมนุ่ม ๆ หลังเม็ด กว้างเกินกรอบ ให้พื้นเหลืองมีมิติ (ขยับ/จางไปพร้อมเม็ด ไม่มีเลเยอร์แยก) */
-  .oil .halo { display: block; position: absolute; inset: -30%; border-radius: 50%;
-    background: radial-gradient(circle, rgb(255 251 232 / .85) 0, rgb(255 240 180 / .5) 22%, rgb(255 226 120 / .18) 42%, transparent 64%); }
-  .oil .halo::before { inset: 27.5%; border: 1px solid rgb(61 40 6 / .1); }
-  .oil .halo::after { inset: 25%; border: 1px dashed rgb(61 40 6 / .12); }
-  /* แอ่งแสงสีอำพันใต้เม็ด เหมือนแสงทะลุเนื้อเจลตกกระทบพื้น */
+  /* ===== บทน้ำมัน 3 ชนิด: เม็ดใหญ่ชิดขอบขวา · ข้อความซ้าย: หัวข้อ → จุดเด่น → รายการน้ำมัน =====
+     ภาพแยกชั้น: เม็ด · สายน้ำมันโอบเม็ด · มะกอก ดอกคาโนลา รวงข้าว */
+  .oil .obj { aspect-ratio: 1200 / 1180; }
+  .set { position: absolute; inset: 0; --sx: 0; }
+  .set picture { position: absolute; }
+  .tour .set picture, .tour .set img { filter: none; }
+  .tour .set img { position: static; display: block; width: 100%; height: auto; }
+  /* สายน้ำมันแบ่งสองครึ่ง: ครึ่งบนอยู่หลังเม็ด ครึ่งล่างอยู่หน้าเม็ด · ขึ้น canvas แล้ว (.flowing, ดู src/scenes/oilRing.ts) ซ่อนภาพนิ่ง */
+  .set .ring { rotate: -12deg; } .set .back { clip-path: inset(0 0 49.8% 0); } .set .front { clip-path: inset(50.2% 0 0 0); }
+  .set.flowing .ring, .set.flowing .gel { visibility: hidden; }
+  .set :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .set .bit { translate: 0 calc(var(--sx) * var(--dy)); }
+  .tour .oil .txt small { font-size: 16px; }
+  .oil .lead b { font-weight: 700; }
+  /* รายการน้ำมัน: ภาพวัตถุดิบวงกลม · ชื่อ · ปริมาณชิดขวา คั่นด้วยเส้นบาง ยอดรวมอยู่แนวเดียวกับปริมาณ */
+  .tour .oil .txt .legend { margin: 24px 0 0; }
+  .legend, .total { max-width: 440px; }
+  .tour .oil .txt .legend li { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 16px; padding: 11px 0; border-bottom: 1px solid rgb(138 95 0 / .22); font-size: 19px; line-height: 1.3; }
+  .tour .ch.oil .legend :global(picture), .tour .ch.oil .legend :global(img) { display: block; width: 100%; height: auto; }
+  .legend :global(img) { border-radius: 50%; }
+  .legend .nm { font-weight: 500; white-space: nowrap; }
+  .legend b { font-size: 1.35em; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .legend em { display: block; font-style: normal; font-weight: 400; font-size: 15px; opacity: .7; }
+  .tour .txt .legend b small, .tour .txt .total small { display: inline; margin: 0; font-size: 16px; font-weight: 400; opacity: .7; }
+  .total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 14px; }
+  .total > span { font-size: 18px; font-weight: 500; }
+  .total b { font-size: clamp(34px, 3vw, 46px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  /* แอ่งเงาใต้กล่อง (บทเหมาะกับใคร) */
   .pool { position: absolute; left: 22%; width: 56%; top: 63%; height: 13%; border-radius: 50%;
     background: radial-gradient(closest-side, rgb(214 110 0 / .42), rgb(240 150 20 / .18) 55%, transparent); }
-  /* เม็ดกับกล่องนิ่ง (ไม่ลอยวน) ประหยัดแรงเครื่อง */
-  .oil .bob, .who .bob { animation: none; }
-  /* ป้ายตัวเลขรอบวงแหวน */
-  .tag { position: absolute; translate: -50% -50%; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
-    font-size: 15px; font-weight: 600; color: #fff; background: var(--c); box-shadow: 0 4px 10px rgb(90 50 0 / .2); }
-  .tag small { font-weight: 400; opacity: .85; }
+  /* กล่องนิ่ง (ไม่ลอยวน) ประหยัดแรงเครื่อง */
+  .who .bob { animation: none; }
   /* ===== บทเหมาะกับใคร: กล่องลอยบนแสงนุ่ม · การ์ด 2×2 มีไอคอน · หมายเหตุวิธีกิน ===== */
   .who .halo { display: block; position: absolute; inset: -25%; border-radius: 50%;
     background: radial-gradient(circle, rgb(255 255 250 / .95) 0, rgb(255 248 228 / .6) 25%, rgb(240 214 150 / .18) 46%, transparent 66%); }
@@ -254,20 +277,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   @media (max-width: 800px) { .note .take { display: none; } } /* มือถือที่น้อย: เก็บคำเตือนเรื่องยาไว้ วิธีกินอยู่ในหน้าสินค้า */
   .note .ic { width: 28px; height: 28px; background: none; box-shadow: inset 0 0 0 1px rgb(138 95 0 / .35); }
   .note .ic svg { width: 16px; height: 16px; }
-  /* แถบสัดส่วนใต้ชื่อน้ำมันแต่ละชนิด */
-  .tour .txt .legend li { row-gap: 6px; }
-  .legend em { grid-column: 2 / 4; height: 3px; border-radius: 3px; background: rgb(61 40 6 / .1); overflow: hidden; position: relative; }
-  .legend em::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--w)); }
-  .legend { list-style: none; margin: 18px 0 0; padding: 0; }
-  .tour .txt .legend li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgb(61 40 6 / .16); }
-  .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px rgb(255 255 255 / .35); }
-  .legend b { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .tour .txt .legend small, .tour .txt .total small { display: inline; margin: 0; letter-spacing: 0; font-size: .72em; font-weight: 400; opacity: .75; }
-  .total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 12px; padding: 12px 16px; border-radius: 14px;
-    background: rgb(255 250 230 / .55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6), 0 8px 24px rgb(120 70 0 / .12); }
-  .total > span { font-size: 16px; opacity: .8; }
-  .total b { font-size: clamp(26px, 2.6vw, 38px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #3d2806; }
-  .oil .txt p { font-size: clamp(16px, 1.3vw, 17px); opacity: .85; }
   /* เหรียญรางวัล */
   .aw { position: absolute; margin: 0; width: 47%; aspect-ratio: 1; color: #e8edf5; text-align: center; animation: float 7s ease-in-out infinite paused; }
   .aw :global(svg) { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 8px 14px rgb(0 0 0 / .45)); }
@@ -292,6 +301,9 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .anim .txt { position: absolute; left: 7vw; top: 50%; width: min(520px, 40vw); translate: 0 -50%; }
   .anim .ch.flip .txt { left: auto; right: 7vw; }
   .anim .ch.flip .obj { left: 28%; }
+  .tour.anim .ch.oil .obj { left: auto; right: -2vw; top: calc(50% - 34px); width: min(56vw, 76svh); translate: 0 -50%; }
+  .anim .ch.oil .txt { z-index: 1; top: calc(50% - 24px); width: min(600px, 46vw); }
+  .anim .ch.oil .txt h2 { font-size: clamp(34px, 4.2vw, 62px); }
   .anim .paddy { display: block; position: absolute; inset: 0; background: #1c0f22 70% 100% / cover no-repeat; transform-origin: 70% 100%; }
   /* รูปทุ่งนาเริ่มโหลดเมื่อฉากเหลืออีก 1 จอจะถึง (.near) · มือถือใช้ขนาดเล็ก */
   .near .paddy { background-image: image-set(url(/images/design/story/rice-field.avif) type('image/avif'), url(/images/design/story/rice-field.webp) type('image/webp')), var(--lq); }
@@ -332,17 +344,15 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .anim .on h2 .ln:nth-child(2) > .rv { transition-delay: .18s; }
   .anim .on p.rv { transition-delay: .3s; }
   .anim .on .flow { transition-delay: .42s; }
-  .anim .on .legend { transition-delay: .3s; } .anim .on .total { transition-delay: .42s; }
-  /* วงแหวนสัดส่วนค่อย ๆ วาดขึ้นทีละชนิดเมื่อบทขึ้นมา */
-  .anim .ring .seg { transition: stroke-dasharray 1.1s cubic-bezier(.3, .7, .2, 1) var(--dl); }
-  .anim .ch:not(.on) .ring .seg { stroke-dasharray: 0 1000; transition-duration: .3s; transition-delay: 0s; }
-  .anim .cards li { transition: opacity .6s ease var(--dl), transform .8s cubic-bezier(.2, .7, .1, 1) var(--dl); }
-  .anim .ch:not(.on) .cards li { opacity: 0; transform: translate3d(0, 14px, 0); transition-duration: .2s; transition-delay: 0s; }
-  .anim .on .cards { transition-delay: 0s; } .anim .on .note { transition-delay: .65s; }
-  .anim .tag { transition: opacity .5s ease var(--dl), scale .6s cubic-bezier(.3, 1.4, .5, 1) var(--dl); }
-  .anim .ch:not(.on) .tag { opacity: 0; scale: .6; transition-duration: .2s; transition-delay: 0s; }
-  .anim .legend em::after { transition: transform 1s cubic-bezier(.3, .7, .2, 1) var(--dl); }
-  .anim .ch:not(.on) .legend em::after { transform: scaleX(0); transition-duration: .2s; transition-delay: 0s; }
+  .anim .on .legend .rv { transition-delay: var(--dl); } .anim .on .total { transition-delay: .7s; }
+  /* วัตถุดิบโผล่ทีละชิ้นเมื่อบทขึ้นมา แล้วลอยเบา ๆ คนละจังหวะ */
+  .anim .bit img { transition: opacity .5s ease var(--dl), scale .8s cubic-bezier(.2, 1.3, .4, 1) var(--dl); animation: drift var(--f) ease-in-out var(--dl) infinite alternate paused; }
+  .live .on .bit img { animation-play-state: running; }
+  @keyframes drift { from { transform: translate3d(0, 5px, 0) rotate(-2.5deg); } to { transform: translate3d(0, -9px, 0) rotate(3deg); } }
+  .anim .oil:not(.on) .bit img { opacity: 0; scale: .7; transition-duration: .25s; transition-delay: 0s; }
+  /* การ์ดไอคอน "เหมาะกับใคร" ไม่ซ่อนรอคิว: ขึ้นพร้อมบทตามการเลื่อน (เดิมซ่อนแล้วหน่วงทีละใบ และเริ่มใหม่ทุกครั้งที่เลื่อนผ่าน ไอคอนจึงดูเหมือนไม่โหลด) */
+  .anim .ch.who:not(.on) .cards.rv, .anim .ch.who .cards.rv { opacity: 1; transform: none; transition: none; }
+  .anim .on .note { transition-delay: .65s; }
   /* วงแสง + วงแหวนทองหลังภาพข้าว: ให้ภาพมีจุดยึด ไม่ลอยโหวง ๆ (วงนอกหมุนช้า ๆ ด้วย transform ล้วน) */
   /* บทงานวิจัย: แสงสปอตไลต์ทองหลังเหรียญทอง + วงแหวนแบบเดียวกับบทเปปไทด์ */
   .anim .res .halo { display: block; position: absolute; inset: -8% -4% 4%; border-radius: 50%;
@@ -377,14 +387,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .ch.res .obj { top: 31%; width: min(92vw, 46svh); }
     .anim .ch.res .txt { bottom: max(84px, 12svh); }
     .anim .ch.res .txt p { font-size: 16px; line-height: 1.65; }
-    /* บทน้ำมันบนมือถือ: หัวข้อบรรทัดเดียว · เม็ด+วงแหวนเต็มช่วงบน · ข้อความยกพ้นปุ่มปรึกษา */
-    .anim .ch.oil .obj { top: 22%; width: min(64vw, 34svh); }
-    .anim .ch.oil .txt { bottom: max(84px, 12svh); }
-    .anim .ch.oil h2 .ln { display: inline-block; vertical-align: top; margin-top: -.34em; }
-    .anim .ch.oil .txt h2 { font-size: 34px; }
-    .tour .txt .legend li { padding: 8px 0; font-size: 16px; }
-    .total { padding: 10px 14px; } .total b { font-size: 24px; }
-    .anim .ch.oil .tag { display: none; }
     /* บทเหมาะกับใครบนมือถือ */
     .tour.anim .ch.who .obj { top: 25%; width: min(66vw, 38svh); left: 50%; }
     .tour.anim .ch.who .txt { bottom: max(84px, 12svh); top: auto; }
@@ -393,15 +395,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .ic { width: 30px; height: 30px; } .ic svg { width: 17px; height: 17px; }
     .tour .txt .note { font-size: 16px; margin-top: 10px; }
   }
-  /* การ์ดซ้าย "ตรวจเจอค่าไขมันสูง" ยาวกว่าการ์ดขวา: แบ่งช่องให้กว้างกว่า ไม่ให้ตัวหนังสือล้นการ์ด */
-  @media (max-width: 800px) and (orientation: portrait) {
-    .tour .ch.who .txt .cards { grid-template-columns: 1.14fr .86fr; }
-    .tour .ch.who .txt .cards li { padding-inline: 8px; gap: 6px; }
-    .cards .ic { width: 28px; height: 28px; }
-    @media (min-height: 701px) { .tour.anim .ch.who .txt h2:lang(en) { font-size: 27px; } }
-  }
-  @media (max-width: 385px) { .tour .ch.who .txt .cards li { font-size: 15px; } .anim .ch.who .txt h2 { font-size: 30px; } }
-  @media (max-width: 359px) { .cards .nw { white-space: normal; } }
   /* มือถือจอเตี้ย (เช่น 320×568) และมือถือแนวนอน: ย่อรูปและตัวหนังสือไม่ให้ทับกัน */
   @media (max-width: 800px) and (max-height: 700px) {
     .anim .obj, .anim .ch.flip .obj { top: 22%; width: min(56vw, 30svh); }
@@ -409,39 +402,35 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .ch.res .obj { top: 26%; width: min(82vw, 40svh); }
     .anim .ch.res .txt h2 { font-size: 28px; }
     .anim .ch.res .txt p { font-size: 16px; line-height: 1.6; }
-    .anim .ch.oil .obj { top: 23%; width: min(60vw, 32svh); }
-    .anim .ch.oil .txt h2 { font-size: 28px; }
-    .tour .txt .legend li { padding: 5px 0; font-size: 16px; }
     .tour.anim .ch.who .obj { top: 18%; width: min(56vw, 30svh); }
     .tour.anim .ch.who .txt { bottom: max(80px, 12svh); }
     .anim .ch.who .txt h2 { font-size: 24px; }
     .anim .ch.who .txt p.note { display: flex; }
     .tour .txt .cards li { padding: 7px 9px; font-size: 16px; line-height: 1.35; }
-    .legend { margin-top: 10px; } .total { margin-top: 8px; padding: 8px 12px; } .total b { font-size: 22px; }
     .aw b { font-size: 16px; } .aw.gold b { font-size: 20px; } .aw span, .aw i { font-size: 15px; } .aw.gold span { font-size: 15px; }
     .anim .field .txt h2 { font-size: 28px; }
     .anim .field .txt p { font-size: 16px; }
     .anim .ch.ink .txt p { display: none; }
     .anim .txt, .anim .ch.flip .txt { bottom: 8svh; }
-    .anim .ch.res .txt, .anim .ch.oil .txt { bottom: max(80px, 12svh); }
+    .anim .ch.res .txt { bottom: max(80px, 12svh); }
     .anim .txt small { margin-bottom: 6px; }
     .anim .txt h2 { font-size: 28px; } .anim .txt p { font-size: 16px; line-height: 1.6; } .anim .txt li { padding: 4px 0; font-size: 16px; }
   }
   @media (max-width: 800px) and (max-height: 680px) { .anim .field .flow { display: none; } }
-  @media (max-width: 800px) and (max-height: 600px) { .anim .field .obj { top: 27%; width: min(74vw, 38svh); } .anim .field .txt h2 { font-size: 28px; } .anim .ch.res .obj { top: 23%; width: min(64vw, 31svh); } .anim .ch.oil .obj { top: 19%; width: min(48vw, 24svh); } .anim .ch.oil .txt h2 { font-size: 24px; } .anim .ch.res .txt h2 { font-size: 24px; } .tour.anim .ch.who .obj { top: 15%; width: min(46vw, 24svh); } .anim .ch.who .txt h2 { font-size: 24px; } .tour .txt .cards li { font-size: 15px; padding: 6px 8px; } .ic { width: 26px; height: 26px; } }
+  @media (max-width: 800px) and (max-height: 600px) { .anim .field .obj { top: 27%; width: min(74vw, 38svh); } .anim .field .txt h2 { font-size: 28px; } .anim .ch.res .obj { top: 23%; width: min(64vw, 31svh); } .anim .ch.res .txt h2 { font-size: 24px; } .tour.anim .ch.who .obj { top: 15%; width: min(46vw, 24svh); } .anim .ch.who .txt h2 { font-size: 24px; } .tour .txt .cards li { font-size: 15px; padding: 6px 8px; } .ic { width: 26px; height: 26px; } }
   @media (orientation: landscape) and (max-height: 520px) {
     .anim .field .obj { left: 74%; top: 50%; width: min(40vw, 70svh); }
-    .anim .field .txt, .anim .ch.res .txt, .anim .ch.oil .txt { bottom: auto; }
-    .anim .ch.oil .txt p, .anim .ch.oil .legend { display: none; }
+    .anim .field .txt, .anim .ch.res .txt { bottom: auto; }
     .tour.anim .ch.who .obj { left: 26%; top: 50%; width: min(40vw, 70svh); }
     .tour.anim .ch.who .txt { top: 50%; bottom: auto; }
     /* แนวนอนเตี้ย: ข้อความต้องจบเหนือแถบปุ่มซื้อ จึงเหลือหัวข้อบรรทัดเดียว การ์ด และคำเตือนเรื่องยา */
     .note .take, .note .ic, .anim .ch.who .txt small { display: none; }
     .tour.anim .ch.who .txt { top: 8px; translate: none; }
-    .anim .ch.who h2 .ln { display: inline; }
-    .tour.anim .ch.who .txt h2 { font-size: 20px; line-height: 1.3; }
+    .tour.anim .ch.who h2 .ln, .tour.anim .ch.who h2 .ln > .rv { display: inline-block; vertical-align: top; }
+    .tour.anim .ch.who h2 .ln { margin: -.34em .25em -.24em 0; }
+    .tour.anim .ch.who .txt h2 { font-size: 18px; line-height: 1.3; }
     .tour .ch.who .txt .cards li { padding: 3px 8px; line-height: 1.3; } .tour.anim .ch.who .txt .note { margin-top: 5px; font-size: 14px; line-height: 1.4; }
-    .anim .ch.who .txt h2 { font-size: 24px; } .tour .txt .cards { margin-top: 8px; gap: 6px; } .tour .txt .cards li { padding: 6px 8px; font-size: 15px; } .cards .ic { display: none; }
+    .anim .ch.who .txt h2 { font-size: 24px; } .tour .txt .cards { margin-top: 8px; gap: 6px; } .tour .txt .cards li { padding: 6px 8px; font-size: 15px; } .cards .ic { width: 22px; height: 22px; } .cards .ic svg { width: 14px; height: 14px; }
     .anim .field .txt h2, .anim .ch.res .txt h2 { font-size: 24px; }
     .anim .field .flow { display: none; }
     .anim .dots { top: auto; bottom: 5svh; }
@@ -455,8 +444,58 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
      ไม่ว่าจอสูงเตี้ยแค่ไหน หรือแถบเบราว์เซอร์ iPhone กินที่ไปเท่าไร ก็ไม่เหลือช่องโหว่ระหว่างภาพกับหัวข้อ */
   @media (max-width: 800px) and (orientation: portrait) {
     .tour.anim .pin .ch .obj { left: 50%; top: calc((var(--ot, 60%) + 26px) / 2); width: min(var(--wmax, 88vw), calc((var(--ot, 60%) - 44px) * var(--k, 1))); }
-    .tour.anim .pin .ch.oil .obj { --wmax: 74vw; }
     .tour.anim .pin .ch.who .obj { --wmax: 86vw; --k: 1.3; }
+  }
+  /* จอคอมและแท็บเล็ตแนวนอน: ข้อความกับชุดภาพเป็นก้อนเดียวกลางจอ ขยายไปด้วยกันตามจอ (--w กว้างข้อความ, --o กว้างภาพ) ช่องกลางจึงไม่โล่ง
+     ตัวหนังสือคิดจาก --w ทั้งหมด · รายการน้ำมันเรียง 3 ช่องเต็มความกว้างหัวข้อ */
+  @media (min-width: 801px) and (orientation: landscape) and (min-height: 521px) {
+    .tour.anim .ch.oil { --w: min(47vw, 88svh); --o: min(45vw, 74svh); --m: max(3vw, (100vw - var(--w) - var(--o)) / 2); }
+    .tour.anim .ch.oil .txt { left: var(--m); top: calc(50% - 30px); width: var(--w); max-width: none; }
+    .tour.anim .ch.oil .obj { right: var(--m); width: var(--o); }
+    .tour.anim .ch.oil .txt small { margin-bottom: calc(var(--w) * .012); font-size: clamp(16px, var(--w) * .021, 22px); }
+    .tour.anim .ch.oil .txt h2 { font-size: calc(var(--w) * .115); line-height: 1.16; }
+    .tour.anim .ch.oil .txt .lead { margin-top: calc(var(--w) * .022); font-size: clamp(16px, var(--w) * .0268, 24px); line-height: 1.6; }
+    .tour.anim .oil .txt .legend { max-width: none; margin-top: calc(var(--w) * .034); display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
+    .tour.anim .oil .txt .legend li { grid-template-columns: auto 1fr; gap: 8px 12px; align-content: start; padding: 0 12px 0 0; border: 0; font-size: clamp(16px, var(--w) * .028, 24px); }
+    .tour.anim .oil .txt .legend li + li { border-left: 1px solid rgb(138 95 0 / .25); padding-left: calc(var(--w) * .034); }
+    .tour.anim .ch.oil .legend :global(picture) { width: clamp(40px, var(--w) * .082, 72px); }
+    .legend b { order: 1; font-size: 1.75em; } .legend .nm { order: 2; grid-column: 1 / -1; }
+    .legend em { font-size: clamp(14px, .8em, 18px); white-space: normal; text-wrap: balance; }
+    .total { max-width: none; justify-content: flex-start; gap: 12px; margin-top: calc(var(--w) * .03); padding-top: calc(var(--w) * .022); border-top: 1px solid rgb(138 95 0 / .25); }
+    .total > span { font-size: clamp(16px, var(--w) * .028, 24px); } .total b { font-size: calc(var(--w) * .072); }
+  }
+  @media (min-width: 801px) and (orientation: landscape) and (min-height: 521px) and (max-height: 680px) {
+    .tour.anim .ch.oil { --w: min(47vw, 82svh); --o: min(45vw, 70svh); }
+    .legend em, .tour.anim .ch.oil .txt > small { display: none; }
+  }
+  /* จอแนวตั้ง (มือถือและแท็บเล็ต): สามช่วงกึ่งกลางจอ ข้อความ → ภาพเต็มชุด → แถวปริมาณพร้อมยอดรวม แต่ละช่วงมีพื้นที่ของตัวเอง
+     ภาพย่อ/ขยายตามช่องว่างที่วัดได้จริง (--pt, --pb ดู placeOil) เผื่อระยะลอยของวัตถุดิบไว้แล้ว */
+  @media (orientation: portrait) {
+    .tour.anim .ch.oil .txt { inset: clamp(26px, 4.6svh, 56px) 5vw 84px; width: auto; max-width: none; translate: none; display: flex; flex-direction: column; text-align: center; }
+    .tour.anim .ch.oil .txt > small { font-size: clamp(15px, 2.2vw, 20px); margin-bottom: 4px; }
+    .tour.anim .ch.oil .txt h2 { font-size: clamp(27px, min(8.4vw, 5.2svh), 64px); }
+    .tour.anim .ch.oil .txt .lead { display: block; margin-top: clamp(6px, 1.2svh, 16px); font-size: clamp(15px, min(4vw, 2svh), 21px); line-height: 1.6; text-wrap: balance; opacity: 1; }
+    .tour.anim .pin .ch.oil .obj { --g: calc(var(--pb, 78svh) - var(--pt, 34svh) - 36px); left: 50%; right: auto; top: calc((var(--pt, 34svh) + var(--pb, 78svh)) / 2); bottom: auto; width: min(94vw, var(--g) * 1.017); translate: -50% -50%; }
+    .set .bit { translate: 0 calc(var(--sx) * var(--dy) * .25); }
+    .tour.anim .oil .amt { display: grid; grid-template-columns: 3fr 1fr; margin-top: auto; padding-top: 12px; border-top: 1px solid rgb(138 95 0 / .22); }
+    .tour.anim .oil .txt .legend { max-width: none; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+    .tour.anim .oil .txt .legend li, .tour.anim .oil .total { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; margin: 0; padding: 0; border: 0; border-right: 1px solid rgb(138 95 0 / .22); font-size: clamp(13px, 3.5vw, 18px); line-height: 1.3; }
+    .tour.anim .ch.oil .legend :global(picture), .tour.anim .oil .legend em { display: none; }
+    .tour.anim .oil .amt b { order: -1; font-size: clamp(22px, 6.4vw, 38px); font-weight: 600; line-height: 1; }
+    .tour.anim .oil .total { border-right: 0; } .tour.anim .oil .total > span { font-size: inherit; } .tour.anim .oil .total b { font-weight: 700; color: #8a5f00; }
+    .tour.anim .oil .txt .amt b small { font-size: clamp(12px, 3.2vw, 17px); margin-left: 2px; }
+  }
+  @media (orientation: portrait) and (max-width: 359px) { .tour.anim .oil .txt .legend li { border-right: 0; font-size: 12.5px; } }
+  /* มือถือจอเตี้ย: ตัดบรรทัดเล็กเหนือหัวข้อ (หัวข้อและแถวปริมาณบอกครบแล้ว) ให้ภาพได้พื้นที่ */
+  @media (orientation: portrait) and (max-height: 700px) { .tour.anim .ch.oil .txt > small { display: none; } }
+  /* มือถือแนวนอน: เหลือหัวข้อ รายการสามชนิด และยอดรวม */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .tour.anim .ch.oil .txt { top: 14px; bottom: auto; translate: none; width: 54vw; }
+    .tour.anim .ch.oil .txt .lead, .tour .oil .legend em { display: none; }
+    .tour.anim .ch.oil .txt > small { display: none; }
+    .tour.anim .ch.oil .txt h2 { font-size: 24px; }
+    .tour .oil .txt .legend { margin-top: 2px; } .tour.anim .oil .txt .legend li { grid-template-columns: 24px 1fr auto; font-size: 15px; padding: 3px 0; }
+    .total { margin-top: 5px; } .total b { font-size: 24px; }
   }
   /* ตัวหนังสือบนเหรียญย่อ/ขยายตามขนาดเหรียญจริง (container query) ไม่ล้นวงช่อมะกอกบนจอเตี้ย */
   .tour.anim .res .obj { container-type: inline-size; }
@@ -466,6 +505,22 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour.anim .aw.gold span { font-size: clamp(15px, 3.4cqw, 16px); }
   .tour.anim .aw i { font-size: 15px; }
   @media (prefers-reduced-motion: reduce) { .rise { display: none; } .aw, .bob { animation: none; } }
-  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
-  @media (max-width: 339px) { .cards .ic { display: none; } }
+  /* บทเหมาะกับใครบนมือถือแนวตั้ง: ขนาดตัวหนังสือไหลตามความกว้างและความสูงจอ ไม่กระโดดเป็นขั้น · ไอคอนต้องเห็นทุกขนาดจอ
+     การ์ดซ้ายกว้างกว่า เพราะ "ตรวจเจอค่าไขมันสูง" ยาวกว่าการ์ดขวา */
+  @media (max-width: 800px) and (orientation: portrait) {
+    .tour .pin .ch.who .txt small { font-size: clamp(14px, 3.8vw, 16px); margin-bottom: 6px; }
+    .tour .pin .ch.who .txt h2 { font-size: clamp(23px, min(8.2vw, 4.4svh), 34px); line-height: 1.22; }
+    .tour .pin .ch.who .txt h2:lang(en) { font-size: clamp(20px, min(6.9vw, 3.9svh), 30px); }
+    .tour .pin .ch.who .txt .cards { grid-template-columns: 1.14fr .86fr; gap: 8px; margin-top: 14px; }
+    .tour .pin .ch.who .txt .cards li { padding: 8px; gap: 6px; font-size: clamp(14px, 3.9vw, 16px); line-height: 1.35; }
+    .tour .pin .ch.who .cards .ic { width: 28px; height: 28px; }
+    .tour .pin .ch.who .txt .note { margin-top: 12px; font-size: clamp(14px, 3.7vw, 15px); line-height: 1.5; }
+    .tour .pin .ch.who .note b { font-weight: 400; }
+  }
+  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px): ย่อไอคอน ไม่ซ่อน */
+  @media (max-width: 359px) and (orientation: portrait) {
+    .tour .pin .ch.who .txt .cards li { padding: 7px 6px; gap: 5px; }
+    .tour .pin .ch.who .cards .ic { width: 22px; height: 22px; } .cards .ic svg { width: 14px; height: 14px; }
+  }
+  @media (max-width: 309px) { .cards .nw { white-space: normal; } }
 </style>

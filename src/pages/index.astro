@@ -7,13 +7,14 @@
 // ส่วนหน้าแรกชุดเดิมที่ไม่ได้ใช้แล้ว (Genuine, Company, Dealer, Proof, Dosage และ _archive) ลบออกแล้ว 17 ธ.ค. 2569 ดูย้อนหลังได้ในประวัติ git
 import Base from '@/layouts/Base.astro';
 import OpeningScene from '@/components/home/OpeningScene.astro';       // 1 ฉากเปิดตัว: พี่บินถือกล่อง → แกะเม็ด → บีบน้ำมัน → รวมเป็นกล่อง
+import JourneyPath from '@/components/home/JourneyPath.astro';         // 1.5 อยากดูเรื่องไหนก่อน: ภาพ 6 จุดบนเส้นน้ำมัน กดไปส่วนนั้นได้เลย (รายการที่ src/data/journey.ts)
 import StoryTour from '@/components/home/StoryTour.astro';             // 4 เรื่องเล่า 3 บท: ข้าวหอมมะลิและข้าวหอมนิล · 509 มก. · เหมาะกับใคร
 import AwardsHall from '@/components/awards/AwardsHall.astro';         // 4.5 ห้องโชว์เหรียญ: 4 เหรียญ 3 เวที + งานวิจัย วว. (ลูกค้าเลือกแบบ A 18 ธ.ค. 2569)
 import IngredientWheel from '@/components/home/IngredientWheel.astro'; // 5 วงล้อ 9 สารสกัด
 import BloodFlow from '@/components/home/BloodFlow.astro';             // 6 เรื่องของไขมัน ฉากเส้นเลือด
 import Marquee from '@/components/home/Marquee.astro';                 // 7 แถบตัวหนังสือวิ่ง
 import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ระวังสินค้าปลอม เช็กของแท้ 7 จุด
-import ProductFacts from '@/components/home/ProductFacts.astro';       // 5.5 ข้อมูลบนฉลาก: ส่วนประกอบ วิธีทาน ข้อควรระวัง มาตรฐาน (ต่อจากวงล้อ)
+import ProductFacts from '@/components/home/ProductFacts.astro';       // 5.5 ควรรู้ก่อนรับประทาน: วิธีทาน การเก็บ ข้อควรระวัง มาตรฐาน (ต่อจากวงล้อ)
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
 import HowToTake from '@/components/home/HowToTake.astro';           // 10 วันละ 1 แคปซูล ก่อนนอน + ปุ่มวิธีทาน (ตามดีไซน์ ต่อจากลูกโลกรีวิว)
 import BodyMap from '@/components/home/BodyMap.astro';                 // 7.5 ร่างกายแต่ละจุด → หน้า 3D /body/3d/?p=<id> (ภาษาไทยอย่างเดียว)
@@ -31,6 +32,7 @@ const { t, en } = useLang(Astro);
 <Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} autoBuyBar bodyClass="page-home">
   {/* ลำดับหน้า (ลูกค้าเลือก 18 ธ.ค. 2569 จากพรีวิว 3 แบบ): ตัวแทน + อย. (ย้ายขึ้นบน 19 ธ.ค.) → เช็กของแท้ → ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูลสินค้า → วิธีทาน → คำถาม → บทความ */}
   <OpeningScene />
+  <JourneyPath />
   {/* ตัวแทน + เช็กรหัสตัวแทน อยู่ด้านบน (ขอ 19 ธ.ค. 2569) */}
   <DealerTrust />
   {/* เช็กของแท้ 7 จุดอยู่ต้นหน้า (ขอ 18 ธ.ค. 2569) ปุ่มท้ายส่วนพาลงไปเลือกชุดที่อยู่ถัดไปพอดี */}
@@ -42,7 +44,7 @@ const { t, en } = useLang(Astro);
   <AwardsHall />
   <div class="seam hall-out" aria-hidden="true"></div>
   <IngredientWheel />
-  {/* ข้อมูลบนฉลากต่อจากวงล้อ: พื้นครีมเดียวกัน ดูสารแต่ละตัวแล้วเห็นฉลากเต็มต่อทันที (ย้ายขึ้นจากใต้แถบวิ่ง 25 ธ.ค. 2569) */}
+  {/* ควรรู้ก่อนรับประทาน ต่อจากวงล้อ พื้นครีมเดียวกัน (รายการส่วนประกอบเต็มดูจากลิงก์ใต้วงล้อไป /ingredients/) */}
   <ProductFacts />
   <Marquee />
   <div class="seam marq-out" aria-hidden="true"></div>

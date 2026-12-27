@@ -23,7 +23,7 @@ const imgs = {
   blister: pic(u('blister-y'), 380, 606, t('แผง BETA OIL', 'BETA OIL blister')), hole: pic(u('blister-empty'), 380, 606),
   splash: pic(u('oil-splash'), 560, 532, t('น้ำมันพุ่งออกจากเม็ด', 'Oil bursting out of a softgel')),
   halfL: pic(u('gel-half-left'), 190, 265), halfR: pic(u('gel-half-right'), 190, 268),
-  cap: pic(u('gel'), 380, 238, t('เม็ดซอฟเจล', 'Softgel')), cap2: pic(u('gel'), 380, 238),
+  cap: pic(u('gel'), 380, 238, t('เม็ดซอฟต์เจล', 'Softgel')), cap2: pic(u('gel'), 380, 238),
 };
 // sizes เริ่มต้น (JS ปรับให้พอดีขนาดที่วาดจริงทีหลัง) · รูปโหลดเองแบบ lazy ของเบราว์เซอร์ ไม่ต้องรอ JS
 const SZ = '(max-width: 719px) 60vw, 380px';
@@ -65,7 +65,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
     {/* ภาพนิ่ง (ไม่มี JS / ลดการเคลื่อนไหว) */}
     <div class="still">
-      <h2><b>BETA OIL</b><span>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span></h2>
+      <h2><b>BETA OIL</b><span>{t('1 กล่อง 10 เม็ด · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span></h2>
       <picture><source type="image/avif" srcset={`${u('box-front')}.avif 480w, ${u('box-front@3x')}.avif 720w`} sizes="(max-width: 719px) 80vw, 480px" /><img src={`${u('box-front')}.webp`} srcset={`${u('box-front')}.webp 480w, ${u('box-front@3x')}.webp 720w`} sizes="(max-width: 719px) 80vw, 480px" width="480" height="343" alt={t('กล่อง BETA OIL', 'BETA OIL box')} loading="lazy" decoding="async" /></picture>
       <ul>{unboxOils.map((x) => <li><b>{x.name}</b><span>{x.mg} {mg}</span></li>)}</ul>
       <a class="order" href={orderHref}>{t('สั่งซื้อ BETA OIL', 'Order BETA OIL')}</a>

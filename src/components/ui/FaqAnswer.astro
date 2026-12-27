@@ -1,0 +1,9 @@
+---
+// คำตอบ 1 ข้อของคำถามที่พบบ่อย + ลิงก์ในวงเล็บท้ายคำตอบ (ถ้ามี) · ใช้ร่วมกันทั้งหน้าแรก หน้า FAQ และหน้าสินค้า
+import type { FaqItem } from '@/data/faq';
+interface Props { item: FaqItem }
+const { item } = Astro.props;
+// อยู่หน้าแรกแล้วให้เลื่อนไปเลย ไม่โหลดหน้าใหม่
+const href = item.link && Astro.url.pathname === '/' ? item.link.href.replace(/^\/(?=#)/, '') : item.link?.href;
+---
+<p>{item.a}{item.link && <> (<a href={href}>{item.link.text}</a>)</>}</p>
