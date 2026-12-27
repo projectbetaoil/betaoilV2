@@ -57,19 +57,22 @@ const { t, u } = useLang(Astro);
 </script>
 
 <style>
+  /* ปุ่มกลับทั้ง 3 จุด (คอม · บนภาพ · บนหัวเว็บ) ใช้สีเดียวกัน: พื้นดำ ตัวขาว ลูกศรทอง ให้เห็นชัดทันที */
   .pt { display: flex; align-items: center; gap: 16px; }
   .pt-back { display: none; }
   @media (min-width: 960px) {
     .pt { margin-top: 16px; }
     .pt :global(.crumbs ol) { margin: 0; }
-    .pt-back { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 18px 0 10px; border: 1.5px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 18px; font-weight: 700; text-decoration: none; }
-    .pt-back:hover { border-color: var(--ink); }
+    .pt-back { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 24px 0 14px; border-radius: 999px; background: #1d1d1d; color: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / .2); font-size: 20px; font-weight: 700; text-decoration: none; transition: background .2s ease; }
+    .pt-back :global(svg) { width: 24px; height: 24px; color: #e3c88c; }
+    .pt-back:hover { background: #3a352c; }
     .pt-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   }
   /* มือถือ: ซ่อนเส้นทางหน้า (ยังมีในข้อมูลให้ Google) เพื่อให้ภาพและการเลือกชุดขึ้นมาในจอแรก */
   @media (max-width: 599px) { .pt { display: none; } }
 
-  :global(.hback) { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 6px; margin-right: auto; border-radius: 999px; background: #f4efe4; color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  :global(.hback) { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 6px; margin-right: auto; border-radius: 999px; background: #1d1d1d; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  :global(.hback svg) { color: #e3c88c; }
   :global(.hback[hidden]) { display: none; }
   :global(.hback:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
   @media (max-width: 959px) { :global(header.site .home:has(+ .hback:not([hidden]))) { margin-right: 6px; } }
