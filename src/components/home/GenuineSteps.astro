@@ -288,7 +288,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     const goTo = (i: number) => { const [a, len] = range(); scrollTo({ top: a + ((i + 0.5) / n) * len, behavior: 'smooth' }); };
     sec.addEventListener('click', (ev) => {
       const b = (ev.target as Element).closest<HTMLElement>('[data-go]');
-      if (b) { sec.classList.add('tapped'); goTo(+b.dataset.go!); }
+      if (b) goTo(+b.dataset.go!);
     });
   }
 </script>
@@ -328,13 +328,13 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
 
   /* แถบความคืบหน้า: จุด 1–7 ต่อด้วยเส้นที่เติมสีตามจุดที่ดูแล้ว */
   .cap em, .caps em { display: inline-block; }
-  /* บอกว่าเลขกดได้: บรรทัดใต้หัวข้อ (เฉพาะแบบฉากค้างจอที่มีแถบเลข) + วงกระเพื่อมที่เลขถัดไป หยุดเมื่อลูกค้ากดเลขครั้งแรก */
+  /* บอกว่าเลขกดได้: บรรทัดใต้หัวข้อ (เฉพาะแบบฉากค้างจอที่มีแถบเลข) + วงกระเพื่อมที่เลขถัดไป ย้ายตามไปเรื่อยๆ จนถึงจุดสุดท้าย */
   .rhead .tip, .anim .rhead .still { display: none; }
   .anim .rhead .tip { display: block; }
   .rhead strong { font-weight: 700; }
   .rnav b { position: relative; box-shadow: 0 3px 8px -2px rgb(90 62 10 / .4); }
   .rnav button::after { content: ''; position: absolute; inset: -10px 0; } /* พื้นที่กดสูงขึ้น นิ้วกดง่าย */
-  .live:not(.tapped) .rnav .on + button b::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--red); animation: tapme 1.8s ease-out infinite; }
+  .live .rnav .on + button b::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--red); animation: tapme 1.8s ease-out infinite; }
   @keyframes tapme { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.75); opacity: 0; } }
   @media (hover: hover) { .rnav button:not(.on):hover b { transform: scale(1.12); border-color: var(--red); } .rnav button:hover span { opacity: 1; } }
   .rnav button:not(.on):active b { transform: scale(.92); }
