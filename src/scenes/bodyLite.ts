@@ -54,9 +54,9 @@ for (const [k, a] of Object.entries(arteries)) SPOTS[k as BodyKey] = new THREE.V
 
 // เส้นเลือดแตกแขนงบนผิวอวัยวะ: พิกัดเตรียมไว้แล้ว (scripts/bake-organ-arteries.mjs) ที่นี่แค่ทำเป็นท่อปลายเรียวแล้วรวมเป็นชิ้นเดียว
 function arteryMesh(lines: { r: number[]; p: number[] }[]) {
-  const geos = lines.filter((l) => l.r[0] >= ARTERY.min).map(({ r, p }) => {
+  const kept = lines.filter((l) => l.r[0] >= ARTERY.min), geos: THREE.BufferGeometry[] = kept.map(({ r, p }) => {
     const pts = Array.from({ length: p.length / 3 }, (_, i) => new THREE.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).multiplyScalar(1e-4));
-    const seg = pts.length * 2, sides = 6, curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, seg, 1, sides);
+    const seg = pts.length * 2, sides = 10, curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, seg, 1, sides);
     // TubeGeometry รัศมีเท่ากันทั้งเส้น: ย่อแต่ละวงเข้าหาแกนให้ปลายเรียว
     const pos = g.attributes.position, nor = g.attributes.normal, c = new THREE.Vector3();
     for (let i = 0; i <= seg; i++) {
@@ -65,6 +65,8 @@ function arteryMesh(lines: { r: number[]; p: number[] }[]) {
     }
     return g;
   });
+  // ปลายเส้นและรอยต่อเป็นมน ไม่เห็นหน้าตัดเหลี่ยม
+  for (const { r, p } of kept) for (const [i, rad] of [[0, r[0]], [p.length / 3 - 1, r[1]]]) { const s = new THREE.SphereGeometry(rad * 1e-5 * ARTERY.k, 10, 8); s.translate(p[i * 3] * 1e-4, p[i * 3 + 1] * 1e-4, p[i * 3 + 2] * 1e-4); geos.push(s); }
   const out = mergeGeometries(geos); geos.forEach((g) => g.dispose());
   return out;
 }
@@ -130,6 +132,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     const tanV = Math.tan(camera.fov * Math.PI / 360);
     const d = Math.max(s.y * .62 / (tanV * fh), s.x * .62 / (tanV * camera.aspect * fw), .32) + s.z / 2;
     goal.tgt.copy(c); goal.pos.set(c.x, c.y + s.y * .08, c.z + d);
+    if (k === 'neck') goal.pos.set(c.x - d * .8, c.y + s.y * .1, c.z - d * .6); // ท้ายทอย: มองจากด้านหลังเฉียงๆ
   };
 
   function setInset(x: number, y: number) {
@@ -141,6 +144,9 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   let snap = false;
   // จุดหนึ่ง → อีกจุด: ซูมออกมาทั้งร่างก่อน แล้วค่อยซูมเข้าจุดใหม่ (wireframe 23 ธ.ค. 2569) · via = จุดที่รอซูมเข้า
   let via: Exclude<BodyKey, 'all'> | null = null;
+  // สีของอวัยวะตามอาการ (null = สีปกติ)
+  const mood = new THREE.Color(); let moodTo = 0;
+  const setMood = (m: [string, number] | null) => { if (m) mood.set(m[0]); moodTo = m?.[1] ?? 0; kick(); };
   function select(k: BodyKey, instant = false) {
     via = null;
     if (!instant && !reduced && k !== 'all' && cur !== 'all' && cur !== k) {
@@ -176,6 +182,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
             gl_FragColor.a = clamp(.3 + .66*fres, 0., .92) * uFade;`);
         };
         m.material = skinMat; m.renderOrder = 10;
+        // เขียนความลึกของผิวก่อน: โพรงปากกับเบ้าตาด้านในจะไม่ซ้อนขึ้นมาเป็นแผ่นสี่เหลี่ยมบนหน้า
+        const front = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })); front.renderOrder = 9; front.raycast = () => {}; queueMicrotask(() => m.add(front));
         return;
       }
       const mat = new THREE.MeshStandardMaterial({ color: src.color, map: src.map, roughness: grp === 'Brain' ? .6 : .38, metalness: 0, side: THREE.DoubleSide, transparent: false });
@@ -247,6 +255,13 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
       if (mat.transparent !== tr) { mat.transparent = tr; mat.depthWrite = !tr; mat.needsUpdate = true; }
       mat.opacity = op; m.visible = op > .02;
     }
+    // ย้อมสีอวัยวะตามอาการที่กด เส้นเลือดย้อมครึ่งเดียว
+    for (const m of allParts) {
+      const v = (m.material as THREE.ShaderMaterial).uniforms?.md?.value as THREE.Vector4 | undefined; if (!v) continue;
+      const to = g?.parts.includes(m.userData.grp) ? moodTo * (/Art/.test(m.userData.grp) ? .5 : 1) : 0;
+      if (moodTo) v.set(mood.r, mood.g, mood.b, v.w);
+      if (Math.abs(v.w - to) > .004) { v.w += (to - v.w) * kf; busy = true; } else v.w = to;
+    }
     renderer.render(scene, camera);
     // ตำแหน่งจุดบนตัว (ฉายตำแหน่ง 3D ลงจอ) เฉพาะมุมทั้งร่าง
     if (opts.onHots && cur === 'all') {
@@ -293,5 +308,5 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   // กลับมาหน้านี้จากแคชของเบราว์เซอร์ (กดไปข้างหน้า): วาดต่อได้เลย
   function resume() { if (!gone || dead) return; gone = false; renderer.domElement.style.display = ''; addEventListener('resize', onResize); last = performance.now(); kick(); }
 
-  return { select, setInset, release, dispose, resume, home: () => select('all'), get current() { return cur; } };
+  return { select, setMood, setInset, release, dispose, resume, home: () => select('all'), get current() { return cur; } };
 }

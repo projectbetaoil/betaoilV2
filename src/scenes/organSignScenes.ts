@@ -6,9 +6,25 @@ type G = CanvasRenderingContext2D;
 type RGB = [number, number, number];
 
 const { brain, heart, liver, kidney, hand } = SCENES;
-export const line = (g: G, w: number, col: string) => { g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+// เส้นหนา = ท่อกลม: ไล่จากขอบเข้มเข้ากลางสว่าง
+export const line = (g: G, w: number, col: string) => {
+  g.lineWidth = w; g.strokeStyle = col; g.stroke(); if (w < .09 || col.includes('/')) return;
+  g.strokeStyle = 'rgb(255 255 255 / .16)'; for (const k of [.7, .42, .18]) { g.lineWidth = w * k; g.stroke(); }
+};
 export const fill = (g: G, col: string) => { g.fillStyle = col; g.fill(); };
-export const dot = (g: G, x: number, y: number, r: number, col: string) => { g.beginPath(); g.arc(x, y, r, 0, 7); fill(g, col); };
+// แสงเงาของลูกกลม วาดเก็บไว้ครั้งเดียวแล้วแปะทับทุกเม็ด (สว่างบนซ้าย มืดขอบล่างขวา ทิศเดียวกับแสงของอวัยวะ 3D)
+let gloss: HTMLCanvasElement | null = null;
+const ball = () => {
+  if (gloss) return gloss; gloss = document.createElement('canvas'); gloss.width = gloss.height = 128; const g = gloss.getContext('2d')!; g.translate(64, 64); g.scale(64, 64);
+  let q = g.createRadialGradient(-.3, -.36, .1, 0, 0, 1); q.addColorStop(0, 'rgb(60 10 20 / 0)'); q.addColorStop(.6, 'rgb(60 10 20 / .05)'); q.addColorStop(1, 'rgb(60 10 20 / .34)'); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fillStyle = q; g.fill();
+  q = g.createRadialGradient(-.36, -.42, 0, -.36, -.42, .62); q.addColorStop(0, 'rgb(255 255 255 / .8)'); q.addColorStop(.3, 'rgb(255 255 255 / .34)'); q.addColorStop(1, 'rgb(255 255 255 / 0)'); g.fillStyle = q; g.fill();
+  return gloss;
+};
+export const dot = (g: G, x: number, y: number, r: number, col: string) => {
+  g.beginPath(); g.arc(x, y, r, 0, 7); fill(g, col);
+  if (r < .026) return; const a = col.includes('/') ? parseFloat(col.split('/')[1]) : 1; if (a < .1) return;
+  const was = g.globalAlpha; g.globalAlpha = was * a; g.drawImage(ball(), x - r, y - r, r * 2, r * 2); g.globalAlpha = was;
+};
 export const shape = (g: G, P: number[][], col: string) => { g.beginPath(); blob(g, P); fill(g, col); };
 // แสงฟุ้งวงรี สี c จางออกขอบ
 export const glow = (g: G, x: number, y: number, rx: number, ry: number, c: RGB, a: number, turn = 0) => {
@@ -24,7 +40,7 @@ export const water = (g: G, y: number, t: number, col: string, top: string) => {
   g.beginPath(); wave(); g.lineTo(1.3, 1.3); g.lineTo(-1.3, 1.3); g.closePath(); fill(g, col); g.beginPath(); wave(); line(g, .035, top);
 };
 // หยดน้ำ
-export const drop = (g: G, x: number, y: number, r: number, col: string) => { g.beginPath(); g.moveTo(x, y - r * 1.7); g.quadraticCurveTo(x + r * 1.15, y - r * .2, x + r, y + r * .25); g.arc(x, y + r * .25, r, 0, Math.PI); g.quadraticCurveTo(x - r * 1.15, y - r * .2, x, y - r * 1.7); fill(g, col); dot(g, x - r * .35, y + r * .15, r * .22, 'rgb(255 255 255 / .8)'); };
+export const drop = (g: G, x: number, y: number, r: number, col: string) => { g.beginPath(); g.moveTo(x, y - r * 1.7); g.quadraticCurveTo(x + r * 1.15, y - r * .2, x + r, y + r * .25); g.arc(x, y + r * .25, r, 0, Math.PI); g.quadraticCurveTo(x - r * 1.15, y - r * .2, x, y - r * 1.7); fill(g, col); const s = r * 1.02; g.drawImage(ball(), x - s, y + r * .25 - s, s * 2, s * 2); };
 
 // หลอดเลือดสมอง: เส้นหลักจากล่างแตกขึ้นสองข้าง
 const ARTERY = [
@@ -37,21 +53,19 @@ const CANALS = [ring(-.12, -.52, .2, .36, -.25), ring(.26, -.42, .19, .36, .5), 
 const SNAIL = Array.from({ length: 70 }, (_, i) => { const q = i / 69 * 13, r = .3 * (1 - i / 78); return [.02 + Math.cos(q + 3.6) * r, .42 + Math.sin(q + 3.6) * r]; });
 // กล้ามเนื้อบ่า: จากคอแผ่ออกไหล่สองข้าง
 const TRAP = Array.from({ length: 21 }, (_, i) => { const k = (i - 10) / 10, s = Math.sign(k), a = Math.abs(k); return trace([[k * .34, -1.2, 0], [k * .36, -.6, 0], [k * .5 + s * a * .08, -.12, 0], [s * (a * 1.0), .18 + (1 - a) * .62, 0], [s * a * 1.45, .42 + (1 - a) * 1.1, 0]]); });
-// หลอดเลือดหัวใจเส้นหลัก ไว้ให้เม็ดไขมันลอยตาม
-const MAIN = trace(heart.routes[0].p);
 // หลอดลมแตกแขนงในปอด
 export const AIRWAY = [[[0, -1.1], [0, -.45]], ...[-1, 1].flatMap((s) => [[[0, -.45], [s * .22, -.22], [s * .46, 0]], [[s * .46, 0], [s * .5, -.3], [s * .52, -.56]], [[s * .46, 0], [s * .7, .08], [s * .84, .3]], [[s * .46, 0], [s * .46, .3], [s * .5, .6]]])].map((P) => trace(P.map(([x, y]) => [x, y, 0])));
 export const SACS = [-1, 1].flatMap((s) => [[.52, -.6], [.84, .32], [.5, .64], [.68, -.12]].map(([x, y]) => [s * x, y]));
 // ท่อน้ำดี: สองแขนงรวมลงท่อเดียว
 const BILE = [[[-1.1, -.5], [-.5, -.32], [-.1, -.02], [.02, .3], [.04, 1.1]], [[1.1, -.6], [.5, -.4], [.12, -.04], [.02, .3], [.04, 1.1]]].map((P) => trace(P.map(([x, y]) => [x, y, 0])));
 
+// เท้าบวม: ขอบผิว กล้ามเนื้อ และถุงน้ำใต้ผิว
+const SWELL = [[-.36, -1.14], [.56, -1.14], [.66, -.6], [.7, -.05], [.82, .4], [.86, .86], [.58, 1.06], [.1, .98], [-.4, 1.04], [-1.0, 1.06], [-1.2, .92], [-1.14, .66], [-.82, .5], [-.56, .22], [-.48, -.2], [-.46, -.7]];
+const FLESH = [[-.12, -1.4], [.42, -1.4], [.42, -.4], [.46, .16], [.62, .5], [.64, .86], [.3, .92], [-.3, .9], [-.95, .96], [-1.02, .8], [-.66, .64], [-.3, .4], [-.16, .1], [-.14, -.4]];
+const POOL = [[-.3, -.72, .06], [-.28, -.46, .045], [-.32, -.24, .07], [-.29, .0, .055], [-.38, .16, .075], [-.5, .36, .07], [-.34, .3, .04], [-.7, .52, .06], [-.86, .62, .045], [-1.0, .74, .045], [.54, -.66, .05], [.55, -.4, .06], [.56, -.16, .05], [.62, .1, .065], [.68, .32, .05], [.74, .56, .055], [.75, .8, .05]];
+
 export const SIGNS: Record<string, Scene> = {
   // ---------- สมอง ----------
-  // มึนหัว: เซลล์สมองช้าลง มีหมอกบัง
-  fog: {
-    cells: 0, tint: brain.tint, routes: [], outline: brain.outline,
-    live: (g, k, t) => { neurons(g, k * .5, t, undefined, .26); for (let i = 0; i < 6; i++) glow(g, Math.sin(t * .22 + i * 1.7) * .3 + (i % 3 - 1) * .62, (i < 3 ? -.42 : .28) + Math.cos(t * .2 + i) * .07, .62, .3, [236, 234, 244], .92 * k); },
-  },
   // เวียนหัว บ้านหมุน: น้ำในหูชั้นในหมุนวน
   ear: {
     cells: 0, tint: '#f8d3bf', routes: [], away: true,
@@ -100,19 +114,6 @@ export const SIGNS: Record<string, Scene> = {
     },
     outline: (g) => { blob(g, [[-.42, -1.08], [.42, -1.08], [.46, -.6], [.5, -.3], [1.12, -.02], [1.18, .7], [.95, .98], [-.95, .98], [-1.18, .7], [-1.12, -.02], [-.5, -.3], [-.46, -.6]]); },
   },
-  // ปวดหัว: ปวดจากท้ายทอยร้าวขึ้นไปรอบศีรษะ (หน้าหันซ้าย)
-  headache: {
-    cells: 0, tint: '#f8d6c2', routes: [], away: true,
-    live: (g, k, t) => {
-      shape(g, [[-.5, -.7], [.1, -.92], [.66, -.66], [.74, -.2], [.5, .1], [.1, .06], [-.3, -.08], [-.62, -.3]], '#f0a9a6');
-      g.lineCap = 'round'; for (const P of [[[-.42, -.5], [-.2, -.66], [-.05, -.44], [.12, -.6]], [[.2, -.74], [.36, -.52], [.55, -.5]], [[-.36, -.24], [-.1, -.3], [.1, -.14], [.32, -.26], [.58, -.14]]]) { path(g, trace(P.map(([x, y]) => [x, y, 0]))); line(g, .04, '#d1807f'); }
-      dot(g, -.52, .02, .045, '#6b4436');
-      // คลื่นปวดจากท้ายทอย
-      glow(g, .62, .16, .42, .42, [200, 20, 30], .95 * k);
-      for (let i = 0; i < 4; i++) { const u = (t * .3 + i / 4) % 1; g.beginPath(); g.arc(.62, .16, .2 + u * 1.1, Math.PI * .92, Math.PI * 1.62); line(g, .05, `rgb(190 24 32 / ${k * (1 - u) * .9})`); }
-    },
-    outline: (g) => { blob(g, [[-.35, -1.08], [.45, -1.12], [.98, -.7], [1.0, -.05], [.72, .34], [.74, 1.08], [-.08, 1.08], [-.1, .78], [-.52, .84], [-.74, .62], [-.68, .4], [-.8, .28], [-1.0, .16], [-.76, -.14], [-.8, -.7]]); },
-  },
   // ---------- หัวใจ ----------
   // เจ็บแน่นหน้าอก: หลอดเลือดหัวใจตีบจนเลือดผ่านแทบไม่ได้ กล้ามเนื้อหัวใจด้านล่างขาดเลือด
   angina: {
@@ -159,11 +160,6 @@ export const SIGNS: Record<string, Scene> = {
     },
     outline: (g) => { const R = [[.14, -1.12], [.16, -.7], [.42, -1.02], [.86, -.62], [1.1, .2], [1.08, .95], [.62, .98], [.24, .74], [.16, .1]]; blob(g, [...R, ...R.map(([x, y]) => [-x, y]).reverse()]); },
   },
-  // ไขมันในเลือดสูง: เม็ดไขมันลอยในเลือดและเกาะผนัง
-  lipid: {
-    cells: 7, tint: heart.tint, outline: heart.outline, routes: heart.routes,
-    live: (g, _k, t, ball) => { for (let i = 0; i < 9; i++) { const u = (t * .06 + i / 9) % 1, p = MAIN[Math.round(u * N)], d = p.r * .5 * Math.sin(i * 2.3), s = Math.min(.055, p.r * .36) * Math.min(1, u * 10, (1 - u) * 10); g.drawImage(ball, p.x + p.nx * d - s, p.y + p.ny * d - s, s * 2, s * 2); } },
-  },
   // ---------- ตับ ----------
   // เมาค้าง: แอลกอฮอล์ (เม็ดเขียว) ไหลเข้าตับมากกว่าที่กำจัดทัน
   hangover: {
@@ -198,15 +194,27 @@ export const SIGNS: Record<string, Scene> = {
     outline: (g) => { blob(g, [[-.62, -1.08], [.62, -1.08], [.72, -.62], [1.08, -.1], [1.12, .55], [.74, 1.06], [-.74, 1.06], [-1.12, .55], [-1.08, -.1], [-.72, -.62]]); },
   },
   // ---------- ไต ----------
-  // ขาบวม: น้ำคั่งใต้ผิวหนังรอบข้อเท้า
+  // ขาบวม: ผ่าให้เห็นกระดูกกับกล้ามเนื้อตรงกลาง น้ำคั่งเป็นชั้นอยู่ใต้ผิวหนังรอบข้อเท้าและหลังเท้า
   swell: {
-    cells: 0, tint: '#f8d6c2', routes: [], away: true,
+    cells: 0, tint: '#f7c9b4', routes: [], away: true,
     live: (g, k, t) => {
-      for (const [w, col] of [[.27, '#c9a677'], [.21, '#fbf0d8']] as const) { g.lineCap = 'round'; g.beginPath(); g.moveTo(.12, -1.3); g.lineTo(.16, .38); line(g, w, col); g.beginPath(); g.moveTo(.3, .68); g.lineTo(-.1, .62); g.lineTo(-.72, .8); line(g, w * .85, col); }
-      glow(g, -.08, .32, .72, .62, [70, 140, 214], .75 * k); glow(g, .42, .3, .32, .6, [70, 140, 214], .7 * k);
-      for (let i = 0; i < 22; i++) { const x = -.4 + (i * .618 % 1) * .98, y = -.3 + (i + .5) / 22 * 1.08; drop(g, x, y + .03 * Math.sin(t * 1.5 + i), .05 * Math.min(1, Math.max(0, k * 2 - i / 22)) + .001, '#2f7fcb'); }
+      // ชั้นน้ำใต้ผิวหนัง
+      const q = g.createLinearGradient(-.7, -.6, .7, 1); q.addColorStop(0, `rgb(150 208 244 / ${.95 * k})`); q.addColorStop(1, `rgb(58 128 200 / ${.95 * k})`);
+      g.beginPath(); blob(g, SWELL.map(([x, y]) => [x * .94, y * .94])); g.fillStyle = q; g.fill();
+      for (const [x, y, r] of POOL) dot(g, x + .012 * Math.sin(t * 1.3 + y * 9), y + .016 * Math.sin(t * 1.1 + x * 9), r * Math.min(1, k * 1.5) + .001, 'rgb(196 230 250 / .8)');
+      // กล้ามเนื้อและเอ็น
+      g.save(); g.beginPath(); blob(g, FLESH); fill(g, '#d9776c'); line(g, .05, '#b8514b'); g.clip(); g.lineCap = 'round';
+      for (let i = 0; i < 9; i++) { const x = -.12 + i * .07; g.beginPath(); g.moveTo(x, -1.4); g.bezierCurveTo(x + .02, -.3, x - .04, .2, x - .1, .6); line(g, .022, i % 2 ? '#ee9f93' : '#c4605a'); }
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(.1, .5 + i * .11); g.quadraticCurveTo(-.4, .56 + i * .1, -.95, .8 + i * .05); line(g, .022, i % 2 ? '#ee9f93' : '#c4605a'); }
+      g.restore();
+      // กระดูก: หน้าแข้ง น่อง ข้อเท้า ส้นเท้า หลังเท้า นิ้วเท้า
+      const bone = (P: number[][]) => { g.beginPath(); blob(g, P); g.lineJoin = 'round'; line(g, .05, '#b98f5e'); const c = g.createLinearGradient(P[0][0], 0, P[0][0] + .3, .2); c.addColorStop(0, '#fffaf0'); c.addColorStop(1, '#ead3a8'); g.fillStyle = c; g.fill(); };
+      bone([[.24, -1.4], [.33, -1.4], [.32, -.2], [.4, .2], [.34, .42], [.26, .3], [.26, -.2]]);
+      bone([[-.02, -1.4], [.19, -1.4], [.18, -.3], [.27, .1], [.26, .26], [-.04, .26], [-.07, .1], [0, -.3]]);
+      bone([[.28, .42], [.5, .5], [.6, .74], [.44, .86], [.2, .74], [.12, .56]]); bone([[-.08, .3], [.24, .3], [.3, .46], [.12, .58], [-.14, .5]]); bone([[-.18, .46], [.06, .58], [.04, .74], [-.18, .74], [-.32, .62]]);
+      bone([[-.34, .58], [-.24, .7], [-.6, .84], [-.72, .8], [-.7, .72]]); bone([[-.76, .75], [-.72, .86], [-.88, .9], [-.92, .82]]);
     },
-    outline: (g) => { blob(g, [[-.32, -1.12], [.5, -1.12], [.6, -.4], [.72, .2], [.76, .8], [.5, 1.04], [-.4, 1.02], [-1.12, 1.04], [-1.14, .66], [-.66, .42], [-.52, 0], [-.42, -.5]]); },
+    outline: (g) => { blob(g, SWELL); },
   },
   // ปัสสาวะเป็นฟอง: ตัวกรองปล่อยโปรตีนรั่วลงปัสสาวะ เกิดฟอง
   foam: {
@@ -229,13 +237,6 @@ export const SIGNS: Record<string, Scene> = {
       for (const s of [-1, 1]) { const u = (t * .32 + (s > 0 ? .5 : .1)) % 1; drop(g, s * .34, -.4 + u * u * (.36 + .62 * k), .055 * Math.min(1, u * 5), '#e0ac1c'); }
     },
     outline: (g) => { blob(g, [[-.4, -.98], [.4, -.98], [.98, -.72], [1.04, -.1], [1.0, .4], [.62, .82], [.22, .92], [.18, 1.1], [-.18, 1.1], [-.22, .92], [-.62, .82], [-1.0, .4], [-1.04, -.1], [-.98, -.72]]); },
-  },
-  // อยากดูแลไต: ตัวกรองที่ยังทำงานดี
-  kidneycare: { ...kidney, live: (g, _k, t) => filters(g, 0, t, [[.36, -.6], [.68, .06], [.28, .64]].map(([x, y]) => [x, y, 0])) },
-  // โรคไต: ตัวกรองเสื่อมเกือบหมด ของเสีย (จุดเข้ม) ค้างในเลือด
-  ckd: {
-    ...kidney,
-    live: (g, k, t) => { for (let i = 0; i < 12; i++) { const u = (t * .05 + i / 12) % 1; dot(g, -1 + u * .95, .05 + .1 * Math.sin(i * 2.2), .038, `rgb(92 74 40 / ${k * Math.min(1, (1 - u) * 6)})`); } filters(g, k, t, [[.36, -.6, .8], [.68, .06, 1], [.28, .64, 1]]); },
   },
   // ---------- ปลายมือ ----------
   // ปวดข้อ: กระดูกอ่อนบางลง กระดูกเสียดสี ข้อบวมแดง

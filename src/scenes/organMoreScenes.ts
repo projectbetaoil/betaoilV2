@@ -4,7 +4,7 @@ import { N, blob, mix, path, trace, type Scene } from './organVesselScenes';
 import { AIRWAY, SACS, SIGNS, dot, drop, fill, glow, line, rays, shape, water } from './organSignScenes';
 type G = CanvasRenderingContext2D;
 
-const lungs = SIGNS.breath.outline, face = SIGNS.headache.outline, bladder = SIGNS.lowurine.outline;
+const lungs = SIGNS.breath.outline, bladder = SIGNS.lowurine.outline;
 const T = (P: number[][]) => trace(P.map(([x, y]) => [x, y, 0]));
 const rgba = (c: number[], a: number) => `rgb(${c.join(' ')} / ${a})`;
 const fade = (u: number, k = 6) => Math.min(1, u * k, (1 - u) * k);
@@ -14,8 +14,6 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const cube = (g: G, x: number, y: number, s: number, a: number, turn = 0) => { if (a <= .02) return; g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(turn); g.lineJoin = 'round'; g.beginPath(); g.rect(-s, -s, s * 2, s * 2); line(g, s * .7, '#8aa3bd'); fill(g, '#fff'); g.fillStyle = '#dfeaf5'; g.fillRect(-s, s * .25, s * 2, s * .75); g.restore(); };
 // เชื้อโรค: ลูกกลมมีหนามรอบ
 const virus = (g: G, x: number, y: number, r: number, a: number, turn: number) => { if (a <= .02) return; g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(turn); g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const q = i * .698; g.beginPath(); g.moveTo(Math.cos(q) * r, Math.sin(q) * r); g.lineTo(Math.cos(q) * r * 1.45, Math.sin(q) * r * 1.45); line(g, r * .2, '#3f7f3a'); dot(g, Math.cos(q) * r * 1.5, Math.sin(q) * r * 1.5, r * .17, '#3f7f3a'); } dot(g, 0, 0, r, '#5da352'); dot(g, -r * .25, -r * .25, r * .5, '#8bc97e'); g.restore(); };
-// เม็ดเลือดขาว
-const white = (g: G, x: number, y: number, r: number, t: number) => { g.beginPath(); for (let i = 0; i <= 24; i++) { const q = i / 24 * Math.PI * 2, d = r * (1 + .07 * Math.sin(q * 5 + t * 2)); g.lineTo(x + Math.cos(q) * d, y + Math.sin(q) * d); } g.closePath(); fill(g, '#fdfdff'); line(g, r * .13, '#8f9cc4'); for (const [u, v, s] of [[-.28, -.12, .32], [.12, -.26, .3], [.22, .16, .32]]) dot(g, x + u * r, y + v * r, s * r, '#8d86c9'); };
 const disc = (g: G) => { g.arc(0, 0, 1.03, 0, 7); g.closePath(); };
 
 // ---------- ตับอ่อน ----------
@@ -83,28 +81,6 @@ export const MORE: Record<string, Scene> = {
       for (let i = 0; i < 9; i++) { const u = (t * (.34 - .2 * k) + i / 9) % 1, P = AIRWAY[u < .4 ? 0 : [1, 5, 2, 6, 4, 8][i % 6]] ?? AIRWAY[0], p = P[Math.round((u < .4 ? u / .4 : (u - .4) / .6) * N)]; dot(g, p.x, p.y, .03, rgba([38, 132, 214], (i % 3 ? 1 - k : 1) * fade(u))); }
     },
   },
-  // คัดจมูก: ละอองสิ่งที่แพ้ลอยเข้าจมูก เยื่อบุบวมแดง (หน้าหันซ้าย)
-  nose: {
-    cells: 0, tint: '#f8d6c2', routes: [], away: true, outline: face,
-    live: (g, k, t) => {
-      glow(g, -.42, .18, .56, .36, [214, 30, 40], .85 * k);
-      const path1 = [[-.84, .2], [-.5, .14], [-.12, .12], [.12, .3], [.14, .7], [.14, 1.2]]; g.lineCap = 'round'; path(g, T(path1)); line(g, .3, '#d9716f'); path(g, T(path1)); line(g, .2 - .12 * k, '#fff1ee');
-      for (const y of [.06, .17]) { path(g, T([[-.52, y + .02], [-.36, y - .02], [-.18, y + .02]])); line(g, .05 + .05 * k, '#e4484c'); }
-      dot(g, -.5, -.16, .045, '#6b4436');
-      for (let i = 0; i < 9; i++) { const u = (t * .16 + i / 9) % 1, x = -.98 + u * .62, y = .22 + .1 * Math.sin(i * 2.3) * (1 - u); g.save(); g.globalAlpha = fade(u); for (let j = 0; j < 6; j++) dot(g, x + Math.cos(j * 1.047 + i) * .036, y + Math.sin(j * 1.047 + i) * .036, .014, '#b07a10'); dot(g, x, y, .034, '#f2bd2c'); g.restore(); }
-    },
-  },
-  // ไอแห้ง: คอระคายเคือง
-  cough: {
-    cells: 0, tint: '#f8d6c2', routes: [], away: true, outline: face,
-    live: (g, k, t) => {
-      g.lineCap = 'round'; const P = [[-.66, .46], [-.3, .42], [.04, .42], [.24, .62], [.26, 1.2]]; path(g, T(P)); line(g, .27, '#d9716f'); path(g, T(P)); line(g, .15, '#fff1ee');
-      dot(g, -.5, .02, .045, '#6b4436'); glow(g, .24, .76, .4, .44, [214, 24, 34], .95 * k * (.85 + .15 * Math.sin(t * 4)));
-      for (let i = 0; i < 10; i++) dot(g, .24 + .08 * Math.sin(i * 2.1 + t), .54 + i * .05, .02, rgba([92, 74, 60], k));
-      rays(g, .24, .72, .27 + .02 * Math.sin(t * 5), k);
-      for (let i = 0; i < 3; i++) { const u = (t * .7 + i / 3) % 1; g.beginPath(); g.arc(-.5, .46, .1 + u * .34, 2.7, 3.58); line(g, .04, rgba([179, 38, 30], k * (1 - u))); }
-    },
-  },
   // เป็นหวัดบ่อย: เชื้อหวัดเข้ามาตามทางเดินหายใจ
   virus: {
     cells: 0, tint: '#f6c6c2', routes: [], outline: lungs,
@@ -113,14 +89,6 @@ export const MORE: Record<string, Scene> = {
       for (const [x, y] of SACS) for (let i = 0; i < 6; i++) { dot(g, x + Math.cos(i * 1.047) * .1, y + Math.sin(i * 1.047) * .1, .08, '#c9707a'); dot(g, x + Math.cos(i * 1.047) * .1, y + Math.sin(i * 1.047) * .1, .058, '#fde3e4'); }
       for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, x = s * (.24 + (i * 37 % 10) * .062), y = -.36 + (i * 53 % 12) * .085; virus(g, x + .02 * Math.sin(t + i), y + .02 * Math.cos(t * 1.2 + i), .062, clamp(k * 13 - i), t * .4 + i); }
       const u = (t * .22) % 1; virus(g, 0, -1.05 + u * .6, .055, fade(u), t);
-    },
-  },
-  // ภูมิคุ้มกัน: เม็ดเลือดขาวในเลือดคอยจับเชื้อโรค
-  immune: {
-    cells: 7, tint: '#f6c9bd', away: true, outline: disc, routes: [{ p: [[-1.35, .3, .46], [-.5, .08, .46], [.4, -.06, .46], [1.35, -.3, .46]] }],
-    live: (g, _k, t) => {
-      for (const [x, y, o] of [[.62, -.42, 0], [.3, .34, 2], [-.66, -.18, 4]]) virus(g, x + .03 * Math.sin(t + o), y + .03 * Math.cos(t + o), .085, 1, t * .4 + o);
-      const u = .5 + .5 * Math.sin(t * .5); white(g, .34 + .1 * u, -.26 - .06 * u, .25, t); white(g, -.38 - .12 * u, .06 - .1 * u, .27, t + 2); white(g, .02, .5 - .04 * u, .2, t + 4);
     },
   },
   // ---------- กระเพาะ ----------
@@ -154,9 +122,7 @@ export const MORE: Record<string, Scene> = {
     live: (g, k, t) => { water(g, .95 - .62 * k, t, 'rgb(150 10 24 / .88)', '#7a0614'); g.beginPath(); g.ellipse(.66, -.38, .19, .13, .5, 0, 7); fill(g, '#7a0614'); line(g, .04, '#f9d3c8'); for (let i = 0; i < 4; i++) { const u = (t * .45 + i / 4) % 1; drop(g, .64 - .06 * u, -.28 + u * u * .7, .055 * Math.min(1, u * 5), rgba([190, 16, 34], k)); } rays(g, .66, -.38, .27, k); },
   },
   // ---------- ตับอ่อน ----------
-  pancreas: { cells: 5, tint: '#f8e0ae', routes: [{ p: VEIN }], outline: pancreas, tissue: lobes, live: (g, k, t) => { islet(g, t, 1 - .7 * k); sugar(g, t, 26, (i) => i < 6 ? 1 : clamp(k * 20 - (i - 6))); } },
   sugarcare: { cells: 6, tint: '#f8e0ae', routes: [{ p: VEIN }], outline: pancreas, tissue: lobes, live: (g, _k, t) => { islet(g, t, 1); sugar(g, t, 6, () => 1); } },
-  hypo: { cells: 6, tint: '#f8e0ae', routes: [{ p: VEIN }], outline: pancreas, tissue: lobes, live: (g, k, t) => { islet(g, t, 1); sugar(g, t, 8, (i) => i ? 1 - k : 1); g.fillStyle = rgba([40, 60, 110], .3 * k); g.fillRect(-1.3, -1.3, 2.6, 2.6); } },
   // ปัสสาวะบ่อย: น้ำตาลในปัสสาวะดึงน้ำตามออกมา
   thirst: {
     cells: 0, tint: '#fbe6d8', routes: [], away: true, outline: bladder,
