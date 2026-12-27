@@ -175,7 +175,7 @@ const faqGroupsEn = [
     group: 'Ordering',
     items: [
       { q: 'Who sells on this website?', a: 'Relife Solution is a BetaOil dealer selling through this website.' },
-      { q: `Is BetaOil sold on ${shopsEn}?`, a: `No. BetaOil is not sold on ${shopsEn}. Order on this website or message the store on LINE.` },
+      { q: `Is BetaOil sold on ${shopsEn}?`, a: `No. BetaOil is not sold on ${shopsEn}. If you find it there, suspect a fake. Order on this website or message the store on LINE.` },
       { q: 'Do I need an account to order?', a: 'No. Add products to the cart, fill in your name, address and phone number, and place your order.' },
       { q: 'Can I pay cash on delivery?', a: 'Yes. Choose "Cash on delivery" at checkout, or pay by bank transfer / PromptPay.' },
       { q: 'How soon will my order arrive?', a: 'Pending: shipping policy from the store' },
