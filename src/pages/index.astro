@@ -14,7 +14,7 @@ import IngredientWheel from '@/components/home/IngredientWheel.astro'; // 5 ว�
 import BloodFlow from '@/components/home/BloodFlow.astro';             // 6 เรื่องของไขมัน ฉากเส้นเลือด
 import Marquee from '@/components/home/Marquee.astro';                 // 7 แถบตัวหนังสือวิ่ง
 import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ระวังสินค้าปลอม เช็กของแท้ 7 จุด
-import ProductFacts from '@/components/home/ProductFacts.astro';       // 5.5 ข้อมูลบนฉลาก: ส่วนประกอบ วิธีทาน ข้อควรระวัง มาตรฐาน (ต่อจากวงล้อ)
+import ProductFacts from '@/components/home/ProductFacts.astro';       // 5.5 ควรรู้ก่อนรับประทาน: วิธีทาน การเก็บ ข้อควรระวัง มาตรฐาน (ต่อจากวงล้อ)
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
 import HowToTake from '@/components/home/HowToTake.astro';           // 10 วันละ 1 แคปซูล ก่อนนอน + ปุ่มวิธีทาน (ตามดีไซน์ ต่อจากลูกโลกรีวิว)
 import BodyMap from '@/components/home/BodyMap.astro';                 // 7.5 ร่างกายแต่ละจุด → หน้า 3D /body/3d/?p=<id> (ภาษาไทยอย่างเดียว)
@@ -44,7 +44,7 @@ const { t, en } = useLang(Astro);
   <AwardsHall />
   <div class="seam hall-out" aria-hidden="true"></div>
   <IngredientWheel />
-  {/* ข้อมูลบนฉลากต่อจากวงล้อ: พื้นครีมเดียวกัน ดูสารแต่ละตัวแล้วเห็นฉลากเต็มต่อทันที (ย้ายขึ้นจากใต้แถบวิ่ง 25 ธ.ค. 2569) */}
+  {/* ควรรู้ก่อนรับประทาน ต่อจากวงล้อ พื้นครีมเดียวกัน (รายการส่วนประกอบเต็มดูจากลิงก์ใต้วงล้อไป /ingredients/) */}
   <ProductFacts />
   <div class="seam dusk-in" aria-hidden="true"></div>
   <BloodFlow />

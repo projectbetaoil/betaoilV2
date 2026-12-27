@@ -273,16 +273,16 @@ const tourEn = {
   oils: { ...design.tour.oils, kicker: 'Plant oils, blended', title: '3 premium oils', em: 'in one softgel', list: ['Canola oil 200 mg', 'Olive oil 200 mg', 'Rice bran oil 109 mg'], lead: [['Omega-3', 'from canola,'], ['monounsaturated fat', 'from olive and'], ['gamma-oryzanol', 'from rice bran.']], facts: ['Low in saturated fat', 'Pressed without chemicals', 'From the layer around the grain'] },
   who: { ...design.tour.who, kicker: 'Who BetaOil is for', title: 'Adults who care about', em: 'blood fats and pressure', list: ['Enjoy rich or fried food', 'Do not exercise much', 'Had a high blood fat reading', 'Watching their blood pressure'], text: 'Take 1 capsule before bed, alongside a balanced diet.', care: 'A supplement, not a medicine. If you have a lipid or blood pressure condition or take medicine, ask your doctor first and keep taking it as prescribed.' },
 };
-const wheelEn: Record<string, { name: string; note: string }> = {
-  'น้ำมันคาโนลา': { name: 'Canola oil', note: 'Pressed from canola seeds, a yellow-flowered crop. Contains omega-3 naturally.' },
-  'น้ำมันมะกอก': { name: 'Olive oil', note: 'Pressed from olives mechanically, not extracted with chemicals.' },
-  'น้ำมันรำข้าว': { name: 'Rice bran oil', note: 'From rice bran (the layer around the grain). Contains gamma-oryzanol naturally.' },
-  'สารสกัดจากข้าว': { name: 'Rice extract', note: 'Peptides from Hom Mali and Hom Nil rice bran protein, developed from TISTR research.' },
-  'วิตามินซี': { name: 'Vitamin C', note: 'A water-soluble vitamin. The body cannot make it, so it must come from food.' },
-  'วิตามินอี': { name: 'Vitamin E', note: 'A fat-soluble vitamin, found in plant oils, nuts and seeds.' },
-  'แอล-อาร์จีนีน': { name: 'L-arginine', note: 'An amino acid used to build protein, found in protein foods such as meat, fish and dairy.' },
-  'แอล-ออร์นิทีน': { name: 'L-ornithine', note: 'An amino acid not used to build protein. The body makes it from arginine.' },
-  'ไฟโตสเตอรอล': { name: 'Phytosterol', note: 'A compound found naturally in plants, richest in plant oils, nuts, seeds and whole grains.' },
+const wheelEn: Record<string, { name: string; note: string; benefit: string }> = {
+  'น้ำมันคาโนลา': { name: 'Canola oil', note: 'Pressed from canola seeds, a yellow-flowered crop. Contains omega-3 naturally.', benefit: 'Contains the omega-3 ALA, which the body cannot make and must get from food. Low in saturated fat.' },
+  'น้ำมันมะกอก': { name: 'Olive oil', note: 'Pressed from olives mechanically, not extracted with chemicals.', benefit: 'Most of its fat (55–83%) is oleic acid, a monounsaturated fat.' },
+  'น้ำมันรำข้าว': { name: 'Rice bran oil', note: 'From rice bran (the layer around the grain). Contains gamma-oryzanol naturally.', benefit: 'Contains gamma-oryzanol and phytosterols from rice bran, antioxidant compounds found naturally.' },
+  'สารสกัดจากข้าว': { name: 'Rice extract', note: 'Peptides from Hom Mali and Hom Nil rice bran protein, developed from TISTR research.', benefit: 'Lab studies found that Hom Mali rice bran peptides have antioxidant activity.' },
+  'วิตามินซี': { name: 'Vitamin C', note: 'A water-soluble vitamin. The body cannot make it, so it must come from food.', benefit: 'Contributes to the normal function of the immune system and to collagen formation for skin. One softgel gives 30% of the daily recommended amount.' },
+  'วิตามินอี': { name: 'Vitamin E', note: 'A fat-soluble vitamin, found in plant oils, nuts and seeds.', benefit: 'In the body, vitamin E works as an antioxidant that helps protect cells from damage.' },
+  'แอล-อาร์จีนีน': { name: 'L-arginine', note: 'An amino acid used to build protein, found in protein foods such as meat, fish and dairy.', benefit: 'The body uses it to build protein and turns it into nitric oxide, which helps blood vessels relax.' },
+  'แอล-ออร์นิทีน': { name: 'L-ornithine', note: 'An amino acid not used to build protein. The body makes it from arginine.', benefit: 'Works in the urea cycle, the process the body uses to get rid of excess nitrogen.' },
+  'ไฟโตสเตอรอล': { name: 'Phytosterol', note: 'A compound found naturally in plants, richest in plant oils, nuts, seeds and whole grains.', benefit: 'Shaped much like cholesterol. A normal diet provides about 150–450 mg a day.' },
 };
 const bloodEn: Record<string, { tab: string; title: string; text: string; goal: string; legend: string; link?: string }> = {
   rbc: { tab: 'Red blood cells', title: 'Red blood cells', text: 'They carry oxygen from the lungs to the whole body and bring carbon dioxide back to the lungs. Blood gets its red colour from a protein called haemoglobin.', goal: 'Red blood cells make up about 40% of blood volume.', legend: 'Left: front view · Right: side view. The centre is thinner than the rim, so the cells can bend through tiny vessels.' },
