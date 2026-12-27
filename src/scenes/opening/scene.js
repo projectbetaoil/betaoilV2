@@ -14,7 +14,7 @@ let pace = 1;                      // ช่วงถัดไปยังไม
 const SPEED = 3.35;                 // เล่นเร็วกี่หน่วยต่อวินาทีจริง
 // ความเร็วของเรื่อง [เวลา, เท่าของ SPEED]: ไล่ต่อกันเป็นเส้นโค้งเดียว ไม่เร่งแล้วเบรก
 // ช้าลงตรงข้อความ (เผื่อผู้สูงอายุอ่านทัน) และตอนน้ำมันกลายเป็นกล่องซึ่งรูปทรงเปลี่ยนมากที่สุด
-const RATE = [[0, 1.05], [1.4, 1.05], [2.1, 1.2], [3, .84], [3.6, .86], [4.3, 1.12], [5.3, .7], [5.9, .84], [6.45, 1.05], [7.05, .66], [7.7, .9], [9.8, 1], [11.2, .82], [12.5, .46], [13.4, .5], [14.4, .84], [15.3, 1], [17, .9], [18.4, .82], [19.6, .95]];
+const RATE = [[0, 1.05], [1.4, 1.05], [2.1, 1.2], [3, .84], [3.6, .86], [4.3, 1.12], [5.2, .62], [5.8, .25], [6.35, .25], [6.8, .95], [7.3, .7], [7.8, .36], [8.5, .36], [9.1, .9], [9.8, 1], [11.2, .82], [12.5, .46], [13.4, .5], [14.4, .84], [15.3, 1], [17, .9], [18.4, .82], [19.6, .95]];
 const rate = t => { const i = clamp(RATE.findLastIndex(([a]) => t >= a), 0, RATE.length - 2), [a, x] = RATE[i], [b, y] = RATE[i + 1]; return mix(x, y, io(ramp(t, a, b))); };
 /* ---------- จังหวะของฉาก แก้ตัวเลขตรงนี้ได้เลย (วินาที) ---------- */
 // ช่วงที่ติดกันตั้งให้ซ้อนกันเสมอ: ชิ้นใหม่เริ่มเคลื่อนก่อนชิ้นเดิมหยุด ภาพจึงไหลต่อกัน ไม่หยุดแล้วออกตัวใหม่
@@ -198,8 +198,8 @@ const BUB = [$('b0'), $('b1'), $('b2')];
 const PH = 4651 / 3184;
 const HELD = [.5305, .3835, .1975];              // กล่องในภาพ: กึ่งกลาง x, y และความกว้าง (สัดส่วนของภาพ)
 let W = 0, H = 0, L = null;
-/* หัวเรื่องตัวใหญ่หลังสินค้า: [เริ่มขึ้น, เริ่มหาย] ข้อความอยู่ใน HTML (.hd) */
-const ACTS = [[-1, 1.7], [T.center[0], T.hand[0] + 2.5], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
+/* หัวเรื่องตัวใหญ่หลังสินค้า: [เริ่มขึ้น, เริ่มหาย, ช่วงจาง] ข้อความอยู่ใน HTML (.hd) */
+const ACTS = [[-1, 1.7], [T.center[0] - .2, T.pop[0] - .1, .8], [T.pop[0] + .55, T.hand[0] + 2.5, .8], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
 /* ซอฟต์เจลลอยอยู่หลังฉาก: ใกล้ = ใหญ่ ชัด เลื่อนเร็ว */
 const rnd = i => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); };
 const BEANS = Array.from({ length: 10 }, (_, i) => {
@@ -247,7 +247,8 @@ const pouchY = t => -.24 * L.pouchH * io(ramp(t, T.up[0] - .3, T.up[1])) - ramp(
 function blisterPose(t) {
   const S = L.pouchH * .86, c = io(ramp(t, ...T.center)), o = ramp(t, ...T.blOff) ** 2, w = sway(t), k = glide(ramp(t, T.up[0] - .3, T.center[1] - .2));
   const push = Math.sin(Math.PI * ramp(t, T.pop[0] - .2, T.pop[0] + .35));       // แผงงอรับแรงดันตอนเม็ดหลุด
-  return { x: o * (L.hw + 1.6), y: mix(-.06 * L.pouchH, L.wide ? 0 : -.5, k) + Math.sin(live * 1.1) * .022 * w, z: mix(-.16, 0, c) - push * .12, s: S * mix(1, L.wide ? 1.08 : .95, c),
+  // จอกว้าง: แผงเยื้องขวา หัวเรื่องบรรทัดเดียวจึงไม่ชน
+  return { x: (L.wide ? c * L.hw * .2 : 0) + o * (L.hw + 1.6), y: mix(-.06 * L.pouchH, L.wide ? 0 : -.5, k) + Math.sin(live * 1.1) * .022 * w, z: mix(-.16, 0, c) - push * .12, s: S * mix(1, L.wide ? 1.08 : .95, c),
     ry: -.12 + .34 * Math.sin(io(ramp(t, T.center[0], T.pop[0] + .1)) * Math.PI) - o * .7 + Math.sin(live * .8) * .05 * w, rx: -.05 - push * .08, rz: .02 - o * .25 };
 }
 // ท่าของแต่ละชิ้น = ค่าเฉลี่ยของช่วงเวลาสั้นๆ รอบเวลา t: ทุกท่ากลืนเข้าหากัน ไม่ขยับ หยุด แล้วขยับใหม่เป็นจังหวะๆ · ใกล้จังหวะเม็ดหลุดจากแผงใช้ค่าจริง เม็ดจึงตรงช่อง
@@ -343,7 +344,7 @@ function render(t) {
 
   $('copy').classList.toggle('off', t < T.copy);
   [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + 1.2 + i * .14)).toFixed(3), '--o'));
-  HD.forEach((el, i) => { const a = ACTS[i][0], b = ACTS[i][1] - (i === 1 ? L.wide ? .35 : .55 : 0), o = io(ramp(t, a, a + 1.1)) * (1 - io(ramp(t, b, b + 1.1))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
+  HD.forEach((el, i) => { const a = ACTS[i][0], b = ACTS[i][1] - (i === 2 ? L.wide ? .35 : .55 : 0), d = ACTS[i][2] ?? 1.1, o = io(ramp(t, a, a + d)) * (1 - io(ramp(t, b, b + d))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
   const float = ramp(t, T.move[0], T.move[1]);   // เม็ดลอยเฉพาะฉากจบ ฉากอื่นให้แสงกับเงาใบไม้เป็นพื้นหลังพอ
   put($('beans'), float.toFixed(3)); put($('beans'), float > 0 ? 'visible' : 'hidden', 'visibility');
   if (float > 0) BEANS.forEach(({ el, d, k, x, y, r }, i) => {
@@ -488,7 +489,7 @@ function frame(now) {
   sent = g ? now : 0; if (g) { fences.push([g, g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)]); g.flush(); }
 }
 /* ---------- เล่นเองเมื่อเปิดหน้า ----------
-   เล่นรวดเดียวทั้งเรื่องราว 6 วินาที ไม่ต้องแตะหรือเลื่อน มีปุ่มข้ามตลอด แตะที่ภาพ = พัก แตะอีกที = เล่นต่อจนจบ
+   เล่นรวดเดียวทั้งเรื่องราว 9 วินาที ไม่ต้องแตะหรือเลื่อน มีปุ่มข้ามตลอด แตะที่ภาพ = พัก แตะอีกที = เล่นต่อจนจบ
    0 = รอ 3D พร้อม · 1 = กำลังเล่น · 2 = พัก · 3 = จบ */
 let aim = null, arrived = 0, go = 1;                       // aim = จุดหยุดที่ผู้ใช้เลื่อนไป (null = เล่นเอง)
 let auto = 0, asked = false, hurry = false, ended = 0, skipped = -1e9;      // ended = เวลาที่ภาพจบขึ้นครบ
@@ -516,7 +517,7 @@ $('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => 
    ระหว่างเล่นเองรอบแรก เลื่อนไม่ได้ (กะพริบปุ่มข้ามให้รู้ว่าข้ามได้) · เล่นจบ พัก หรือกดปุ่มลูกศรแล้ว จึงเลื่อนได้
    เลื่อนลงหนึ่งครั้ง = ไปฉากถัดไป · เลื่อนขึ้นหนึ่งครั้ง = ย้อนฉากก่อนหน้า
    ฉากสุดท้ายแล้วเลื่อนลง = หน้าเว็บเลื่อนต่อตามปกติ (ค้างภาพจบไว้ REST ms แรงเลื่อนที่เหลือจะได้ไม่พาข้ามกล่องที่เพิ่งประกอบเสร็จ) */
-const STOPS = [0, 4.12, 6.35, 7.55, 10.6, 13.15, END], REST = 900;
+const STOPS = [0, 4.12, 6.3, 8, 10.6, 13.15, END], REST = 900;
 let stepped = 0, pinned = false, pushed = -1e9;           // pinned = หน้าถูกตรึงอยู่ที่ฉาก, pushed = ผู้ใช้พยายามเลื่อนล่าสุดเมื่อไร
 const atTop = () => Math.abs(root.scrollTop - start) < 24;
 const movie = () => auto === 1 && aim === null;                                                     // กำลังเล่นเองอยู่
