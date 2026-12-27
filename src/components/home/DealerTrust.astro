@@ -131,17 +131,17 @@ const ext = { target: '_blank', rel: 'noopener' };
     </div>
 
     <div class="fda-wrap">
-      <h2 class="fda-h" id="fda-h2" data-rv="up">{t(<>สินค้ามี อย<i>.</i></>, <>Thai FDA registered<i>.</i></>)}</h2>
+      <h2 class="fda-h" id="fda-h2" data-rv="up">{t(<>ได้รับรองจาก อย<i>.</i></>, <>Thai FDA registered<i>.</i></>)}</h2>
       {/* ตรวจเลข อย. ในเว็บนี้เลย: ระบบ อย. ไม่มี API ให้เว็บอื่นเรียกได้ (oryor.com เป็นแอปที่ดึงข้อมูลภายใน ไม่เปิด CORS)
           จึงเทียบกับข้อมูลที่เราบันทึกจากระบบ อย. (fdaRecord ใน src/data/site.ts) ในเครื่องลูกค้า แล้วบอกวันที่ตรวจล่าสุด + ลิงก์ตรวจซ้ำที่เว็บ อย.
           เลขอื่นที่ไม่ใช่ของเรา: บอกว่าไม่ใช่เลขของ BetaOil และพาไปตรวจที่เว็บ อย. (ไม่ได้บอกว่าเลขนั้นปลอม) */}
       <form class="vf fv" data-rv="up" style="--d:.12s" id="fda-check" data-fda={product.fdaNumber} data-oryor={checkUrl} novalidate>
-        <label for="fda-no">{t('ตรวจเลข อย. ได้ที่นี่เลย', 'Check a Thai FDA number here')}</label>
+        <label for="fda-no">{t('เช็คเลข อย. ได้ที่นี่', 'Check a Thai FDA number here')}</label>
         <div class="vrow">
           <input id="fda-no" name="fda" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="40" placeholder={t('เลข 13 หลักบนกล่อง', '13-digit number on the box')} />
           <button type="submit">{t('ตรวจ', 'Check')}</button>
         </div>
-        <button type="button" class="fill" data-fill={product.fdaNumber}>{t(`ใช้เลขบนกล่อง BetaOil: ${product.fdaNumber}`, `Use the BetaOil box number: ${product.fdaNumber}`)}</button>
+        <button type="button" class="fill" data-fill={product.fdaNumber}>{t('เบต้าออยล์ อย. เลขที่', 'BetaOil Thai FDA No.')} <span class="num">{product.fdaNumber}</span></button>
         <div class="vres" aria-live="polite">
           <div class="ok" hidden>
             <p class="vt"><i aria-hidden="true">✓</i>{t('เลข อย. ถูกต้อง ตรงกับ BetaOil', 'Valid number, matches BetaOil')}</p>
@@ -471,6 +471,7 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fda-h { grid-area: h; }
   .fda-h i { font-style: normal; color: var(--red); }
   .vf.fv { grid-area: pill; max-width: 420px; margin-top: 12px; scroll-margin-top: 140px; }
+  .fv .fill .num { white-space: nowrap; }
   .fv .fill { display: block; margin-top: 8px; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 16px; color: #8a5a1a; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
   .fv .fsrc { margin-top: 8px; font-size: 15px; color: #5f6b62; }
   .fv .vacts { margin-top: 6px; }
@@ -558,7 +559,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     .cs { font-size: 16px; }
     .clip .vlink { font-size: 18px; }
     .fda-wrap { max-width: 1040px; margin-top: 64px; grid-template-columns: 370px 1fr; column-gap: 40px; grid-template-areas: "h art" "pill art"; grid-template-rows: auto 1fr; justify-items: start; text-align: left; align-items: start; }
-    .fda-h { font-size: 52px; margin: 130px 0 16px; }
+    .fda-h { font-size: 46px; margin: 130px 0 16px; }
     .fda-art { align-self: start; margin-top: 0; }
   }
   @media (max-width: 319px) { .code { padding-left: 10px; } .code b { font-size: 18px; } .code button { padding: 0 8px; } }
