@@ -3,7 +3,7 @@
 // - HTML ส่วนหัว ปุ่มกรอง กล่องการ์ด อยู่ในหน้าเลย ส่วนแผนที่ (MapLibre ~230 KB gzip + ข้อมูลรีวิว) โหลดเมื่อเลื่อนใกล้ถึงหรือเครื่องว่าง
 // - แผนที่ใช้ข้อมูลในเว็บเราเองทั้งหมด ไม่เรียกเซิร์ฟเวอร์แผนที่ภายนอก
 // - ข้อมูลและสวิตช์ซ่อนเรื่องสุขภาพ: src/data/reviewGlobe.ts · ตัวแผนที่: src/scenes/reviewGlobe.ts
-// - หน้าแรกมีส่วนหัวตามดีไซน์ทีม (รูปรวมลูกค้า + "ดูแลกว่า 2 ล้าน กล่องทั่วโลก" + ปุ่ม) อยู่เหนือลูกโลก · หน้า /reviews/ (full) ไม่มี
+// - หน้าแรกมีส่วนหัวตามดีไซน์ทีม (รูปรวมลูกค้า + จำนวนกล่องที่ขายไปแล้ว + ปุ่ม) อยู่เหนือลูกโลก · หน้า /reviews/ (full) ไม่มี
 import Pic from '@/components/ui/Pic.astro';
 import { reviewFilters, reviewCases, filterOf, ALL, careHeadline as ch, reviewLevels, topProvinces, levelOf, abroad, abroadColor } from '@/data/reviewGlobe';
 interface Props { id?: string; heading?: 'h1' | 'h2'; full?: boolean } // full: แผนที่เต็มจอ (หน้า /reviews/)
@@ -264,7 +264,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-kl i { height: 9px; margin-bottom: 2px; }
   }
 
-  /* ===== ส่วนหัวตามดีไซน์ทีม (หน้าแรก): รูปรวมลูกค้า → "ดูแลกว่า 2 ล้าน กล่องทั่วโลก" → ปุ่มทอง ===== */
+  /* ===== ส่วนหัวตามดีไซน์ทีม (หน้าแรก): รูปรวมลูกค้า → จำนวนกล่องที่ขายไปแล้ว → ปุ่มทอง ===== */
   /* พื้นหลัง: ใช้รูปเดียวกันขยายเต็มความกว้างแล้วเบลอ สีพื้นจึงเข้ากับรูปทุกขนาดจอ (ไฟล์เดียวกัน ไม่โหลดเพิ่ม) + ขอบรูปจริงจางหายทั้ง 4 ด้าน ไม่เห็นเป็นกรอบ */
   .rg-intro { --fade: linear-gradient(transparent, #000 6%, #000 80%, transparent), linear-gradient(#000, #000); /* มือถือ: รูปเต็มความกว้างตามดีไซน์ จางแค่บน-ล่าง */
     position: relative; isolation: isolate; background: #fbf3e8; text-align: center; overflow: hidden; }
@@ -276,6 +276,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg-big { margin: 0 0 18px; color: var(--color-brand); font-weight: 700; line-height: 1.05; letter-spacing: -.01em; }
   .rg-big .l { font-size: 28px; font-style: italic; }
   .rg-big b { font-size: 50px; background: linear-gradient(100deg, #a8742a 0%, #e0ad55 35%, #fff3d0 50%, #e0ad55 65%, #a8742a 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: #a8742a; -webkit-text-fill-color: transparent; }
+  .rg-big .l, .rg-big b { white-space: nowrap; } /* ตัวเลขกับหน่วยอยู่บรรทัดเดียวกันเสมอ เช่น "10 ล้าน" */
   .rg-big .t { display: block; font-size: 28px; margin-top: 4px; }
   .rg-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 22px; border-radius: 10px; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; font: 600 16px/1 var(--font-body); text-decoration: none; box-shadow: 0 6px 16px rgb(120 80 20 / .3); transition: transform .2s, box-shadow .2s; }
   .rg-cta svg { transition: transform .2s; }
