@@ -62,7 +62,7 @@ export const others = [
 
 // ส่วนประกอบที่ไม่สำคัญ (เปลือกซอฟต์เจล)
 export const inactive = [
-  { name: 'เจลาติน', en: 'Edible Gelatin', mg: 100, plain: 'เนื้อเปลือกแคปซูล' },
-  { name: 'กลีเซอรีน', en: 'Glycerin', mg: 100, plain: 'ทำให้เปลือกแคปซูลนิ่ม' },
-  { name: 'น้ำบริสุทธิ์', en: 'Purified Water', mg: 34, plain: 'ส่วนหนึ่งของเปลือกแคปซูล' },
+  { name: 'เจลาติน', en: 'Edible Gelatin', mg: 100, plain: 'เนื้อเปลือกซอฟต์เจล' },
+  { name: 'กลีเซอรีน', en: 'Glycerin', mg: 100, plain: 'ทำให้เปลือกซอฟต์เจลนิ่ม' },
+  { name: 'น้ำบริสุทธิ์', en: 'Purified Water', mg: 34, plain: 'ส่วนหนึ่งของเปลือกซอฟต์เจล' },
 ];

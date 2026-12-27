@@ -134,7 +134,7 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
     case 'products': return R(t(`ร้านมีสินค้า ${activeProducts.length} อย่างค่ะ`, `We sell ${activeProducts.length} products.`), { action: { kind: 'link', label: t('ดูสินค้าทั้งหมด', 'See all products'), href: '/products/' } });
     case 'award': return R(t('ดูรางวัล งานวิจัย และผลตรวจจากห้องแล็บได้ที่หน้านี้ค่ะ', 'See the awards, research and lab results on this page.'), { action: { kind: 'link', label: t('รางวัลและงานวิจัย', 'Awards and research'), href: path('/certifications/') } });
     case 'what': case 'about':
-      return beta ? R(t('BetaOil เป็นอาหารเสริมแบบแคปซูลนิ่ม ทำจากน้ำมันพืช 3 ชนิดกับสารสกัดจากข้าวค่ะ', 'BetaOil is a dietary supplement in soft capsules, made with 3 plant oils and rice extract.'), { action: more })
+      return beta ? R(t('BetaOil เป็นอาหารเสริมแบบซอฟต์เจลนิ่ม ทำจากน้ำมันพืช 3 ชนิดกับสารสกัดจากข้าวค่ะ', 'BetaOil is a dietary supplement in soft capsules, made with 3 plant oils and rice extract.'), { action: more })
         : R(t(`${name} ${p.points?.length ? `มี${p.points.join(' ')} ` : ''}${p.contents ? `บรรจุ ${p.contents} ` : ''}เลข อย. ${p.fdaNumber}`, `${name}, Thai FDA no. ${p.fdaNumber}. Details are in Thai on the product page.`), { action: more });
     case 'thanks': return R(t('ยินดีค่ะ มีอะไรถามเพิ่มได้ตลอดนะคะ', 'You are welcome. Ask me anything else any time.'));
     case 'hello': return R(t('สวัสดีค่ะ น้องนุชเองค่ะ อยากรู้เรื่องไหน พิมพ์ถามได้เลย', 'Hello! What would you like to know?'));

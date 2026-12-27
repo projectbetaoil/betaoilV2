@@ -65,7 +65,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
     {/* ภาพนิ่ง (ไม่มี JS / ลดการเคลื่อนไหว) */}
     <div class="still">
-      <h2><b>BETA OIL</b><span>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span></h2>
+      <h2><b>BETA OIL</b><span>{t('1 กล่อง 10 เม็ด · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span></h2>
       <picture><source type="image/avif" srcset={`${u('box-front')}.avif 480w, ${u('box-front@3x')}.avif 720w`} sizes="(max-width: 719px) 80vw, 480px" /><img src={`${u('box-front')}.webp`} srcset={`${u('box-front')}.webp 480w, ${u('box-front@3x')}.webp 720w`} sizes="(max-width: 719px) 80vw, 480px" width="480" height="343" alt={t('กล่อง BETA OIL', 'BETA OIL box')} loading="lazy" decoding="async" /></picture>
       <ul>{unboxOils.map((x) => <li><b>{x.name}</b><span>{x.mg} {mg}</span></li>)}</ul>
       <a class="order" href={orderHref}>{t('สั่งซื้อ BETA OIL', 'Order BETA OIL')}</a>
