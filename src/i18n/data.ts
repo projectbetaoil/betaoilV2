@@ -76,8 +76,10 @@ const productEn = {
   brief: {
     dose: '1 capsule a day',
     water: 'with plenty of water',
-    storage: 'Keep dry, away from sunlight and moisture',
-    shelfLife: '2 years from the manufacturing date at 25°C',
+    dry: 'Keep it dry',
+    avoid: 'away from sunlight and moisture',
+    shelf: 'Keeps for 2 years',
+    shelfFrom: 'from the manufacturing date at 25°C',
     advice: 'If you have a medical condition or take medicine regularly, ask a doctor or pharmacist before use',
     adviceNote: 'Advice from our store, not on the label',
   },
