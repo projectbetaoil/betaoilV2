@@ -26,6 +26,7 @@ ${arts.length ? arts.map((a) => `- [${a.data.title}](${u(`/articles/${a.id}/`)})
 ## เกี่ยวกับร้าน
 - [เกี่ยวกับเรา](${u('/about/')}): หลักฐานการเป็นตัวแทนจำหน่าย
 - [นโยบายบรรณาธิการ](${u('/editorial-policy/')})
+- ช่องทางซื้อ: ${product.shortName} ไม่มีจำหน่ายใน ${store.notSoldOn.join(', ')} สั่งซื้อได้ที่เว็บไซต์นี้หรือทาง LINE
 - [ติดต่อเรา](${u('/contact/')})
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

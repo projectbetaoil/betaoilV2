@@ -18,6 +18,7 @@ const enCompany = {
   email: site.brand.company.email.replace('รอข้อมูล', 'Pending'),
 };
 const brandEn = { ...site.brand, tagline: 'Softgels with 3 plant oils and rice extract', company: enCompany };
+const shopsEn = `${site.store.notSoldOn.slice(0, -1).join(', ')} or ${site.store.notSoldOn.at(-1)}`;
 const storeEn = {
   ...site.store,
   role: 'authorized dealer of BetaOil products',
@@ -174,6 +175,7 @@ const faqGroupsEn = [
     group: 'Ordering',
     items: [
       { q: 'Who sells on this website?', a: 'Relife Solution is a BetaOil dealer selling through this website.' },
+      { q: `Is BetaOil sold on ${shopsEn}?`, a: `No. BetaOil is not sold on ${shopsEn}. Order on this website or message the store on LINE.` },
       { q: 'Do I need an account to order?', a: 'No. Add products to the cart, fill in your name, address and phone number, and place your order.' },
       { q: 'Can I pay cash on delivery?', a: 'Yes. Choose "Cash on delivery" at checkout, or pay by bank transfer / PromptPay.' },
       { q: 'How soon will my order arrive?', a: 'Pending: shipping policy from the store' },
