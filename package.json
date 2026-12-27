@@ -12,6 +12,7 @@
     "prebuild": "node scripts/build-tokens.mjs",
     "design-assets": "node scripts/design-assets.mjs",
     "icons": "node scripts/build-icons.mjs",
+    "dealer-letter": "node scripts/dealer-letter.mjs",
     "check": "astro check",
     "check:scenes": "tsc -p tsconfig.scenes.json",
     "lint": "eslint .",
