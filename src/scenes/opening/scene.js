@@ -198,7 +198,7 @@ const BUB = [$('b0'), $('b1'), $('b2')];
 const PH = 4651 / 3184;
 const HELD = [.5305, .3835, .1975];              // กล่องในภาพ: กึ่งกลาง x, y และความกว้าง (สัดส่วนของภาพ)
 let W = 0, H = 0, L = null;
-/** @type {HTMLImageElement[]} */
+/** @type {any[]} */
 const OILS = [...document.querySelectorAll('#fat img')];
 /* หัวเรื่องตัวใหญ่หลังสินค้า: [เริ่มขึ้น, เริ่มหาย, ช่วงจาง] ข้อความอยู่ใน HTML (.hd) */
 const ACTS = [[-1, 1.7], [T.center[0] - .2, T.pop[0] - .1, .8], [T.pop[0] + .55, T.hand[0] + 2.5, .8], [T.copy, 99]], HD = [...document.querySelectorAll('.hd')];
