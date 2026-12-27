@@ -11,7 +11,7 @@ import Base from '@/layouts/Base.astro';
 import Pic from '@/components/ui/Pic.astro';
 import { bodyPoints, bodyImage, bodyFocus } from '@/data/body';
 import OrganTabs from '@/components/body/OrganTabs.astro';
-import { bodyReviews, SHOW_HEALTH_STORIES, reviewNote } from '@/data/reviewGlobe';
+import { bodyReviews, SHOW_HEALTH_STORIES, conditionLabel, reviewNote } from '@/data/reviewGlobe';
 import { brand } from '@/data/site';
 
 // คีย์ในฉาก 3D → id หน้าอวัยวะ
@@ -20,7 +20,7 @@ const sceneKey: Record<string, string> = { nape: 'neck' }; // ที่เหล
 const items = bodyPoints.map((p, i) => ({ hi: bodyFocus[p.id], k: sceneKey[p.id] ?? p.id, id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
 const main = items.filter((it) => it.hi);
 // แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) แยกตามจุดที่ลูกค้าพูดถึง
-// SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่บอกชื่ออาการ
+// SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด และป้ายโรค/อาการ (conditionLabel) เหมือนลูกโลกรีวิว
 const reviews = bodyReviews;
 ---
 <Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page">
@@ -105,6 +105,7 @@ const reviews = bodyReviews;
           {reviews.map((c) => (
             <li class="ib-rv-c" data-o={(c.organs ?? []).join(' ')}>
               <img src={`/images/reviews/${c.id}.webp`} width={c.w || 760} height={c.h || 507} alt={`รูปของ${c.name}`} loading="lazy" decoding="async" />
+              {conditionLabel(c) && <span class="ib-rv-sym">{conditionLabel(c)}</span>}
               <h3>{c.name}</h3>
               <p class="ib-rv-m">{[c.age && `${c.age} ปี`, `จ.${c.province}`, 'ทานเบต้าออยล์'].filter(Boolean).join(' · ')}</p>
               {SHOW_HEALTH_STORIES && (c.before || c.after)
@@ -515,6 +516,7 @@ const reviews = bodyReviews;
   .ib-rv-c { flex: 0 0 100%; scroll-snap-align: start; box-sizing: border-box; padding: 0 2px; }
   .ib-rv-c[hidden] { display: none; }
   .ib-rv-c img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 16px; background: #f3e6c8; }
+  .ib-rv-sym { display: inline-block; margin-top: 12px; padding: 4px 14px; border-radius: 99px; background: var(--color-brand); color: #f4cf7a; font-size: 16px; font-weight: 600; }
   .ib-rv-c h3 { margin: 10px 0 2px; font-size: 20px; }
   .ib-rv-m { margin: 0; color: #6f5f45; font-size: 16px; }
   .ib-rv-c blockquote { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: #fbf1dc; font-size: 18px; line-height: 1.55; font-weight: 500; }
