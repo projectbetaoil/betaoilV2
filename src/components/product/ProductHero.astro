@@ -87,7 +87,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     <!-- ภาพสินค้า: ปัดดูได้ -->
     <div class="ph-media">
       <div class:list={['ph-gal', !isBeta && item.tone && 'ph-gal--tone']} style={!isBeta && item.tone ? `--t:${item.tone}` : undefined} data-gal>
-        <!-- มือถือ: ปุ่มกลับไปหน้าเลือกสินค้า (มาจากหน้ารวมสินค้า = ย้อนกลับ จึงได้หมวดและตำแหน่งเลื่อนเดิม) -->
+        <!-- มือถือ: ปุ่มกลับไปหน้าที่มา (ข้อความและการกดอยู่ใน ProductTop.astro) -->
         <a class="ph-back" href={u(shopHref)} data-back><Icon name="chevron-left" size={18} /><span>{t('สินค้าทั้งหมด', 'All products')}</span></a>
         <div class="ph-track" data-track tabindex="0" aria-roledescription={t('แกลเลอรี', 'gallery')} aria-label={t('ภาพสินค้า ปัดซ้ายขวาเพื่อดูภาพถัดไป', 'Product photos. Swipe left or right for the next photo')}>
           <figure class="ph-slide" data-slide aria-label={t('ชุดที่เลือก', 'Selected set')}>
@@ -218,14 +218,6 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
 </section>
 
 <script>
-  // ปุ่มกลับ: ถ้าเพิ่งมาจากหน้ารวมสินค้าในเว็บเดียวกัน ใช้ history.back() หน้ารวมจะคืนหมวดและตำแหน่งเลื่อนเดิม
-  document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
-    try {
-      const ref = new URL(document.referrer);
-      const list = new URL((e.currentTarget as HTMLAnchorElement).href);
-      if (ref.origin === location.origin && ref.pathname === list.pathname && history.length > 1) { e.preventDefault(); history.back(); }
-    } catch { /* ไม่มี referrer: ไปตามลิงก์ */ }
-  });
   import { add } from '@/lib/cart';
   import { tx, isEn } from '@/i18n/client';
 
@@ -569,7 +561,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     .ph-3d { top: auto; bottom: 8px; left: 8px; min-height: 44px; padding: 0 10px; border-radius: 999px; background: rgb(255 255 255 / .9); font-size: 16px; }
     .ph-count { top: 12px; right: 12px; font-size: 16px; }
   }
-  .ph-back { position: absolute; left: 10px; top: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 12px 0 6px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 2px 8px rgb(0 0 0 / .12); color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; }
+  .ph-back { position: absolute; left: 10px; top: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 999px; background: rgb(255 255 255 / .92); box-shadow: 0 2px 8px rgb(0 0 0 / .12); color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; }
   .ph-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   @media (min-width: 960px) { .ph-back { display: none; } }
   @media (max-width: 959px) { .ph-3d { top: auto; bottom: 8px; left: 8px; } }
