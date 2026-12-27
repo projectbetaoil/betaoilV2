@@ -3,7 +3,7 @@
 // เลื่อนจอแล้วเปลี่ยนจุดทีละจุด (ฉากค้างจอด้วย CSS sticky) · แถบความคืบหน้าเส้นต่อจุด แตะเลขเพื่อข้ามไปจุดนั้น
 // การเปลี่ยนภาพเป็น CSS transition ล้วน: JS แค่คำนวณว่าอยู่จุดไหนแล้วสลับ class (ไม่เขียน style ทุกเฟรม) ลื่นบนมือถือ
 // เลย์เอาต์: มือถือแนวตั้ง = หัวข้อ / แถบคืบหน้า / รูป / คำอธิบาย · จอกว้าง = รูปใหญ่ด้านซ้าย ข้อความด้านขวา
-// กรอบเขียวชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring) · ท้ายฉาก: ปุ่มดูรูปทั้ง 7 จุด + ตรวจเลข อย. + ปุ่มสั่งซื้อ
+// กรอบแดงชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring) · ท้ายฉาก: ปุ่มดูรูปทั้ง 7 จุด + ตรวจเลข อย. + ปุ่มสั่งซื้อ
 // ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps) · ตรวจเลข อย. อยู่ที่เดียวใน DealerTrust (#fda-check)
 import Pic from '@/components/ui/Pic.astro';
 import { designFor, siteFor } from '@/i18n/data';
@@ -140,7 +140,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       zd.classList.toggle('nofk', it.fda);
       z = 1; zd.classList.remove('zoomed');
       if (!zd.open) zd.showModal();
-      // เปิดมาแล้วซูมไปที่จุดไฮไลต์ (กรอบเขียว) ทันที ให้กรอบกินราว 60% ของจอ แล้วเลื่อนให้อยู่กลาง
+      // เปิดมาแล้วซูมไปที่จุดไฮไลต์ (กรอบแดง) ทันที ให้กรอบกินราว 60% ของจอ แล้วเลื่อนให้อยู่กลาง
       const r = it.ring;
       zring.hidden = !r; zspot.hidden = true;
       if (r) Object.assign(zring.style, { left: `${r[0]}%`, top: `${r[1]}%`, width: `${r[2]}%`, height: `${r[3]}%` });
@@ -276,7 +276,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .slide { display: grid; gap: 12px; justify-items: center; width: min(92vw, 520px); text-align: center; }
   .card { position: relative; width: 100%; padding: 0; border-radius: 20px; border: 6px solid #fff; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 2px 6px rgb(90 62 10 / .12), 0 24px 48px -12px rgb(90 62 10 / .38); overflow: hidden; }
   .card :global(img) { display: block; width: 100%; height: auto; }
-  .ring { position: absolute; border: 3px solid #1f9d46; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(31 157 70 / .6); pointer-events: none; }
+  .ring { position: absolute; border: 3px solid #e0271b; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(224 39 27 / .6); pointer-events: none; }
   .badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; font-size: 16px; box-shadow: 0 4px 10px rgb(211 23 15 / .4); }
   .real:not(.anim) .badge, .real:not(.anim) .rnav, .real:not(.anim) .caps { display: none; }
   .cap i { display: block; font-style: normal; font-size: 16px; font-weight: 600; color: #9a6a10; }
@@ -475,7 +475,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .zin { position: relative; flex: none; }
   .zv picture { display: contents; }
   .zv img { display: block; width: 100%; max-width: none; height: auto; user-select: none; -webkit-user-select: none; }
-  .zring { position: absolute; border: 3px solid #1f9d46; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .8), 0 0 24px rgb(31 157 70 / .7); pointer-events: none; animation: zr 1.4s ease-in-out 2; }
+  .zring { position: absolute; border: 3px solid #ff3b2f; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .8), 0 0 24px rgb(255 59 47 / .7); pointer-events: none; animation: zr 1.4s ease-in-out 2; }
   @keyframes zr { 50% { opacity: .35; } }
   .zspot { position: absolute; border-radius: 12px; box-shadow: 0 0 0 9999px rgb(10 8 4 / .62); pointer-events: none; transition: all .3s ease; }
   .zspot.fk { outline: 3px solid #e0271b; }

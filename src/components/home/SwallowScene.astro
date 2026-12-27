@@ -1,0 +1,184 @@
+---
+// ฉาก "กลืนเบต้าออยล์" (27 ธ.ค. 2569): พี่บินกำลังทานแคปซูล → เม็ดไหลลงคอตามการเลื่อน → ต่อเข้าส่วนร่างกาย (BodyMap)
+// - ภาพพี่บินเป็นภาพเดียวกับส่วนวิธีทาน (HowToTake) ทำแค่ย่อขยายและเลื่อนทั้งภาพ ห้ามแต่งหน้า ท่าทาง หรือวางเม็ดซ้อนบนใบหน้า
+//   ⚠ ถ้าต้องถอดภาพผู้นำเสนอ (ดูหมายเหตุสิทธิ์ใน HowToTake.astro) ให้ถอดฉากนี้ด้วย
+// - หลอดอาหารเป็นภาพจำลองทั่วไป วาดด้วย scripts/bake-throat.mjs เป็นภาพนิ่ง ฉากนี้ไม่ใช้ WebGL
+// - ⚠ กฎ อย.: บอกแค่ทางที่เม็ดผ่าน (คอ → กระเพาะ) ห้ามบอกว่าไปทำอะไรกับอวัยวะ · คำแนะนำการทานตามฉลาก
+// - ช่วงท้าย เม็ดเล็กไหลต่อบนภาพร่างกาย: สคริปต์ใส่เม็ดลงใน .bm-pic ของ BodyMap เอง (ไม่มี .bm-pic ก็แค่ไม่แสดง)
+// ภาษาไทยอย่างเดียว เหมือน BodyMap
+const P = '/images/design/howto/presenter', T = '/images/design/swallow/throat';
+const GEL = '/images/design/unbox/gel@3x';
+---
+<section class="swal" data-swallow aria-label="เบต้าออยล์ 1 แคปซูล จากปากถึงกระเพาะอาหาร">
+  <div class="swal-pin">
+    <div class="swal-photo">
+      <picture>
+        <source media="(min-aspect-ratio: 1/1)" type="image/avif" srcset={`${P}-960.avif 960w, ${P}-1464.avif 1464w`} sizes="100vw" width="1464" height="1075" />
+        <source media="(min-aspect-ratio: 1/1)" type="image/webp" srcset={`${P}-960.webp 960w, ${P}-1464.webp 1464w`} sizes="100vw" width="1464" height="1075" />
+        <source type="image/avif" srcset={`${P}-m-480.avif 480w, ${P}-m-860.avif 860w`} sizes="150vw" />
+        <img src={`${P}-m-860.webp`} width="860" height="1015" alt="ผู้นำเสนอกำลังทานเบต้าออยล์ 1 แคปซูล พร้อมน้ำเปล่า" loading="lazy" decoding="async" />
+      </picture>
+    </div>
+    <div class="swal-throat">
+      <picture class="swal-tube">
+        <source type="image/avif" srcset={`${T}-840.avif 840w, ${T}-1440.avif 1440w`} sizes="(min-aspect-ratio: 1/1) 116svh, 200vw" />
+        <img src={`${T}-1440.webp`} srcset={`${T}-840.webp 840w, ${T}-1440.webp 1440w`} sizes="(min-aspect-ratio: 1/1) 116svh, 200vw" width="1440" height="2520" alt="ภาพจำลองหลอดอาหาร" loading="lazy" decoding="async" />
+      </picture>
+      <picture class="swal-gel"><source type="image/avif" srcset={`${GEL}.avif`} /><img src={`${GEL}.webp`} width="570" height="357" alt="" loading="lazy" decoding="async" /></picture>
+    </div>
+    <div class="swal-cap" data-c="0"><b>เบต้าออยล์ 1 แคปซูล</b><span>ดื่มน้ำตามมากๆ</span></div>
+    <div class="swal-cap" data-c="1"><b>ไหลผ่านลำคอ</b><span>ภาพจำลอง</span></div>
+    <div class="swal-cap" data-c="2"><b>ลงสู่กระเพาะอาหาร</b><span>ภาพจำลอง</span></div>
+  </div>
+</section>
+
+<style>
+  /* ===== ภาพนิ่ง (ค่าเริ่มต้น: ลดการเคลื่อนไหว หรือเครื่องสเปกต่ำ) ===== */
+  .swal { background: var(--cv); }
+  .swal-pin { position: relative; overflow: hidden; }
+  .swal-photo { overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent); }
+  .swal-photo img { display: block; width: 100%; height: min(120vw, 76svh); object-fit: cover; object-position: 24% 40%; }
+  .swal-throat { position: relative; height: 560px; overflow: hidden; }
+  .swal-tube { position: absolute; left: 50%; top: -90px; width: 520px; margin-left: -260px; }
+  .swal-tube img, .swal-gel img { display: block; width: 100%; height: auto; }
+  .swal-gel { position: absolute; left: 50%; top: 270px; width: 110px; margin: -34px 0 0 -55px; rotate: 82deg; }
+  .swal-cap { width: fit-content; margin: 14px auto; padding: 10px 22px 12px; border-radius: 20px; background: rgb(255 253 246 / .9); color: #2b1a0c; text-align: center; box-shadow: 0 6px 22px -8px rgb(90 60 10 / .35); }
+  .swal-cap b { display: block; font-size: clamp(24px, 6.6vw, 40px); line-height: 1.3; }
+  .swal-cap span { display: block; font-size: 18px; line-height: 1.4; color: #5a4526; }
+  .swal:not(.anim) .swal-cap[data-c='1'] { display: none; }
+  .swal:not(.anim) .swal-pin { display: flex; flex-direction: column; }
+  .swal:not(.anim) .swal-throat { order: 1; -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent); }
+  .swal:not(.anim) .swal-cap[data-c='2'] { order: 2; }
+
+  /* ===== เลื่อนแล้วขยับ (สคริปต์ใส่ .anim) ===== */
+  /* --u = 1 หน่วยของภาพหลอดอาหาร (ภาพกว้าง 4 สูง 7 หน่วย) */
+  .anim { --u: min(29svh, 50vw); height: 420svh; }
+  @media (pointer: coarse) { .anim { height: calc(var(--vh, 1vh) * 460); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
+  .anim .swal-pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); }
+  .anim .swal-photo, .anim .swal-throat { position: absolute; inset: 0; height: auto; }
+  .anim .swal-photo picture { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .anim .swal-photo img { width: 100%; height: 100%; object-fit: fill; }
+  .anim .swal-tube { width: calc(var(--u) * 4); margin-left: calc(var(--u) * -2); top: 0; }
+  .anim .swal-gel { top: 50%; width: calc(var(--u) * .86); margin: calc(var(--u) * -.27) 0 0 calc(var(--u) * -.43); rotate: none; filter: drop-shadow(0 6px 10px rgb(90 20 10 / .45)); }
+  .live .swal-photo picture, .live .swal-tube, .live .swal-gel { will-change: transform; }
+  .anim .off { visibility: hidden; }
+  .anim .swal-cap { position: absolute; left: 0; right: 0; top: 18px; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); opacity: 0; transform: translateY(14px); transition: opacity .35s, transform .35s; }
+  .anim .swal-cap.on { opacity: 1; transform: none; }
+  @media (min-aspect-ratio: 1/1) and (min-width: 720px) {
+    .anim .swal-cap { left: 62%; right: auto; margin: 0; top: 42%; translate: 0 -50%; text-align: left; background: none; box-shadow: none; padding: 0; max-width: 36%; }
+    .anim .swal-cap b { font-size: clamp(30px, 3.6vw, 60px); line-height: 1.25; text-shadow: 0 0 22px rgb(255 253 246 / .9); }
+    .anim .swal-cap span { font-size: 22px; }
+    /* ช่วงหลอดอาหาร: ข้อความทับภาพบางส่วน จึงมีพื้นรอง */
+    .anim .swal-cap:not([data-c='0']) { left: 66%; padding: 14px 26px 16px; background: rgb(255 253 246 / .92); box-shadow: 0 10px 30px -12px rgb(90 60 10 / .4); }
+    .anim .swal-cap:not([data-c='0']) b { font-size: clamp(26px, 2.8vw, 46px); }
+  }
+  @media (max-height: 420px) { .anim .swal-cap span { font-size: 16px; } }
+
+  /* เม็ดเล็กบนภาพร่างกาย (อยู่ใต้จุดกดและป้าย) */
+  :global(.swal-drop) { position: absolute; left: 50%; top: 0; width: 7.5%; margin-left: -3.75%; opacity: 0; pointer-events: none; filter: drop-shadow(0 0 10px rgb(255 196 60 / .95)); }
+  :global(.swal-drop img) { display: block; width: 100%; height: auto; rotate: 86deg; }
+</style>
+
+<script>
+  import { calm, syncHeaderVar, headerH } from '@/lib/motion';
+  import { onTier } from '@/lib/quality';
+  const sec = document.querySelector<HTMLElement>('[data-swallow]');
+  if (sec && !calm()) {
+    syncHeaderVar();
+    sec.classList.add('anim');
+    const $ = <T extends HTMLElement>(s: string) => sec.querySelector<T>(s)!;
+    const pin = $('.swal-pin'), photo = $('.swal-photo'), pic = $('.swal-photo picture'), throat = $('.swal-throat'), tube = $('.swal-tube'), gel = $('.swal-gel');
+    const caps = [...sec.querySelectorAll<HTMLElement>('.swal-cap')];
+    const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0), mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    const span = (a: number, b: number, v: number) => clamp((v - a) / (b - a)), ease = (v: number) => v * v * (3 - 2 * v);
+    const wide = matchMedia('(min-aspect-ratio: 1/1)');
+    const M = { w: 1, h: 1, u: 1, iw: 1, ih: 1, x0: 0, y0: 0, mx: 0, my: 0 };
+    // วัดเฉพาะตอนจอเปลี่ยนขนาด ไม่วัดระหว่างเลื่อน
+    const measure = () => {
+      M.w = pin.clientWidth || 1; M.h = pin.clientHeight || 1; M.u = tube.offsetWidth / 4;
+      // ภาพเต็มจอแบบ cover · mouth = ตำแหน่งปากในภาพ (สัดส่วน) ใช้เป็นจุดที่กล้องซูมเข้า
+      const d = wide.matches, ar = d ? 1464 / 1075 : 860 / 1015, mouth = d ? [.246, .443] : [.4165, .407];
+      M.iw = Math.max(M.w, M.h * ar); M.ih = M.iw / ar;
+      M.mx = M.iw * mouth[0]!; M.my = M.ih * mouth[1]!;
+      M.x0 = Math.min(0, Math.max(M.w - M.iw, M.w * (d ? .27 : .47) - M.mx));
+      M.y0 = Math.min(0, Math.max(M.h - M.ih, M.h * .46 - M.my));
+      pic.style.width = `${M.iw}px`; pic.style.height = `${M.ih}px`;
+    };
+    const S = { p: 0 };
+    let cap = -1;
+    const draw = () => {
+      const p = S.p;
+      // 1) พี่บินทานแคปซูล: กล้องค่อยๆ เข้าใกล้ปาก แล้วภาพจางออกก่อนเม็ดในฉากถัดไปจะโผล่
+      const z = ease(span(.04, .32, p)), s = mix(1, 2.7, z);
+      const x = mix(M.x0 + M.mx, M.w / 2, z) - M.mx * s, y = mix(M.y0 + M.my, M.h / 2, z) - M.my * s;
+      pic.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
+      const out = span(.23, .31, p);
+      photo.style.opacity = (1 - out).toFixed(3);
+      photo.classList.toggle('off', out >= 1);
+      // 2) ในลำคอ: ภาพหลอดอาหารเลื่อนขึ้น เม็ดอยู่กลางจอ จึงเห็นเป็นเม็ดไหลลง
+      const t = span(.31, 1, p), into = ease(span(.3, .39, p)), end = span(.91, 1, p);      // ภาพพี่บินจางหมดก่อน หลอดอาหารค่อยขึ้น ไม่ซ้อนบนใบหน้า
+      throat.classList.toggle('off', into <= 0);
+      tube.style.opacity = into.toFixed(3);
+      tube.style.transform = `translate3d(0,${(M.h / 2 - mix(.75, 6.2, t) * M.u).toFixed(1)}px,0)`;
+      // เม็ดส่ายเบาๆ ตามผนัง และหมุนนิดหน่อย ท้ายฉากย่อเล็กลงแล้วไหลออกขอบล่างไปหาภาพร่างกาย (หลอดอาหารไม่จางหาย เลื่อนพ้นจอไปเอง จึงไม่มีช่วงจอว่าง)
+      const grow = ease(span(.34, .44, p)), sway = Math.sin(t * 9) * .05 * (1 - end);
+      const gs = mix(.35, 1, grow) * mix(1, .4, ease(end));
+      const gy = (mix(-.5, 0, grow) + Math.sin(t * 13) * .07) * M.u + ease(end) * M.h * .62;
+      gel.style.opacity = grow.toFixed(3);
+      gel.style.transform = `translate3d(${(sway * M.u).toFixed(1)}px,${gy.toFixed(1)}px,0) rotate(${(84 + Math.sin(t * 7) * 13).toFixed(1)}deg) scale(${gs.toFixed(3)})`;
+      const c = p < .22 ? 0 : p > .38 && p < .68 ? 1 : p > .73 && p < .95 ? 2 : -1;
+      if (c !== cap) { caps.forEach((el, n) => el.classList.toggle('on', n === c)); cap = c; }
+    };
+    measure(); draw();
+    new IntersectionObserver(([en]) => sec.classList.toggle('live', !!en?.isIntersecting), { rootMargin: '30% 0px' }).observe(sec);
+
+    // 3) เม็ดเล็กไหลต่อบนภาพร่างกาย: ปาก → ลำคอ → กระเพาะ แล้วจางไป
+    const fig = document.querySelector<HTMLElement>('#body .bm-pic, #body .bm-fig');
+    const drop = document.createElement('div');
+    drop.className = 'swal-drop'; drop.setAttribute('aria-hidden', 'true');
+    drop.append(Object.assign(new Image(570, 357), { loading: 'lazy', decoding: 'async', alt: '', src: '/images/design/unbox/gel.webp' }));
+    if (fig) { const hot = fig.querySelector('.hot'); if (hot) hot.before(drop); else fig.append(drop); }
+    const D = { p: 0 };
+    let figH = 0;
+    const fall = () => {
+      drop.style.opacity = (span(0, .12, D.p) * (1 - span(.86, 1, D.p))).toFixed(3);
+      drop.style.transform = `translate3d(0,${(figH * mix(.2, .66, D.p)).toFixed(1)}px,0)`;
+    };
+
+    // ตำแหน่งวัดสดทุกเฟรมที่เลื่อน (ไม่จำค่าไว้แบบ ScrollTrigger): ส่วนบนของหน้ายังยืดหดได้ตอนรูปและฉากอื่นทยอยโหลด จำไว้แล้วจะเดินเร็วเกิน
+    const end = fig ?? sec;
+    let raf = 0, last = 0, off = false;
+    const step = (now: number) => {
+      const hdr = headerH(), r = sec.getBoundingClientRect(), f = end.getBoundingClientRect(), vh = hdr + M.h;
+      const p = clamp((hdr - r.top) / Math.max(1, r.height - M.h)), d = fig ? clamp((vh * .62 - f.top) / Math.max(1, vh * .62 - hdr)) : 0;
+      figH = f.height;
+      // ไหลตามนุ่มๆ · เฟรมแรกหลังหยุดนิ่งนับเป็น 1 เฟรมปกติ
+      const k = 1 - Math.exp(-(last ? Math.min(now - last, 100) : 16) / 110);
+      last = now;
+      const go = (o: { p: number }, to: number) => { o.p = Math.abs(to - o.p) < .0004 ? to : o.p + (to - o.p) * k; return o.p !== to; };
+      const more = [go(S, p), go(D, d)].some(Boolean);
+      draw(); fall();
+      raf = more ? requestAnimationFrame(step) : 0;
+      if (!raf) last = 0;
+    };
+    const kick = () => { if (!raf && !off) raf = requestAnimationFrame(step); };
+    // ทำงานเฉพาะตอนฉากหรือภาพร่างกายอยู่ใกล้จอ
+    const seen = new Set<Element>();
+    const near = new IntersectionObserver((es) => {
+      for (const e of es) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }
+      removeEventListener('scroll', kick);
+      if (seen.size) addEventListener('scroll', kick, { passive: true });
+      kick();
+    }, { rootMargin: '60% 0px' });
+    near.observe(sec); if (fig) near.observe(fig);
+    new ResizeObserver(() => { if (!off) { measure(); kick(); } }).observe(pin);
+
+    // เครื่องไม่ไหวระหว่างใช้: เปลี่ยนเป็นภาพนิ่ง เฉพาะตอนฉากอยู่ใต้จอ หน้าจะได้ไม่กระโดด
+    onTier((q) => {
+      if (q !== 'low' || off || sec.getBoundingClientRect().top < innerHeight) return;
+      off = true; near.disconnect(); removeEventListener('scroll', kick); cancelAnimationFrame(raf); drop.remove();
+      sec.classList.remove('anim');
+      for (const el of [pic, photo, throat, tube, gel]) { el.removeAttribute('style'); el.classList.remove('off'); }
+    });
+  }
+</script>
