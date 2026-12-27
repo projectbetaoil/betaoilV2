@@ -55,7 +55,7 @@ export const store = {
   // ต่อท้ายด้วย "หากพบ ให้สงสัยว่าเป็นของปลอม" (เจ้าของร้านสั่ง 27 ธ.ค. 2569) ⚠ ใช้คำว่า "ให้สงสัย" ห้ามฟันธงว่าเป็นของปลอม · ถ้าวันหนึ่งเปิดร้านบนแพลตฟอร์มไหน ให้ลบชื่อออกจากที่นี่
   notSoldOn: ['Lazada', 'Shopee', 'TikTok'],
   // ชื่อผู้ถือบัตร/หนังสือแต่งตั้ง: ในดีไซน์ชื่อไม่ตรงกับรูปบัตรเดิม รอยืนยัน
-  appointment: { year: '2569', period: '1 มกราคม – 31 ธันวาคม 2569', holder: null as string | null, letterNo: null as string | null },
+  appointment: { year: '2569', period: '1 มกราคม – 31 ธันวาคม 2569', holder: null as string | null, letterNo: null as string | null, letterImg: 'dealer-letter-2569' }, // letterImg: รูปจาก npm run dealer-letter (ได้หนังสือปีใหม่ ดูวิธีใน scripts/dealer-letter.mjs)
   // ประกาศจากผู้จัดจำหน่ายว่าเราเป็นตัวแทนที่ถูกต้อง (มีรูปบุคคลและเบอร์โทร: รอเจ้าของอนุมัติก่อนขึ้นรูป)
   dealerProof: 'มีประกาศยืนยันจากผู้จัดจำหน่ายว่า บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด เป็นตัวแทนจำหน่ายที่ถูกต้อง',
 };
