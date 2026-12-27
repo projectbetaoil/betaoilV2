@@ -22,7 +22,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     <div class="co-art">
       {/* ภาพบริษัทแยกเป็นชั้น: ฉากอาคาร + ผู้บริหาร 2 ท่านเป็นภาพตัดแยก (จากไฟล์ดีไซน์) จึงขยับเข้าฉากและเคลื่อนไหวได้ทีละคน */}
       <div class="co-stage" data-rv="duo" role="img" aria-label={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')}>
-        <Pic class="co-bg" name="company-bg" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt="" mobile={{ name: 'company-bg-m2', w: 780, h: 1040, media: '(max-width: 559px)' }} />
+        <Pic class="co-bg" name="company-bg" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt="" mobile={{ name: 'company-bg-m3', w: 780, h: 975, media: '(max-width: 559px)' }} />
         <span class="fd fl"><Pic name="founder-l" w={187} h={359} sizes="(max-width: 559px) 44vw, (max-width: 1119px) 24vw, 270px" alt="" /></span>
         <span class="fd fr"><Pic name="founder-r" w={251} h={336} sizes="(max-width: 559px) 59vw, (max-width: 1119px) 33vw, 360px" alt="" /></span>
       </div>
@@ -316,9 +316,11 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fl { left: 51.1%; width: 24.02%; z-index: 1; }
   .fr { left: 66.58%; width: 32.22%; z-index: 2; }
   .co-bg :global(img), .fd { translate: calc(var(--px, 0) * var(--k, -6px)) calc(var(--py, 0) * var(--k, -6px)); transition: translate .5s ease-out; }
-  /* มือถือ: ฉากแนวตั้ง (company-bg-m2) จัดวางโลโก้ อาคาร และคนใหม่ให้ใหญ่ขึ้นราว 1.8 เท่า · ระยะห่างระหว่าง 2 ท่านคงสัดส่วนเดิม */
+  /* มือถือ: ฉากแนวตั้ง 4:5 (company-bg-m3) จัดวางโลโก้ อาคาร และคนใหม่ให้ใหญ่ขึ้นราว 1.8 เท่า · ระยะห่างระหว่าง 2 ท่านคงสัดส่วนเดิม */
   @media (max-width: 559px) {
-    .co-art { -webkit-mask-image: linear-gradient(180deg, transparent, #000 8%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 8%, #000 88%, transparent); }
+    .co-art { -webkit-mask-image: linear-gradient(180deg, transparent, #000 4%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 4%, #000 88%, transparent); }
+    .co-stage { aspect-ratio: 4 / 5; }
+    .co-bg :global(img) { aspect-ratio: 4 / 5; object-fit: cover; }
     .fl { left: 7%; width: 43.9%; }
     .fr { left: 35.3%; width: 58.9%; }
     .g1 { left: 5%; top: 45%; } /* ไม่ให้เม็ดเจลบังโลโก้และป้ายอาคาร */
