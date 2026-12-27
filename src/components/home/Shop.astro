@@ -4,7 +4,7 @@
 // - ราคาและส่วนที่ประหยัด คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
 //   ⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง (คำสั่งร้าน ธ.ค. 2569) · ส่วนที่ประหยัด = ราคา 1 กล่อง × จำนวนกล่อง − ราคาชุด (ตัวเลขจริง)
 // - ป้ายบนปุ่มชุด (เช่น "ขายดีสุด") มาจาก badge ใน product.packs เท่านั้น ร้านเป็นผู้ยืนยัน · ไม่มี "คุ้มที่สุด" หรือนับถอยหลัง ไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
-// - ภาพกองกล่องตามจำนวนจริง: public/images/product/shop-{1,4,8,15,24}-*.webp สร้างด้วย scripts/product-shots/shop_packs.cjs + shop_packs.py (ใช้เฉพาะส่วนนี้)
+// - ภาพกองกล่องตามจำนวนจริง: public/images/product/shop-set-{1,4,8,15,24}-*.webp สร้างด้วย scripts/product-shots/shop_packs.cjs + shop_packs.py (ใช้เฉพาะส่วนนี้)
 // - พี่บินอยู่ในการ์ดใบเดียวกันทุกชุด (ภาพนิ่ง ไม่โหลดซ้ำตอนเปลี่ยนชุด) กองกล่องวางด้านหน้าและเปลี่ยนตามชุดที่เลือก
 //   ภาพ: public/images/product/bin-shop-*.webp ตัดจาก src/scenes/opening/img/bin.webp ใน repo betaoilV2 ช่วงศีรษะถึงเอว ไม่แต่งใบหน้า
 // - ตัวอักษรมี 4 ระดับ: หัวข้อ > ราคา > จำนวนกล่อง > รายละเอียด (ไม่ต่ำกว่า 16px) · .ph = วลีที่ตัดบรรทัดทั้งก้อน ไม่ให้คำขาดกลางประโยค
@@ -21,10 +21,10 @@ const money = (n: number) => `฿${Math.round(n).toLocaleString(locale)}`;
 const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - (p.price ?? 0) : 0);
 const boxes = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
 const BIN_SIZES = '(min-width: 1024px) 440px, (min-width: 720px) 370px, 250px';
-const PACK_SIZES = '(min-width: 1024px) 380px, (min-width: 720px) 400px, 250px';
-// ขนาดจริงของภาพ shop-N-800 (สูง) สคริปต์ shop_packs.py พิมพ์ให้
-const PACK_H: Record<number, number> = { 1: 714, 4: 540, 8: 578, 15: 533, 24: 631 };
-const img = (n: number) => `/images/product/shop-${n}`;
+const PACK_SIZES = '(min-width: 720px) 350px, 66vw';
+// ขนาดจริงของภาพ shop-set-N-800 (สูง) สคริปต์ shop_packs.py พิมพ์ให้
+const PACK_H: Record<number, number> = { 1: 906, 4: 773, 8: 835, 15: 977, 24: 1271 };
+const img = (n: number) => `/images/product/shop-set-${n}`;
 ---
 <section id="order" class="shop" aria-labelledby="shop-h">
   {packs.length ? (
@@ -60,7 +60,7 @@ const img = (n: number) => `/images/product/shop-${n}`;
               </p>
               {save(p) > 0 && <p class="sv">{t(`ประหยัด ${money(save(p))} เทียบกับซื้อทีละกล่อง`, `Save ${money(save(p))} vs. single boxes`)}</p>}
             </div>
-            <picture class="pv" aria-hidden="true">
+            <picture class="pv" aria-hidden="true" style={`--r:${(800 / PACK_H[p.boxes]).toFixed(3)}`}>
               <source type="image/avif" srcset={`${img(p.boxes)}-480.avif 480w, ${img(p.boxes)}-800.avif 800w`} sizes={PACK_SIZES} />
               <img src={`${img(p.boxes)}-480.webp`} srcset={`${img(p.boxes)}-480.webp 480w, ${img(p.boxes)}-800.webp 800w`} sizes={PACK_SIZES} width="800" height={PACK_H[p.boxes]} alt="" loading="lazy" decoding="async" />
             </picture>
@@ -168,17 +168,19 @@ const img = (n: number) => `/images/product/shop-${n}`;
   .pk:has(input:checked)::after { content: '✓'; position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #c5a059; color: #fff; font-size: 16px; font-weight: 700; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px #fff; }
   .pk:has(.tag):has(input:checked)::after { top: auto; bottom: -8px; } /* ปุ่มที่มีป้าย: เครื่องหมายถูกอยู่มุมล่าง ไม่ทับป้ายบนจอแคบ */
   .pk:has(input:focus-visible) { outline: 3px solid #c5a059; outline-offset: 2px; }
-  /* การ์ดชุดที่เลือก: บน = พี่บินกับกองกล่องของชุดที่เลือก · ล่าง = จำนวนและราคา (--st = ความสูงของส่วนภาพ) */
-  .det { --st: 250px; position: relative; overflow: hidden; margin-top: 12px; border-radius: 16px; background: linear-gradient(#f3e3b8, #e2c583) top / 100% var(--st) no-repeat #fff; box-shadow: 0 14px 36px -18px rgb(90 62 10 / .3); }
-  .bin { position: absolute; left: -9%; top: 0; display: flex; align-items: flex-end; width: 70%; height: var(--st); }
+  /* การ์ดชุดที่เลือก: บน = พี่บินกับกองกล่องของชุดที่เลือก · ล่าง = จำนวนและราคา (--st = ความสูงของฉากพี่บิน · --ct = เคาน์เตอร์ด้านหน้าที่กล่องวางอยู่) */
+  .det { --st: 256px; --ct: 46px; position: relative; overflow: hidden; margin-top: 12px; border-radius: 16px; background: linear-gradient(#fdf5df, #f1dfb3) 0 var(--st) / 100% var(--ct) no-repeat, linear-gradient(#f3e3b8, #e2c583) top / 100% var(--st) no-repeat #fff; box-shadow: 0 14px 36px -18px rgb(90 62 10 / .3); }
+  .bin { position: absolute; left: -12%; top: 0; display: flex; align-items: flex-end; width: 72%; height: var(--st); }
   .bin img { display: block; width: 100%; height: calc(100% - 10px); object-fit: contain; object-position: left bottom; }
-  .dt { position: relative; padding: var(--st) 16px 0; text-align: center; }
+  .dt { position: relative; padding: calc(var(--st) + var(--ct)) 16px 0; text-align: center; }
   .dt[hidden] { display: none; }
-  .dtx { box-sizing: border-box; min-height: 162px; padding: 26px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
-  /* กองกล่องยืนหน้าพี่บิน ล้ำลงมาใต้ขอบทองเล็กน้อยให้มีมิติ · --w = ความกว้างตามรูปทรงของแต่ละชุด (เว้นหน้าและกล่องในมือพี่บินไว้) */
-  .pv { --w: 73%; position: absolute; right: -2%; top: calc(var(--st) + 18px); width: var(--w); transform: translateY(-100%); filter: drop-shadow(0 10px 12px rgb(90 62 10 / .22)); }
-  .dt[data-b="1"] .pv { --w: 56%; }
-  .dt[data-b="4"] .pv { --w: 66%; }
+  .dtx { box-sizing: border-box; min-height: 148px; padding: 12px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
+  /* กองกล่องวางบนเคาน์เตอร์หน้าพี่บิน ชิดขวา: กล่องใหญ่ได้โดยไม่บังหน้าและกล่องในมือ · --w = ความกว้างของแต่ละชุด · --r = กว้าง÷สูงของภาพ กันกองสูงเกินการ์ด */
+  .pv { --w: 68%; position: absolute; right: 0; top: calc(var(--st) + var(--ct) - 4px); width: min(var(--w), calc((var(--st) + var(--ct) - 10px) * var(--r))); transform: translateY(-100%); }
+  .dt[data-b="1"] .pv { --w: 50%; }
+  .dt[data-b="4"] .pv { --w: 62%; }
+  .dt[data-b="15"] .pv { --w: 66%; }
+  .dt[data-b="24"] .pv { --w: 60%; }
   .dn { margin: 0; font-size: 18px; color: #4a463f; }
   .dp { margin: 4px 0 0; display: grid; gap: 4px; line-height: 1.25; }
   .dp b { font-size: 34px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
@@ -208,7 +210,7 @@ const img = (n: number) => `/images/product/shop-${n}`;
     .sub .ph i { display: none; }
     .sv { padding: 4px 8px; font-size: 15px; white-space: nowrap; }
     .pk { padding-inline: 2px; }
-    .det { --st: 214px; }
+    .det { --st: 222px; --ct: 38px; }
     .dp b { font-size: 28px; }
     .add { font-size: 18px; gap: 6px; padding: 0 12px; }
   }
@@ -218,12 +220,12 @@ const img = (n: number) => `/images/product/shop-${n}`;
     .pf { max-width: 680px; }
     .packs { grid-template-columns: repeat(5, 1fr); }
     .pk, .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: auto; min-height: 84px; }
-    .det { --st: 380px; }
-    .bin { left: 2%; width: 64%; }
-    .pv { --w: 68%; right: 0; top: calc(var(--st) + 26px); }
-    .dt[data-b="1"] .pv { --w: 48%; }
-    .dt[data-b="4"] .pv { --w: 58%; }
-    .dtx { min-height: 172px; padding-top: 36px; }
+    .det { --st: 370px; --ct: 60px; }
+    .bin { left: -1%; width: 64%; }
+    .pv, .dt[data-b="15"] .pv { --w: 54%; }
+    .dt[data-b="1"] .pv { --w: 40%; }
+    .dt[data-b="4"] .pv { --w: 49%; }
+    .dtx { min-height: 154px; padding-top: 18px; }
     .act { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
     .notes { margin-top: 14px; }
   }
@@ -237,12 +239,14 @@ const img = (n: number) => `/images/product/shop-${n}`;
     .packs { gap: 10px; }
     .sh { margin-bottom: 20px; }
     .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: span 3; }
-    .det { --st: 450px; grid-area: det; margin: 0; }
-    .bin { width: 86%; left: -11%; }
-    .pv { --w: 75%; right: -2%; top: calc(var(--st) + 30px); }
-    .dt[data-b="1"] .pv { --w: 57%; }
-    .dt[data-b="4"] .pv { --w: 68%; }
-    .dtx { min-height: 184px; padding: 40px 0 24px; }
+    .det { --st: 430px; --ct: 70px; grid-area: det; margin: 0; }
+    .bin { width: 84%; left: -13%; }
+    .pv { --w: 68%; }
+    .dt[data-b="1"] .pv { --w: 50%; }
+    .dt[data-b="4"] .pv { --w: 62%; }
+    .dt[data-b="15"] .pv { --w: 66%; }
+    .dt[data-b="24"] .pv { --w: 60%; }
+    .dtx { min-height: 162px; padding: 18px 0 24px; }
     .act { grid-area: act; }
     .notes { grid-area: notes; }
   }
@@ -250,5 +254,6 @@ const img = (n: number) => `/images/product/shop-${n}`;
   /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
   .add { white-space: nowrap; }
   @media (max-width: 379px) { .act { gap: 8px; } .add { gap: 6px; padding: 0 10px; font-size: 17px; } }
+  @media (max-width: 319px) { .sv { white-space: normal; border-radius: 16px; } }
   @media (max-width: 349px) { .add .tot { display: none; } .qty button { width: 40px; } }
 </style>
