@@ -1,6 +1,6 @@
 ---
 // ส่วนเลือกชุดและใส่ตะกร้า (หน้าแรก ลำดับที่ 3) · ดีไซน์จากทีมของร้าน 27 ธ.ค. 2569
-// โครง: พี่บิน + หัวข้อ → การ์ด 5 ชุด (มือถือ/แท็บเล็ต = ปัดซ้ายขวา ใบกลางใหญ่ มีลูกศรและจุด · คอม = เห็นครบ 5 ใบ จอ 1500px ขึ้นไปพี่บินอยู่ซ้ายของการ์ด) → รายละเอียดท้ายส่วน
+// โครง: พี่บิน + หัวข้อ → การ์ด 5 ชุด (มือถือ/แท็บเล็ต = ปัดซ้ายขวา ใบกลางใหญ่ มีลูกศรและจุด · คอม = เห็นครบ 5 ใบ จอ 1500px ขึ้นไปพี่บินอยู่ซ้ายของการ์ด) (ไม่มีรายละเอียดท้ายส่วน ร้านให้เอาออก: ค่าจัดส่งและการชำระเงินบอกในตะกร้าและหน้าชำระเงิน)
 // - แต่ละการ์ดเลือกจำนวนชุดและใส่ตะกร้าได้ในใบเดียว: ตัวเลขข้างปุ่ม − + คือจำนวน "ชุด" และมีบรรทัดบอกว่ารวมกี่กล่อง (ทีมเคยแจ้งว่าแยกชุดกับกล่องไม่ออก)
 // - ราคาและส่วนที่ประหยัด คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
 //   ⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง (คำสั่งร้าน ธ.ค. 2569) แม้ในภาพดีไซน์จะมี · ราคาเต็มของชุดใหญ่ = ราคา 1 กล่อง × จำนวนกล่อง
@@ -12,7 +12,7 @@ import { skuOf } from '@/data/catalog';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t, locale } = useLang(Astro);
-const { product, shop, store } = siteFor(lang);
+const { product, shop } = siteFor(lang);
 const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null;
 const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 เม็ด วันละ 1 เม็ด (จำนวนเม็ด = จำนวนวัน) · ร้านให้เรียก "ซอฟต์เจล" ไม่ใช่ "แคปซูล"
@@ -81,12 +81,6 @@ const img = (n: number) => `/images/product/set-${n}-full`;
       <div class="dots">
         {packs.map((p, i) => <button type="button" data-dot aria-current={i === start ? 'true' : undefined} aria-label={t(`ดูชุด ${boxes(p.boxes)}`, `Show the set of ${boxes(p.boxes)}`)}></button>)}
       </div>
-      <ul class="notes">
-      <li><span class="ph">{t(`1 กล่องมี ${CAPS_PER_BOX} ซอฟต์เจล`, `1 box holds ${CAPS_PER_BOX} softgels`)}</span> <span class="ph"><i>· </i>{t('ฉลากแนะนำวันละ 1 เม็ด', 'the label suggests 1 softgel a day')}</span></li>
-      <li>{t('ค่าจัดส่ง: ', 'Shipping: ')}{shop.shippingFee == null ? t('ร้านแจ้งยอดให้ยืนยันก่อนชำระเงิน', 'the store confirms the fee before you pay') : shop.shippingFee === 0 ? t('ส่งฟรี', 'free') : money(shop.shippingFee)}</li>
-      {!shop.ordersLive && <li><span class="ph">{t('ยืนยันคำสั่งซื้อและชำระเงินกับร้านทาง LINE', 'You confirm the order and pay the store on LINE.')}</span> <span class="ph">{t('หน้าเว็บยังไม่ตัดเงิน', 'The website does not charge you.')}</span></li>}
-      <li><span class="ph">{t(`จำหน่ายโดย ${store.legalName}`, `Sold by ${store.legalName}`)}</span> <span class="ph"><i>· </i>{t(`ตัวแทนรหัส ${store.dealerId}`, `dealer code ${store.dealerId}`)}</span></li>
-    </ul>
     </div>
   ) : (
     <p class="todo">{t('[รอราคา]', '[price pending]')}</p>
@@ -202,7 +196,6 @@ const img = (n: number) => `/images/product/set-${n}-full`;
 <style>
   .shop.shop { --cw: 252px; padding: 24px 0 0; overflow: hidden; scroll-margin-top: 64px; background: linear-gradient(#f8f5ed00, #fdf0d3 22%, #ffdf9c 46%, #fff3d9 78%, #f8f5ed00); }
   .ph { display: inline-block; }
-  .ph i { font-style: normal; }
   /* พี่บินซ้าย หัวข้อขวา · ชายเสื้อจางลงหาการ์ด (ไม่แต่งตัวภาพ) */
   .top { display: grid; grid-template-columns: 58% 42%; align-items: center; max-width: 560px; margin-inline: auto; }
   .bin img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
@@ -250,16 +243,11 @@ const img = (n: number) => `/images/product/set-${n}-full`;
   .ar:disabled { display: none; }
   .pv { left: 8px; }
   .nx { right: 8px; }
-  .dots { display: flex; justify-content: center; }
+  .dots { display: flex; justify-content: center; padding-bottom: 20px; }
   .dots button { width: 36px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
   .dots button::before { content: ''; box-sizing: border-box; width: 13px; height: 13px; border: 2px solid #7a5c22; border-radius: 50%; }
   .dots button[aria-current]::before { width: 16px; height: 16px; background: #a8782a; }
-  .notes { list-style: none; max-width: 560px; margin: 6px auto 0; padding: 0 16px 28px; display: grid; gap: 8px; font-size: 16px; line-height: 1.5; color: #4a463f; }
-  .notes li { padding-left: 16px; position: relative; }
-  .notes li::before { content: ''; position: absolute; left: 3px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: #a8782a; }
   .todo { text-align: center; }
-  /* จอแคบ: วลีละบรรทัด ไม่มีจุดคั่นค้างต้นบรรทัด */
-  @media (max-width: 480px) { .notes .ph { display: block; } .notes .ph i { display: none; } }
   @media (max-width: 339px) { .shop.shop { --cw: 228px; } }
   @media (min-width: 720px) {
     .shop.shop { --cw: 260px; padding-top: var(--sec-y, 48px); }
@@ -279,15 +267,14 @@ const img = (n: number) => `/images/product/set-${n}-full`;
     .h1 { font-size: 36px; } .h2 { font-size: 60px; line-height: 1.15; } h2 .h3 { font-size: 24px; padding: 4px 20px; }
     .lead { margin: 0; }
     .sets { max-width: 1240px; margin-inline: auto; }
-    .row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; padding: 12px 24px 20px; overflow: visible; }
+    .row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; padding: 12px 24px 40px; overflow: visible; }
     .cd, .cd.on { transform: none; }
     .cd.best { box-shadow: 0 0 0 2px #c5a059, 0 24px 44px -18px rgb(90 62 10 / .55); }
     .buy { margin-top: auto; }
     .gel { margin-bottom: 10px; }
     .add { flex-basis: 100%; }
     .ar, .dots { display: none; }
-    .notes { max-width: 1192px; grid-template-columns: 1fr 1fr; column-gap: 40px; padding-bottom: 32px; }
-  }
+    }
   /* กว้างพอ: ราคาซ้าย ปุ่มขวา เหมือนบนมือถือ */
   @media (min-width: 1280px) { .pr b { font-size: 26px; } .add { flex-basis: auto; padding: 0 6px; font-size: 16px; } }
   /* จอกว้าง (เช่น 1920): พี่บินกับหัวข้ออยู่ซ้าย การ์ด 5 ชุดอยู่ขวา เต็มความกว้างจอ */
