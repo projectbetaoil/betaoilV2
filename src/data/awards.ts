@@ -12,6 +12,7 @@ export interface Award {
   short: [string, string];       // ชื่อเวทีแบบสั้นสำหรับป้าย
   by: [string, string];          // ผู้มอบ/ผู้จัด
   place: [string, string];
+  country: 'us' | 'ch';          // ประเทศที่จัดงาน (ธงบนเหรียญ) ไม่ใช่ประเทศของผู้มอบ
   date: [string, string];        // ตามที่พิมพ์บนใบรางวัล
   year: number;
   to: [string, string];          // ผู้รับตามใบรางวัล
@@ -25,6 +26,7 @@ export const awardList: Award[] = [
     short: ['DAVINCI Expo', 'DAVINCI Expo'],
     by: ['คณะกรรมการ DAVINCI Expo ร่วมกับ IAIA', 'DAVINCI Expo jury with IAIA'],
     place: ['สหรัฐอเมริกา', 'USA'],
+    country: 'us',
     date: ['2023', '2023'],
     to: ['วว. และ บริษัท โฮปฟูล จำกัด', 'TISTR and Hopeful Co., Ltd.'],
   },
@@ -35,6 +37,7 @@ export const awardList: Award[] = [
     short: ['Inventions Geneva', 'Inventions Geneva'],
     by: ['คณะกรรมการนานาชาติ งานนิทรรศการสิ่งประดิษฐ์นานาชาติ เจนีวา', 'International Jury, Geneva Inventions'],
     place: ['เจนีวา สวิตเซอร์แลนด์', 'Geneva, Switzerland'],
+    country: 'ch',
     date: ['28 เม.ย. 2566', '28 April 2023'],
     to: ['ทีมผู้ประดิษฐ์', 'The inventor team'],
   },
@@ -45,6 +48,7 @@ export const awardList: Award[] = [
     short: ['Polish Inventors', 'Polish Inventors'],
     by: ['สมาคมนักประดิษฐ์โปแลนด์ (SPWiR)', 'Association of Polish Inventors and Rationalizers'],
     place: ['เจนีวา สวิตเซอร์แลนด์', 'Geneva, Switzerland'],
+    country: 'ch',
     date: ['26–30 เม.ย. 2566', '26–30 April 2023'],
     to: ['วว. และ บริษัท โฮปฟูล จำกัด', 'TISTR and Hopeful Co., Ltd.'],
   },
@@ -55,6 +59,7 @@ export const awardList: Award[] = [
     short: ['Silicon Valley', 'Silicon Valley'],
     by: ['คณะกรรมการ SVIIF จัดโดย IFIA', 'SVIIF jury, organized by IFIA'],
     place: ['ซานตาคลารา แคลิฟอร์เนีย สหรัฐอเมริกา', 'Santa Clara, California, USA'],
+    country: 'us',
     date: ['9 ส.ค. 2568', '9 August 2025'],
     to: ['บริษัท โฮปฟูล จำกัด', 'Hopeful Co., Ltd.'],
   },
