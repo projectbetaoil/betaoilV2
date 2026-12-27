@@ -42,6 +42,7 @@ const RULES: [string, RegExp][] = [
   ['human', /แอดมิน|เจ้าหน้าที่|พนักงาน|คุยกับ(คน|ทีม)|คนจริง|ไลน์|ติดต่อ|เบอร์โทร|\bline\b|human|\bstaff\b|\bagent\b|contact/],
   ['refund', /คืนเงิน|คืนสินค้า|คืนของ|ขอคืน|ยกเลิก|ชำรุด|เสียหาย|แตก|ของไม่ครบ|ผิดชุด|refund|return|cancel|damaged/],
   ['track', /ติดตาม|เลขพัสดุ|สถานะ|ออเดอร์|คำสั่งซื้อ|ของยังไม่|ถึงไหน|track|my order/],
+  ['shops', /lazada|ลาซาด้?า|shopp?ee|shoppe\b|ช[้็๊]?อ?ป{1,2}ี้?|tik ?tok|ติ๊?[กค] ?ต[๊็]?อ[กค]/],
   ['pay', /ปลายทาง|โอนเงิน|พร้อมเพย์|จ่ายเงิน|จ่ายยังไง|ชำระ|บัตรเครดิต|cash on|\bcod\b|\bpay/],
   ['who', /คนท้อง|ตั้งท้อง|มีครรภ์|ตั้งครรภ์|ให้นม|(กำลัง|ตอน|เมีย|แฟน|ลูกสาว)ท้อง(?!ว่าง|ผูก|เสีย|อืด)|ท้อง\s*(อยู่|\d|อ่อน|แก่)|เด็ก|ทารก|ขวบ|(ลูก(?!ค้า)|หลาน).{0,20}(กิน|ทาน|ใช้)|(?<!หมด)อายุ\s*(1[0-7]|\d)(?!\d).{0,12}(กิน|ทาน)|ใครไม่ควร|ใครห้าม|แพ้|pregnan|breast ?feed|child|kids|\bbaby|babies|infant|toddler|\b(1[0-7]|\d) ?(years?|yrs?|months?)[ -]old|\b(son|daughter)\b|allerg|who should/],
   ['drug', /(กิน|ทาน|ร่วมกับ|หมอ|แพทย์|มี|ใช้|หยุด|เลิก|ลด|กับ|แทน)(ให้)?ยา(?!ก|ว|ย)|ลิ่มเลือด|แอสไพริน|สแตติน|ยาประจำ|ยาละลาย|ยาความดัน|ยาเบาหวาน|วาร์ฟาริน|medicine|medication|\bpills\b|warfarin|aspirin|statin|metformin|blood thinner|\bdrug/],
@@ -97,6 +98,10 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
       return R(t('ยกเลิกหรือขอคืนเงินได้ที่หน้าคำสั่งซื้อค่ะ', 'You can cancel or ask for a refund on the orders page.'), { action: { kind: 'link', label: t('ไปหน้าคำสั่งซื้อ', 'Go to my orders'), href: path('/orders/') } });
     case 'track':
       return R(t('ดูสถานะและเลขพัสดุได้ที่หน้าคำสั่งซื้อค่ะ ใช้เลขที่ขึ้นต้นด้วย BO- กับเบอร์โทรที่ใช้สั่ง', 'See the status and tracking number on the orders page. You need your order number (starts with BO-) and the phone number you ordered with.'), { action: { kind: 'link', label: t('ติดตามคำสั่งซื้อ', 'Track my order'), href: path('/orders/') } });
+    case 'shops': // เจ้าของร้านยืนยันเฉพาะ BetaOil สินค้าอื่นให้ถามทีมงาน
+      return beta
+        ? R([fromFaq('BetaOil มีขายใน')], { action: { ...more, label: t('ดูและสั่งซื้อ', 'View and order') } })
+        : unknown();
     case 'pay':
       return R(t('จ่ายปลายทางได้ค่ะ หรือจะโอนเงิน/พร้อมเพย์ก็ได้ เลือกได้ในหน้าชำระเงิน', 'Yes, you can pay cash on delivery, or by bank transfer / PromptPay. Choose at checkout.'));
     case 'who':

@@ -26,7 +26,7 @@ export const brand = {
     email: 'รอข้อมูล',
   },
   line: { id: '@betaoil', url: 'https://line.me/R/ti/p/@betaoil' }, // TODO: LINE OA จริง
-  sameAs: [] as string[], // TODO: Facebook, LINE OA, TikTok, Shopee, Lazada
+  sameAs: [] as string[], // TODO: Facebook, LINE OA
 };
 
 // ร้านของเรา (ผู้ขาย) ใช้เป็น Organization ใน schema และเป็น seller ของ Offer
@@ -46,11 +46,14 @@ export const store = {
   // (โฮปฟูลไม่มี API สาธารณะ จึงยังดึงผลมาแสดงในเว็บเราไม่ได้ ถ้าได้ API ค่อยเปลี่ยนเป็นดึงสด)
   hopeful: { agentUrl: 'https://hopeful.co.th/verify-agent/', pageUrl: 'https://hopeful.co.th/verify-page?q=' },
   // ช่องทางทางการของร้านเรา ใช้ตรวจ "ลิงก์เพจที่กำลังคุยอยู่" ในช่องเช็กตัวแทน (match = ลิงก์/ไอดีที่นับว่าตรง ไม่สนตัวพิมพ์ https:// www.)
-  // TODO: ใส่ Facebook / TikTok / Shopee ของร้านเมื่อได้ลิงก์จริง และยืนยัน LINE OA
+  // TODO: ใส่ Facebook ของร้านเมื่อได้ลิงก์จริง และยืนยัน LINE OA
   channels: [
     { kind: 'website', label: 'เว็บไซต์', name: new URL(SITE_URL).host, url: SITE_URL, match: [new URL(SITE_URL).host] },
     { kind: 'line', label: 'LINE OA', name: brand.line.id, url: brand.line.url, match: [brand.line.id, brand.line.url] },
   ] as { kind: string; label: string; name: string; url: string; match: string[] }[],
+  // แพลตฟอร์มที่ BetaOil ไม่มีจำหน่าย (เจ้าของร้านยืนยัน 27 ธ.ค. 2569) ใช้ในการ์ด "ซื้อของแท้" คำถามที่พบบ่อย แชต และ llms.txt
+  // ⚠ บอกแค่ว่าไม่มีจำหน่าย ห้ามเขียนว่าของในนั้นเป็นของปลอม · ถ้าวันหนึ่งเปิดร้านบนแพลตฟอร์มไหน ให้ลบชื่อออกจากที่นี่
+  notSoldOn: ['Lazada', 'Shopee', 'TikTok'],
   // ชื่อผู้ถือบัตร/หนังสือแต่งตั้ง: ในดีไซน์ชื่อไม่ตรงกับรูปบัตรเดิม รอยืนยัน
   appointment: { year: '2569', period: '1 มกราคม – 31 ธันวาคม 2569', holder: null as string | null, letterNo: null as string | null },
   // ประกาศจากผู้จัดจำหน่ายว่าเราเป็นตัวแทนที่ถูกต้อง (มีรูปบุคคลและเบอร์โทร: รอเจ้าของอนุมัติก่อนขึ้นรูป)
