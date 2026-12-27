@@ -21,9 +21,9 @@ const rate = t => { const i = clamp(RATE.findLastIndex(([a]) => t >= a), 0, RATE
 const T = {
   boxOut: [0, 2.1],              // กล่องลอยออกจากมือพี่บิน
   man1:   [.7, 1.8],               // ภาพพี่บินจางลง
-  lid:    [1.15, 2.35],            // เปิดฝา
-  rise:   [1.85, 3.15],              // ซองลอยขึ้นจากปากกล่อง
-  boxOff: [2.45, 3.7],            // กล่องเลื่อนลงพ้นจอ
+  lid:    [1.15, 2.35],            // เปิดฝาด้านข้าง
+  rise:   [1.85, 3.15],              // ซองเลื่อนออกทางข้างขวาของกล่อง
+  boxOff: [2.8, 3.9],            // กล่องเลื่อนพ้นจอไปทางซ้าย
   turn:   [3.0, 4.2],              // ซองหมุนตั้งตรงหันหน้าเข้าหาเรา
   tear:   [4.1, 4.8, 5.4],      // เริ่มฉีกซอง, ขาด, แถบปลิวพ้นไป
   up:     [4.55, 5.85],              // แผงเลื่อนขึ้นจากซอง
@@ -260,14 +260,16 @@ function unbox(t) {
 }
 function raw(t, all = false) {
   const f = io(ramp(t, ...T.boxOut)), S = Math.min(1, L.hw / 1.24), fl = f * sway(t), up = Math.sin(live * 1.1) * .022 * fl, turn = Math.sin(live * .8) * .05 * fl;
-  const tn = io(ramp(t, ...T.turn)), s = mix(L.b0[2], S, f), rx = .3 * f, ry = Math.sin(f * Math.PI) * -.3 + .22 * f + turn, x = L.b0[0] * (1 - f), y = mix(L.b0[1], -.62 * S, f) + up;
-  // กล่องกับซองเอียงเท่ากันและเลื่อนผ่านกันตามแนวตั้งของกล่องเท่านั้น ซองจึงออกทางปากกล่องพอดี ไม่ทะลุผนัง · พ้นปากกล่องแล้วจึงหมุน (T.turn)
-  const along = d => ({ x, y: y + d * Math.cos(rx), z: d * Math.sin(rx) });
-  const box = (all || t < T.boxOff[1] + .3) && { ...along(-(ramp(t, ...T.boxOff) ** 2) * (L.half + 1.9)), s, ry, rx };
-  const p = along(io(ramp(t, ...T.rise)) * 1.4 * s), pouch = (all || t > T.lid[0] && t < T.pouchOff[1] + .3) && { x: p.x, y: mix(p.y, pouchY(t) + up, tn), z: mix(p.z, .1, tn), s: mix(1.84 * s, L.pouchH, tn),
-    rz: Math.PI / 2 * (1 - tn), ry: mix(ry, .1 + turn, tn) + Math.sin(tn * Math.PI) * .3, rx: rx * (1 - tn) };
-  const [a, b, c] = T.tear;
-  return { box, pouch, blister: (all || t > a && t < T.blOff[1]) && blisterPose(t), capsule: !all && t >= T.pop[0] && capsulePose(t), popped: t >= T.pop[0], lid: io(ramp(t, ...T.lid)), tear: io(ramp(t, a, b)) + ramp(t, b, c), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.blOff)) };
+  const tn = io(ramp(t, ...T.turn)), s = mix(L.b0[2], S, f), rx = .16 * f, ry = Math.sin(f * Math.PI) * -.12 - .46 * f + turn, x = L.b0[0] * (1 - f), y = mix(L.b0[1], -.1 * S, f) + up;
+  // กล่องกับซองเอียงเท่ากันและเลื่อนผ่านกันตามแนวยาวของกล่องเท่านั้น ซองจึงออกทางปลายขวาพอดี ไม่ทะลุผนัง · พ้นปากกล่องแล้วจึงหมุน (T.turn)
+  // ซองไปทางขวา กล่องถอยไปทางซ้าย: จอแคบให้กล่องถอยมากกว่า ซองจึงอยู่ในจอเสมอ
+  const along = d => ({ x: x + d * Math.cos(ry), y: y + d * Math.sin(ry) * Math.sin(rx), z: -d * Math.sin(ry) * Math.cos(rx) });
+  const slide = io(ramp(t, ...T.rise)) * 2.1 * s, right = L.wide ? .5 : .24;
+  const b = along(-(1 - right) * slide), box = (all || t < T.boxOff[1] + .3) && { ...b, x: b.x - ramp(t, ...T.boxOff) ** 2 * (L.hw + 1.4), s, ry, rx };
+  const p = along(right * slide), pouch = (all || t > T.lid[0] && t < T.pouchOff[1] + .3) && { x: mix(p.x, 0, tn), y: mix(p.y, pouchY(t) + up, tn), z: mix(p.z, .1, tn), s: mix(1.84 * s, L.pouchH, tn),
+    rz: -Math.PI / 2 * (1 - tn), ry: mix(ry, .1 + turn, tn) + Math.sin(tn * Math.PI) * .2, rx: rx * (1 - tn) };
+  const [t1, t2, t3] = T.tear;
+  return { box, pouch, blister: (all || t > t1 && t < T.blOff[1]) && blisterPose(t), capsule: !all && t >= T.pop[0] && capsulePose(t), popped: t >= T.pop[0], lid: io(ramp(t, ...T.lid)), tear: io(ramp(t, t1, t2)) + ramp(t, t2, t3), shade: ramp(t, ...T.boxOut) * (1 - ramp(t, ...T.blOff)) };
 }
 function capsulePose(t) {
   const P = blisterPose(Math.min(t, T.pop[0])), b = un ? un.capAt(P) : [.3, .8, .1], c = un ? un.capR : { x: .093, y: .06, z: .062 };
