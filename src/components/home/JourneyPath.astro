@@ -1,0 +1,64 @@
+---
+// "อยากดูเรื่องไหนก่อน?" ใต้ฉากเปิด: ภาพวงกลม 6 จุดร้อยบนเส้นน้ำมันสีทอง กดแล้วไปที่ส่วนนั้น (ตัวพาไป: src/lib/journey.ts ผ่าน JourneyMenu)
+// มือถือ 2 แถว แถวละ 3 · คอมแถวเดียว 6 · รายการแก้ที่ src/data/journey.ts (จุดที่มี img)
+import Icon from '@/components/ui/Icon.astro';
+import { stops } from '@/data/journey';
+import { useLang } from '@/i18n';
+const { t, en } = useLang(Astro);
+const list = stops.filter((s) => s.img && !(en ? s.th : s.rowEn));
+const rows = [list.slice(0, 3), list.slice(3)];
+const X = [100, 300, 500];
+// เส้นคลื่นผ่านกลางวงกลมทั้งสามของแถว แถวสองกลับด้าน ต่อกันเป็นเส้นเดียวเมื่อเรียงข้างกันบนคอม
+const wave = (up: boolean) => { const [a, b] = up ? [8, 28] : [28, 8]; return `M0 18C40 18 60 ${a} 100 ${a}S240 ${b} 300 ${b}S440 ${a} 500 ${a}S570 18 600 18`; };
+---
+<section class="jp" aria-labelledby="jp-h">
+  <h2 id="jp-h">{t('อยากดูเรื่องไหนก่อน?', 'Where would you like to start?')}</h2>
+  <div class="rows">
+    {rows.map((row, r) => (
+      <div class="row">
+        <svg viewBox="0 0 600 36" preserveAspectRatio="none" aria-hidden="true"><path d={wave(r === 0)} vector-effect="non-scaling-stroke" /></svg>
+        <ul style={`--n:${row.length}`}>
+          {row.map((s, i) => (
+            <li class:list={{ dip: (i + r) % 2 === 1 }} style={`--x:${X[i]}`}>
+              <a href={`#${s.at}`} data-jn={s.at}>
+                <picture><source type="image/avif" srcset={`/images/design/journey/${s.img}.avif`} /><img src={`/images/design/journey/${s.img}.webp`} alt="" width="144" height="144" loading="lazy" decoding="async" /></picture>
+                <span>{t(...(s.pill ?? s.label))}<Icon name="chevron-down" size={16} stroke={2.6} /></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>
+<style>
+  .jp { padding: 26px 0 34px; text-align: center; }
+  h2 { margin: 0 16px 18px; font-size: clamp(26px, 3.2vw, 38px); line-height: 1.35; color: var(--color-ink); }
+  .rows { display: grid; gap: 20px; }
+  .row { --d: clamp(84px, 25vw, 112px); position: relative; }
+  svg { position: absolute; left: 0; top: calc(var(--d) / 2 - 8px); width: 100%; height: 36px; overflow: visible; }
+  path { fill: none; stroke: #dba63a; stroke-width: 4; }
+  ul { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+  li { min-width: 0; }
+  li.dip { padding-top: 20px; }
+  a { display: inline-flex; flex-direction: column; align-items: center; gap: 0; max-width: 100%; color: var(--color-ink); text-decoration: none; font-size: 17px; font-weight: 700; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+  img { display: block; width: var(--d); height: var(--d); border-radius: 50%; object-fit: cover; box-sizing: border-box; border: 4px solid #fff; box-shadow: 0 0 0 2px #dba63a, 0 8px 18px rgb(120 80 10 / .2); transition: scale .2s; }
+  /* ชื่อเป็นปุ่มทึบเกยขอบล่างของภาพ มีลูกศรชี้ลง = กดแล้วพาลงไปดู */
+  span { position: relative; display: inline-flex; align-items: center; gap: 3px; min-height: 38px; margin-top: -14px; padding: 1px 9px 0 13px; border-radius: 99px; background: var(--color-ink); color: #fff; white-space: nowrap; box-shadow: 0 4px 10px rgb(60 40 10 / .22); transition: background .2s; }
+  span :global(svg) { flex: none; color: #f3cf7a; }
+  a:active :is(img, span) { scale: .95; }
+  a:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 6px; border-radius: 16px; }
+  @media (hover: hover) { a:hover img { scale: 1.05; } a:hover span { background: #6b4a14; } }
+  @media (max-width: 719px) { ul { padding-inline: 8px; } a { font-size: 16px; } span { padding: 1px 8px 0 11px; } }
+  @media (max-width: 359px) { ul { padding-inline: 5px; } span { padding: 1px 5px 0 8px; gap: 1px; } }
+  @media (min-width: 720px) {
+    .jp { padding: 40px 0 56px; }
+    h2 { margin-bottom: 28px; }
+    .rows { grid-template-columns: 1fr 1fr; gap: 0; max-width: 1180px; margin-inline: auto; }
+    /* ปลายเส้นสองข้างจางหาย (เฉพาะเส้น ไม่โดนภาพและปุ่ม) */
+    .row:first-child svg { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%); mask-image: linear-gradient(90deg, transparent, #000 14%); }
+    .row:last-child svg { -webkit-mask-image: linear-gradient(270deg, transparent, #000 14%); mask-image: linear-gradient(270deg, transparent, #000 14%); }
+    .row { --d: clamp(92px, 11vw, 136px); }
+  }
+  @media (prefers-reduced-motion: reduce) { img { transition: none; } }
+</style>
