@@ -1,6 +1,6 @@
 ---
 // ส่วนเลือกชุดและใส่ตะกร้า (หน้าแรก ลำดับที่ 3) · ดีไซน์จากทีมของร้าน 27 ธ.ค. 2569
-// โครง: พี่บิน + หัวข้อ → การ์ด 5 ชุด (มือถือ/แท็บเล็ต = ปัดซ้ายขวา ใบกลางใหญ่ มีลูกศรและจุด · คอม = เห็นครบ 5 ใบ) → รายละเอียดท้ายส่วน
+// โครง: พี่บิน + หัวข้อ → การ์ด 5 ชุด (มือถือ/แท็บเล็ต = ปัดซ้ายขวา ใบกลางใหญ่ มีลูกศรและจุด · คอม = เห็นครบ 5 ใบ จอ 1500px ขึ้นไปพี่บินอยู่ซ้ายของการ์ด) → รายละเอียดท้ายส่วน
 // - แต่ละการ์ดเลือกจำนวนชุดและใส่ตะกร้าได้ในใบเดียว: ตัวเลขข้างปุ่ม − + คือจำนวน "ชุด" และมีบรรทัดบอกว่ารวมกี่กล่อง (ทีมเคยแจ้งว่าแยกชุดกับกล่องไม่ออก)
 // - ราคาและส่วนที่ประหยัด คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
 //   ⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง (คำสั่งร้าน ธ.ค. 2569) แม้ในภาพดีไซน์จะมี · ราคาเต็มของชุดใหญ่ = ราคา 1 กล่อง × จำนวนกล่อง
@@ -21,7 +21,7 @@ const boxes = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' :
 const start = Math.max(0, packs.findIndex((p) => p.badge));
 const BIN = { src: '/images/product/bin-polo', widths: [480, 943], w: 943, h: 770 };
 const binSet = (ext: string) => BIN.widths.map((w) => `${BIN.src}-${w}.${ext} ${w}w`).join(', ');
-const BIN_SIZES = '(min-width: 1100px) 440px, (min-width: 720px) 380px, 62vw';
+const BIN_SIZES = '(min-width: 1500px) 410px, (min-width: 1100px) 250px, (min-width: 720px) 380px, 62vw';
 const SET: Record<number, [number, number]> = { 1: [475, 351], 4: [516, 382], 8: [660, 300], 15: [646, 435], 24: [671, 360] }; // ขนาดจริงของภาพ set-N-full
 const img = (n: number) => `/images/product/set-${n}-full`;
 ---
@@ -269,20 +269,34 @@ const img = (n: number) => `/images/product/set-${n}-full`;
   }
   /* คอม: เห็นครบ 5 ชุดพร้อมกัน ไม่ต้องเลื่อน · ชุดที่มีป้ายเด่นกว่าใบอื่น */
   @media (min-width: 1100px) {
-    .top { max-width: 860px; grid-template-columns: 50% 50%; }
-    .h1 { font-size: 48px; } .h2 { font-size: 72px; } h2 .h3 { font-size: 28px; padding: 6px 22px; }
+    /* แถบบนเตี้ย ให้พี่บิน หัวข้อ และการ์ดทั้งแถวอยู่ในจอเดียว (ส่วนก่อนหน้าเว้นท้ายไว้แล้ว ไม่ต้องเว้นซ้ำ) */
+    .shop.shop { padding-top: 8px; }
+    .top { max-width: 660px; grid-template-columns: 250px 1fr; column-gap: 32px; }
+    h2 { padding: 0; }
+    .h1 { font-size: 36px; } .h2 { font-size: 60px; line-height: 1.15; } h2 .h3 { font-size: 24px; padding: 4px 20px; }
+    .lead { margin: 0; }
     .sets { max-width: 1240px; margin-inline: auto; }
-    .row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; padding: 24px 24px 28px; overflow: visible; }
+    .row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; padding: 12px 24px 20px; overflow: visible; }
     .cd, .cd.on { transform: none; }
     .cd.best { box-shadow: 0 0 0 2px #c5a059, 0 24px 44px -18px rgb(90 62 10 / .55); }
     .buy { margin-top: auto; }
     .gel { margin-bottom: 10px; }
     .add { flex-basis: 100%; }
     .ar, .dots { display: none; }
-    .notes { max-width: 1192px; grid-template-columns: 1fr 1fr; column-gap: 40px; padding-bottom: 48px; }
+    .notes { max-width: 1192px; grid-template-columns: 1fr 1fr; column-gap: 40px; padding-bottom: 32px; }
   }
   /* กว้างพอ: ราคาซ้าย ปุ่มขวา เหมือนบนมือถือ */
   @media (min-width: 1280px) { .pr b { font-size: 26px; } .add { flex-basis: auto; padding: 0 6px; font-size: 16px; } }
+  /* จอกว้าง (เช่น 1920): พี่บินกับหัวข้ออยู่ซ้าย การ์ด 5 ชุดอยู่ขวา เต็มความกว้างจอ */
+  @media (min-width: 1500px) {
+    .shop.shop { display: grid; grid-template-columns: clamp(280px, 100vw - 1320px, 410px) minmax(0, 1240px); justify-content: center; align-items: start; column-gap: 16px; padding: 16px 24px 0; }
+    .top { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 20px; width: 100%; margin: 0; padding-top: 28px; }
+    .h1 { font-size: clamp(36px, 2.45vw, 46px); } .h2 { font-size: clamp(58px, 4.1vw, 78px); } h2 .h3 { font-size: clamp(24px, 1.5vw, 28px); }
+    .sets { width: 100%; margin: 0; }
+    .lead { font-size: 28px; }
+  }
+  /* ช่วงที่การ์ดแคบ: ปุ่มลงบรรทัดใหม่เหมือนกันทุกใบ ไม่ให้แถวเหลื่อม */
+  @media (min-width: 1500px) and (max-width: 1599px) { .add { flex-basis: 100%; } }
   @media (hover: hover) { .add:hover { filter: brightness(1.08); } }
   @media (prefers-reduced-motion: reduce) { .cd { transition: none; } }
 </style>
