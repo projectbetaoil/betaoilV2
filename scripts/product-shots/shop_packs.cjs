@@ -7,12 +7,13 @@ const REPO = path.resolve(__dirname, '../..');
 const OUT = process.env.OUT || '/tmp/product-shots';
 // tower: กล่องนอนซ้อนกัน n ใบ (สันกล่อง BETA OIL หันหน้า) top = มีกล่องตั้งบนยอด 1 ใบ · stand: กล่องตั้งบนพื้น
 // x ซ้าย-ขวา, z เข้าหากล้อง, ry เอียงหน้า (เรเดียน) หน่วย = ความกว้างกล่อง
+// กองเป็นแนวตั้งแคบเท่าความกว้างกล่อง 1 ใบ เพื่อวางชิดขวาของการ์ดโดยไม่บังพี่บิน (คำขอร้าน 27 ธ.ค. 2569) ชุดใหญ่ขึ้น = กองสูงขึ้น
 const PACKS = {
-  1: { stand: [{ x: 0, z: 0, ry: 0.36 }], gel: [[-0.44, 0.42, 0.5], [-0.22, 0.56, -0.4], [0.5, 0.42, 0.9]] },
-  4: { tower: [{ x: 0.3, z: -0.3, n: 2, ry: 0.1, top: 0.2 }], stand: [{ x: -0.46, z: 0.42, ry: 0.42 }], gel: [[0.28, 0.62, 0.5], [0.52, 0.72, -0.5], [0.72, 0.5, 1.1]] },
-  8: { tower: [{ x: 0.5, z: -0.42, n: 5, ry: 0.06, top: 0.16 }], stand: [{ x: -0.58, z: 0.42, ry: 0.46 }, { x: 0.36, z: 0.6, ry: 0.14 }], gel: [[-0.2, 0.98, 0.5], [0.0, 1.06, -0.5], [0.84, 0.96, 1.1]] },
-  15: { tower: [{ x: 0.72, z: -0.5, n: 7, ry: 0.05, top: 0.14 }, { x: -0.36, z: -0.2, n: 4, ry: 0.24, top: null }], stand: [{ x: -0.74, z: 0.62, ry: 0.46 }, { x: 0.24, z: 0.72, ry: 0.2 }, { x: 0.98, z: 0.42, ry: -0.06 }], gel: [[-0.3, 1.08, 0.5], [-0.12, 1.16, -0.5], [0.86, 0.94, 1.1]] },
-  24: { tower: [{ x: 0.78, z: -0.5, n: 11, ry: 0.04, top: 0.12 }, { x: -0.34, z: -0.25, n: 9, ry: 0.22, top: null }], stand: [{ x: -0.84, z: 0.6, ry: 0.48 }, { x: 0.08, z: 0.74, ry: 0.24 }, { x: 0.94, z: 0.5, ry: -0.04 }], gel: [[-0.42, 1.08, 0.5], [-0.24, 1.18, -0.5], [0.6, 1.02, 1.1]] },
+  1: { stand: [{ x: 0, z: 0, ry: 0.3 }], gel: [[-0.3, 0.42, 0.5], [-0.1, 0.52, -0.4]] },
+  4: { tower: [{ x: 0, z: 0, n: 3, ry: 0.12, top: 0.3 }], gel: [[-0.3, 0.6, 0.5], [-0.1, 0.68, -0.4]] },
+  8: { tower: [{ x: 0, z: 0, n: 7, ry: 0.12, top: 0.28 }], gel: [[-0.3, 0.6, 0.5], [-0.1, 0.68, -0.4]] },
+  15: { tower: [{ x: 0.06, z: -0.4, n: 9, ry: 0.06, top: 0.26 }, { x: -0.04, z: 0.42, n: 5, ry: 0.16, top: null }], gel: [[-0.3, 1.02, 0.5], [-0.1, 1.1, -0.4]] },
+  24: { tower: [{ x: 0.06, z: -0.4, n: 14, ry: 0.06, top: 0.24 }, { x: -0.04, z: 0.42, n: 9, ry: 0.16, top: null }], gel: [[-0.3, 1.02, 0.5], [-0.1, 1.1, -0.4]] },
 };
 for (const [n, p] of Object.entries(PACKS)) {
   p.stand = p.stand || []; p.tower ||= [];
@@ -46,7 +47,7 @@ window.shot = (p) => {
   const box = (x, y, z, rx, ry) => { const g = new T.Group(), m = new T.Mesh(geo, mats); m.rotation.x = rx; m.castShadow = m.receiveShadow = true; g.add(m); g.position.set(x, y, z); g.rotation.y = ry; s.add(g); objs.push(g); };
   const jit = [0, .07, -.05, .04, -.08, .06, -.03, .08, -.06, .03, -.04];   // แต่ละใบเหลื่อมกันนิดๆ เหมือนวางด้วยมือ
   for (const t of p.tower) {
-    for (let i = 0; i < t.n; i++) box(t.x + jit[(i * 3) % 11] * .35, DB * (i + .5), t.z, -Math.PI / 2, Math.PI + t.ry + jit[i % 11]);
+    for (let i = 0; i < t.n; i++) box(t.x + jit[(i * 3) % 11] * .3, DB * (i + .5), t.z, -Math.PI / 2, Math.PI + t.ry + jit[i % 11] * .8);
     if (t.top != null) box(t.x, DB * t.n + HB / 2, t.z + .06, 0, t.top);
   }
   for (const b of p.stand) box(b.x, HB / 2, b.z, 0, b.ry);
@@ -55,7 +56,7 @@ window.shot = (p) => {
   const floor = new T.Mesh(new T.PlaneGeometry(20, 20), new T.ShadowMaterial({ color: '#4a2c06', opacity: .34 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
   const bb = new T.Box3(); objs.forEach((o) => { o.updateMatrixWorld(true); bb.expandByObject(o); });
   const c = bb.getCenter(new T.Vector3()), rad = bb.getSize(new T.Vector3()).length() / 2;
-  const cam = new T.PerspectiveCamera(32, 1, .1, 50), d = rad / Math.sin(T.MathUtils.degToRad(16)) * 1.05, el = .17;
+  const cam = new T.PerspectiveCamera(24, 1, .1, 50), d = rad / Math.sin(T.MathUtils.degToRad(12)) * 1.05, el = .17;
   cam.position.set(c.x - Math.sin(.06) * d, c.y + Math.sin(el) * d, c.z + Math.cos(el) * d); cam.lookAt(c);
   r.render(s, cam); return r.domElement.toDataURL('image/png');
 };
