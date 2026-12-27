@@ -16,7 +16,8 @@ export function createOilStream(canvas: HTMLCanvasElement, opt: { still: boolean
   const ro = new ResizeObserver(() => { size(); if (!running) frame(performance.now()); });
   ro.observe(canvas);
 
-  let on = false, running = false, raf = 0, t0 = performance.now(), head = 0, headFrom = 0, headAt = 0;
+  const t0 = performance.now();
+  let on = false, running = false, raf = 0, head = 0, headFrom = 0, headAt = 0;
   const FILL_MS = 2600; // เวลาที่น้ำมันไหลเข้ามาจนเต็มจอ
   // ฟองอากาศ / จุดแสง: ตำแหน่งตั้งต้นสุ่มครั้งเดียว แล้วไหลไปตามเวลา
   const bubbles = Array.from({ length: 14 }, (_, i) => ({ u: Math.random(), v: Math.random() * 0.5 - 0.25, r: 0.05 + Math.random() * 0.07, s: 0.7 + Math.random() * 0.6, k: i }));
