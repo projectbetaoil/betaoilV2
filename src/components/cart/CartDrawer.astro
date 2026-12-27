@@ -10,13 +10,12 @@ import { thumb } from '@/lib/thumb';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 const { t, en, locale, u } = useLang(Astro);
-// ชุดอื่นที่แนะนำในลิ้นชัก: บอกส่วนที่ประหยัดเทียบกับซื้อทีละ 1 กล่อง และราคาต่อกล่อง
+// ชุดอื่นที่แนะนำในลิ้นชัก: บอกส่วนที่ประหยัดเทียบกับซื้อทีละ 1 กล่อง (ไม่บอกราคาเฉลี่ยต่อกล่อง ร้านห้ามเขียน)
 const extras = catalog.flatMap((p) => {
   const one = p.variants.find((v) => v.units === 1)?.price ?? null;
   return p.variants.filter((v) => v.price != null).map((v) => ({
     ...v, label: en ? v.labelEn : v.label, name: p.name,
     save: one != null && v.units > 1 ? one * v.units - (v.price ?? 0) : 0,
-    each: v.units > 1 ? Math.round((v.price ?? 0) / v.units) : null,
   }));
 });
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
@@ -50,7 +49,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
               <span class="x-name"><small>{v.name}</small>{v.label}</span>
               <span class="x-meta">
                 <b class="x-price">{baht(v.price!)}</b>
-                {v.each != null && <span class="x-each">{t(`ตกกล่องละ ${baht(v.each)}`, `${baht(v.each)}/box`)}</span>}
               </span>
               {v.save > 0 && <span class="x-save">{t(`ประหยัด ${baht(v.save)}`, `Save ${baht(v.save)}`)}</span>}
               <button type="button" class="x-add" data-cd-add={v.sku} aria-label={t(`ใส่ตะกร้า ${v.name} ${v.label}`, `Add ${v.name} ${v.label} to cart`)}><Icon name="plus" size={16} stroke={2.4} /><span aria-hidden="true">{t('เพิ่ม', 'Add')}</span></button>
@@ -279,7 +277,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .cd-extra .x-name small { display: block; font-size: 15px; color: var(--oil); }
   .cd-extra .x-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; line-height: 1.4; }
   .cd-extra .x-price { font-size: 18px; color: var(--color-price); }
-  .cd-extra .x-each { font-size: 15px; color: var(--muted); }
   .cd-extra .x-save { grid-area: save; justify-self: start; margin-top: 3px; padding: 1px 8px; border-radius: 99px; background: #eaf7ef; color: #1f7a45; font-size: 15px; font-weight: 700; }
   .cd-extra .x-add { grid-area: add; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 14px 0 10px; border: 1.5px solid var(--color-cart); border-radius: 99px; background: #fff; color: #c8640b; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: background .15s ease, color .15s ease; }
   .cd-extra .x-add:active { background: var(--color-cart); color: #fff; }
