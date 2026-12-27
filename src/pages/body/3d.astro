@@ -16,7 +16,11 @@ import { brand } from '@/data/site';
 
 // คีย์ในฉาก 3D → id หน้าอวัยวะ
 const sceneKey: Record<string, string> = { nape: 'neck' }; // ที่เหลือใช้ชื่อเดียวกัน
-const items = bodyPoints.map((p, i) => ({ k: sceneKey[p.id] ?? p.id, id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
+// หน้าทั้งร่างเน้น 4 จุดที่เกี่ยวกับเบต้าออยล์ (ขอ 27 ธ.ค. 2569 "ดูรก อยากให้เน้น beta oil"): ท้ายทอย หัวใจ = อาการที่แนะนำเบต้าออยล์ใน body.ts · สมอง ปลายมือ = จุดที่ลูกค้าเบต้าออยล์เล่าไว้ในรีวิว
+// จุดที่เหลืออยู่ในปุ่ม "อวัยวะอื่น" และแตะบนตัวหุ่นได้เหมือนเดิม
+const focus: Record<string, string> = { brain: 'มึนหัว', nape: 'ปวดตึง ปวดหัว', heart: 'ไขมันในเลือดสูง', hand: 'ชาปลายมือ' };
+const items = bodyPoints.map((p, i) => ({ hi: focus[p.id], k: sceneKey[p.id] ?? p.id, id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
+const main = items.filter((it) => it.hi);
 // แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) แยกตามจุดที่ลูกค้าพูดถึง
 // SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่บอกชื่ออาการ
 const reviews = bodyReviews;
@@ -35,7 +39,7 @@ const reviews = bodyReviews;
 
     <header class="ib-top">
       <a class="ib-back" href="/#body" data-back aria-label="กลับ"><span aria-hidden="true">←</span><span class="tx">กลับ</span></a>
-      <div class="ib-brand"><b>สำรวจร่างกาย</b><small>ภาพจำลอง 3D เพื่อการเรียนรู้</small></div>
+      <div class="ib-brand"><b>สำรวจร่างกาย</b><small><span class="pc">ภาพจำลอง 3D เพื่อการเรียนรู้</span><span class="mb">จุดที่เกี่ยวกับเบต้าออยล์</span></small></div>
     </header>
 
     <section class="ib-intro" aria-labelledby="ib-h">
@@ -49,26 +53,20 @@ const reviews = bodyReviews;
 
     <!-- ป้ายชื่ออวัยวะเรียงสองข้างหุ่น มีเส้นลากไปหาจุดบนตัว (ตำแหน่งมาจากฉาก 3D ทุกเฟรม) · มีหลายจุดแต่ป้ายไม่ทับกัน -->
     <div class="ib-hots" id="ib-hots">
-      <svg aria-hidden="true">{items.map((it) => <g data-k={it.k}><line /><circle r="5.5" /></g>)}</svg>
-      {items.map((it) => <button type="button" class="ib-hot" data-k={it.k} aria-label={`ซูมดู${it.name}`}>{it.name}</button>)}
+      <svg aria-hidden="true">{main.map((it) => <g data-k={it.k}><line /><circle r="7" /></g>)}</svg>
+      {main.map((it) => <button type="button" class="ib-hot" data-k={it.k} aria-label={`ซูมดู${it.name}`}><b>{it.name}</b>{it.hi}</button>)}
     </div>
 
-    <!-- การ์ดข้อมูลของส่วนที่เลือก + ‹ › สลับส่วน -->
+    <!-- ทั้งร่าง: หัวเรื่องกับปุ่มเปิดรายการอวัยวะอื่น (รายการปิดไว้ก่อน ไม่รก) -->
     <div class="ib-ui">
-      <article class="ib-card" id="ib-card" aria-live="polite">
-        <h2><span class="g">อยากรู้</span> เรื่องจุดไหน?</h2>
-        <p>แตะจุดบนหุ่นหรือเลือกด้านล่าง ลากเพื่อหมุนดูรอบตัว</p>
+      <div class="ib-lead"><img src="/images/products/beta-oil/box.webp" width="900" height="642" alt="กล่องเบต้าออยล์" /><h2>จุดที่เกี่ยวกับ<br /><span class="g">เบต้าออยล์</span></h2><p>แตะป้ายเพื่อดูอาการและผลิตภัณฑ์</p></div>
+      <article class="ib-card" id="ib-card">
+        <h2>เลือกอวัยวะ</h2>
         <ol class="ib-pick">
-          {items.map((it) => <li><a href={`/body/3d/?p=${it.id}`} data-k={it.k}><b>{it.n}</b>{it.name}<span aria-hidden="true">→</span></a></li>)}
+          {items.map((it) => <li class:list={{ hi: it.hi }}><a href={`/body/3d/?p=${it.id}`} data-k={it.k}>{it.name}<span aria-hidden="true">→</span></a></li>)}
         </ol>
       </article>
-      <nav class="ib-nav" aria-label="เลือกส่วนของร่างกาย">
-        <button type="button" class="ib-arrow" id="ib-prev" aria-label="ส่วนก่อนหน้า">‹</button>
-        <span class="ib-cur" id="ib-cur">ทั้งร่าง</span>
-        <button type="button" class="ib-arrow" id="ib-next" aria-label="ส่วนถัดไป">›</button>
-        <button type="button" class="ib-home" id="ib-home" hidden>ทั้งร่าง</button>
-        <button type="button" class="ib-list" id="ib-list" aria-expanded="false" aria-controls="ib-card">≡ รายการ</button>
-      </nav>
+      <div class="ib-nav"><a class="ib-prod" href="/products/beta-oil/"><img src="/images/products/beta-oil/box.webp" alt="" height="84" />ดูเบต้าออยล์</a><button type="button" class="ib-list" id="ib-list" aria-expanded="false" aria-controls="ib-card">≡ อวัยวะอื่น</button></div>
     </div>
 
     <!-- แผงข้อมูลอวัยวะ (ขอ 21 ธ.ค. 2569: เนื้อหาเดียวกับหน้า /body/<id>/) คอม = แผงขวา · มือถือ = แผ่นล่างเลื่อนอ่านได้ -->
@@ -213,9 +211,7 @@ const reviews = bodyReviews;
     if (k !== cur && !popping) setUrl(k);
     cur = k;
     const it = byK[k];
-    $('ib-cur').textContent = it ? it.name : 'ทั้งร่าง';
     back.setAttribute('aria-label', it ? 'กลับไปดูทั้งร่าง' : 'กลับ');
-    $('ib-home').hidden = !it;
     ib.dataset.sel = k;
     sheet.querySelectorAll<HTMLElement>('.ib-org').forEach((s) => {
       const was = !s.hidden; s.hidden = s.dataset.k !== k;
@@ -233,7 +229,7 @@ const reviews = bodyReviews;
   const hdr = document.querySelector<HTMLElement>('header.site');
   const setHead = () => { if (hdr) ib.style.setProperty('--hd', `${hdr.offsetHeight}px`); };
   setHead(); addEventListener('resize', setHead);
-  // ปุ่ม "รายการ" (มือถือ ทั้งร่าง): เปิด/ปิดรายการ 6 จุด
+  // ปุ่ม "อวัยวะอื่น" (ทั้งร่าง): เปิด/ปิดรายการ
   const listBtn = $('ib-list');
   const setList = (on: boolean) => { if (on) ib.dataset.list = ''; else delete ib.dataset.list; listBtn.setAttribute('aria-expanded', String(on)); };
   listBtn.addEventListener('click', () => setList(!('list' in ib.dataset)));
@@ -264,9 +260,6 @@ const reviews = bodyReviews;
   const step = (d: number) => go(order[(order.indexOf(cur) + d + order.length) % order.length]);
   const stepOrg = (d: number) => go(items[(items.findIndex((i) => i.k === cur) + d + items.length) % items.length].k);
   sheet.querySelectorAll<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => stepOrg(Number(b.dataset.step))));
-  $('ib-prev').addEventListener('click', () => step(-1));
-  $('ib-next').addEventListener('click', () => step(1));
-  $('ib-home').addEventListener('click', () => go('all'));
   document.querySelectorAll<HTMLElement>('[data-home]').forEach((b) => b.addEventListener('click', () => go('all')));
   document.querySelectorAll<HTMLAnchorElement>('.ib-pick a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(a.dataset.k!); }));
   addEventListener('keydown', (e) => {
@@ -297,25 +290,25 @@ const reviews = bodyReviews;
   addEventListener('pageshow', (e) => { if (e.persisted) { delete ib.dataset.leaving; api?.resume(); } });
 
   // ป้ายชื่อสองข้างหุ่น: ข้างซ้าย/ขวาคงที่ เรียงตามความสูงของอวัยวะ ห่างกันพอให้แตะง่าย แล้วลากเส้นไปหาจุดบนตัว
-  const hots = $('ib-hots'), LEFT = ['brain', 'lung', 'liver', 'pancreas', 'kidney', 'skin'];
+  const hots = $('ib-hots'), LEFT = ['brain', 'heart'];
   const tags = [...hots.querySelectorAll<HTMLButtonElement>('.ib-hot')].map((el) => { const g = hots.querySelector(`g[data-k="${el.dataset.k}"]`)!; return { k: el.dataset.k!, el, line: g.querySelector('line')!, dot: g.querySelector('circle')! }; });
   type P = { x: number; y: number };
   let spots: Record<string, P> = {}, ends: Record<string, P> = {}, laid = '';
   tags.forEach((t) => t.el.addEventListener('click', () => go(t.k)));
   const layTags = () => {
     const W = ib.clientWidth, base = ib.getBoundingClientRect().top, top = document.querySelector('.ib-top')!.getBoundingClientRect().bottom - base + 30;
-    const bottom = (wide.matches ? ib.clientHeight - 150 : nav.getBoundingClientRect().top - base) - 28, gap = 50, rows = Math.max(1, Math.floor((bottom - top) / gap) + 1), cx = W / 2;
+    const bottom = (wide.matches ? ib.clientHeight - 150 : nav.getBoundingClientRect().top - base) - 28, gap = 76, rows = Math.max(1, Math.floor((bottom - top) / gap) + 1), cx = W / 2;
     // จอเตี้ย (มือถือแนวนอน) ป้ายไม่พอที่: ซ่อนป้าย เหลือจุดให้แตะกับปุ่มรายการ
     const lay = [-1, 1].map((s) => ({ s, list: tags.filter((t) => LEFT.includes(t.k) === (s < 0)).sort((a, b) => spots[a.k].y - spots[b.k].y) }));
-    hots.toggleAttribute('data-tight', lay.some((l) => l.list.length > rows));
+    ib.toggleAttribute('data-tight', lay.some((l) => l.list.length > rows));
     ends = {};
     for (const { s, list } of lay) {
-      const off = Math.min(cx - 10, 300);
+      const off = wide.matches ? Math.min(cx - 260, Math.max(300, W * .2)) : Math.min(cx - 10, 300);
       // จอแคบ: ฝ่ามืออยู่ใต้แถวป้ายฝั่งขวา เว้นที่ตรงมือไว้ แล้ววางป้าย "ปลายมือ" ใต้มือพอดี
       const hand = spots.hand, over = s > 0 && hand.x > cx + off - 110;
-      if (over) { const k = list.findIndex((t) => t.k === 'hand'), [h] = list.splice(k, 1); list.splice(list.findIndex((t) => t.k === 'stomach') + 1, 0, h); }
+      if (over) { const k = list.findIndex((t) => t.k === 'hand'), [h] = list.splice(k, 1); list.splice(list.findIndex((t) => t.k === 'neck') + 1, 0, h); }
       let y = top - gap;
-      const ys = list.map((t) => (y = Math.max(y + gap, Math.min(bottom, spots[t.k].y - 12))));
+      const ys = list.map((t) => (y = Math.max(y + gap, Math.min(bottom, spots[t.k].y - 6))));
       for (let i = ys.length - 1, lim = bottom; i >= 0; i--, lim -= gap) ys[i] = Math.min(ys[i], lim);
       if (over) {
         const h = list.findIndex((t) => t.k === 'hand'), zs = [...ys]; zs[h] = hand.y + 40;
@@ -325,8 +318,8 @@ const reviews = bodyReviews;
       }
       list.forEach((t, i) => {
         const w = t.el.offsetWidth, x = s < 0 ? cx - off : cx + off - w, Y = ys[i];
-        t.el.style.transform = `translate(${x.toFixed(1)}px,${(Y - 22).toFixed(1)}px)`;
-        ends[t.k] = over && t.k === 'hand' ? { x: Math.max(x + 14, Math.min(x + w - 14, hand.x)), y: Y - 20 } : { x: s < 0 ? x + w - 4 : x + 4, y: Y };
+        t.el.style.transform = `translate(${x.toFixed(1)}px,${(Y - 30).toFixed(1)}px)`;
+        ends[t.k] = over && t.k === 'hand' ? { x: Math.max(x + 14, Math.min(x + w - 14, hand.x)), y: Y - 28 } : { x: s < 0 ? x + w - 4 : x + 4, y: Y };
       });
     }
   };
@@ -341,7 +334,7 @@ const reviews = bodyReviews;
   stage.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
   stage.addEventListener('pointerup', (e) => {
     if (!down || cur !== 'all' || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return;
-    const b = stage.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, near = tags.map((t) => ({ k: t.k, d: spots[t.k] ? Math.hypot(spots[t.k].x - x, spots[t.k].y - y) : 1e9 })).sort((p, q) => p.d - q.d)[0];
+    const b = stage.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, near = items.map((t) => ({ k: t.k, d: spots[t.k] ? Math.hypot(spots[t.k].x - x, spots[t.k].y - y) : 1e9 })).sort((p, q) => p.d - q.d)[0];
     if (near && near.d < 26) go(near.k);
   });
 
@@ -424,37 +417,40 @@ const reviews = bodyReviews;
   .ib-hots svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .ib-hots line { stroke: #a8732a; stroke-width: 1.5; stroke-opacity: .75; }
   .ib-hots circle { fill: #fff; stroke: #b3261e; stroke-width: 3; }
-  .ib-hots[data-tight] :is(line, .ib-hot) { display: none; }
-  .ib-hot { position: absolute; left: 0; top: 0; min-height: 44px; padding: 0 13px; border: 0; border-radius: 99px; background: #fff; color: #2b1a0c; font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 10px rgb(60 40 0 / .2); cursor: pointer; pointer-events: auto; }
+  .ib[data-tight] .ib-hots circle { r: 4px; }
+  .ib[data-tight] .ib-hots :is(line, .ib-hot) { display: none; }
+  .ib-hot { position: absolute; left: 0; top: 0; min-height: 44px; height: 60px; padding: 0 16px; border: 0; border-radius: 18px; background: #fff; color: #5a4526; font: inherit; font-size: 16px; line-height: 1.25; text-align: left; white-space: nowrap; box-shadow: 0 3px 10px rgb(60 40 0 / .2); cursor: pointer; pointer-events: auto; }
+  .ib-hot b { display: block; font-size: 20px; color: #2b1a0c; }
   .ib-hot:hover { background: #fff3da; }
   .ib-hot:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
-  @media (max-width: 359px) { .ib-hot { padding: 0 10px; font-size: 17px; } }
+  @media (max-width: 379px) { .ib-hot { padding: 0 11px; font-size: 15px; } .ib-hot b { font-size: 18px; } }
 
   .ib-ui { position: absolute; left: 16px; right: 16px; bottom: 44px; display: grid; gap: 10px; justify-items: center; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .5s .2s; }
   .ib[data-state="ready"] .ib-ui, .ib[data-state="failed"] .ib-ui { opacity: 1; pointer-events: auto; }
   .ib[data-state="failed"] .ib-nav { display: none; }
   .ib-card { width: min(100%, 420px); padding: 14px 18px; border-radius: 20px; background: rgb(255 255 255 / .86); border: 1px solid #fff; }
   .ib-card h2 { margin: 0 0 4px; font-size: 24px; color: #2b2114; }
-  .ib-card h2 .g { background: linear-gradient(180deg, #e4b865 0%, #c08a2e 55%, #8f5e14 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   /* ปุ่ม 6 จุด แบบเดียวกับหน้าแรก (เลขทอง พื้นขาว) */
   .ib-pick { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-  .ib-pick a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 6px; white-space: nowrap; border-radius: 14px; background: #fff; color: #1f1a12; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgb(60 40 0 / .08); }
-  .ib-pick a b { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #e9b949, #c98f17); color: #2a1c00; font-size: 16px; }
+  .ib-pick a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; white-space: nowrap; border-radius: 14px; background: #fff; color: #1f1a12; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgb(60 40 0 / .08); }
   .ib-pick a span { margin-left: auto; color: #a8732a; }
+  /* 3D พร้อมแล้ว: รายการปิดไว้ กดปุ่มค่อยเปิด และไม่ซ้ำกับ 4 จุดที่มีป้ายบนหุ่นแล้ว · 3D ใช้ไม่ได้หรือจอเตี้ย = แสดงครบ */
+  .ib[data-state="ready"]:not([data-list]) .ib-card { display: none; }
+  .ib[data-state="ready"]:not([data-tight]) .ib-pick .hi { display: none; }
+  .ib[data-list] .ib-card { background: #fffaf0; box-shadow: 0 10px 30px -14px rgb(80 60 20 / .5); }
   .ib-pick a:hover { background: #fff7e6; }
-  @media (min-width: 900px) { .ib-card { width: min(100%, 460px); } .ib-pick { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 900px) { .ib-card { width: min(100%, 460px); } }
   /* มือถือแนวนอน: รายการ 6 คอลัมน์ 2 แถว ไม่ล้นขึ้นไปทับหัวเว็บ */
-  @media (max-height: 480px) { .ib-card { width: min(100%, 800px); padding: 10px 12px; } .ib-card h2 { font-size: 20px; } .ib-card h2 ~ p, .ib-pick a span { display: none; } .ib-pick { grid-template-columns: repeat(6, 1fr); margin-top: 6px; } .ib-pick a { justify-content: center; padding: 0 6px; } .ib-pick a b { display: none; } }
+  @media (max-height: 480px) { .ib-card { width: min(100%, 800px); padding: 10px 12px; } .ib-card h2 { font-size: 20px; } .ib-pick a span { display: none; } .ib-pick { grid-template-columns: repeat(6, 1fr); margin-top: 6px; } .ib-pick a { justify-content: center; padding: 0 6px; } }
   .ib-x { margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f3e6c8; color: #2b2114; font-size: 18px; cursor: pointer; }
-  .ib-card p { margin: 0; font-size: 16px; line-height: 1.6; color: #3c4160; }
-  .ib-nav { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 99px; background: rgb(255 255 255 / .9); border: 1px solid #fff; }
-  .ib-arrow { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: #2b2114; font-size: 24px; line-height: 1; cursor: pointer; }
-  .ib-cur { min-width: 7em; text-align: center; font-weight: 700; font-size: 18px; }
-  .ib-home { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-  .ib-home[hidden] { display: none; }
-  @media (max-width: 379px) { .ib-cur { min-width: 4.5em; } }
-  .ib-list { display: none; place-items: center; white-space: nowrap; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #2b2114; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  .ib-list[aria-expanded="true"] { background: #8a5e14; }
+  .ib-nav { display: flex; align-items: center; gap: 10px; }
+  .ib-prod { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 12px; border-radius: 99px; background: #a5121b; color: #fff; font-size: 18px; font-weight: 700; white-space: nowrap; text-decoration: none; } .ib-prod:hover { background: #8a0d15; }
+  .ib-prod img { height: 34px; width: auto; border-radius: 4px; }
+  .ib-lead { display: none; } .ib-lead h2 { margin: 0 0 8px; font-size: 38px; line-height: 1.2; color: #2b2114; } .ib-lead p { margin: 0; font-size: 18px; color: #4a4131; } .ib-lead .g { color: #a5121b; } .ib-lead img { display: block; width: 210px; height: auto; margin-bottom: 20px; border-radius: 6px; box-shadow: 0 22px 30px -16px rgb(80 50 10 / .55); }
+  @media (max-height: 620px) { .ib-lead img { width: 150px; margin-bottom: 12px; } }
+  .ib-brand .mb { display: none; }
+  .ib-list { display: grid; place-items: center; white-space: nowrap; min-height: 48px; padding: 0 18px; border: 0; border-radius: 99px; background: #fff; color: #2b2114; font: inherit; font-weight: 700; cursor: pointer; }
+  .ib-list[aria-expanded="true"] { background: #2b2114; color: #fff; }
   /* แผงข้อมูลอวัยวะ */
   .ib-sheet { position: absolute; z-index: 4; overflow-y: auto; overscroll-behavior: contain; background: #fffdf6; border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 20px 50px -20px rgb(80 60 20 / .35); color: #2b2114; display: none; }
   .ib:is([data-state="ready"], [data-state="failed"]):not([data-sel="all"]) .ib-sheet { display: block; }
@@ -548,14 +544,11 @@ const reviews = bodyReviews;
     /* ดูอวัยวะ: ปุ่มกลับเหลือลูกศร ไม่ทับอวัยวะ */
     .ib:not([data-sel="all"]) .ib-back { width: 48px; min-height: 48px; padding: 0; justify-content: center; font-size: 22px; } .ib:not([data-sel="all"]) .ib-back .tx { display: none; }
     .ib-ui { bottom: 130px; }
-    .ib-home { display: none; }
     .ib-card { padding: 12px 16px; }
+    .ib[data-sel="all"] .ib-brand .pc { display: none; } .ib[data-sel="all"] .ib-brand .mb { display: inline; font-size: 16px; font-weight: 700; color: #a5121b; } .ib[data-sel="all"] .ib-brand small { opacity: 1; }
     /* ทั้งร่าง (ขอ 23 ธ.ค. 2569 "ไม่บังตัว anatomy" เลือกแบบ B): ไม่มีแผงทับหุ่น ชื่ออวัยวะติดข้างจุดบนหุ่นแทน
        ล่างสุดเหลือแถบ ‹ ทั้งร่าง › กับปุ่ม "รายการ" (กดแล้วรายการ 6 จุดเลื่อนขึ้นมา) และข้อความเตือนเรื่องข้อมูลสุขภาพ */
     .ib[data-sel="all"] .ib-ui { bottom: var(--ib-credit-h, 96px); }
-    .ib[data-sel="all"]:not([data-list]) .ib-card { display: none; }
-    .ib[data-sel="all"][data-list] .ib-card { background: #fffaf0; box-shadow: 0 -10px 28px -14px rgb(80 60 20 / .4); }
-    .ib[data-sel="all"] .ib-list { display: grid; }
     .ib[data-sel="all"] .ib-credit { z-index: 4; }
     /* ข้อความเตือน + ลิงก์ที่มาโมเดล ต่อกันในบรรทัดเดียวกัน ประหยัดที่ให้หุ่นใหญ่ขึ้น */
     .ib-credit > p, .ib-credit > details { display: inline; }
@@ -570,7 +563,9 @@ const reviews = bodyReviews;
   }
   @media (min-width: 900px) {
     .ib-intro { inset: 0 auto 0 6vw; width: 420px; align-content: center; justify-items: start; text-align: left; }
-    .ib-ui { left: 28px; right: auto; bottom: 48px; justify-items: start; width: 500px; }
+    .ib-prod { min-height: 56px; font-size: 20px; padding: 0 26px; } .ib-prod img { display: none; } .ib-list { min-height: 56px; font-size: 18px; }
+    .ib-lead { display: block; } .ib[data-list] .ib-lead, .ib:not([data-sel="all"]) .ib-lead, .ib[data-state="failed"] .ib-lead { display: none; }
+    .ib-ui { gap: 20px; left: 28px; right: auto; bottom: 72px; justify-items: start; width: 400px; }
     .ib-sheet { top: 16px; right: 16px; max-height: calc(100% - 32px); box-sizing: border-box; width: min(460px, 42vw); border-radius: 24px; } /* สูงเท่าเนื้อหา ไม่เหลือที่ว่างใต้ปุ่ม */
     .ib-org { padding: 22px 26px 30px; }
     .ib-rv { top: 16px; right: 16px; bottom: auto; left: auto; width: min(460px, 42vw); max-height: calc(100% - 32px); border-radius: 24px; box-sizing: border-box; }
@@ -580,7 +575,6 @@ const reviews = bodyReviews;
     .ib-mo button { right: 20px; }
     .ib:not([data-sel="all"]) .ib-nav { display: none; } /* สลับจุดที่หัวแผงข้อมูล กลับทั้งร่างที่หุ่นจิ๋ว */
     .ib:not([data-sel="all"]) .ib-credit { left: 24px; right: calc(min(460px, 42vw) + 40px); width: auto; text-align: center; }
-    .ib-nav { position: fixed; left: 50%; bottom: 48px; translate: -50% 0; }
     .ib-poster { justify-items: end; padding-right: 12vw; }
     .ib-credit { left: auto; right: 24px; width: 380px; text-align: right; font-size: 15px; }
   }

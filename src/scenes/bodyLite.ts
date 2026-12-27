@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { applyLook, ARTERY } from './organLook';
+import { applyLook, loadDetail, ARTERY } from './organLook';
 import baked from '@/data/organArteries.json';
 import { extraArteries, extraParts } from './organExtras';
 
@@ -44,7 +44,7 @@ const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; r
 };
 
 // อวัยวะที่ปั้นเพิ่มซ้อนกับของเดิม: มุมทั้งร่างให้จางหรือซ่อนไว้ จะได้ไม่บังหัวใจและตับ
-const HOME_OP: Record<string, number> = { Lungs: .28, Airway: .5, lungArt: 0, Esophagus: 0, Duodenum: 0, stomachArt: 0, pancreasArt: 0, Bone: 0, Cartilage: 0 };
+const HOME_OP: Record<string, number> = { Liver: .5, Stomach: .4, Pancreas: .4, Kidney: .5, Adrenal: .4, liverArt: 0, kidneyArt: 0, Lungs: .22, Airway: .4, lungArt: 0, Esophagus: 0, Duodenum: 0, stomachArt: 0, pancreasArt: 0, Bone: 0, Cartilage: 0 };
 // ตำแหน่งจุดที่ไม่มีในไฟล์หุ่น (จุดของไตเลื่อนลงให้พ้นตับและตับอ่อน)
 const ANCHORS: Record<string, [number, number, number]> = { lung: [-.078, 1.36, -.05], stomach: [.062, 1.21, -.06], pancreas: [-.012, 1.138, -.09], kidney: [-.066, 1.088, -.125], knee: [.137, .5, -.08], skin: [-.31, 1.225, -.09] };
 
@@ -182,8 +182,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
             gl_FragColor.a = clamp(.3 + .66*fres, 0., .92) * uFade;`);
         };
         m.material = skinMat; m.renderOrder = 10;
-        // เขียนความลึกของผิวก่อน: โพรงปากกับเบ้าตาด้านในจะไม่ซ้อนขึ้นมาเป็นแผ่นสี่เหลี่ยมบนหน้า
-        const front = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })); front.renderOrder = 9; front.raycast = () => {}; queueMicrotask(() => m.add(front));
+        // เขียนความลึกของผิวก่อน: โพรงปากกับเบ้าตาด้านในจะไม่ซ้อนขึ้นมาเป็นแผ่นสี่เหลี่ยมบนหน้า (transparent = วาดหลังอวัยวะที่จางอยู่ ไม่บังมัน)
+        const front = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true })); front.renderOrder = 9; front.raycast = () => {}; queueMicrotask(() => m.add(front));
         return;
       }
       const mat = new THREE.MeshStandardMaterial({ color: src.color, map: src.map, roughness: grp === 'Brain' ? .6 : .38, metalness: 0, side: THREE.DoubleSide, transparent: false });
@@ -217,6 +217,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     try { await renderer.compileAsync(scene, camera); } catch { /* ไม่รองรับก็ข้าม */ }
     select('all');
     opts.onReady?.();
+    loadDetail(groupMeshes, () => { if (!dead) kick(); });
   }, undefined, (e) => opts.onError?.(e));
 
   // ---------- เฟรม ----------
