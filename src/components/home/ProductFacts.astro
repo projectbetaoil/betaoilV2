@@ -1,10 +1,9 @@
 ---
-// ข้อมูลบนฉลาก: ส่วนประกอบใน 1 แคปซูล · วิธีรับประทาน · การเก็บรักษา · ข้อควรระวัง · มาตรฐาน (ออกแบบใหม่ 25 ธ.ค. 2569)
-// พื้นครีมชุดเดียวกับหน้าเว็บ วางต่อจากวงล้อ 9 สารสกัด (เดิมเป็นแถบน้ำตาลเข้มใต้แถบตัวหนังสือวิ่ง)
-// แถบสี = สัดส่วนน้ำหนักจริงใน 1 แคปซูล · รายการที่มีลูกศรกดดูส่วนย่อยได้ (details ทำงานได้โดยไม่ต้องใช้ JS)
-// ข้อมูลดึงจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ไม่ต้องแก้ที่ไฟล์นี้
+// ควรรู้ก่อนรับประทาน: วิธีรับประทาน · การเก็บรักษา · ข้อควรระวัง · เลข อย. และมาตรฐาน
+// พื้นครีมชุดเดียวกับหน้าเว็บ วางต่อจากวงล้อ 9 สารสกัด · ภาพกล่องกับรายการส่วนประกอบเอาออก 27 ธ.ค. 2569 (รายการเต็มอยู่ที่ /ingredients/ และหน้าสินค้า)
+// ข้อมูลดึงจาก src/data/site.ts (ตามฉลาก) ไม่ต้องแก้ที่ไฟล์นี้
 import Icon from '@/components/ui/Icon.astro';
-import { siteFor, ingredientsFor } from '@/i18n/data';
+import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t, u } = useLang(Astro);
 const { product } = siteFor(lang);
@@ -12,54 +11,10 @@ const { brief } = product;
 const [eatWell, noCure, notFor] = product.warnings; // ข้อความบังคับตามประกาศ อย. แสดงเต็มคำ เรียง "ใครไม่ควรทาน" ขึ้นก่อน
 // ไม่ให้วลีเหล่านี้ถูกตัดกลางเมื่อขึ้นบรรทัดใหม่ (โดยเฉพาะ "ไม่ควร / รับประทาน")
 const keep = (s: string) => s.replace(/ไม่ควรรับประทาน|ในสัดส่วนที่เหมาะสม/g, '<span class="lb-keep">$&</span>');
-const { ingredients, others, inactive } = ingredientsFor(lang);
-const mg = t('มก.', 'mg');
-type Item = { name: string; mg: number; plain?: string };
-const full = (i: Item) => (i.plain ? `${i.name} (${i.plain})` : i.name);
-const sum = (list: Item[]) => list.reduce((n, i) => n + i.mg, 0);
-const oils: Item[] = ingredients.filter((i) => i.slug.endsWith('-oil'));
-const extras: Item[] = [...ingredients.filter((i) => !i.slug.endsWith('-oil')), ...others];
-const shell: Item[] = inactive;
-const colors = ['#e0b02c', '#8a9440', '#b9772f'];
-const rows: { name: string; mg: number; color: string; parts?: Item[] }[] = [
-  ...oils.map((o, i) => ({ name: o.name, mg: o.mg, color: colors[i] })),
-  { name: t(`สารสกัดจากข้าว วิตามิน และอื่นๆ รวม ${extras.length} ชนิด`, `Rice extract, vitamins and others, ${extras.length} in total`), mg: sum(extras), color: '#6b4f12', parts: extras },
-  { name: t('เปลือกซอฟต์เจล', 'Capsule shell'), mg: sum(shell), color: '#e6d6b0', parts: shell },
-];
-const total = sum(rows);
 ---
 <section class="lb" aria-labelledby="lb-h">
   <div class="lb-in">
-    <h2 id="lb-h">{t(<>ข้อมูล<i>บนฉลาก</i></>, <>What’s <i>on the label</i></>)}</h2>
-
-    <div class="lb-main">
-      <div class="lb-pic">
-        <picture>
-          <source type="image/avif" srcset="/images/product/box-1-trim-480.avif 480w, /images/product/box-1-trim-800.avif 800w" sizes="(min-width: 900px) 430px, 260px" />
-          <img src="/images/product/box-1-trim-800.webp" srcset="/images/product/box-1-trim-480.webp 480w, /images/product/box-1-trim-800.webp 800w" sizes="(min-width: 900px) 430px, 260px" width="800" height="789" alt={t('กล่อง BetaOil 10 เม็ด', 'A box of BetaOil, 10 softgels')} loading="lazy" decoding="async" />
-        </picture>
-        <p>{product.packSize}</p>
-      </div>
-
-      <div class="lb-mix">
-        <h3>{t('ส่วนประกอบใน 1 ซอฟต์เจล', 'Ingredients per capsule')} <span>{total} {mg}</span></h3>
-        <div class="lb-bar" aria-hidden="true">{rows.map((r) => <i style={`flex:${r.mg};background:${r.color}`}></i>)}</div>
-        <ul class="lb-rows">
-          {rows.map((r) => (
-            <li>
-              {r.parts ? (
-                <details>
-                  <summary><i style={`background:${r.color}`} aria-hidden="true"></i><span>{r.name}<Icon name="chevron-down" size={18} /></span><b>{r.mg} {mg}</b></summary>
-                  <ul>{r.parts.map((p) => <li><span>{full(p)}</span><span>{p.mg} {mg}</span></li>)}</ul>
-                </details>
-              ) : (
-                <div class="lb-row"><i style={`background:${r.color}`} aria-hidden="true"></i><span>{r.name}</span><b>{r.mg} {mg}</b></div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+    <h2 id="lb-h">{t(<>ควรรู้<i>ก่อนรับประทาน</i></>, <>Before <i>you take it</i></>)}</h2>
 
     <div class="lb-use">
       <div class="lb-how">
@@ -100,32 +55,8 @@ const total = sum(rows);
   .lb ul { list-style: none; margin: 0; padding: 0; }
   .lb p { margin: 0; }
 
-  .lb-pic { text-align: center; }
-  .lb-pic img { display: block; width: min(68vw, 260px); height: auto; margin-inline: auto; }
-  .lb-pic p { font-size: 16px; color: #75591c; }
-
-  .lb-mix { margin-top: 24px; }
-  .lb-mix h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
-  .lb-mix h3 span { color: #8a5f0e; font-variant-numeric: tabular-nums; }
-  /* แถบสัดส่วนทรงแคปซูล */
-  .lb-bar { display: flex; gap: 2px; height: 28px; margin: 12px 0 8px; border-radius: 99px; overflow: hidden; }
-  .lb-rows > li + li { border-top: 1px solid rgb(176 132 31 / .22); }
-  .lb-row, .lb summary { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; font-size: 18px; font-weight: 400; line-height: 1.45; }
-  .lb-row > i, .lb summary > i { width: 14px; height: 14px; border-radius: 50%; }
-  .lb-rows b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .lb details { border: 0; padding: 0; }
-  .lb summary { cursor: pointer; list-style: none; }
-  .lb summary::-webkit-details-marker { display: none; }
-  .lb summary:hover span { color: #8a5f0e; }
-  .lb summary:focus-visible { outline: 3px solid #8a5f0e; outline-offset: 2px; border-radius: 8px; }
-  .lb summary :global(svg) { display: inline-block; margin-left: 6px; vertical-align: -3px; color: #8a5f0e; transition: transform .2s ease; }
-  .lb details[open] summary :global(svg) { transform: rotate(180deg); }
-  .lb details ul { padding: 0 0 14px 26px; }
-  .lb details li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 16px; line-height: 1.5; color: #5e4b22; }
-  .lb details li span:last-child { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-
   /* วิธีใช้กับข้อควรระวัง: 2 กรอบแยกกัน ข้อความเริ่มชิดซ้ายเต็มความกว้าง ไม่เยื้องตามไอคอน */
-  .lb-use { display: grid; gap: 12px; margin-top: 28px; }
+  .lb-use { display: grid; gap: 12px; }
   .lb-use h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
   .lb-use h3 :global(svg) { flex: none; color: #8a5f0e; }
   .lb-use p, .lb-use li { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
@@ -153,13 +84,7 @@ const total = sum(rows);
     .lb-certs { grid-template-columns: repeat(4, auto); justify-content: space-between; }
   }
   @media (min-width: 900px) {
-    .lb-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; }
-    .lb-pic img { width: min(100%, 430px); }
-    .lb-mix { margin-top: 44px; }
-    .lb-mix h3 { font-size: 24px; }
-    .lb-use { margin-top: 40px; }
     .lb-certs { grid-template-columns: repeat(5, auto); }
     .lb-certs > div:first-child { grid-column: auto; }
   }
-  @media (prefers-reduced-motion: reduce) { .lb summary :global(svg) { transition: none; } }
 </style>

@@ -11,7 +11,7 @@ export const stops: Stop[] = [
   { at: 'story', label: ['ที่มาของเบต้าออยล์', 'The BetaOil story'], short: ['ที่มา', 'Story'] },
   { at: 'hall-h', label: ['เหรียญรางวัล', 'Awards'], short: ['รางวัล', 'Awards'], pill: ['รางวัล', 'Awards'], img: 'medal' },
   { at: 'nine-h', label: ['สารสกัด 9 ชนิด', '9 ingredients'], short: ['สารสกัด', 'Inside'], pill: ['สารสกัด', 'Ingredients'], img: 'oil' },
-  { at: 'lb-h', label: ['ข้อมูลบนฉลาก', 'On the label'], short: ['ฉลาก', 'Label'], pill: ['ฉลาก', 'Label'], img: 'label', rowEn: true },
+  { at: 'lb-h', label: ['ควรรู้ก่อนทาน', 'Before you take it'], short: ['ก่อนทาน', 'Usage'], pill: ['ก่อนทาน', 'Before use'], img: 'label', rowEn: true },
   { at: 'flow-h', label: ['เรื่องไขมัน', 'About lipids'], short: ['ไขมัน', 'Lipids'], pill: ['เรื่องไขมัน', 'Lipids'], img: 'flow' },
   { at: 'body', label: ['จุดต่างๆ ในร่างกาย', 'Around the body'], short: ['ร่างกาย', 'Body'], th: true },
   { at: 'htk-h', label: ['วิธีทาน', 'How to take'], short: ['วิธีทาน', 'How to'] },
