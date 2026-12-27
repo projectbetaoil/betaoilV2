@@ -28,7 +28,7 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
   <div id="beans" aria-hidden="true"></div>
   <div class="hd first" style="opacity:1"><b class="mark"><i>BETA</i> <i class="gilt">OIL</i></b><span>{t('ล้างไขมันในเส้นเลือด', '3 plant oils\nin one softgel')}</span></div>
   <div class="hd side pack"><span>{t('1 กล่องมี 10 ซอฟต์เจล', '10 softgels in every box')}</span><b>{t('ซอฟต์เจลสีเหลืองทอง', 'Golden softgels')}</b><span>{t('อุดมด้วยสารสกัด 9 ชนิด', 'With 9 ingredients')}</span></div>
-  <div class="hd side one"><b>{t(<>ตัวช่วยเรื่อง ความดัน<br />ไขมันอุดตันในเส้นเลือด</>, <>Look after<br />yourself</>)}</b><span>{t('ตรวจสุขภาพทุกปี', 'starting today')}</span></div>
+  <div class="hd side one">{t(<span>ตัวช่วยเรื่อง</span>, null)}<b>{t(<>ความดัน<br />ไขมันอุดตัน</>, <>Look after<br />yourself</>)}</b>{t(<span>ในเส้นเลือด</span>, null)}<span class="tip">{t('ตรวจสุขภาพทุกปี', 'starting today')}</span></div>
   <div class="hd last"><span>{t('หลอดเลือดสะอาด', 'Look after yourself every day')}</span><b class="mark">BETA <i class="gilt">OIL</i></b></div>
   <img class="bub" id="b0" data-src={img('bub-rice.webp')} alt={t('รวงข้าว', 'Rice')}>
   <picture><source data-off media="(max-aspect-ratio:66/100),(min-aspect-ratio:142/100)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><source media="(max-aspect-ratio:128/100)" srcset={`${img('bin-s.webp')} 720w, ${img('bin-m.webp')} 1000w`} sizes="98vw"><img class="man" id="m1" src={img('bin.webp')} alt=""></picture>
@@ -194,8 +194,11 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 /* ฉากแผงยา: หัวเรื่องบรรทัดเดียว · ฉากเม็ดเดียว: คำถามสองบรรทัด */
 .opening .hd.pack b{font-size:calc(var(--k)*80);line-height:1.3}.opening .hd.one b{font-size:calc(var(--k)*100)}
 .tall .opening .hd.pack b{font-size:12.4vw}.tall .opening .hd.one b{font-size:min(14vw,9.5vh)}
-/* ฉากซอฟต์เจลจอตั้ง: บรรทัดที่สองต้องจบก่อนถึงนิ้ว */
-.tall .opening .hd.one b:lang(th){font-size:min(10.6vw,7.4vh)}
+/* ฉากซอฟต์เจล: คำนำตัวเล็ก คำหลักตัวใหญ่สองบรรทัด · จอตั้ง: ทุกบรรทัดต้องจบก่อนถึงนิ้วกับเม็ดซอฟต์เจล (พื้นที่ว่างราว 48% ของความกว้างจอ) */
+.opening .hd.one:lang(th) span{font-size:max(24px,var(--k)*46);line-height:1.3}.opening .hd.one:lang(th) b{line-height:1.12}
+.opening .hd.one:lang(th) .tip{margin-top:calc(var(--k)*14);font-size:max(22px,var(--k)*32)}
+.tall .opening .hd.one:lang(th) b{font-size:min(11vw,5.5vh);line-height:1.14}.tall .opening .hd.one:lang(th) span{font-size:min(6.6vw,3.7vh);line-height:1.3}
+.tall .opening .hd.one:lang(th) .tip{margin-top:2px;font-size:min(5.1vw,3vh)}
 /* หน้าแรกบนมือถือ: ชื่อบรรทัดเดียวกึ่งกลาง ข้อความไทยกว้างเท่าชื่อพอดี */
 .tall .opening .hd.first{left:0;right:0;top:26px;text-align:center}
 .tall .opening .hd.first i,.tall .opening .hd.first .gilt{display:inline-block;font-size:19vw;line-height:1;letter-spacing:.01em;margin:0;padding:0}
