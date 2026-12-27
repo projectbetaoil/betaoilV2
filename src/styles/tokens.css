@@ -17,8 +17,8 @@
   --color-navy: #1d1d1d;
   --color-price: #1d1d1d;
   --color-cart: #1d1d1d;
-  --font-body: 'IBM Plex Sans Thai Looped', 'Leelawadee UI', 'Noto Sans Thai', Thonburi, system-ui, sans-serif;
-  --font-heading: 'Noto Serif Thai', 'IBM Plex Sans Thai Looped', 'Leelawadee UI', Thonburi, serif;
+  --font-body: 'LINE Seed Sans TH', 'Leelawadee UI', 'Noto Sans Thai', Thonburi, system-ui, sans-serif;
+  --font-heading: 'LINE Seed Sans TH', 'Leelawadee UI', 'Noto Sans Thai', Thonburi, system-ui, sans-serif;
   --size-body: 18px;
   --size-h1: clamp(32px, 6vw, 52px);
   --size-h2: clamp(28px, 3.2vw, 40px);

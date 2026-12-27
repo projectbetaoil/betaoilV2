@@ -5,22 +5,18 @@
 import { img } from '@/scenes/opening/assets.js';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-import thai500 from '@fontsource/athiti/files/athiti-thai-500-normal.woff2?url';
-import thai600 from '@fontsource/athiti/files/athiti-thai-600-normal.woff2?url';
-import latin500 from '@fontsource/athiti/files/athiti-latin-500-normal.woff2?url';
-import latin600 from '@fontsource/athiti/files/athiti-latin-600-normal.woff2?url';
+import text400 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
+import text700 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
 import mark from '@fontsource/jost/files/jost-latin-300-normal.woff2?url';
 const { t, lang, locale, u } = useLang(Astro);
 const { product, store } = siteFor(lang);
 const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
-// Athiti = ข้อความไทยในฉาก · Jost ตัวบาง = ชื่อ BETA OIL ทรงเดียวกับบนกล่อง
-const THAI = 'U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC', LATIN = 'U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122';
-const face = (family: string, weight: string, url: string, range: string, size = 84) => `@font-face{font-family:${family};src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;size-adjust:${size}%;unicode-range:${range}}`;
-const fonts = face('Opening', '400', thai500, THAI) + face('Opening', '400', latin500, LATIN) + face('Opening', '500 700', thai600, THAI) + face('Opening', '500 700', latin600, LATIN) + face('OpeningMark', '300', mark, LATIN, 100);
-const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
+// ข้อความในฉาก = LINE Seed Sans TH ฟอนต์เดียวกับทั้งเว็บ ย่อเหลือ 78% ให้พอดีกับที่ว่างในฉาก (ไฟล์ 400/700 โหลดล่วงหน้าจาก Base.astro แล้ว) · Jost ตัวบาง = ชื่อ BETA OIL ทรงเดียวกับบนกล่อง
+const face = (family: string, weight: string, url: string, extra: string) => `@font-face{font-family:${family};src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;${extra}}`;
+const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening', '500 700', text700, 'size-adjust:78%') + face('OpeningMark', '300', mark, 'unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122');
 ---
-{first.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+<link rel="preload" href={mark} as="font" type="font/woff2" crossorigin />
 <style is:inline set:html={fonts}></style>
 <section class="hero">
 <div class="opening" data-opening>
@@ -91,7 +87,7 @@ const first = [mark, ...(lang === 'th' ? [thai600] : [latin600])];
 <style is:global>
 .opening{--ink:#2B2114}
 .opening,.opening *{box-sizing:border-box;min-width:0}
-.opening{margin:0;background:#F5E9B2;color:var(--ink);font:400 21px/1.4 Opening,'IBM Plex Sans Thai Looped','Leelawadee UI',Thonburi,system-ui,sans-serif;}
+.opening{margin:0;background:#F5E9B2;color:var(--ink);font:400 21px/1.4 Opening,var(--font-body);}
 .opening button,.opening input{font:inherit;color:inherit}
 .opening :focus-visible{outline:3px solid #2B4FB0;outline-offset:3px;border-radius:8px}
 

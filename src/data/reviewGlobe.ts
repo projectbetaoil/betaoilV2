@@ -56,3 +56,25 @@ export const reviewNote =
 // ⚠ ตัวเลข "2 ล้าน" มาจากไฟล์ดีไซน์ ต้องมีหลักฐานยอดขายจริงจากบริษัทก่อนเปิดเว็บ (README หัวข้อกฎเนื้อหา)
 // ⚠ รูปรวมลูกค้า + พรีเซนเตอร์ (public/images/d/customers.*) ต้องมีหนังสือยินยอม/สิทธิ์ใช้รูปบนเว็บก่อนเปิดเว็บ
 export const careHeadline = { lead: 'ดูแลกว่า', num: '2 ล้าน', tail: 'กล่องทั่วโลก', cta: 'รีวิวเคสจริงที่เราดูแล' };
+
+// ระดับสีบนแผนที่: นับจำนวนรีวิวต่อจังหวัด (ไม่ใช่ยอดขาย) ยิ่งเยอะยิ่งเข้ม
+// ใช้ทั้งแผนที่ (src/scenes/reviewGlobe.ts) และคำอธิบายสี (ReviewGlobe.astro) · min = จำนวนต่ำสุดของช่วง
+export const reviewLevels = [
+  { min: 1, label: '1', color: '#f9cb4a' },
+  { min: 2, label: '2-3', color: '#e8930c' },
+  { min: 4, label: '4-5', color: '#b9520c' },
+  { min: 6, label: '6+', color: '#6b1f08' },
+];
+/** จังหวัดที่มีรีวิวมากที่สุด เรียงจากมากไปน้อย */
+export const topProvinces = [...reviewCases.reduce((m, c) => m.set(c.province, (m.get(c.province) ?? 0) + 1), new Map<string, number>())]
+  .sort((a, b) => b[1] - a[1]).slice(0, 5);
+export const levelOf = (n: number) => reviewLevels.findLast((l) => n >= l.min) ?? reviewLevels[0];
+
+// ประเทศอื่นที่มีลูกค้า (เจ้าของเว็บแจ้งคร่าวๆ 27 ธ.ค. 2569) ยังไม่มีจำนวนหรือรีวิว จึงแสดงแค่ชื่อ ไม่มีตัวเลข และไม่นับรวมกับรีวิวในไทย
+export const abroad = [
+  { name: 'ฮ่องกง', lng: 114.17, lat: 22.32, zoom: 5 },
+  { name: 'ไต้หวัน', lng: 121.0, lat: 23.8, zoom: 5 },
+  { name: 'สิงคโปร์', lng: 103.82, lat: 1.35, zoom: 5 },
+  { name: 'เกาหลี', lng: 127.8, lat: 36.4, zoom: 4.6 },
+  { name: 'สวีเดน', lng: 16.5, lat: 62.5, zoom: 3.4 },
+];

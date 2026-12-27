@@ -5,7 +5,7 @@
 // - ข้อมูลและสวิตช์ซ่อนเรื่องสุขภาพ: src/data/reviewGlobe.ts · ตัวแผนที่: src/scenes/reviewGlobe.ts
 // - หน้าแรกมีส่วนหัวตามดีไซน์ทีม (รูปรวมลูกค้า + "ดูแลกว่า 2 ล้าน กล่องทั่วโลก" + ปุ่ม) อยู่เหนือลูกโลก · หน้า /reviews/ (full) ไม่มี
 import Pic from '@/components/ui/Pic.astro';
-import { reviewFilters, reviewCases, filterOf, ALL, careHeadline as ch } from '@/data/reviewGlobe';
+import { reviewFilters, reviewCases, filterOf, ALL, careHeadline as ch, reviewLevels, topProvinces, levelOf, abroad } from '@/data/reviewGlobe';
 interface Props { id?: string; heading?: 'h1' | 'h2'; full?: boolean } // full: แผนที่เต็มจอ (หน้า /reviews/)
 const { id = 'reviews', heading = 'h2', full = false } = Astro.props;
 const H = heading;
@@ -23,9 +23,24 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     </div>
   )}
   <div class="rg-stage">
+    <div class="rg-body">
+      <div class="rg-key">
+        <p class="rg-kt"><span class="x">จำนวน</span>รีวิว<span class="x">ใน</span>แต่ละจังหวัด</p>
+        <ul class="rg-kl">{reviewLevels.map((l) => <li><i style={`background:${l.color}`}></i>{l.label}</li>)}</ul>
+        <p class="rg-kt rg-ktop">จังหวัดที่มีรีวิวมากที่สุด</p>
+        <ol class="rg-ktop">{topProvinces.map(([p, n]) => <li><span>{p}</span><i style={`width:${(n / topProvinces[0][1]) * 100}%;background:${levelOf(n).color}`}></i><b>{n}</b></li>)}</ol>
+        <div class="rg-ab">
+          <p class="rg-kt">ลูกค้าต่างประเทศ</p>
+          <div class="rg-go-to" role="group" aria-label="ไปดูแต่ละประเทศบนแผนที่">
+            {abroad.map((a) => <button type="button" data-to={a.name}>{a.name}</button>)}
+            <button type="button" class="th" data-to="">กลับไทย</button>
+          </div>
+        </div>
+      </div>
     <div class="rg-mapw">
       <div class="rg-map" role="region" aria-label="แผนที่รีวิวลูกค้า แตะรูปเพื่อดูเรื่องของแต่ละคน"></div>
       {full && <a class="rg-ret" href="/" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="s">กลับ</span><span class="l">กลับไปหน้าเดิม</span></a>}
+    </div>
     </div>
     <p class="rg-poster" aria-hidden="true">กำลังโหลดแผนที่…</p>
     <div class="rg-title">
@@ -168,7 +183,8 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
 
   /* ===== แถบหัวข้อทึบ "เหนือ" แผนที่ (ไม่วางทับแผนที่ ไม่บังรูปลูกค้า; ปรับ 17 ธ.ค. 2569) ===== */
   .rg-stage { display: flex; flex-direction: column; }
-  .rg-mapw { position: relative; flex: 1; min-height: 0; display: flex; }
+  .rg-body { position: relative; flex: 1; min-height: 0; display: flex; }
+  .rg-mapw { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; }
   .rg-map { position: relative; inset: auto; flex: 1; min-height: 0; }
   /* ปุ่มกลับไปหน้าเดิม (หน้า /reviews/): ลอยมุมซ้ายบนของแผนที่ สไตล์เดียวกับปุ่มซูม */
   .rg-ret { position: absolute; z-index: 2; top: 12px; left: max(12px, calc((100% - 1200px) / 2)); display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 99px; background: #fff; color: var(--color-brand); font: 600 17px/1 var(--font-body); text-decoration: none; box-shadow: 0 6px 18px rgb(59 35 20 / .18), 0 0 0 1px rgb(59 35 20 / .06); transition: transform .15s; }
@@ -207,6 +223,44 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg :global(.rg-pin) { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background: #fff center / cover; box-shadow: 0 0 0 2px var(--color-accent), 0 6px 16px rgb(90 67 20 / .33); cursor: pointer; padding: 0; }
   .rg :global(.rg-pin span) { position: absolute; right: -9px; top: -9px; min-width: 25px; height: 25px; border-radius: 99px; background: var(--color-price); color: #fff; font: 700 16px/21px var(--font-body); border: 2px solid #fff; padding: 0 4px; }
   .rg :global(.rg-pin:hover), .rg :global(.rg-pin:focus-visible) { box-shadow: 0 0 0 4px var(--color-accent), 0 8px 20px rgb(90 67 20 / .4); outline: none; }
+
+  /* คำอธิบายสี: มุมซ้ายล่างของแผนที่ · คอมมี 5 จังหวัดที่รีวิวมากที่สุดด้วย · แตะทะลุไปที่แผนที่ได้ */
+  .rg-key { position: absolute; z-index: 1; left: max(12px, calc((100% - 1200px) / 2)); bottom: 20px; width: 290px; padding: 14px 16px; border-radius: 16px; background: rgb(255 255 255 / .94); box-shadow: 0 6px 18px rgb(59 35 20 / .14); pointer-events: none; }
+  .rg-kt { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--color-brand); }
+  .rg-key :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
+  .rg-kl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; text-align: center; font-size: 16px; line-height: 1.3; }
+  .rg-kl i { display: block; height: 12px; margin-bottom: 4px; }
+  .rg-kl li:first-child i { border-radius: 6px 0 0 6px; }
+  .rg-kl li:last-child i { border-radius: 0 6px 6px 0; }
+  p.rg-ktop { margin-top: 14px; }
+  ol.rg-ktop li { display: grid; grid-template-columns: 104px 1fr 18px; align-items: center; gap: 8px; font-size: 16px; line-height: 1.6; }
+  ol.rg-ktop i { height: 10px; border-radius: 0 4px 4px 0; }
+  ol.rg-ktop b { text-align: right; }
+  .rg-ab { margin-top: 14px; }
+  .rg-go-to { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+  .rg-go-to button { flex: none; min-height: 36px; padding: 0 13px; border: 1px solid var(--color-line); border-radius: 99px; background: #fff; color: var(--color-ink); font: 500 16px/1 var(--font-body); cursor: pointer; }
+  .rg-go-to button.th { background: var(--color-cream); color: var(--color-brand); }
+  .rg-go-to button:hover { border-color: var(--color-brand); }
+  .rg-go-to button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+  :global(.rg.is-grid) .rg-key { display: none; }
+  .rg :global(.rg-land) { display: flex; align-items: center; gap: 6px; font: 600 16px/1 var(--font-body); color: var(--color-brand); white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; pointer-events: none; }
+  .rg :global(.rg-land)::before { content: ''; width: 14px; height: 14px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
+  .rg :global(.rg-tip) { pointer-events: none; }
+  .rg :global(.rg-tip .maplibregl-popup-content) { padding: 8px 14px; border-radius: 12px; font: 400 16px/1.3 var(--font-body); color: var(--color-ink); pointer-events: none; }
+  @media (min-width: 900px) and (max-height: 740px) { .rg-full .rg-ktop { display: none; } } /* จอเตี้ย: กล่องไม่ชนปุ่มกลับ */
+  @media (max-width: 899px) {
+    /* มือถือ: แถบบางเหนือแผนที่ ไม่บังหมุดภาคใต้ */
+    .rg-body { flex-direction: column; }
+    .rg-key { order: -1; position: static; flex: none; width: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 7px 12px; border-radius: 0; pointer-events: auto; box-shadow: none; background: #fffdf8; border-bottom: 1px solid var(--color-line); }
+    .rg-ktop { display: none; }
+    .rg-kt { margin: 0; white-space: nowrap; }
+    .rg-kt .x { display: none; }
+    .rg-ab { display: contents; }
+    .rg-go-to { flex-wrap: nowrap; margin-right: -12px; padding-right: 12px; overflow-x: auto; scrollbar-width: none; }
+    .rg-go-to::-webkit-scrollbar { display: none; }
+    .rg-go-to button { min-height: 40px; }
+    .rg-kl i { height: 9px; margin-bottom: 2px; }
+  }
 
   /* ===== ส่วนหัวตามดีไซน์ทีม (หน้าแรก): รูปรวมลูกค้า → "ดูแลกว่า 2 ล้าน กล่องทั่วโลก" → ปุ่มทอง ===== */
   /* พื้นหลัง: ใช้รูปเดียวกันขยายเต็มความกว้างแล้วเบลอ สีพื้นจึงเข้ากับรูปทุกขนาดจอ (ไฟล์เดียวกัน ไม่โหลดเพิ่ม) + ขอบรูปจริงจางหายทั้ง 4 ด้าน ไม่เห็นเป็นกรอบ */
