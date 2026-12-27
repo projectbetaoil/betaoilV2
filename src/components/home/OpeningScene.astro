@@ -194,6 +194,8 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 /* ฉากแผงยา: หัวเรื่องบรรทัดเดียว · ฉากเม็ดเดียว: คำถามสองบรรทัด */
 .opening .hd.pack b{font-size:calc(var(--k)*80);line-height:1.3}.opening .hd.one b{font-size:calc(var(--k)*100)}
 .tall .opening .hd.pack b{font-size:12.4vw}.tall .opening .hd.one b{font-size:min(14vw,9.5vh)}
+/* ฉากซอฟต์เจลจอตั้ง: บรรทัดที่สองต้องจบก่อนถึงนิ้ว */
+.tall .opening .hd.one b:lang(th){font-size:min(10.6vw,7.4vh)}
 /* หน้าแรกบนมือถือ: ชื่อบรรทัดเดียวกึ่งกลาง ข้อความไทยกว้างเท่าชื่อพอดี */
 .tall .opening .hd.first{left:0;right:0;top:26px;text-align:center}
 .tall .opening .hd.first i,.tall .opening .hd.first .gilt{display:inline-block;font-size:19vw;line-height:1;letter-spacing:.01em;margin:0;padding:0}

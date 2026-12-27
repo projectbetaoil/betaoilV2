@@ -341,7 +341,7 @@ function render(t) {
 
   /* ข้อความช่วงเกลียว */
   const ti = out(ramp(t, T.title[0] + (L.wide ? 0 : .3), T.title[1] + (L.wide ? 0 : .3))), to = io(ramp(t, T.title[2] - (L.wide ? 0 : .25), T.title[3] - (L.wide ? 0 : .25)));
-  if (t > .3 && OILS.length) OILS.splice(0).forEach(el => { el.src = el.dataset.src; el.removeAttribute('data-src'); });      // เริ่มเล่นแล้วค่อยโหลดภาพน้ำมัน ไม่แย่งเน็ตกับภาพแรก
+  if (t > .3 && OILS.length) OILS.splice(0).forEach(el => { if (el.dataset.src) { el.src = el.dataset.src; el.removeAttribute('data-src'); } });      // เริ่มเล่นแล้วค่อยโหลดภาพน้ำมัน ไม่แย่งเน็ตกับภาพแรก
   $('fat').style.opacity = ti * (1 - to); $('fat').style.visibility = ti > 0 && to < 1 ? '' : 'hidden';
   $('fat').style.setProperty('--y', `${(1 - ti) * 26 - to * 60}px`);
 
