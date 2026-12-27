@@ -1,4 +1,4 @@
-// กล่องเปิดฝา ซองลอยออก ฉีกซอง แผงเลื่อนขึ้น เม็ดหลุดจากแผง และแผงยาข้างกล่องตอนจบ (three.js)
+// กล่องเปิดฝาด้านข้าง (ขวา) ซองเลื่อนออกทางนั้น ฉีกซอง แผงเลื่อนขึ้น เม็ดหลุดจากแผง และแผงยาข้างกล่องตอนจบ (three.js)
 // ใช้พิกัดเดียวกับ scene.js: กล้องอยู่ที่ z=9 ระนาบ z=0 ตรงกับจอ กล่องขนาดเต็มกว้าง 2 หน่วย
 import { modelsUrl } from './assets.js';
 import * as THREE from 'three';
@@ -79,7 +79,7 @@ export async function createUnbox(canvas, loaded, early, late) {
   const key = new THREE.DirectionalLight(0xfff3e0, 1.1); key.position.set(-2, 3, 4);
   scene.add(key, new THREE.HemisphereLight(0xffffff, 0xcdbb94, .35));
 
-  /* ---------- กล่อง: กระดาษแข็งพิมพ์ลาย ผนัง 5 ด้าน ฝาบนพร้อมลิ้น และฝาข้าง ---------- */
+  /* ---------- กล่อง: กระดาษแข็งพิมพ์ลาย ผนัง 5 ด้าน ปลายขวาเปิดได้: ฝาพร้อมลิ้น และหูพับบนล่าง ---------- */
   // ผิวพิมพ์: ขอบพับมน กระดาษไม่เรียบสนิท ตัวอักษรนูนเงาตาม front-n / front-r
   const print = (map, at, axis, extra = {}) => {
     const m = new THREE.MeshPhysicalMaterial({ map, roughness: .4, clearcoat: .55, clearcoatRoughness: .2, specularIntensity: .6, ...extra });
@@ -108,21 +108,21 @@ export async function createUnbox(canvas, loaded, early, late) {
   const board = new THREE.MeshStandardMaterial({ map: paper, bumpMap: paper, bumpScale: .22, color: '#fbf6ea', roughness: .95, vertexColors: true });
   const tint = (g, f) => { const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let k = 0; k < p.count; k++) { const v = f(p.getX(k), p.getY(k), p.getZ(k), k); c[k * 3] = v; c[k * 3 + 1] = v ** 1.12; c[k * 3 + 2] = v ** 1.35; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
   const wall = (w, h, d, x, y, z, side, map, extra) => {         // side = ลำดับด้านที่มีลายพิมพ์ของ BoxGeometry
-    const g = new THREE.BoxGeometry(w, h, d, 1, 14, 1), n = g.attributes.normal, m = Array(6).fill(board), ax = [0, 0, 0]; ax[side >> 1] = 1; m[side] = print(map, [x, y, z], ax, extra);
-    if (side > 3) { m[0] = m[1] = new THREE.MeshStandardMaterial({ color: '#dcb80f', roughness: .5 }); }                                      // สันพับ: ลายพิมพ์ต่อเนื่อง ไม่เห็นเนื้อกระดาษ
-    tint(g, (a, b, c, k) => n.getY(k) > .5 ? .98 : .16 + .70 * Math.exp((b + y - H / 2) / .3));
+    const g = new THREE.BoxGeometry(w, h, d, 14, 1, 1), n = g.attributes.normal, m = Array(6).fill(board), ax = [0, 0, 0]; ax[side >> 1] = 1; m[side] = print(map, [x, y, z], ax, extra);
+    if (side > 3) { m[1] = m[2] = m[3] = new THREE.MeshStandardMaterial({ color: '#dcb80f', roughness: .5 }); }                                      // สันพับ: ลายพิมพ์ต่อเนื่อง ไม่เห็นเนื้อกระดาษ
+    tint(g, (a, b, c, k) => n.getX(k) > .5 ? .98 : .16 + .70 * Math.exp((a + x - W / 2) / .3));           // ยิ่งลึกจากปากกล่องยิ่งมืด
     const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o;
   };
   await tick();
   const box = new THREE.Group(), i = TH / 2;
   box.add(
     wall(W, H, TH, 0, 0, D / 2 - i, 4, front, { roughnessMap: frontR, normalMap: frontN, normalScale: new THREE.Vector2(.7, .7), roughness: 1 }), wall(W, H, TH, 0, 0, -D / 2 + i, 5, back),
-    wall(TH, H, D - 2 * TH, W / 2 - i, 0, 0, 0, right), wall(TH, H, D - 2 * TH, -W / 2 + i, 0, 0, 1, left),
-    wall(W - 2 * TH, TH, D - 2 * TH, 0, -H / 2 + i, 0, 3, bottom));
+    wall(TH, H, D - 2 * TH, -W / 2 + i, 0, 0, 1, left),
+    wall(W - TH, TH, D - 2 * TH, i, H / 2 - i, 0, 2, top), wall(W - TH, TH, D - 2 * TH, i, -H / 2 + i, 0, 3, bottom));
 
   await tick();
   /* แผ่นฝา: แผ่นกระดาษหนาที่โค้งตามรอยพับ คำนวณแนวพับใหม่ตามมุมเปิด
-     half(s) = ครึ่งความกว้างที่ระยะ s · map(w,p,q) = วางลงในกล่อง (w ตามแนวสัน, p เข้าหาในกล่อง, q ความสูงจากปากกล่อง) */
+     half(s) = ครึ่งความกว้างที่ระยะ s · map(w,p,q) = วางลงในกล่อง (w ตามแนวสัน, p เข้าหาในกล่อง, q ระยะยื่นออกจากปากกล่อง) */
   const flap = (len, half, map, outer, uv, ao) => {
     const A = 36, B = 16, V = (A + 1) * (B + 1), mk = mat => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m; };
     const s = Array.from({ length: A + 1 }, (_, k) => len * k / A), at = (k, j) => (j / B * 2 - 1) * half(s[k]);
@@ -149,15 +149,15 @@ export async function createUnbox(canvas, loaded, early, late) {
     };
     box.add(g); return g;
   };
-  const plain = new THREE.MeshPhysicalMaterial({ map: top, roughness: .4, clearcoat: .55, clearcoatRoughness: .2 }), TL = .26, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  const lid = flap(D + TL, s => { const q = s - D; return q < 0 ? W / 2 - .004 : W / 2 - .012 - .05 * sm(0, .05, q) - (q > TL - .1 ? .1 * (1 - Math.sqrt(Math.max(0, 1 - ((q - TL + .1) / .1) ** 2))) : 0); },
-    (w, p, q) => [w, H / 2 + q, -D / 2 + p], plain, (w, s) => [w / W + .5, Math.max(.03, 1 - s / D)],
-    (s, w) => (1 - .32 * Math.exp(-s / .05)) * (1 - .30 * Math.exp(-(((s - D) / .013) ** 2))) * (s > D ? .95 : 1) * (1 - .06 * (w / W * 2) ** 4));
+  const plain = new THREE.MeshPhysicalMaterial({ map: right, roughness: .4, clearcoat: .55, clearcoatRoughness: .2 }), TL = .26, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const lid = flap(D + TL, s => { const q = s - D; return q < 0 ? H / 2 - .004 : H / 2 - .012 - .05 * sm(0, .05, q) - (q > TL - .1 ? .1 * (1 - Math.sqrt(Math.max(0, 1 - ((q - TL + .1) / .1) ** 2))) : 0); },
+    (w, p, q) => [W / 2 + q, w, -D / 2 + p], plain, (w, s) => [Math.max(.03, 1 - s / D), w / H + .5],
+    (s, w) => (1 - .32 * Math.exp(-s / .05)) * (1 - .30 * Math.exp(-(((s - D) / .013) ** 2))) * (s > D ? .95 : 1) * (1 - .06 * (w / H * 2) ** 4));
   await tick();
-  const side = x => flap(.34, s => D / 2 - .012 - .035 * sm(.03, .10, s) - .03 * s / .34 - (s > .30 ? .04 * (1 - Math.sqrt(Math.max(0, 1 - ((s - .30) / .04) ** 2))) : 0),
-    (w, p, q) => [x * (W / 2 - p), H / 2 - TH * 1.6 + q, w], plain, () => [.02, .04], s => 1 - .4 * Math.exp(-s / .06));
+  const side = y => flap(.34, s => D / 2 - .012 - .035 * sm(.03, .10, s) - .03 * s / .34 - (s > .30 ? .04 * (1 - Math.sqrt(Math.max(0, 1 - ((s - .30) / .04) ** 2))) : 0),
+    (w, p, q) => [W / 2 - TH * 1.6 + q, y * (H / 2 - p), w], plain, () => [.02, .04], s => 1 - .4 * Math.exp(-s / .06));
   const ears = [side(-1)]; await tick(); ears.push(side(1)); await tick();
-  // k = 0 ปิด .. 1 เปิดสุด: ลิ้นฝาห้อยตรงลงในกล่องจนพ้นขอบหน้า แล้วค่อยคลี่ออก จึงไม่ทะลุผนังหน้า จากนั้นฝาข้างกางตาม
+  // k = 0 ปิด .. 1 เปิดสุด: ลิ้นฝาชี้ตรงเข้าในกล่องจนพ้นขอบหน้า แล้วค่อยคลี่ออก จึงไม่ทะลุผนังหน้า จากนั้นหูพับบนล่างกางตาม
   let lidAt = -1;
   const openLid = k => {
     if (k === lidAt) return; lidAt = k;
