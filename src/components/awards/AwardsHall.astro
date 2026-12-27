@@ -1,9 +1,7 @@
 ---
-// ห้องโชว์เหรียญ มี 2 แบบตามขนาดจอ (ลูกค้าเลือก 24 ธ.ค. 2569):
-//   คอม (.desk ≥ 801px)  พื้นกำมะหยี่ดำ แสงสปอตไลต์ทอง 4 เหรียญหล่นลงมาหมุนแล้ววางบนแท่น เอียงตามเมาส์
-//   มือถือ (.mob ≤ 800px) เหรียญทองใหญ่ขึ้นก่อนทุกอย่าง แล้วอีก 3 เหรียญ เลื่อนตามปกติ ไม่ค้างจอ
-//     ⚠ มือถือห้ามซ่อนเหรียญรอแอนิเมชัน (opacity: 0 จนเลื่อนถึง): แบบเดิมทำแบบนั้น ลูกค้าเลื่อนผ่านแล้วไม่เห็นเหรียญเลย
-// ที่มาของสูตร (.res) ใช้ร่วมกันทั้งสองแบบ
+// แบบ A "ห้องโชว์เหรียญ": พื้นกำมะหยี่ดำ แสงสปอตไลต์ทอง เหรียญจริง 4 เหรียญลอยบนแท่น หมุนเอียงตามเมาส์ แสงวิ่งผ่านผิวเหรียญ
+// มือถือกับคอมหน้าตาเดียวกัน (มือถือกลับมาใช้แบบ V1 27 ธ.ค. 2569 แทนแบบเหรียญทองขึ้นก่อน)
+// ⚠ มือถือห้ามซ่อนเหรียญหรือข้อความรอแอนิเมชัน (opacity: 0 จนเลื่อนถึง): ของเดิมทำแบบนั้น ลูกค้าเลื่อนผ่านแล้วไม่เห็นเหรียญเลย
 // ข้อความ: ชื่อรางวัล ผู้มอบ เวที ปี เท่านั้น (กฎ อย. ดู src/data/awards.ts)
 import { awardList, research, nrct } from '@/data/awards';
 import { labReport } from '@/data/site';
@@ -15,64 +13,30 @@ const L = (p: readonly string[]) => (en ? p[1] : p[0]);
 // ประกายทองลอยขึ้น (ค่าคงที่ ไม่สุ่มตอน build เพื่อให้หน้าเหมือนเดิมทุกครั้ง)
 const dust = Array.from({ length: 12 }, (_, i) => ({ x: (i * 37) % 100, s: 3 + (i * 7) % 6, t: 7 + (i * 5) % 8, d: -((i * 1.7) % 12) }));
 const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find((a) => a.id === id)!);
-// มือถือ: เหรียญทองแยกขึ้นก่อน ที่เหลือเรียงต่อ
-const gold = awardList.find((a) => a.id === 'davinci')!;
-const others = order.filter((a) => a !== gold);
 ---
-<section class="hall" aria-label={t('รางวัลนวัตกรรมระดับนานาชาติ', 'International innovation awards')}>
+<section class="hall" aria-labelledby="hall-h">
   <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="dust" aria-hidden="true">{dust.map((p) => <i style={`left:${p.x}%;--s:${p.s}px;--t:${p.t}s;--dl:${p.d}s`}></i>)}</div>
   <div class="wrap in">
-    <div class="desk">
-      <p class="kick rv">{t('รางวัลนวัตกรรมระดับนานาชาติ', 'International innovation awards')}</p>
-      <h2 class="rv"><span class="big" data-count="4">4</span> {t('เหรียญรางวัล', 'medals')}<br /><em>{t('จาก ', 'from ')}<span data-count="3">3</span>{t(' เวทีนานาชาติ', ' international events')}</em></h2>
-      <p class="sub rv">{t('ผลงานวิจัยสารสกัดจากรำข้าวที่ต่อยอดเป็นสูตร BetaOil ได้รับรางวัลจากเวทีประกวดสิ่งประดิษฐ์ที่สวิตเซอร์แลนด์และสหรัฐอเมริกา', 'The rice bran extract research behind the BetaOil formula won awards at invention exhibitions in Switzerland and the USA.')}</p>
+    <p class="kick rv">{t('รางวัลนวัตกรรมระดับนานาชาติ', 'International innovation awards')}</p>
+    <h2 id="hall-h" class="rv"><span class="big" data-count="4">4</span> {t('เหรียญรางวัล', 'medals')}<br /><em>{t('จาก ', 'from ')}<span data-count="3">3</span>{t(' เวทีนานาชาติ', ' international events')}</em></h2>
+    <p class="sub rv">{t('ผลงานวิจัยสารสกัดจากรำข้าวที่ต่อยอดเป็นสูตร BetaOil ได้รับรางวัลจากเวทีประกวดสิ่งประดิษฐ์ที่สวิตเซอร์แลนด์และสหรัฐอเมริกา', 'The rice bran extract research behind the BetaOil formula won awards at invention exhibitions in Switzerland and the USA.')}</p>
 
-      <ol class="stage">
-        {order.map((a, i) => (
-          <li class={`m ${a.tone} p${i}`} style={`--d:${i * 0.12}s`}>
-            <div class="tilt" data-tilt>
-              <div class="drop"><div class="coin"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={a.tone === 'gold' ? 300 : 220} /><span class="sheen" aria-hidden="true"></span></div></div>
-            </div>
-            <div class="ped" aria-hidden="true"></div>
-            <div class="plaque">
-              <b>{L(a.medal)}</b>
-              <span>{L(a.event)}</span>
-              <small>{L(a.place)} · {L(a.date)}</small>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-
-    <div class="mob">
-      <div class="top">
-        <div class="lead">
-          <div class="tilt">
-            <div class="coin"><MedalImg img={gold.img} alt={`${L(gold.medal)} ${L(gold.short)} ${gold.year}`} size={300} /><span class="sheen" aria-hidden="true"></span></div>
+    <ol class="stage">
+      {order.map((a, i) => (
+        <li class={`m ${a.tone} p${i}`} style={`--d:${i * 0.12}s`}>
+          <div class="tilt" data-tilt>
+            <div class="drop"><div class="coin"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={a.tone === 'gold' ? 300 : 220} /><span class="sheen" aria-hidden="true"></span></div></div>
           </div>
-          <div class="say">
-            <p class="kick">{t('งานวิจัยที่ต่อยอดเป็นสูตร BetaOil ได้รับ', 'The research behind the BetaOil formula won')}</p>
-            <h2 class:list={[{ en }]}>{L(gold.medal)}</h2>
-            <p class="where">{L(gold.place)} {gold.year}</p>
-            <p class="event">{L(gold.event)}</p>
+          <div class="ped" aria-hidden="true"></div>
+          <div class="plaque">
+            <b>{L(a.medal)}</b>
+            <span>{L(a.event)}</span>
+            <small>{L(a.place)} · {L(a.date)}</small>
           </div>
-        </div>
-      </div>
-      <h3 class="sum">{t('รวม 4 เหรียญรางวัล', '4 medals in total')} <em>{t('จาก 3 เวทีนานาชาติ', 'from 3 international events')}</em></h3>
-      <ol class="stage">
-        {others.map((a) => (
-          <li class={a.tone}>
-            <MedalImg img={a.img} alt="" size={112} class="pic" />
-            <div class="plaque">
-              <b>{L(a.medal)}</b>
-              <span>{L(a.event)}</span>
-              <small>{L(a.place)} · {L(a.date)}</small>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
+        </li>
+      ))}
+    </ol>
 
     <div class="res rv">
       <div class="seal" aria-hidden="true">
@@ -97,30 +61,29 @@ const others = order.filter((a) => a !== gold);
 </section>
 
 <script>
-  // คอม: เหรียญหล่นลงมาหมุนแล้ววางบนแท่นทีละเหรียญ · ตัวเลขนับขึ้น · เหรียญเลื่อนต่างระดับตามการเลื่อนจอ (parallax)
+  // เคลื่อนไหว: เหรียญหล่นลงมาหมุนแล้ววางบนแท่นทีละเหรียญ · ตัวเลขนับขึ้น · เหรียญเลื่อนต่างระดับตามการเลื่อนจอ (parallax)
   // · เอียงเหรียญตามเมาส์ · ทั้งหมดขยับแค่ transform/opacity · ปิดเองเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว
   const root = document.querySelector<HTMLElement>('.hall');
   if (root) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const phone = matchMedia('(max-width: 800px)').matches;
     const count = () => root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
-      const n = +el.dataset.count!; if (calm) return; const t0 = performance.now();
+      const n = +el.dataset.count!; if (calm || phone) return; const t0 = performance.now();
       // เปลี่ยนตัวเลขเฉพาะตอนค่าเปลี่ยนจริง (เดิมเขียนทับทุกเฟรม = จัดหน้า/วาดหัวข้อใหม่ทุกเฟรม ชนกับจังหวะเหรียญหล่น)
       const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400), v = String(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (el.textContent !== v) el.textContent = v; if (k < 1) requestAnimationFrame(step); };
       el.textContent = '0'; requestAnimationFrame(step);
     });
     // รูปเหรียญ: ก่อนถึงส่วนนี้ 4 จอเริ่มโหลดเลย คนที่ปัดเร็วมาถึงแล้วรูปพร้อม และรอถอดรหัสรูปเสร็จก่อนเริ่มให้เหรียญหล่น
     // (เดิมรูปเป็น lazy ถอดรหัสกลางจังหวะที่เหรียญกำลังหมุนหล่น มือถือเลยสะดุด) · รอไม่เกิน 0.8 วิ
-    // เฉพาะรูปของแบบที่แสดงบนจอนี้ (อีกแบบเป็น display: none ไม่ต้องโหลด)
-    const imgs = [...root.querySelectorAll<HTMLImageElement>('img')].filter((i) => i.getClientRects().length > 0);
+    const imgs = [...root.querySelectorAll<HTMLImageElement>('.coin img')];
     const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); imgs.forEach((i) => (i.loading = 'eager')); } }, { rootMargin: '400% 0px' });
     near.observe(root);
     const ready = () => Promise.race([Promise.all(imgs.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 800))]);
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.disconnect(); ready().then(() => requestAnimationFrame(() => { root.classList.add('on'); count(); })); } }), { threshold: 0.25 });
     io.observe(root);
-    // มือถือ: แสงวิ่งผ่านเหรียญทองหนึ่งครั้งเมื่อเหรียญเข้าจอ
-    const lead = root.querySelector<HTMLElement>('.lead .coin')!;
-    const seen = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { seen.disconnect(); lead.classList.add('shine'); } }, { threshold: 0.4 });
-    seen.observe(lead);
+    // มือถือ: แต่ละเหรียญเห็นอยู่แล้ว พอโผล่เข้าจอก็ขยับเข้าที่ (ไม่รอรูปหรือสัดส่วนของส่วน)
+    const land = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { land.unobserve(e.target); e.target.classList.add('in-view'); } }));
+    root.querySelectorAll('.m').forEach((m) => land.observe(m));
     // วนแอนิเมชันเฉพาะตอนส่วนนี้อยู่บนจอ
     new IntersectionObserver(([e]) => root.classList.toggle('live', e.isIntersecting)).observe(root);
     // parallax เฉพาะคอม (มีเมาส์): มือถือเลื่อนจอบนอีกเธรด ค่าจาก scroll มาช้ากว่าจอ เหรียญเลยสั่นและชนกับตอนหล่น
@@ -146,160 +109,131 @@ const others = order.filter((a) => a !== gold);
 </script>
 
 <style>
-  .mob { display: none; }
-  /* ---------- คอม ---------- */
-  @media (min-width: 801px) {
-    .hall { position: relative; overflow: hidden; color: #f3ead6; padding: clamp(64px, 9vw, 120px) 0 clamp(48px, 6vw, 80px);
-      background: radial-gradient(80% 60% at 50% 0%, #2a1d0c, transparent 70%), radial-gradient(120% 80% at 50% 100%, #1a0f22, #0b0710 70%); }
-    .hall::before { content: ""; position: absolute; inset: 0; opacity: .18; pointer-events: none;
-      background: repeating-linear-gradient(115deg, rgb(255 255 255 / .03) 0 2px, transparent 2px 6px); }
-    .in { position: relative; text-align: center; }
-    .beams i { position: absolute; top: -10%; width: 34vw; height: 120%; transform-origin: 50% 0; pointer-events: none;
-      background: linear-gradient(180deg, rgb(255 214 130 / .22), rgb(255 214 130 / 0) 75%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity 1.6s ease; }
-    .beams i:nth-child(1) { left: 33vw; } .beams i:nth-child(2) { left: 5vw; rotate: 18deg; } .beams i:nth-child(3) { right: 5vw; rotate: -18deg; }
-    .on .beams i { opacity: 1; } .on .beams i:nth-child(2), .on .beams i:nth-child(3) { opacity: .6; transition-delay: .3s; }
-    /* ไฟสปอตไลต์ข้างกวาดไปมาช้า ๆ ไฟกลางหายใจ */
-    .beams i:nth-child(2) { animation: sweepL 9s ease-in-out infinite paused; } .beams i:nth-child(3) { animation: sweepR 11s ease-in-out infinite paused; }
-    .beams i:nth-child(1) { animation: breathe 6s ease-in-out infinite paused; }
-    .live .beams i { animation-play-state: running; }
-    @keyframes sweepL { 50% { transform: rotate(-14deg); } } @keyframes sweepR { 50% { transform: rotate(12deg); } }
-    @keyframes breathe { 50% { transform: scaleX(1.25); } }
-    .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-    .dust i { position: absolute; bottom: -10px; width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
-      background: radial-gradient(circle, #fff6d0, #f2c55c 45%, rgb(242 197 92 / 0) 72%); animation: float-up var(--t) linear var(--dl) infinite paused; }
-    .live .dust i { animation-play-state: running; }
-    /* ขึ้นตรงๆ ไม่ใช้ var() ในคีย์เฟรม: มี var() เบราว์เซอร์ต้องคำนวณบนเธรดหลักทุกเฟรม (ไม่ส่งให้การ์ดจอทำ) มือถือกระตุก */
-    @keyframes float-up { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 15% { opacity: .9; } 85% { opacity: .5; } 100% { opacity: 0; transform: translate3d(0, -110vh, 0); } }
-    .kick { margin: 0; font-size: 16px; text-transform: uppercase; color: #d9b46a; }
-    h2 { margin: 10px 0 12px; font-size: clamp(30px, 4.6vw, 58px); line-height: 1.12; color: #fff7e4; }
-    h2 em { font-style: normal; background: linear-gradient(90deg, #b08a45, #ffe7a8 20%, #c99a3c 40%, #fff6d8 50%, #c99a3c 60%, #ffe7a8 80%, #b08a45); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .on h2 em { animation: shine 3s linear .4s 2; }
-    @keyframes shine { to { background-position: -200% 0; } }
-    .big { display: inline-block; font-size: 1.7em; line-height: .8; vertical-align: -.08em; background: linear-gradient(180deg, #fff3c4, #d7a23a 60%, #8a5d12); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .sub { max-width: 640px; margin: 0 auto; opacity: .78; font-size: 18px; }
+  .hall { position: relative; overflow: hidden; color: #f3ead6; padding: clamp(64px, 9vw, 120px) 0 clamp(48px, 6vw, 80px);
+    background: radial-gradient(80% 60% at 50% 0%, #2a1d0c, transparent 70%), radial-gradient(120% 80% at 50% 100%, #1a0f22, #0b0710 70%); }
+  .hall::before { content: ""; position: absolute; inset: 0; opacity: .18; pointer-events: none;
+    background: repeating-linear-gradient(115deg, rgb(255 255 255 / .03) 0 2px, transparent 2px 6px); }
+  .in { position: relative; text-align: center; }
+  .beams i { position: absolute; top: -10%; width: 34vw; height: 120%; transform-origin: 50% 0; pointer-events: none;
+    background: linear-gradient(180deg, rgb(255 214 130 / .22), rgb(255 214 130 / 0) 75%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity 1.6s ease; }
+  .beams i:nth-child(1) { left: 33vw; } .beams i:nth-child(2) { left: 5vw; rotate: 18deg; } .beams i:nth-child(3) { right: 5vw; rotate: -18deg; }
+  .on .beams i { opacity: 1; } .on .beams i:nth-child(2), .on .beams i:nth-child(3) { opacity: .6; transition-delay: .3s; }
+  /* ไฟสปอตไลต์ข้างกวาดไปมาช้า ๆ ไฟกลางหายใจ */
+  .beams i:nth-child(2) { animation: sweepL 9s ease-in-out infinite paused; } .beams i:nth-child(3) { animation: sweepR 11s ease-in-out infinite paused; }
+  .beams i:nth-child(1) { animation: breathe 6s ease-in-out infinite paused; }
+  .live .beams i { animation-play-state: running; }
+  @keyframes sweepL { 50% { transform: rotate(-14deg); } } @keyframes sweepR { 50% { transform: rotate(12deg); } }
+  @keyframes breathe { 50% { transform: scaleX(1.25); } }
+  .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .dust i { position: absolute; bottom: -10px; width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, #fff6d0, #f2c55c 45%, rgb(242 197 92 / 0) 72%); animation: float-up var(--t) linear var(--dl) infinite paused; }
+  .live .dust i { animation-play-state: running; }
+  /* ขึ้นตรงๆ ไม่ใช้ var() ในคีย์เฟรม: มี var() เบราว์เซอร์ต้องคำนวณบนเธรดหลักทุกเฟรม (ไม่ส่งให้การ์ดจอทำ) มือถือกระตุก · มือถือแสดง 6 จาก 12 เม็ด */
+  @keyframes float-up { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 15% { opacity: .9; } 85% { opacity: .5; } 100% { opacity: 0; transform: translate3d(0, -110vh, 0); } }
+  @media (max-width: 719px) { .dust i:nth-child(2n) { display: none; } }
+  .kick { margin: 0; font-size: 16px; text-transform: uppercase; color: #d9b46a; }
+  h2 { margin: 10px 0 12px; font-size: clamp(30px, 4.6vw, 58px); line-height: 1.12; color: #fff7e4; }
+  h2 em { font-style: normal; background: linear-gradient(90deg, #b08a45, #ffe7a8 20%, #c99a3c 40%, #fff6d8 50%, #c99a3c 60%, #ffe7a8 80%, #b08a45); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* แสงวิ่งบนตัวหนังสือ (เลื่อน background-position) ทำให้วาดทั้งหน้าเว็บใหม่ทุกเฟรมตลอด 6 วิ ตรงกับจังหวะเหรียญหล่นพอดี
+     มือถือจึงปิดไว้ (ตัวหนังสือยังเป็นสีทองไล่เฉดเหมือนเดิม) คอมยังมีแสงวิ่ง */
+  @media (min-width: 720px) { .on h2 em { animation: shine 3s linear .4s 2; } }
+  @keyframes shine { to { background-position: -200% 0; } }
+  .big { display: inline-block; font-size: 1.7em; line-height: .8; vertical-align: -.08em; background: linear-gradient(180deg, #fff3c4, #d7a23a 60%, #8a5d12); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { max-width: 640px; margin: 0 auto; opacity: .78; font-size: 18px; }
 
-    .stage { list-style: none; margin: clamp(36px, 5vw, 64px) auto 0; padding: 0; display: grid; grid-template-columns: 1fr 1.35fr 1fr 1fr; gap: clamp(10px, 2vw, 28px); align-items: end; max-width: 1100px; }
-    .m { position: relative; display: flex; flex-direction: column; align-items: center; transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
-    .tilt { width: 100%; perspective: 900px; cursor: default; }
-    /* ชั้นเอียงตามเมาส์ → ชั้นหล่นลงมาหมุน (ครั้งเดียว) → ชั้นแกว่ง (วนตลอด) แยกกันเพื่อไม่ให้ transform ทับกัน */
-    .drop { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); transform-style: preserve-3d; }
-    .drop { opacity: 0; }
-    /* หล่นด้วย transform ล้วน (Safari/iPhone ส่งให้การ์ดจอทำได้แน่นอน ต่างจาก translate/rotate/scale แยกตัวที่บางรุ่นคำนวณบนเธรดหลัก)
-       fill แค่ backwards: จบแล้วคืน transform ให้ชั้นเอียงตามเมาส์ (ท่าจบ = ท่าปกติ ภาพไม่กระโดด) */
-    .on .drop { opacity: 1; will-change: transform, opacity; animation: land 1.5s cubic-bezier(.2, .75, .25, 1) calc(var(--d) * 2.5) backwards; }
-    @keyframes land {
-      0% { opacity: 0; transform: translate3d(0, -260px, 0) rotateY(720deg) scale(.6); }
-      55% { opacity: 1; transform: translate3d(0, 14px, 0) rotateY(40deg) scale(1.04); }
-      75% { transform: translate3d(0, -6px, 0) rotateY(-8deg) scale(1); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) rotateY(0deg) scale(1); }
-    }
-    .coin { position: relative; width: 86%; margin: 0 auto; aspect-ratio: 1; border-radius: 50%;
-      animation: sway 8s ease-in-out infinite paused; animation-delay: calc(var(--d) * -9); }
-    .live .coin { animation-play-state: running; }
-    .tilt:hover .coin { animation-play-state: paused; }
-    .coin :global(img) { display: block; width: 100%; height: auto; border-radius: 50%; }
-    /* แสงวิ่งผ่านผิวเหรียญ: แถบสว่างเลื่อนด้วย transform อย่างเดียว (ไม่ใช้ blend/filter ที่ต้องวาดใหม่ทุกเฟรม) */
-    .sheen { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; pointer-events: none; }
-    .sheen::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(105deg, transparent, rgb(255 255 255 / .38) 50%, transparent);
-      transform: translate3d(-120%, 0, 0); animation: sheen 5.5s ease-in-out infinite paused; animation-delay: calc(var(--d) * -12); }
-    .live .sheen::before { animation-play-state: running; }
-    @keyframes sheen { 0%, 55% { transform: translate3d(-120%, 0, 0); } 100% { transform: translate3d(280%, 0, 0); } }
-    @keyframes sway { 0%, 100% { transform: rotateY(-14deg) translateY(0); } 50% { transform: rotateY(14deg) translateY(-12px); } }
-    .ped { width: 92%; height: 26px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 210 120 / .5), rgb(255 210 120 / 0)); }
-    .gold .ped { background: radial-gradient(closest-side, rgb(255 210 90 / .8), rgb(255 190 60 / 0)); }
-    /* แท่นสว่างวาบตอนเหรียญลงจอด แล้วเรืองเบา ๆ ต่อ */
-    .ped { opacity: 0; transform: scaleX(.4); }
-    .on .ped { animation: flash 1.2s ease-out calc(var(--d) * 2.5 + .75s) both, glow 3.2s ease-in-out calc(var(--d) * 2.5 + 2s) infinite paused; }
-    .live.on .ped { animation-play-state: running; }
-    @keyframes flash { 0% { opacity: 0; transform: scaleX(.4); } 30% { opacity: 1; transform: scaleX(1.25); } 100% { opacity: .85; transform: scaleX(1); } }
-    @keyframes glow { 0%, 100% { opacity: .85; transform: scaleX(1); } 50% { opacity: .5; transform: scaleX(.88); } }
-    /* ป้ายทองเลื่อนขึ้นหลังเหรียญลงจอด เส้นขอบทองวิ่งรอบ */
-    .plaque { position: relative; opacity: 0; translate: 0 18px; }
-    .on .plaque { opacity: 1; translate: 0 0; transition: opacity .7s ease calc(var(--d) * 2.5 + 1s), translate .8s cubic-bezier(.2, .7, .1, 1) calc(var(--d) * 2.5 + 1s); }
-    .plaque { margin-top: 14px; padding: 12px 12px 14px; min-height: 120px; width: 100%; border-radius: 10px; text-align: center;
-      background: linear-gradient(180deg, rgb(255 236 190 / .08), rgb(255 236 190 / .02)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
-    .plaque b { display: block; font-size: clamp(18px, 1.6vw, 21px); color: #ffe39a; }
-    .silver .plaque b { color: #e9eef6; } .special .plaque b { color: #f4c9a8; }
-    .plaque span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; opacity: .88; }
-    .plaque small { display: block; margin-top: 6px; font-size: 15px; color: #d9b46a; }
-    .gold .plaque { box-shadow: inset 0 0 0 1px rgb(255 214 120 / .7), 0 0 40px rgb(255 200 90 / .15); }
-
-    .res { display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; max-width: 880px; margin: clamp(44px, 6vw, 72px) auto 0; padding: 26px 30px; text-align: left;
-      border-radius: 18px; background: linear-gradient(135deg, rgb(255 236 190 / .1), rgb(255 236 190 / .03)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .3); }
-    /* วงตัวหนังสือหมุนทั้งชิ้น (หมุน svg ทั้งอัน = การ์ดจอทำ ไม่ต้องจัดหน้าใหม่ทุกเฟรมเหมือนหมุนของข้างใน svg) */
-    .seal { position: relative; width: 150px; aspect-ratio: 1; } .seal svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .seal .spin { animation: spin 40s linear infinite paused; } .live .seal .spin { animation-play-state: running; }
-    .seal circle { fill: none; stroke: #d9b46a; stroke-width: 1.5; } .seal .spin circle { stroke-dasharray: 3 4; }
-    .seal text { fill: #e6c47c; font-size: 16px; letter-spacing: .16em; font-weight: 700; }
-    .seal .c { font-size: 34px; letter-spacing: 0; text-anchor: middle; fill: #fff3d0; } .seal .c2 { font-size: 18px; text-anchor: middle; letter-spacing: .3em; }
-    .res h3 { margin: 4px 0 6px; font-size: clamp(20px, 2.2vw, 28px); color: #fff7e4; }
-    .res p { margin: 0; opacity: .85; }
-    .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0 0; }
-    .chips li { font-size: 16px; padding: 6px 12px; border-radius: 999px; background: rgb(255 236 190 / .08); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
-    .chips b { color: #ffe39a; margin-right: 6px; }
-    .chips li { opacity: 0; translate: 0 10px; } .on .chips li { opacity: 1; translate: 0 0; transition: opacity .6s ease 2.2s, translate .7s ease 2.2s; } .on .chips li + li { transition-delay: 2.4s; }
-    .res .seal { opacity: 0; scale: .6; rotate: -90deg; } .on .res .seal { opacity: 1; scale: 1; rotate: 0deg; transition: opacity .8s ease 1.6s, scale 1s cubic-bezier(.3, 1.4, .5, 1) 1.6s, rotate 1.2s cubic-bezier(.2, .7, .1, 1) 1.6s; }
-    .fine { margin: 22px auto 0; max-width: 720px; font-size: 16px; opacity: .6; }
-    .fine a { color: #e6c47c; }
-    .rv { opacity: 0; translate: 0 18px; transition: opacity .8s ease, translate .9s cubic-bezier(.2, .7, .1, 1); }
-    .on .rv { opacity: 1; translate: 0 0; }
-    /* เครื่องระดับ low (src/lib/quality.ts): ตัดแสงวิ่ง ฝุ่นทอง และเหรียญ/ตราหมุนวน · เหรียญยังหล่นลงแท่นครั้งเดียวเหมือนเดิม */
-    :global(html[data-q='low']) .coin, :global(html[data-q='low']) .sheen::before, :global(html[data-q='low']) .seal .spin, :global(html[data-q='low']) .beams i { animation: none; }
-    :global(html[data-q='low']) .dust { display: none; }
-    @media (prefers-reduced-motion: reduce) { .coin, .sheen::before, .seal .spin, .beams i, .dust i, .on h2 em, .on .ped, .on .drop { animation: none; } .drop, .ped, .plaque, .chips li, .res .seal, .rv { transition: none; opacity: 1; translate: none; scale: none; rotate: none; transform: none; } .dust { display: none; } }
+  .stage { list-style: none; margin: clamp(36px, 5vw, 64px) auto 0; padding: 0; display: grid; grid-template-columns: 1fr 1.35fr 1fr 1fr; gap: clamp(10px, 2vw, 28px); align-items: end; max-width: 1100px; }
+  .m { position: relative; display: flex; flex-direction: column; align-items: center; transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
+  .tilt { width: 100%; perspective: 900px; cursor: default; }
+  /* ชั้นเอียงตามเมาส์ → ชั้นหล่นลงมาหมุน (ครั้งเดียว) → ชั้นแกว่ง (วนตลอด) แยกกันเพื่อไม่ให้ transform ทับกัน */
+  .drop { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); transform-style: preserve-3d; }
+  .drop { opacity: 0; }
+  /* หล่นด้วย transform ล้วน (Safari/iPhone ส่งให้การ์ดจอทำได้แน่นอน ต่างจาก translate/rotate/scale แยกตัวที่บางรุ่นคำนวณบนเธรดหลัก)
+     fill แค่ backwards: จบแล้วคืน transform ให้ชั้นเอียงตามเมาส์ (ท่าจบ = ท่าปกติ ภาพไม่กระโดด) */
+  .on .drop { opacity: 1; will-change: transform, opacity; animation: land 1.5s cubic-bezier(.2, .75, .25, 1) calc(var(--d) * 2.5) backwards; }
+  @keyframes land {
+    0% { opacity: 0; transform: translate3d(0, -260px, 0) rotateY(720deg) scale(.6); }
+    55% { opacity: 1; transform: translate3d(0, 14px, 0) rotateY(40deg) scale(1.04); }
+    75% { transform: translate3d(0, -6px, 0) rotateY(-8deg) scale(1); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) rotateY(0deg) scale(1); }
   }
+  .coin { position: relative; width: 86%; margin: 0 auto; aspect-ratio: 1; border-radius: 50%;
+    animation: sway 8s ease-in-out infinite paused; animation-delay: calc(var(--d) * -9); }
+  .live .coin { animation-play-state: running; }
+  .tilt:hover .coin { animation-play-state: paused; }
+  .coin :global(img) { display: block; width: 100%; height: auto; border-radius: 50%; }
+  /* แสงวิ่งผ่านผิวเหรียญ: แถบสว่างเลื่อนด้วย transform อย่างเดียว (ไม่ใช้ blend/filter ที่ต้องวาดใหม่ทุกเฟรม) */
+  .sheen { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; pointer-events: none; }
+  .gold .sheen { inset: 0; border-radius: 0; clip-path: polygon(99.0% 50.0%, 97.6% 59.5%, 94.2% 68.3%, 89.1% 76.1%, 82.4% 82.4%, 74.9% 87.2%, 66.9% 90.9%, 58.7% 93.5%, 50.0% 95.4%, 40.9% 95.7%, 31.7% 94.1%, 23.2% 90.1%, 15.7% 84.3%, 9.6% 77.0%, 5.3% 68.5%, 2.1% 59.5%, 1.0% 50.0%, 2.1% 40.5%, 5.5% 31.6%, 10.9% 23.9%, 17.6% 17.6%, 25.0% 12.6%, 32.9% 8.7%, 41.3% 6.1%, 50.0% 4.5%, 59.1% 4.4%, 68.2% 6.2%, 76.8% 9.9%, 84.6% 15.4%, 91.1% 22.6%, 95.6% 31.1%, 98.5% 40.4%); }
+  .sheen::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(105deg, transparent, rgb(255 255 255 / .38) 50%, transparent);
+    transform: translate3d(-120%, 0, 0); animation: sheen 5.5s ease-in-out infinite paused; animation-delay: calc(var(--d) * -12); }
+  .live .sheen::before { animation-play-state: running; }
+  @keyframes sheen { 0%, 55% { transform: translate3d(-120%, 0, 0); } 100% { transform: translate3d(280%, 0, 0); } }
+  @keyframes sway { 0%, 100% { transform: rotateY(-14deg) translateY(0); } 50% { transform: rotateY(14deg) translateY(-12px); } }
+  .ped { width: 92%; height: 26px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 210 120 / .5), rgb(255 210 120 / 0)); }
+  .gold .ped { background: radial-gradient(closest-side, rgb(255 210 90 / .8), rgb(255 190 60 / 0)); }
+  /* แท่นสว่างวาบตอนเหรียญลงจอด แล้วเรืองเบา ๆ ต่อ */
+  .ped { opacity: 0; transform: scaleX(.4); }
+  .on .ped { animation: flash 1.2s ease-out calc(var(--d) * 2.5 + .75s) both, glow 3.2s ease-in-out calc(var(--d) * 2.5 + 2s) infinite paused; }
+  .live.on .ped { animation-play-state: running; }
+  @keyframes flash { 0% { opacity: 0; transform: scaleX(.4); } 30% { opacity: 1; transform: scaleX(1.25); } 100% { opacity: .85; transform: scaleX(1); } }
+  @keyframes glow { 0%, 100% { opacity: .85; transform: scaleX(1); } 50% { opacity: .5; transform: scaleX(.88); } }
+  /* ป้ายทองเลื่อนขึ้นหลังเหรียญลงจอด เส้นขอบทองวิ่งรอบ */
+  .plaque { position: relative; opacity: 0; translate: 0 18px; }
+  .on .plaque { opacity: 1; translate: 0 0; transition: opacity .7s ease calc(var(--d) * 2.5 + 1s), translate .8s cubic-bezier(.2, .7, .1, 1) calc(var(--d) * 2.5 + 1s); }
+  .plaque { margin-top: 14px; padding: 12px 12px 14px; min-height: 120px; width: 100%; border-radius: 10px; text-align: center;
+    background: linear-gradient(180deg, rgb(255 236 190 / .08), rgb(255 236 190 / .02)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
+  .plaque b { display: block; font-size: clamp(18px, 1.6vw, 21px); color: #ffe39a; }
+  .silver .plaque b { color: #e9eef6; } .special .plaque b { color: #f4c9a8; }
+  .plaque span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; opacity: .88; }
+  .plaque small { display: block; margin-top: 6px; font-size: 15px; color: #d9b46a; }
+  .gold .plaque { box-shadow: inset 0 0 0 1px rgb(255 214 120 / .7), 0 0 40px rgb(255 200 90 / .15); }
 
-  /* ---------- มือถือ ---------- */
-  @media (max-width: 800px) {
-    .mob { display: block; }
-    .desk, .beams, .dust { display: none; }
-    .hall { position: relative; overflow: hidden; color: #f3ead6; background: #120b0c; padding-bottom: 48px; }
-    .top { position: relative; padding: 14px 0 24px; margin: 0 calc(50% - 50vw); }
-    /* แสงทองหลังเหรียญ ภาพนิ่ง */
-    .top::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(90% 62% at 50% 38%, rgb(226 165 62 / .5), rgb(150 96 28 / .18) 58%, transparent);
-      -webkit-mask-image: linear-gradient(transparent, #000 110px, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 110px, #000 70%, transparent); }
-    .lead { position: relative; padding: 0 16px; text-align: center; }
-    .tilt { width: min(74vw, 340px); margin: 0 auto 6px; }
-    .coin { position: relative; }
-    .coin :global(img) { display: block; width: 100%; height: auto; }
-    .sheen { position: absolute; inset: 5%; border-radius: 50%; overflow: hidden; pointer-events: none; }
-    .sheen::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(90deg, transparent, rgb(255 250 225 / .55) 50%, transparent); transform: translate3d(-130%, 0, 0); }
-    .shine .sheen::before { animation: sheen-m 1.3s ease-in-out .15s; }
-    .kick { margin: 0; font-size: 17px; color: #e6c47c; }
-    h2 { margin: 0; font-size: clamp(56px, 18vw, 84px); line-height: 1.15; color: #f3c65f; } h2.en { font-size: clamp(42px, 13.5vw, 64px); }
-    @supports (background-clip: text) or (-webkit-background-clip: text) {
-      h2 { background: linear-gradient(180deg, #fff3c4 15%, #e9b548 60%, #b9801f); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    }
-    .where { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; color: #fff7e4; }
-    .event { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: #d8cbb0; text-wrap: balance; }
-    .sum { margin: 20px 0 0; font-size: 24px; line-height: 1.3; text-align: center; color: #fff7e4; }
-    .sum em { display: inline-block; font-style: normal; color: #ecc778; }
-    .stage { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 20px; }
-    .stage li { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; }
-    .stage :global(.pic img) { display: block; width: 100%; height: auto; border-radius: 50%; }
-    .plaque b { display: block; font-size: 21px; color: #e9eef6; } .special .plaque b { color: #f4c9a8; }
-    .plaque span { display: block; margin-top: 4px; font-size: 16px; line-height: 1.45; }
-    .plaque small { display: block; margin-top: 4px; font-size: 16px; color: #d9b46a; }
-    .res { max-width: 880px; margin: 44px auto 0; padding: 22px 18px; text-align: center; border-radius: 18px; background: linear-gradient(135deg, rgb(255 236 190 / .1), rgb(255 236 190 / .03)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .3); }
-    /* วงตัวหนังสือหมุนทั้งชิ้น (หมุน svg ทั้งอัน = การ์ดจอทำ ไม่ต้องจัดหน้าใหม่ทุกเฟรมเหมือนหมุนของข้างใน svg) */
-    .seal { position: relative; width: 150px; aspect-ratio: 1; } .seal svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .seal .spin { animation: spin 40s linear infinite paused; } .live .seal .spin { animation-play-state: running; }
-    .seal circle { fill: none; stroke: #d9b46a; stroke-width: 1.5; } .seal .spin circle { stroke-dasharray: 3 4; }
-    .seal text { fill: #e6c47c; font-size: 16px; letter-spacing: .16em; font-weight: 700; }
-    .seal .c { font-size: 34px; letter-spacing: 0; text-anchor: middle; fill: #fff3d0; } .seal .c2 { font-size: 18px; text-anchor: middle; letter-spacing: .3em; }
-    .res h3 { margin: 4px 0 6px; font-size: clamp(20px, 2.2vw, 28px); color: #fff7e4; }
-    .res p { margin: 0; opacity: .85; }
-    .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0 0; }
-    .chips li { font-size: 16px; padding: 6px 12px; border-radius: 999px; background: rgb(255 236 190 / .08); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
-    .chips b { color: #ffe39a; margin-right: 6px; }
-    .seal { width: 120px; margin: 0 auto; } .chips { justify-content: center; }
-    .fine { margin: 22px auto 0; text-align: center; max-width: 720px; font-size: 16px; opacity: .6; }
-    .fine a { color: #e6c47c; }
-    :global(html[data-q='low']) .seal .spin { animation: none; }
-    @media (prefers-reduced-motion: reduce) { .shine .sheen::before, .seal .spin { animation: none; } }
-  }
-  /* ใช้ทั้งสองแบบ · แสงวิ่งตัดตามขอบเหรียญทอง (เหรียญเอียง ขอบไม่เป็นวงกลม) */
-  .gold .sheen, .lead .sheen { inset: 0; border-radius: 0; clip-path: polygon(99.0% 50.0%, 97.6% 59.5%, 94.2% 68.3%, 89.1% 76.1%, 82.4% 82.4%, 74.9% 87.2%, 66.9% 90.9%, 58.7% 93.5%, 50.0% 95.4%, 40.9% 95.7%, 31.7% 94.1%, 23.2% 90.1%, 15.7% 84.3%, 9.6% 77.0%, 5.3% 68.5%, 2.1% 59.5%, 1.0% 50.0%, 2.1% 40.5%, 5.5% 31.6%, 10.9% 23.9%, 17.6% 17.6%, 25.0% 12.6%, 32.9% 8.7%, 41.3% 6.1%, 50.0% 4.5%, 59.1% 4.4%, 68.2% 6.2%, 76.8% 9.9%, 84.6% 15.4%, 91.1% 22.6%, 95.6% 31.1%, 98.5% 40.4%); }
+  .res { display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; max-width: 880px; margin: clamp(44px, 6vw, 72px) auto 0; padding: 26px 30px; text-align: left;
+    border-radius: 18px; background: linear-gradient(135deg, rgb(255 236 190 / .1), rgb(255 236 190 / .03)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .3); }
+  /* วงตัวหนังสือหมุนทั้งชิ้น (หมุน svg ทั้งอัน = การ์ดจอทำ ไม่ต้องจัดหน้าใหม่ทุกเฟรมเหมือนหมุนของข้างใน svg) */
+  .seal { position: relative; width: 150px; aspect-ratio: 1; } .seal svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .seal .spin { animation: spin 40s linear infinite paused; } .live .seal .spin { animation-play-state: running; }
+  .seal circle { fill: none; stroke: #d9b46a; stroke-width: 1.5; } .seal .spin circle { stroke-dasharray: 3 4; }
+  .seal text { fill: #e6c47c; font-size: 16px; letter-spacing: .16em; font-weight: 700; }
+  .seal .c { font-size: 34px; letter-spacing: 0; text-anchor: middle; fill: #fff3d0; } .seal .c2 { font-size: 18px; text-anchor: middle; letter-spacing: .3em; }
   @keyframes spin { to { rotate: 360deg; } }
-  @keyframes sheen-m { to { transform: translate3d(290%, 0, 0); } }
+  .res h3 { margin: 4px 0 6px; font-size: clamp(20px, 2.2vw, 28px); color: #fff7e4; }
+  .res p { margin: 0; opacity: .85; }
+  .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0 0; }
+  .chips li { font-size: 16px; padding: 6px 12px; border-radius: 999px; background: rgb(255 236 190 / .08); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
+  .chips b { color: #ffe39a; margin-right: 6px; }
+  .chips li { opacity: 0; translate: 0 10px; } .on .chips li { opacity: 1; translate: 0 0; transition: opacity .6s ease 2.2s, translate .7s ease 2.2s; } .on .chips li + li { transition-delay: 2.4s; }
+  .res .seal { opacity: 0; scale: .6; rotate: -90deg; } .on .res .seal { opacity: 1; scale: 1; rotate: 0deg; transition: opacity .8s ease 1.6s, scale 1s cubic-bezier(.3, 1.4, .5, 1) 1.6s, rotate 1.2s cubic-bezier(.2, .7, .1, 1) 1.6s; }
+  .fine { margin: 22px auto 0; max-width: 720px; font-size: 16px; opacity: .6; }
+  .fine a { color: #e6c47c; }
+  .rv { opacity: 0; translate: 0 18px; transition: opacity .8s ease, translate .9s cubic-bezier(.2, .7, .1, 1); }
+  .on .rv { opacity: 1; translate: 0 0; }
+
+  @media (max-width: 800px) {
+    .stage { grid-template-columns: 1fr 1fr; row-gap: 22px; }
+    .p1 { grid-column: 1 / -1; order: -1; } .p1 .coin { width: 66%; }
+    .p3 { grid-column: 1 / -1; display: grid; grid-template-columns: 42% 1fr; column-gap: 12px; align-items: center; } .p3 .ped { display: none; } .p3 .plaque { margin: 0; grid-row: 1 / 3; grid-column: 2; }
+    .plaque { min-height: 0; }
+    .res { grid-template-columns: 1fr; text-align: center; padding: 22px 18px; } .seal { width: 120px; margin: 0 auto; } .chips { justify-content: center; }
+  }
+  /* มือถือ: ทุกอย่างเห็นตั้งแต่แรก เหรียญแค่ขยับเข้าที่ตอนโผล่เข้าจอ (transform อย่างเดียว ไม่มีหมุน 3D แสงวิ่ง หรือฝุ่นทอง iPhone จะได้ไม่สะดุด) */
+  @media (max-width: 800px) {
+    .m { will-change: auto; transform: none; }
+    .tilt { perspective: none; }
+    .drop, .on .drop { opacity: 1; animation: none; will-change: auto; transform: translate3d(0, -14px, 0) scale(.88); transform-style: flat; transition: transform .7s cubic-bezier(.2, .8, .25, 1); }
+    .m.in-view .drop { transform: none; }
+    .coin, .live .coin { animation: none; }
+    .sheen, .dust { display: none; }
+    /* ปลายบนของลำแสงจางเข้าขอบส่วน ไม่เป็นรอยตัด */
+    .beams i, .live .beams i { animation: none; transition: none; opacity: .6; background: linear-gradient(180deg, transparent 8.5%, rgb(255 214 130 / .2) 17%, rgb(255 214 130 / 0) 75%); }
+    .beams i:nth-child(1) { opacity: 1; }
+    .ped, .on .ped { opacity: .85; transform: none; animation: none; }
+    .rv, .plaque, .chips li, .res .seal { opacity: 1; translate: none; scale: none; rotate: none; transition: none; }
+    .on .rv, .on .plaque, .on .chips li, .on .res .seal { transition: none; }
+    .sub { font-size: 16px; opacity: .88; }
+  }
+  /* เครื่องระดับ low (src/lib/quality.ts): ตัดแสงวิ่ง ฝุ่นทอง และเหรียญ/ตราหมุนวน · เหรียญยังหล่นลงแท่นครั้งเดียวเหมือนเดิม */
+  :global(html[data-q='low']) .coin, :global(html[data-q='low']) .sheen::before, :global(html[data-q='low']) .seal .spin, :global(html[data-q='low']) .beams i { animation: none; }
+  :global(html[data-q='low']) .dust { display: none; }
+  @media (prefers-reduced-motion: reduce) { .coin, .sheen::before, .seal .spin, .beams i, .dust i, .on h2 em, .on .ped, .on .drop { animation: none; } .drop, .ped, .plaque, .chips li, .res .seal, .rv { transition: none; opacity: 1; translate: none; scale: none; rotate: none; transform: none; } .dust { display: none; } }
 </style>
