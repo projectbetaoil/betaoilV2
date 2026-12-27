@@ -73,6 +73,14 @@ const productEn = {
   packSize: '10 capsules × 800 mg (net weight 8 g)',
   dosage: 'Take 1 capsule a day with plenty of water.',
   storage: 'Store in a dry place away from sunlight and moisture. Shelf life 2 years from the manufacturing date at 25 °C.',
+  brief: {
+    dose: '1 capsule a day',
+    water: 'with plenty of water',
+    storage: 'Keep dry, away from sunlight and moisture',
+    shelfLife: '2 years from the manufacturing date at 25°C',
+    advice: 'If you have a medical condition or take medicine regularly, ask a doctor or pharmacist before use',
+    adviceNote: 'Advice from our store, not on the label',
+  },
   origin: 'Made in Thailand',
   manufacturer: { ...site.product.manufacturer, name: 'OD Innovacosmex Co., Ltd.', address: '11/7 Moo 5, Bueng Cham O, Nong Suea, Pathum Thani 12170, Thailand' },
   certifications: site.product.certifications.map((c) => ({
