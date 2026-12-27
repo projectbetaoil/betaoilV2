@@ -256,10 +256,11 @@ const PROPS: Record<string, Prop[]> = {
   @media (prefers-reduced-motion: reduce) { .nset > img, .nset.on > img { transform: translate(-50%, -50%) rotate(var(--r)); transition: opacity .3s; } }
   .seg .edge { fill: none; stroke: rgb(255 255 255 / .6); stroke-width: 1.5; }
   .js .seg { cursor: pointer; transition: transform .2s ease-out; }
-  /* ชิ้นที่เลือกขยายใหญ่กว่าชิ้นอื่นชัดเจน (เด้งขึ้นตอนวงล้อใกล้หยุด) วาดทับชิ้นข้างๆ · กรอบทองขยายเท่ากัน */
-  .js .seg.on { transform: scale(1.2); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1) .45s; }
-  .js .lz { transform: scale(1.2); }
-  .js .tip { transform: translateY(-9px); }
+  /* ชิ้นที่เลือกขยายใหญ่กว่าชิ้นอื่นชัดเจน (35%) (เด้งขึ้นตอนวงล้อใกล้หยุด) วาดทับชิ้นข้างๆ · กรอบทองขยายเท่ากัน */
+  .js .seg.on { transform: scale(1.35); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1) .45s; }
+  .js .lz { display: none; } /* ไม่มีกรอบทอง: ชิ้นที่ขยายใหญ่เด่นพอแล้ว เหลือลูกศรชี้ด้านบน + ขอบขาว */
+  .js .seg.on .edge { stroke: #fff; stroke-width: 3; }
+  .js .tip { transform: translateY(-16px); }
   @media (prefers-reduced-motion: reduce) { .js .seg, .js .seg.on { transition: none; } }
   .js .seg > g { opacity: .7; } /* ไม่ใส่ transition: จางชิ้นใน SVG ต้องวาดวงล้อใหม่ทุกเฟรม */
   .js .seg.on > g { opacity: 1; }
