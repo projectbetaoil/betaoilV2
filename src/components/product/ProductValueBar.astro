@@ -1,22 +1,19 @@
 ---
 // แถบสรุปใต้ส่วนซื้อ (ย้ายมาจากท้าย "ส่วนประกอบต่อ 1 แคปซูล" ให้ลูกค้าเห็นตั้งแต่ต้นหน้า)
-// จำนวนส่วนผสม วิธีทาน เลข อย. และราคาเฉลี่ยต่อวัน (ราคา ÷ จำนวนแคปซูล) จากชุดที่คุ้มที่สุด
+// จำนวนส่วนผสม วิธีทาน เลข อย. และราคาขายจริงของ 1 กล่อง (⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่องหรือต่อวัน)
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor, ingredientsFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-const { lang, t } = useLang(Astro);
+const { lang, t, locale } = useLang(Astro);
 const { product } = siteFor(lang);
 const { ingredients, others } = ingredientsFor(lang);
 const activeCount = ingredients.length + others.length; // น้ำมัน 3 + สารสกัดจากข้าว + อื่นๆ 5 = 9 ตามฉลาก
 const perDay = Number(/(\d+)/.exec(product.dosage)?.[1] ?? 0) || null;
-const capsPerBox = Number(/^(\d+)/.exec(product.packSize)?.[1] ?? 0);
-const priced = product.packs.filter((p) => p.price !== null) as Array<(typeof product.packs)[number] & { price: number }>;
-const bestPack = capsPerBox && priced.length ? priced.reduce((a, b) => (b.price / b.boxes < a.price / a.boxes ? b : a)) : null;
-const bestPerCap = bestPack ? (bestPack.price / (bestPack.boxes * capsPerBox)) * (perDay ?? 1) : null;
-const minBox = bestPack ? Math.round(bestPack.price / bestPack.boxes) : null;
-const fmtBaht = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1)).replace(/\.0$/, '');
+const packs = product.packs.filter((p) => p.price != null);
+const one = packs.find((p) => p.boxes === 1);
+const most = Math.max(...packs.map((p) => p.boxes));
 ---
-{bestPerCap && (
+{one && (
   <div class="close">
     <ul class="close-pts">
       <li><Icon name="check" size={18} />{t(`${activeCount} ส่วนผสมในเม็ดเดียว`, `${activeCount} ingredients in one softgel`)}</li>
@@ -24,7 +21,7 @@ const fmtBaht = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(1)).rep
       <li><Icon name="badge-check" size={18} />{t(`มีเลข อย. ${product.fdaNumber}`, `Thai FDA no. ${product.fdaNumber}`)}</li>
     </ul>
     <div class="close-buy">
-      <p>{t('เฉลี่ยเพียงวันละ', 'From only')} <b class="num">฿{fmtBaht(bestPerCap)}</b>{t('', ' a day')}<small>{t(`เมื่อซื้อชุด ${bestPack!.boxes} กล่อง · เริ่มต้นกล่องละ ฿${minBox}`, `with the ${bestPack!.boxes}-box set · boxes from ฿${minBox}`)}</small></p>
+      <p>{t('1 กล่อง ราคา', '1 box for')} <b class="num">฿{one.price!.toLocaleString(locale)}</b><small>{t(`เลือกได้ตั้งแต่ 1 ถึง ${most} กล่อง`, `Sets from 1 to ${most} boxes`)}</small></p>
       <a class="pd-btn" href="#buy" data-goto-buy><Icon name="shopping-bag" size={20} />{t('เลือกชุดและสั่งซื้อ', 'Choose a set and order')}</a>
     </div>
   </div>
