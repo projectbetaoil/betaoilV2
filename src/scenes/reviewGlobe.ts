@@ -14,7 +14,7 @@ function addMapCss() {
   document.head.prepend(st);
 }
 import { dprCap, isHigh, isLow } from '@/lib/quality';
-import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
+import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, abroad, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 const IMG = '/images/reviews/';
@@ -67,9 +67,10 @@ export function mountReviewGlobe(root: HTMLElement) {
       },
       layers: [
         { id: 'sea', type: 'background', paint: { 'background-color': '#cfe3f3' } },
-        { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#f3e3bb' } },
-        { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#d9bd7e', 'line-width': 0.6 } },
-        { id: 'prov-on', type: 'fill', source: 'prov', paint: { 'fill-color': '#e8ae1c', 'fill-opacity': 0.82 } },
+        { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#ece5d6' } },
+        { id: 'prov-base', type: 'fill', source: 'prov', paint: { 'fill-color': '#fdf1cd' } }, // ทั้งประเทศสว่างกว่าเพื่อนบ้าน เห็นไทยเต็มแผ่น
+        { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#dcc692', 'line-width': 0.7 } },
+        { id: 'prov-on', type: 'fill', source: 'prov', paint: { 'fill-color': reviewLevels[0].color } },
         { id: 'prov-on-line', type: 'line', source: 'prov', paint: { 'line-color': '#fff', 'line-width': 1.3 } },
       ],
     },
@@ -118,11 +119,17 @@ export function mountReviewGlobe(root: HTMLElement) {
   }
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
 
+  const counts = new Map<string, { th: string; n: number }>(); // ชื่อจังหวัดใน globe-th.json → จำนวนรีวิว
   function paint() {
-    const on = [...new Set(list().map((c) => provinceEn[c.province]).filter(Boolean))];
+    counts.clear();
+    for (const c of list()) { const en = provinceEn[c.province]; if (en) counts.set(en, { th: c.province, n: (counts.get(en)?.n ?? 0) + 1 }); }
+    const on = [...counts.keys()];
     const f: maplibregl.FilterSpecification = ['in', ['get', 'name'], ['literal', on]];
     map.setFilter('prov-on', f);
     map.setFilter('prov-on-line', f);
+    // สีตามจำนวนรีวิวของจังหวัด: ยิ่งเยอะยิ่งเข้ม (ช่วงและสีอยู่ที่ reviewLevels ใช้ชุดเดียวกับคำอธิบายสี)
+    const n: maplibregl.ExpressionSpecification = ['coalesce', ['get', ['get', 'name'], ['literal', Object.fromEntries([...counts].map(([k, v]) => [k, v.n]))]], 0];
+    map.setPaintProperty('prov-on', 'fill-color', ['step', n, reviewLevels[0].color, ...reviewLevels.slice(1).flatMap((l) => [l.min, l.color])] as maplibregl.ExpressionSpecification);
   }
 
   function draw() {
@@ -135,10 +142,19 @@ export function mountReviewGlobe(root: HTMLElement) {
       const g = cl.find((g) => Math.hypot(g.x - p.x, g.y - p.y) < R);
       if (g) g.items.push(c); else cl.push({ x: p.x, y: p.y, items: [c] });
     }
-    for (const g of cl) {
+    cl.sort((a, b) => a.y - b.y); // หมุดที่อยู่ล่างกว่าวาดทับ ตัวเลขมุมขวาบนจึงไม่โดนรูปข้างๆ บัง
+    // รูปใหญ่ตามจำนวนคนในกลุ่ม (พื้นที่วงกลมโตตามจำนวน) แล้วย่อคู่ที่ชนกัน
+    const [lo, hi] = small() ? [42, 60] : [40, 66];
+    const size = cl.map((g) => Math.min(hi, lo + (hi - lo) * Math.sqrt((g.items.length - 1) / 28)));
+    for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) {
+      const over = (size[i] + size[j]) / 2 + 8 - Math.hypot(cl[i].x - cl[j].x, cl[i].y - cl[j].y);
+      if (over > 0) { const k = size[i] > size[j] ? i : j; size[k] = Math.max(lo, size[k] - over * 2); }
+    }
+    for (const [i, g] of cl.entries()) {
       const c = g.items[0], b = document.createElement('button');
       b.type = 'button';
       b.className = 'rg-pin';
+      b.style.width = b.style.height = `${Math.round(size[i])}px`;
       b.style.backgroundImage = `url(${IMG}pin/${c.id}.webp)`;
       b.setAttribute('aria-label', g.items.length > 1 ? `${g.items.length} คน: ${g.items.map((x) => x.name).join(', ')}` : `${c.name} จ.${c.province}`);
       if (g.items.length > 1) b.innerHTML = `<span>${g.items.length}</span>`;
@@ -288,7 +304,31 @@ export function mountReviewGlobe(root: HTMLElement) {
 
   bindCommon(() => { paint(); draw(); map.flyTo({ ...home(), duration: still ? 0 : 1200, essential: true }); });
   map.on('click', hideCard);
+  // ชี้ (คอม) หรือแตะ (มือถือ) ที่จังหวัด: บอกชื่อและจำนวนรีวิว
+  const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'rg-tip', offset: 12 });
+  const tipAt = (e: maplibregl.MapMouseEvent) => {
+    const name = map.getLayer('prov-on') && map.queryRenderedFeatures(e.point, { layers: ['prov-on'] })[0]?.properties.name;
+    const p = counts.get(name);
+    if (p) tip.setLngLat(e.lngLat).setHTML(`<b>${esc(p.th)}</b> ${p.n} เรื่อง`).addTo(map); else tip.remove();
+  };
+  map.on('mousemove', tipAt);
+  map.on('click', tipAt);
+  map.on('mouseout', () => tip.remove());
+  map.on('movestart', () => tip.remove());
   map.on('moveend', () => { if (!ctrlPanning) draw(); }); // ระหว่าง Ctrl+ลาก ไม่วาดหมุดใหม่ทุกเฟรม วาดทีเดียวตอนปล่อย
+
+  // ลูกค้าต่างประเทศ: จุดพร้อมชื่อบนแผนที่ + ปุ่มพาไปดูแต่ละประเทศ (ปุ่ม "ไทย" พากลับ)
+  for (const a of abroad) {
+    const el = document.createElement('div');
+    el.className = 'rg-land';
+    el.textContent = a.name;
+    new maplibregl.Marker({ element: el, anchor: 'left', offset: [-7, 0], opacityWhenCovered: '0' }).setLngLat([a.lng, a.lat]).addTo(map);
+  }
+  root.querySelectorAll<HTMLButtonElement>('.rg-go-to button').forEach((b) => b.addEventListener('click', () => {
+    const a = abroad.find((x) => x.name === b.dataset.to);
+    hideCard();
+    map.flyTo({ ...(a ? { center: [a.lng, a.lat] as [number, number], zoom: a.zoom } : home()), duration: still ? 0 : 1800, essential: true });
+  }));
 
   let intro = false;
   const startIntro = () => {
