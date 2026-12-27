@@ -45,7 +45,7 @@ const img = (n: number) => `/images/product/set-${n}-full`;
       <div class="car">
         <ul class="row" data-row>
           {packs.map((p, i) => (
-            <li class:list={['cd', { on: i === start, best: !!p.badge }]} data-card data-sku={skuOf(product.slug, p.boxes)} data-price={p.price} data-boxes={p.boxes} data-full={full(p) ?? undefined}>
+            <li class:list={['cd', { on: i === start }]} data-card data-sku={skuOf(product.slug, p.boxes)} data-price={p.price} data-boxes={p.boxes} data-full={full(p) ?? undefined}>
               {p.badge ? <em class="tag">{p.badge}</em> : LABEL[p.boxes] && <em class="tag alt">{LABEL[p.boxes]}</em>}
               <button type="button" class="fav" data-fav aria-pressed="false" aria-label={t(`ถูกใจชุด ${boxes(p.boxes)}`, `Like the set of ${boxes(p.boxes)}`)}>
                 <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-6.9 4.8 4.8 0 0 1 6.8 0l.6.6.6-.6a4.8 4.8 0 0 1 6.8 0 4.9 4.9 0 0 1 0 6.9Z" /></svg>
@@ -114,6 +114,10 @@ const img = (n: number) => `/images/product/set-${n}-full`;
       const c = cards[Math.max(0, Math.min(cards.length - 1, i))];
       row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
     };
+    const picked = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { const c = cards[cur]; track('select_item', { pack_boxes: Number(c.dataset.boxes), items: [itemOf(c.dataset.sku!, Number(c.dataset.price))] }); }, 600);
+    };
     let raf = 0;
     row.addEventListener('scroll', () => {
       raf ||= requestAnimationFrame(() => {
@@ -124,8 +128,7 @@ const img = (n: number) => `/images/product/set-${n}-full`;
         cards.forEach((c, k) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (x < d) { d = x; best = k; } });
         if (best !== cur) mark(best);
         if (!touched) return;
-        clearTimeout(timer);
-        timer = window.setTimeout(() => { const c = cards[cur]; track('select_item', { pack_boxes: Number(c.dataset.boxes), items: [itemOf(c.dataset.sku!, Number(c.dataset.price))] }); }, 600);
+        picked();
       });
     }, { passive: true });
     row.addEventListener('pointerdown', () => { touched = true; }, { passive: true });
@@ -133,8 +136,10 @@ const img = (n: number) => `/images/product/set-${n}-full`;
     dots.forEach((d, i) => d.addEventListener('click', () => { touched = true; go(i); }));
     // แตะการ์ดใบข้างที่โผล่มาครึ่งใบ = เลื่อนมาตรงกลางก่อน ไม่ใส่ตะกร้าโดยไม่ตั้งใจ (คีย์บอร์ดและโปรแกรมอ่านจอ detail = 0 กดปุ่มได้ทันที)
     row.addEventListener('click', (e) => {
-      if (wide.matches || !e.detail) return;
       const i = cards.findIndex((c) => c.contains(e.target as Node));
+      // คอม: กดตรงไหนของการ์ดก็เลือกใบนั้น (กรอบทองย้ายตาม) ปุ่มในการ์ดยังทำงานตามปกติ
+      if (wide.matches) { if (i >= 0 && i !== cur) { mark(i); picked(); } return; }
+      if (!e.detail) return;
       if (i < 0 || i === cur) return;
       // แท็บเล็ต: การ์ดข้างๆ เห็นเต็มใบอยู่แล้ว กดปุ่มในใบนั้นได้เลย ไม่ต้องกดสองครั้ง
       const c = cards[i].getBoundingClientRect(), r = row.getBoundingClientRect();
@@ -258,7 +263,7 @@ const img = (n: number) => `/images/product/set-${n}-full`;
     .lead { font-size: 24px; }
     .pv { left: 20px; } .nx { right: 20px; }
   }
-  /* คอม: เห็นครบ 5 ชุดพร้อมกัน ไม่ต้องเลื่อน · ชุดที่มีป้ายเด่นกว่าใบอื่น */
+  /* คอม: เห็นครบ 5 ชุดพร้อมกัน ไม่ต้องเลื่อน · กรอบทอง = ใบที่เลือก (เริ่มที่ชุดขายดีสุด) */
   @media (min-width: 1100px) {
     /* แถบบนเตี้ย ให้พี่บิน หัวข้อ และการ์ดทั้งแถวอยู่ในจอเดียว (ส่วนก่อนหน้าเว้นท้ายไว้แล้ว ไม่ต้องเว้นซ้ำ) */
     .shop.shop { padding-top: 8px; }
@@ -269,7 +274,8 @@ const img = (n: number) => `/images/product/set-${n}-full`;
     .sets { max-width: 1240px; margin-inline: auto; }
     .row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; padding: 12px 24px 40px; overflow: visible; }
     .cd, .cd.on { transform: none; }
-    .cd.best { box-shadow: 0 0 0 2px #c5a059, 0 24px 44px -18px rgb(90 62 10 / .55); }
+    .cd { cursor: pointer; transition: box-shadow .2s ease; }
+    .cd.on { box-shadow: 0 0 0 2px #c5a059, 0 24px 44px -18px rgb(90 62 10 / .55); }
     .buy { margin-top: auto; }
     .gel { margin-bottom: 10px; }
     .add { flex-basis: 100%; }
@@ -288,5 +294,6 @@ const img = (n: number) => `/images/product/set-${n}-full`;
   /* ช่วงที่การ์ดแคบ: ปุ่มลงบรรทัดใหม่เหมือนกันทุกใบ ไม่ให้แถวเหลื่อม */
   @media (min-width: 1500px) and (max-width: 1599px) { .add { flex-basis: 100%; } }
   @media (hover: hover) { .add:hover { filter: brightness(1.08); } }
+  @media (hover: hover) and (min-width: 1100px) { .cd:not(.on):hover { box-shadow: 0 0 0 1px #d9bd84, 0 20px 38px -18px rgb(90 62 10 / .5); } }
   @media (prefers-reduced-motion: reduce) { .cd { transition: none; } }
 </style>
