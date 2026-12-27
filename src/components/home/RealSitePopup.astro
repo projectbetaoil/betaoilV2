@@ -59,7 +59,7 @@ const rows = [
     const STAY_MS = 300; // ภาพบริษัทอยู่กลางจอนานเท่านี้จึงขึ้น (กดลิงก์ข้ามไปส่วนอื่น = ผ่านไปเร็วกว่านี้ ไม่ขึ้น)
     let timer = 0, closing = false;
 
-    const busy = () => root.classList.contains('consent-open') || !!document.querySelector('dialog[open], header.site.menu-open') || !!document.activeElement?.matches('input, textarea, select');
+    const busy = () => root.classList.contains('consent-open') || !!document.querySelector('dialog[open], header.site.menu-open, header.site.jn-open') || !!document.activeElement?.matches('input, textarea, select');
     const open = () => {
       if (!wide.matches) return;
       if (busy()) { wait(); return; }

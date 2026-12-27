@@ -49,7 +49,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   return `left:${(40 + r(i, 1.7) * 56).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--t:${(6 + r(i, 5.3) * 6).toFixed(2)}s;--d:${(-r(i, 7.9) * 12).toFixed(2)}s;--x:${((r(i, 9.1) - 0.5) * 120).toFixed(0)}px`;
 });
 ---
-<section class="tour" data-tour aria-label={t('ที่มาของ BETA OIL', 'The story of BETA OIL')}>
+<section class="tour" id="story" data-tour aria-label={t('ที่มาของ BETA OIL', 'The story of BETA OIL')}>
   <div class="pin" style={`background:${peptide.bg}`}>
     <div class="ch field" data-bg={peptide.bg}>
       <div class="paddy" style={`--lq:${paddyLq}`}></div>
