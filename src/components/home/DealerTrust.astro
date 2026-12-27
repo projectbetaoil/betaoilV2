@@ -22,9 +22,9 @@ const ext = { target: '_blank', rel: 'noopener' };
     <div class="co-art">
       {/* ภาพบริษัทแยกเป็นชั้น: ฉากอาคาร + ผู้บริหาร 2 ท่านเป็นภาพตัดแยก (จากไฟล์ดีไซน์) จึงขยับเข้าฉากและเคลื่อนไหวได้ทีละคน */}
       <div class="co-stage" data-rv="duo" role="img" aria-label={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')}>
-        <Pic class="co-bg" name="company-bg" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt="" />
-        <span class="fd fl"><Pic name="founder-l" w={187} h={359} sizes="(max-width: 1119px) 24vw, 270px" alt="" /></span>
-        <span class="fd fr"><Pic name="founder-r" w={251} h={336} sizes="(max-width: 1119px) 33vw, 360px" alt="" /></span>
+        <Pic class="co-bg" name="company-bg" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt="" mobile={{ name: 'company-bg-m', w: 780, h: 952, media: '(max-width: 559px)' }} />
+        <span class="fd fl"><Pic name="founder-l" w={187} h={359} sizes="(max-width: 559px) 38vw, (max-width: 1119px) 24vw, 270px" alt="" /></span>
+        <span class="fd fr"><Pic name="founder-r" w={251} h={336} sizes="(max-width: 559px) 50vw, (max-width: 1119px) 33vw, 360px" alt="" /></span>
       </div>
     </div>
     {/* ซอฟต์เจลลอยรอบภาพบริษัท ต่อจากเม็ดที่ลอยมาจากฉากแกะกล่อง ขยับตามการเลื่อนจอ (ตกแต่งอย่างเดียว) */}
@@ -316,6 +316,13 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fl { left: 51.1%; width: 24.02%; z-index: 1; }
   .fr { left: 66.58%; width: 32.22%; z-index: 2; }
   .co-bg :global(img), .fd { translate: calc(var(--px, 0) * var(--k, -6px)) calc(var(--py, 0) * var(--k, -6px)); transition: translate .5s ease-out; }
+  /* มือถือ: ฉากแนวตั้ง (company-bg-m) จัดวางโลโก้ อาคาร และคนใหม่ให้ใหญ่ขึ้นราว 1.5 เท่า · ระยะห่างระหว่าง 2 ท่านคงสัดส่วนเดิม */
+  @media (max-width: 559px) {
+    .co-art { -webkit-mask-image: linear-gradient(180deg, transparent, #000 8%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 8%, #000 88%, transparent); }
+    .fl { left: 21.5%; width: 37.2%; }
+    .fr { left: 45.5%; width: 49.9%; }
+    .g1 { left: 6%; top: 29%; } /* ไม่ให้เม็ดเจลบังโลโก้ */
+  }
   .fl { --k: 10px; }
   .fr { --k: 16px; }
   .rv-on [data-rv="duo"]:not(.in) { opacity: 1; }
