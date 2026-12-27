@@ -7,11 +7,10 @@ import JsonLd from '@/components/seo/JsonLd.astro';
 import ChatSlot from '@/components/layout/ChatSlot.astro';
 import CartDrawer from '@/components/cart/CartDrawer.astro';
 import ConsentBanner from '@/components/layout/ConsentBanner.astro';
-// ฟอนต์หลัก 2 ไฟล์ (ตัวเนื้อหา + หัวข้อ) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด (ไฟล์เดียวมีทั้งไทยและอังกฤษ)
-import bodyThai from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-thai-400-normal.woff2?url';
-import bodyLatin from '@fontsource/ibm-plex-sans-thai-looped/files/ibm-plex-sans-thai-looped-latin-400-normal.woff2?url';
-import headThai from '@fontsource/noto-serif-thai/files/noto-serif-thai-thai-700-normal.woff2?url';
-import headLatin from '@fontsource/noto-serif-thai/files/noto-serif-thai-latin-700-normal.woff2?url';
+// ฟอนต์หลัก 3 ไฟล์ (เนื้อหา 400 · ตัวหนา 700 · หัวข้อ 800) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด (ไฟล์เดียวมีทั้งไทยและอังกฤษ)
+import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
+import boldFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
+import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-800-normal.woff2?url';
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, localize, stripLang, hasTwin } from '@/i18n';
@@ -95,7 +94,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <meta property="og:url" content={canonical} />
   <meta property="og:image" content={ogImage} />
   <meta name="twitter:card" content="summary_large_image" />
-  {[...(lang === 'th' ? [bodyThai, headThai] : []), bodyLatin, headLatin].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+  {[bodyFont, boldFont, headFont].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="sitemap" href="/sitemap-index.xml" />
   <meta name="theme-color" content="#ffffff" />
