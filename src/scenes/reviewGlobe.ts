@@ -14,7 +14,7 @@ function addMapCss() {
   document.head.prepend(st);
 }
 import { dprCap, isHigh, isLow } from '@/lib/quality';
-import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, abroad, SHOW_HEALTH_STORIES, SHOW_CONDITIONS, conditionLabel, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
+import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, abroad, abroadColor, SHOW_HEALTH_STORIES, SHOW_CONDITIONS, conditionLabel, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 const IMG = '/images/reviews/';
@@ -63,11 +63,14 @@ export function mountReviewGlobe(root: HTMLElement) {
       projection: { type: 'globe' },
       sources: {
         land: { type: 'geojson', data: '/data/globe-land.json' },
+        abroad: { type: 'geojson', data: '/data/globe-abroad.json' },
         prov: { type: 'geojson', data: '/data/globe-th.json' },
       },
       layers: [
         { id: 'sea', type: 'background', paint: { 'background-color': '#cfe3f3' } },
         { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#e6e4dd' } },
+        { id: 'abroad', type: 'fill', source: 'abroad', paint: { 'fill-color': abroadColor } },
+        { id: 'abroad-line', type: 'line', source: 'abroad', paint: { 'line-color': '#d9b400', 'line-width': 1.2 } },
         { id: 'prov-base', type: 'fill', source: 'prov', paint: { 'fill-color': '#fffbea' } }, // ทั้งประเทศสว่างกว่าเพื่อนบ้าน เห็นไทยเต็มแผ่น
         { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#d8d2c0', 'line-width': 0.7 } },
         { id: 'prov-on', type: 'fill', source: 'prov', paint: { 'fill-color': reviewLevels[0].color } },

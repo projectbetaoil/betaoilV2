@@ -81,10 +81,12 @@ export const topProvinces = [...reviewCases.reduce((m, c) => m.set(c.province, (
 export const levelOf = (n: number) => reviewLevels.findLast((l) => n >= l.min) ?? reviewLevels[0];
 
 // ประเทศอื่นที่มีลูกค้า (เจ้าของเว็บแจ้งคร่าวๆ 27 ธ.ค. 2569) ยังไม่มีจำนวนหรือรีวิว จึงแสดงแค่ชื่อ ไม่มีตัวเลข และไม่นับรวมกับรีวิวในไทย
+// สีเดียวกันทุกประเทศ และไม่ซ้ำกับสีระดับของจังหวัด เพราะไม่ได้บอกว่าเยอะหรือน้อย · รูปร่างประเทศ: public/data/globe-abroad.json (Natural Earth, name ตรงกับที่นี่)
+export const abroadColor = '#f3e64a';
 export const abroad = [
-  { name: 'ฮ่องกง', lng: 114.17, lat: 22.32, zoom: 5 },
+  { name: 'ฮ่องกง', lng: 114.17, lat: 22.32, zoom: 7.5 },
   { name: 'ไต้หวัน', lng: 121.0, lat: 23.8, zoom: 5 },
-  { name: 'สิงคโปร์', lng: 103.82, lat: 1.35, zoom: 5 },
+  { name: 'สิงคโปร์', lng: 103.82, lat: 1.35, zoom: 7.5 },
   { name: 'เกาหลี', lng: 127.8, lat: 36.4, zoom: 4.6 },
   { name: 'สวีเดน', lng: 16.5, lat: 62.5, zoom: 3.4 },
 ];
