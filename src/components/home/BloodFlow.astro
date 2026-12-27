@@ -1,12 +1,13 @@
 ---
-// ฉากเส้นเลือด = เรื่องเล่าสินค้าทีละขั้น (ภาพเส้นเลือดจากทีมดีไซน์ + ฉาก 3D ทับด้านบน)
-// เจ้าของงานสั่ง 27 ธ.ค. 2569: เปลี่ยนจากอธิบาย LDL/HDL เป็นการทำงานของผลิตภัณฑ์
-// 1 LDL ลอยอยู่ในเลือด → 2 ทานวันละ 1 แคปซูล (แคปซูลแตกเป็นน้ำมันสีทอง) → 3 ในแคปซูลมีอะไร (น้ำมัน 3 ชนิด)
-// → 4 ข้อความสรรพคุณจากเอกสารบริษัท (LDL ที่ลอยอยู่ในภาพค่อยๆ น้อยลง) → 5 ทานคู่กับการดูแลตัวเอง + ข้อควรระวัง
-// - เครื่องที่ไหว: โหลด Three.js เมื่อฉากใกล้เข้าจอ (src/scenes/bloodScene.ts) · เครื่องสเปกต่ำ: canvas 2D (bloodFlat.ts) หน้าตาเหมือนกัน
-// - เล่นเองทีละขั้นรอบเดียว · แตะปุ่มตัวเลข = หยุดเล่นเอง · แตะภาพ = เลือดไหลเร็วขึ้นครู่หนึ่ง · ลดการเคลื่อนไหว = ภาพนิ่ง
+// ฉากเส้นเลือด = เล่าต่อจากฉากกลืน (SwallowScene) แบบเลื่อนจอแล้วขยับ เจ้าของงานสั่ง 27 ธ.ค. 2569:
+//   "กินเสร็จเม็ด betaoil ละลายแล้วไหลเข้าไปในเส้นเลือดแล้วค่อยไป anatomy" · "เส้นเลือดยังดูเป็นอย่างนี้" (ฉาก 3D สีแดงเดิม)
+// ลำดับตามการเลื่อน: เม็ดตกลงมาจากขอบบน (ต่อจากเม็ดที่หลุดขอบล่างของฉากลำคอ) → เส้นเลือดเปิดออกรอบเม็ด → เม็ดเจลนิ่มลง เปลือกใส รอยต่อปริ
+//   น้ำมันไหลออก เปลือกยุบแล้วละลายหาย → น้ำมันไหลไปกับเลือด → ไขมันเลว LDL ที่ลอยอยู่ค่อยๆ น้อยลง (คราบที่ผนังคงเดิม)
+// - เส้นเลือด: ภาพจากทีมดีไซน์ + ฉาก 3D (src/scenes/bloodScene.ts) เครื่องสเปกต่ำใช้ canvas 2D (bloodFlat.ts) หน้าตาเหมือนกัน
+// - เม็ดละลาย: ภาพเรียงเฟรม /images/design/flow/gel-melt.webp (วาดด้วย scripts/bake-gel-melt.mjs) วาดลง canvas ตามการเลื่อน ไม่ใช้ 3D เพิ่ม
+// - ลดการเคลื่อนไหว / เครื่องสเปกต่ำ: ภาพนิ่ง (เม็ดกำลังละลาย) + ข้อความเรียงกันด้านล่าง
 // - ข้อความ: flow / bloodStory ใน src/data/design.ts · สรรพคุณ + ข้อควรระวัง: src/data/benefits.ts · ส่วนประกอบ: src/data/ingredients.ts
-// ⚠ อย.: ไม่มีภาพคราบที่ผนังหลุด / เส้นเลือดกว้างขึ้น (คราบพอกตอนแรกแล้วคงที่ ลดลงแค่ LDL ที่ลอยในเลือด) · ข้อความสรรพคุณยังไม่มีเลข ฆอ. ให้ทีมตรวจก่อนเปิดเว็บจริง
+// ⚠ อย.: ไม่มีภาพคราบที่ผนังหลุด / เส้นเลือดกว้างขึ้น (ลดลงแค่ LDL ที่ลอยในเลือด) · ข้อความสรรพคุณยังไม่มีเลข ฆอ. ให้ทีมตรวจก่อนเปิดเว็บจริง
 import { designFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 import { benefits } from '@/data/benefits';
@@ -15,449 +16,260 @@ import { product } from '@/data/site';
 import Pic from '@/components/ui/Pic.astro';
 const { lang, t } = useLang(Astro);
 const { flow, bloodStory } = designFor(lang) as ReturnType<typeof designFor> & { bloodStory: { key: string; tab: string; title: string; text: string }[] };
-// ขั้นสรรพคุณ: เฉพาะภาษาไทย และเฉพาะเมื่อเอกสารบริษัทมีข้อความเรื่อง LDL อยู่ใน benefits.ts
+// ขั้นสรรพคุณ: เฉพาะภาษาไทย และเฉพาะเมื่อเอกสารบริษัทมีข้อความเรื่อง LDL อยู่ใน benefits.ts (ไม่มี = LDL ในภาพไม่ลดลง)
 const claim = lang === 'th' ? benefits[product.slug]?.good.find((g) => g.includes('LDL')) : undefined;
-const steps = bloodStory.filter((b) => b.key !== 'claim' || claim).map((b) => (b.key === 'claim' ? { ...b, title: claim! } : b));
-const care = lang === 'th' ? benefits[product.slug]?.care ?? [] : [];
+const caps = bloodStory.filter((b) => b.key !== 'care' && (b.key !== 'claim' || claim)).map((b) => (b.key === 'claim' ? { ...b, title: claim! } : b));
+const care = bloodStory.find((b) => b.key === 'care');
+const careList = lang === 'th' ? benefits[product.slug]?.care ?? [] : [];
 const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
-  img: { 'canola-oil': 'bub-canola', 'olive-oil': 'bub-olive', 'rice-bran-oil': 'bub-rice' }[g.slug],
   name: lang === 'en' ? g.en.replace(/^(Natural|Ordinary Virgin) /, '') : g.short, mg: g.mg,
 }));
-const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25, care: 0.25 }; // สัดส่วน LDL ที่ยังลอยในภาพ
 ---
-<section class="flow" data-flow aria-labelledby="flow-h" data-step={steps[0].key}>
-  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg><span class="h-touch">{flow.hint}</span><span class="h-mouse">{flow.hintMouse}</span></p></div>
-  <div class="stage">
-    <i class="stk" aria-hidden="true"></i>
-    <div class="band" data-share={JSON.stringify(share)}>
+<section class="flow" data-flow data-claim={claim ? '1' : '0'} aria-labelledby="flow-h">
+  <h2 id="flow-h" class="sr">{flow.kicker}: {flow.title} {flow.em}</h2>
+  <div class="track">
+  <div class="pin">
+    <div class="band">
       <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt={t('ภาพจำลองเส้นเลือด', 'Illustration of a blood vessel')} class="vessel" />
       <canvas class="c2" aria-hidden="true"></canvas>
       <canvas class="c3" aria-hidden="true"></canvas>
-      <div class="ring" aria-hidden="true" hidden><span class="rl">{t('ไขมันเลว LDL', 'LDL')}</span></div>
-      <!-- ภาพประกอบแต่ละขั้น (CSS ล้วน ขยับด้วย transform/opacity) -->
-      <div class="fx fx-take" aria-hidden="true">
-        <img class="gel" src="/images/design/unbox/gel.webp" alt="" width="380" height="238" loading="lazy" decoding="async" />
-        <img class="half hl" src="/images/design/unbox/gel-half-left.webp" alt="" width="190" height="265" loading="lazy" decoding="async" />
-        <img class="half hr" src="/images/design/unbox/gel-half-right.webp" alt="" width="190" height="270" loading="lazy" decoding="async" />
-        <img class="splash" src="/images/design/unbox/oil-splash.webp" alt="" width="560" height="532" loading="lazy" decoding="async" />
-        {Array.from({ length: 12 }, (_, i) => <i class="dr" style={`--a:${(i / 12) * 360}deg;--d:${i % 3}`}></i>)}
-      </div>
-      <div class="fx fx-inside" aria-hidden="true">
-        {oils.map((o, i) => <figure style={`--i:${i}`}><img src={`/images/scene/${o.img}.webp`} alt="" width="200" height="200" loading="lazy" decoding="async" /><figcaption>{o.name}<small>{o.mg} {t('มก.', 'mg')}</small></figcaption></figure>)}
-      </div>
-      <canvas class="oil" aria-hidden="true"></canvas>
+      <canvas class="melt" aria-hidden="true"></canvas>
     </div>
-
-    <div class="ui">
-      <div class="bar">
-      <div class="tabs" role="tablist" aria-label={t('ดูทีละขั้น', 'Show one step at a time')}>
-        {steps.map((b, i) => (
-          <button type="button" role="tab" data-k={b.key} aria-selected={i === 0 ? 'true' : 'false'} aria-controls={`bs-${b.key}`}>
-            <span class="tw">{b.tab}</span>
-          </button>
-        ))}
-      </div>
-      <button type="button" class="auto" aria-pressed="true" aria-label={t('หยุด/เล่น เล่นทีละขั้นอัตโนมัติ', 'Pause or play the steps automatically')} title={t('เปิด/ปิด เล่นทีละขั้นอัตโนมัติ', 'Turn automatic steps on or off')}>
-        <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
-        <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>
-        <span class="al al-on">{t('หยุด', 'Pause')}</span><span class="al al-off">{t('เล่น', 'Play')}</span>
-      </button>
-      </div>
-      <div class="info">
-        {steps.map((b, i) => (
-          <article class="pane" id={`bs-${b.key}`} data-p={b.key} role="tabpanel" hidden={i !== 0}>
-            <div class="pc">
-              <b class="pt">{b.title}</b>
-              <p class="px">{b.text}</p>
-              {b.key === 'inside' && <p class="oils">{oils.map((o) => <span>{o.name} {o.mg} {t('มก.', 'mg')}</span>)}</p>}
-              {b.key === 'care' && care.length > 0 && <ul class="care">{care.map((c) => <li>{c}</li>)}</ul>}
-              {b.key === 'care' && <div class="links"><a href={lang === 'en' ? `/en/products/${product.slug}/` : `/products/${product.slug}/`}>{t('ดูรายละเอียดสินค้า', 'Product details')} →</a></div>}
-            </div>
-          </article>
-        ))}
-      </div>
+    <img class="drop" src="/images/design/unbox/gel@3x.webp" width="570" height="357" alt="" loading="lazy" decoding="async" aria-hidden="true" />
+    <div class="caps">
+      {caps.map((c) => (
+        <div class="cap" data-c={c.key}>
+          <b>{c.title}</b>
+          <span>{c.text}</span>
+          {c.key === 'inside' && <p class="oils">{oils.map((o) => <i>{o.name} {o.mg} {t('มก.', 'mg')}</i>)}</p>}
+        </div>
+      ))}
     </div>
   </div>
-  {flow.notes.map((n) => <p class="fnote">{n}</p>)}
+  </div>
+  <div class="after">
+    {care && <div class="care"><b>{care.title}</b><p>{care.text}</p>{careList.length > 0 && <ul>{careList.map((c) => <li>{c}</li>)}</ul>}
+      <a href={lang === 'en' ? `/en/products/${product.slug}/` : `/products/${product.slug}/`}>{t('ดูรายละเอียดสินค้า', 'Product details')} →</a></div>}
+    {flow.notes.map((n) => <p class="fnote">{n}</p>)}
+  </div>
 </section>
 
-<script>
-  import type { Mode } from '@/scenes/bloodScene';
-  import { isLow, isHigh, guardBuild, onTier } from '@/lib/quality';
-  import { scrollIdle } from '@/lib/scroll-idle';
-  const sec = document.querySelector<HTMLElement>('[data-flow]');
-  const band = sec?.querySelector<HTMLElement>('.band');
-  if (sec && band) {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const tabs = [...sec.querySelectorAll<HTMLButtonElement>('.tabs button')];
-    const panes = [...sec.querySelectorAll<HTMLElement>('.pane')];
-    const ring = band.querySelector<HTMLElement>('.ring')!;
-    const share: Record<string, number> = JSON.parse(band.dataset.share || '{}');
-    type Scene = {
-      setMode(m: Mode, idx?: number): void; story(st: { share: number; ring: boolean }): void; kick(): void; start(): void; stop(): void;
-      points(): { mode: Mode; idx: number; x: number; y: number; r: number }[];
-    };
-    let scene: Scene | null = null;
-    // เล่นทีละขั้นอัตโนมัติ: เปิดทุกครั้งที่เปิดหน้า · หยุดเมื่อแตะปุ่มตัวเลข / กดปุ่มหยุด · แตะภาพ (เลือดไหลเร็ว) ไม่หยุด
-    const autoBtn = sec.querySelector<HTMLButtonElement>('button.auto')!;
-    let auto = !still;
-    const TOUR = tabs.map((t) => t.dataset.k!);
-    let step = TOUR[0], pinned = -1;
-
-    // ฉากอยู่ในโหมด LDL ตลอด (LDL สว่าง อย่างอื่นจาง คราบพอกแล้วคงที่) · เปลี่ยนแค่สัดส่วน LDL ที่ลอยในเลือด + วงแหวนป้ายชื่อ (ขั้นแรก)
-    const apply = (sc: Scene) => { sc.story({ share: share[step] ?? 1, ring: step === 'ldl' }); sc.setMode('ldl', step === 'ldl' ? pinned : -1); };
-    // สายน้ำมัน (ขั้น 4–5): โหลดโมดูลตอนบูตฉาก วาดเฉพาะตอนเปิดอยู่และฉากอยู่บนจอ
-    let oil: { set(v: boolean): void; start(): void; stop(): void } | null = null;
-    const oilOn = () => step === 'claim' || step === 'care';
-    const oilRun = () => { if (!oil) return; oil.set(oilOn()); if (oilOn() && visible) oil.start(); else setTimeout(() => { if (!oilOn() || !visible) oil?.stop(); }, 600); };
-    const set = (k: string, idx = -1) => {
-      step = k; pinned = idx;
-      const at = TOUR.indexOf(k);
-      tabs.forEach((t, i) => { t.setAttribute('aria-selected', String(i === at)); t.classList.toggle('done', i < at); });
-      panes.forEach((p) => (p.hidden = p.dataset.p !== k));
-      sec.dataset.step = k;
-      if (scene) apply(scene); else ring.hidden = true;
-      oilRun();
-    };
-    tabs.forEach((t) => t.addEventListener('click', () => set(t.dataset.k!)));
-    band.addEventListener('click', () => scene?.kick());
-
-    // ----- เริ่มด้วยฉากสำรอง (รูปจากฉาก 3D บน canvas 2D) ทันที แล้วค่อยสลับเป็น 3D ถ้าเครื่องไหว -----
-    let anim: { start(): void; stop(): void } | null = null, visible = false;
-    // วงแหวนป้ายชื่อ: เปลี่ยนไปเกาะตัวใหม่ = ค่อยๆ เลื่อนไปหา ~0.45 วิ แทนการกระโดด · ขยับด้วย transform อย่างเดียว
-    let rx = 0, ry = 0, ox = 0, oy = 0, o0 = 0, ringOn = false;
-    const GLIDE = 450;
-    const focusRing = (x: number, y: number, r: number, on: boolean) => {
-      ring.hidden = !on;
-      if (!on) { ringOn = false; return; }
-      const now = performance.now();
-      let k = Math.min(1, (now - o0) / GLIDE); k = 1 - (1 - k) ** 3;
-      const sx = rx + ox * (1 - k), sy = ry + oy * (1 - k);
-      if (ringOn && !still && Math.hypot(x - rx, y - ry) > 40) { ox = sx - x; oy = sy - y; o0 = now; k = 0; }
-      ringOn = true; rx = x; ry = y;
-      const px = x + ox * (1 - k), py = y + oy * (1 - k), d = Math.max(34, r * 2);
-      ring.style.cssText = `width:${d}px;height:${d}px;transform:translate3d(${px - d / 2}px,${py - d / 2}px,0)`;
-    };
-    const mobile = innerWidth < 760;
-    const boot = async () => {
-      const [{ createBloodFlat }, { createOilStream }] = await Promise.all([import('@/scenes/bloodFlat'), import('@/scenes/oilStream')]);
-      oil = createOilStream(band.querySelector<HTMLCanvasElement>('.oil')!, { still }); oilRun();
-      const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, strong: isHigh(), still, onFocus: focusRing });
-      apply(flat); scene = flat; (band as HTMLElement & { _blood?: unknown })._blood = flat; anim = flat; band.classList.add('flat');
-      if (visible) flat.start();
-
-      const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-      // เครื่องระดับ low/mid / ประหยัดเน็ต / ไม่มี WebGL2 ใช้ฉากสำรองต่อ (หน้าตาเหมือนกัน ไม่ต้องโหลด three.js)
-      let gl = isHigh() && !n.connection?.saveData && (n.deviceMemory ?? 8) >= 2;
-      try { const c = gl ? document.createElement('canvas').getContext('webgl2') : null; gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { gl = false; }
-      if (!gl) return;
-      glWait = performance.now(); // กำลังเตรียม 3D: ให้การเล่นอัตโนมัติรอสักครู่ จะได้เริ่มบนฉาก 3D ทีเดียว
-      try {
-        // สร้างฉาก 3D ตอนผู้ใช้หยุดเลื่อนเท่านั้น (สร้างระหว่างเลื่อน = จอค้าง)
-        const [{ createBloodScene }] = await Promise.all([import('@/scenes/bloodScene'), scrollIdle()]);
-        if (isLow()) return;
-        const s3 = await guardBuild(async () => {
-          const s = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, strong: isHigh(), still, onFocus: focusRing });
-          await Promise.race([s.ready, new Promise((r) => setTimeout(r, 4000))]);
-          return s;
-        });
-        if (isLow()) { s3.dispose(); return; }
-        apply(s3); s3.adopt(flat.state()); // รับช่วงสัดส่วน LDL/สีต่อจากฉากสำรอง ไม่เริ่มใหม่
-        flat.stop(); scene = s3; (band as HTMLElement & { _blood?: unknown })._blood = s3; anim = s3; band.classList.add('gl');
-        if (visible) s3.start();
-        onTier((q) => {
-          if (q !== 'low' || scene !== s3) return;
-          s3.dispose(); apply(flat); scene = flat; (band as HTMLElement & { _blood?: unknown })._blood = flat; anim = flat; band.classList.remove('gl');
-          if (visible) flat.start();
-        });
-      } catch { /* ใช้ฉากสำรองต่อ */ }
-      finally { glWait = 0; }
-    };
-    let booted = false;
-    new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !booted) { booted = true; boot(); }
-    }, { rootMargin: '60% 0px' }).observe(band);
-
-    // ----- เล่นทีละขั้นอัตโนมัติ (รอบเดียว จบที่ขั้นสุดท้ายแล้วหยุด) -----
-    // ~6–8 วิต่อขั้น ให้ผู้สูงอายุอ่านการ์ดทัน · มือถือที่เลื่อนลงมาอ่านการ์ดอยู่ = รออีก 4 วิ
-    const STEP: Record<string, number> = { ldl: 6000, take: 7000, inside: 7500, claim: 8000 }, READ_EXTRA = 4000;
-    let tourAt = 0, tourT = 0, inView = false, tries = 0, glWait = 0, started = false;
-    let held = false, dueAt = 0, left = 0;
-    const after = (ms: number) => {
-      clearTimeout(tourT);
-      if (held) { left = ms; return; }
-      dueAt = performance.now() + ms; tourT = window.setTimeout(tourStep, ms);
-    };
-    const hold = (on: boolean) => {
-      if (on === held) return;
-      held = on; sec.classList.toggle('hold', on);
-      if (on) { left = Math.max(0, dueAt - performance.now()); clearTimeout(tourT); return; }
-      if (auto && inView) after(left || 300);
-      left = 0;
-    };
-    let lastY = scrollY, lastT = performance.now(), speed = 0;
-    const pace = () => {
-      const now = performance.now(), dt = now - lastT;
-      if (dt > 16) { speed = speed * 0.5 + (Math.abs(scrollY - lastY) / dt) * 0.5; lastY = scrollY; lastT = now; }
-    };
-    new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { lastY = scrollY; lastT = performance.now(); addEventListener('scroll', pace, { passive: true }); }
-      else removeEventListener('scroll', pace);
-    }, { rootMargin: '100% 0px' }).observe(band);
-    // ขั้นแรก: ให้วงแหวน "ไขมันเลว LDL" เกาะตัวที่อยู่กลางภาพ (ไม่ชิดขวา ป้ายชื่อล้นจอ / ไม่อยู่ใต้การ์ดบนจอกว้าง)
-    const pickLdl = (relax: boolean) => {
-      const w = band.clientWidth, h = band.clientHeight;
-      const [x0, x1, y0, y1] = relax ? [0.08, 0.8, 0.1, 0.9] : [w > 900 ? 0.38 : 0.22, w > 900 ? 0.75 : 0.6, 0.2, 0.8];
-      const pts = scene?.points().filter((q) => q.mode === 'ldl' && q.r > 2 && q.x > w * x0 && q.x < w * x1 && q.y > h * y0 && q.y < h * y1) ?? [];
-      return pts.length ? pts.reduce((a, b) => (b.r - Math.abs(b.x - w / 2) * 0.05 > a.r - Math.abs(a.x - w / 2) * 0.05 ? b : a)) : null;
-    };
-    const tourStep = () => {
-      clearTimeout(tourT);
-      if (!auto || !inView) return;
-      if (!started && glWait && performance.now() - glWait < 3000) { after(300); return; } // รอฉาก 3D ไม่เกิน ~3 วิ
-      if (tourAt >= TOUR.length - 1 && started) tourAt = -1; // เล่นจบแล้วกดเล่นใหม่ = เริ่มจากต้น
-      const k = started ? TOUR[tourAt + 1] : TOUR[tourAt];
-      let idx = -1;
-      if (k === 'ldl') {
-        const q = pickLdl(tries > 0);
-        if (!q && tries < 3) { tries++; after(300); return; }
-        idx = q?.idx ?? -1;
-      }
-      tries = 0;
-      if (started) tourAt++;
-      started = true;
-      set(k, idx);
-      if (tourAt === TOUR.length - 1) { setAuto(false); return; } // จบรอบ: ค้างที่ขั้นสุดท้าย
-      const ms = (STEP[k] ?? 6000) + (reading ? READ_EXTRA : 0);
-      tick(ms); after(ms);
-    };
-    // แถบเวลาใต้ปุ่มที่เลือก บอกว่าอีกนานแค่ไหนจะไปขั้นต่อไป (เริ่มแอนิเมชันใหม่ด้วยการรอ 2 เฟรม ไม่อ่าน offsetWidth)
-    let tickRaf = 0;
-    const tick = (ms = 0) => {
-      sec.classList.remove('tick'); cancelAnimationFrame(tickRaf); if (!ms) return;
-      sec.style.setProperty('--dur', `${ms}ms`);
-      tickRaf = requestAnimationFrame(() => { tickRaf = requestAnimationFrame(() => sec.classList.add('tick')); });
-    };
-    const setAuto = (on: boolean) => {
-      auto = on; autoBtn.setAttribute('aria-pressed', String(on)); sec.classList.toggle('paused', !on);
-      clearTimeout(tourT); tick();
-      if (on && inView) after(300);
-    };
-    autoBtn.addEventListener('click', () => { reading = false; setAuto(!auto); });
-    setAuto(auto);
-    // แตะปุ่มตัวเลข = หยุดเล่นเอง (อ่านได้นานเท่าที่อยาก) · กดเล่นต่อ = ไปขั้นถัดจากที่ดูอยู่
-    tabs.forEach((t) => t.addEventListener('click', () => { if (auto) setAuto(false); started = true; tourAt = TOUR.indexOf(step); }));
-    let reading = false;
-    // มือถือ: ภาพเส้นเลือดค้างบนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → ยังเล่นต่อแต่รอนานขึ้น
-    const stickMq = matchMedia('(max-width: 899px) and (min-height: 560px)');
-    const hdr = document.querySelector<HTMLElement>('header.site');
-    const setHdr = () => sec.style.setProperty('--hdr', `${hdr ? hdr.offsetHeight : 0}px`);
-    setHdr(); addEventListener('resize', setHdr, { passive: true });
-    let readIO: IntersectionObserver | null = null;
-    const watchRead = () => {
-      readIO?.disconnect(); reading = false;
-      if (!stickMq.matches) return;
-      readIO = new IntersectionObserver(([e]) => {
-        reading = !e.isIntersecting && e.boundingClientRect.top < e.rootBounds!.top;
-      }, { rootMargin: `-${Math.max(0, (hdr?.offsetHeight ?? 0) - 60)}px 0px 0px 0px` });
-      readIO.observe(sec.querySelector('.stk')!);
-    };
-    watchRead(); stickMq.addEventListener?.('change', watchRead);
-    const info = sec.querySelector<HTMLElement>('.info')!;
-    new IntersectionObserver(([e]) => {
-      document.documentElement.classList.toggle('flow-read', e.isIntersecting && stickMq.matches);
-    }).observe(info);
-    // เมาส์ชี้แถบปุ่ม / การ์ด = พักชั่วคราว
-    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      [sec.querySelector<HTMLElement>('.bar')!, info].forEach((el) => {
-        el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hold(true); });
-        el.addEventListener('pointerleave', () => hold(false));
-      });
-    }
-    new IntersectionObserver((es) => {
-      const e = es[es.length - 1], r = e.intersectionRatio;
-      const was = inView;
-      inView = e.isIntersecting && r >= (speed > 1 ? 0.3 : 0.45);
-      if (!inView) { clearTimeout(tourT); tick(); return; }
-      if (!was && auto) after(speed > 1 ? 0 : 200);
-    }, { threshold: [0, 0.3, 0.45] }).observe(band);
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting; band.classList.toggle('live', visible);
-      if (visible) anim?.start(); else anim?.stop();
-      oilRun();
-    }).observe(band);
-  }
-</script>
-
 <style>
-  .flow { background: #000; color: #fff; padding: 72px 0 56px; text-align: center; }
-  .fh small { font-size: 16px; opacity: .8; }
-  .fh h2 { margin: 6px 0 0; font-size: var(--size-h2); line-height: 1.35; padding: 0 5vw; }
-  .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
-  .fh .hint { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 14px 6px 10px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffd04a66; font-size: 16px; font-weight: 600; color: #ffe28a; }
-  @media (max-width: 480px) { .fh .hint { max-width: calc(100% - 32px); border-radius: 22px; text-wrap: balance; } }      /* จอแคบเดิมป้ายชนขอบจอ */
-  .fh .hint svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .h-mouse { display: none; }
-  @media (hover: hover) and (pointer: fine) { .h-touch { display: none; } .h-mouse { display: inline; } }
-  .stage { position: relative; margin-top: 20px; }
-  .band { position: relative; height: clamp(320px, 46vw, 660px); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .flow { background: #000; color: #fff; }
+
+  /* ===== ภาพนิ่ง (ค่าเริ่มต้น: ลดการเคลื่อนไหว / เครื่องสเปกต่ำ / ก่อนสคริปต์ทำงาน) ===== */
+  .pin { position: relative; }
+  .band { position: relative; height: clamp(300px, 46vw, 660px); overflow: hidden; }
   .band canvas, .vessel, .vessel :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .c3 { opacity: 0; transition: opacity .8s; }
   .c2 { transition: opacity .8s; }
   .band.gl .c3 { opacity: 1; } .band.gl .c2 { opacity: 0; }
   /* ขอบบน-ล่างของภาพมืดลง ให้ฉาก 3D ลอยเด่นและกลืนกับพื้นดำ */
-  .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
-
-  /* วงแหวนป้ายชื่อที่ตามอนุภาคที่เลือก */
-  .ring { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1.5px solid #fffc; box-shadow: 0 0 0 4px #ffffff14, 0 0 18px #ffd9a080; pointer-events: none; transition: width .25s, height .25s; }
-  .ring[hidden] { display: none; }
-
-  /* ----- ภาพประกอบแต่ละขั้น: ซ้อนบนฉาก ขยับด้วย transform/opacity อย่างเดียว (GPU) · แสดงตาม data-step ----- */
-  .fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
-  .flow[data-step='take'] .fx-take, .flow[data-step='inside'] .fx-inside,
-  .flow[data-step='__none'] .fx { opacity: 1; visibility: visible; transition: opacity .5s, visibility 0s; }
-  /* ขั้น 2: แคปซูลลอยเข้ามากลางภาพ → แยกเป็น 2 ซีก → น้ำมันสีทองกระจายเป็นหยดเล็กๆ ไหลไปกับเลือด */
-  .fx-take { --g: clamp(90px, 16vw, 190px); }
-  .fx-take > * { position: absolute; left: 50%; top: 50%; }
-  .fx-take .gel { width: var(--g); height: auto; margin: calc(var(--g) * -.31) 0 0 calc(var(--g) * -.5); filter: drop-shadow(0 8px 20px #000a); }
-  .fx-take .half { width: calc(var(--g) * .5); height: auto; margin: calc(var(--g) * -.35) 0 0 calc(var(--g) * -.25); opacity: 0; }
-  .fx-take .splash { width: calc(var(--g) * 1.4); height: auto; margin: calc(var(--g) * -.66) 0 0 calc(var(--g) * -.7); opacity: 0; }
-  .fx-take .dr { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff7d0, #f4b81c 55%, #b9780066); box-shadow: 0 0 10px #ffc94a99; opacity: 0; }
-  .flow[data-step='take'] .fx-take .gel { animation: gelIn 2.2s cubic-bezier(.2,.8,.3,1) both; }
-  .flow[data-step='take'] .fx-take .hl { animation: halfL 1.6s 2.1s ease-out both; }
-  .flow[data-step='take'] .fx-take .hr { animation: halfR 1.6s 2.1s ease-out both; }
-  .flow[data-step='take'] .fx-take .splash { animation: splash 2s 2.2s ease-out both; }
-  .flow[data-step='take'] .fx-take .dr { animation: drop 3.4s calc(2.4s + var(--d) * .15s) cubic-bezier(.15,.7,.4,1) both; }
-  @keyframes gelIn { 0% { transform: translate3d(-40vw, -10%, 0) rotate(-40deg) scale(.6); opacity: 0; } 25% { opacity: 1; } 70% { transform: translate3d(0, 0, 0) rotate(0) scale(1); } 92% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
-  @keyframes halfL { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate3d(-120%, 30%, 0) rotate(-35deg); } }
-  @keyframes halfR { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate3d(120%, 30%, 0) rotate(35deg); } }
-  @keyframes splash { 0% { opacity: 0; transform: scale(.3) rotate(0); } 25% { opacity: .95; } 100% { opacity: 0; transform: scale(1.25) rotate(25deg); } }
-  @keyframes drop { 0% { opacity: 0; transform: rotate(var(--a)) translate3d(0, 0, 0) scale(.5); } 15% { opacity: 1; } 55% { opacity: 1; transform: rotate(var(--a)) translate3d(calc(var(--g) * .9), 0, 0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translate3d(calc(var(--g) * .9), 0, 0) translate3d(0, 0, 0) scale(.8); } }
-  /* ขั้น 3: น้ำมัน 3 ชนิดในฟองใส เรียงกลางภาพ พร้อมชื่อ + ปริมาณต่อแคปซูล */
-  .fx-inside { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 4vw, 48px); }
-  .fx-inside figure { margin: 0; display: grid; justify-items: center; gap: 6px; opacity: 0; }
-  .fx-inside img { width: clamp(64px, 12vw, 150px); height: auto; filter: drop-shadow(0 8px 18px #000b); }
-  .fx-inside figcaption { font-size: 16px; font-weight: 700; color: #fff; text-align: center; padding: 3px 10px; border-radius: 999px; background: #000c; line-height: 1.3; }
-  .fx-inside figcaption small { display: block; font-size: 14px; font-weight: 600; color: #ffd04a; }
-  .flow[data-step='inside'] .fx-inside figure { animation: bubIn .8s calc(.2s + var(--i) * .35s) cubic-bezier(.3,1.4,.5,1) both, bob 3.2s calc(1.2s + var(--i) * .4s) ease-in-out infinite alternate; }
-  @keyframes bubIn { from { opacity: 0; transform: translate3d(0, 30px, 0) scale(.6); } to { opacity: 1; transform: none; } }
-  @keyframes bob { from { translate: 0 -4px; } to { translate: 0 5px; } }
-  /* ขั้น 4–5: สายน้ำมันสีทอง (canvas วาดโดย src/scenes/oilStream.ts) จางเข้า-ออกตามขั้น */
-  .oil { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .5s; }
-  .flow[data-step='claim'] .oil, .flow[data-step='care'] .oil { opacity: 1; }
-  .ring::before { content: ''; position: absolute; left: 88%; top: 12%; width: 26px; height: 1px; background: #fffc; transform: rotate(-35deg); transform-origin: left; }
-  .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #000c; border: 1px solid #fff6; }
-
-  /* แถบเลือก + การ์ด: มือถืออยู่ใต้ภาพ, จอกว้างลอยบนภาพมุมล่างซ้าย
-     ไม่ใช้ backdrop-filter (เบลอพื้นหลัง) บนฉาก 3D: ต้องเบลอใหม่ทุกเฟรม การ์ดจอในตัวของคอมกระตุกหนัก · ใช้พื้นเกือบทึบแทน */
-  .ui { text-align: left; padding: 14px 12px 0; display: grid; gap: 10px; max-width: 620px; margin: 0 auto; }
-  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: #ffffff10; border: 1px solid #ffffff1f; backdrop-filter: blur(14px); }
-  .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 16px; color: #fff; background: none; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
-  .tabs button[aria-selected='true'] { background: #fff; color: #000; }
-  /* ปุ่มชื่อให้ดูเป็นปุ่มกดได้ชัดๆ (แบบปุ่มชื่อในส่วน 9 สารสกัด): แต่ละปุ่มมีขอบ พื้นนูน กดแล้วยุบ */
-  .tabs { background: none; border: 0; padding: 0 0 3px; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .tabs button { background: #ffffff14; border: 1px solid #ffffff38; box-shadow: 0 2px 0 #ffffff26; font-weight: 600; transition: background .25s, color .25s, translate .1s, box-shadow .1s; }
-  .tabs button[aria-selected='true'] { background: #fff; border-color: #fff; box-shadow: 0 2px 0 #ffd04a; }
-  .tabs button:active { translate: 0 2px; box-shadow: none; }
-  @media (hover: hover) { .tabs button:hover { border-color: #ffd04a; } }
-  .tabs button:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
-  /* แถบเลือก + ปุ่มเล่น/หยุดอัตโนมัติ อยู่แถวเดียวกัน */
-  .bar { display: flex; gap: 8px; align-items: center; min-width: 0; }
-  .bar .tabs { flex: 1 1 auto; min-width: 0; }
-  .tabs button { position: relative; overflow: hidden; }
-  /* แถบเวลาบางๆ ใต้ปุ่มที่เลือก: บอกว่ากำลังสลับเองและอีกนานแค่ไหน */
-  /* แถบเวลาใต้ปุ่มที่เลือก: ราง (::before) + แถบทองวิ่ง (::after) ให้เห็นชัดว่ากำลังสลับเองและอีกนานแค่ไหน
-     ขยับด้วย transform อย่างเดียว (GPU) ลื่นบน Android/iPhone รุ่นเล็ก · เมาส์ชี้ = แถบหยุดตรงนั้น */
-  .tabs button::before, .tabs button::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: 3px; opacity: 0; pointer-events: none; }
-  .tabs button::before { background: #0000001f; }
-  .tabs button::after { background: #e0a800; transform: scaleX(0); transform-origin: left; will-change: transform; }
-  .flow.tick .tabs button[aria-selected='true']::before { opacity: 1; }
-  .flow.tick .tabs button[aria-selected='true']::after { opacity: 1; animation: fill var(--dur, 3000ms) linear forwards; }
-  .flow.hold .tabs button::after { animation-play-state: paused; }
-  @keyframes fill { to { transform: scaleX(1); } }
-  .auto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 16px; color: #fff; background: #1a0b0bd9; border: 1px solid #ffffff2e; cursor: pointer; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
-  .auto:hover { background: #ffffff24; }
-  .auto:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
-  .auto .i-play, .flow.paused .auto .i-pause { display: none; }
-  .auto .al-off, .flow.paused .auto .al-on { display: none; }
-  .flow.paused .auto .al-off { display: inline; }
-  .flow.paused .auto .i-play { display: block; }
-  .flow.paused .auto { border-color: #ffd04a99; color: #ffe28a; }
-  .al { white-space: nowrap; }
-  /* ปุ่มขั้น = แถบความคืบหน้าแบ่งเป็นช่อง (ไม่มีเลข): ช่องที่ผ่านแล้วสีทองเต็ม ช่องที่ดูอยู่ค่อยๆ เติมตามเวลาที่เหลือ
-     ชื่อขั้นใต้แถบแสดงเฉพาะขั้นที่ดูอยู่ (ชื่อเต็มอยู่ในการ์ดแล้ว ชื่อทุกขั้นเรียงกันแน่นเกินไป) */
-  .tabs { gap: 6px; overflow: visible; }
-  .tabs button, .tabs button[aria-selected='true'], .tabs button[aria-selected='false'] {
-    flex: 1 1 0; min-width: 0; display: block; padding: 16px 2px 6px; min-height: 44px; border: 0; border-radius: 8px; background: none; box-shadow: none;
-    color: #ffffffa0; font-size: 15px; font-weight: 600; text-align: center; overflow: visible; translate: none;
-  }
-  .tabs button[aria-selected='true'] { color: #fff; font-weight: 700; }
-  .tabs .tw { display: block; white-space: nowrap; }
-  .tabs button::before, .tabs button::after { top: 6px; bottom: auto; left: 2px; right: 2px; height: 4px; border-radius: 4px; }
-  .tabs button::before { opacity: 1; background: #ffffff38; }
-  .tabs button::after { background: #ffd04a; }
-  .tabs button.done::after, .tabs button[aria-selected='true']::after { opacity: 1; transform: scaleX(1); }
-  .flow.tick .tabs button[aria-selected='true']::after { transform: scaleX(0); }
-  @media (hover: hover) { .tabs button:hover { color: #fff; border: 0; } }
-  .tabs button[aria-selected='false'] .tw { visibility: hidden; }
-  @media (min-width: 0) { .tabs button .tw { overflow: visible; } .tabs button:first-child .tw { text-align: left; } .tabs button:last-child .tw { text-align: right; } }
-
-  /* การ์ดทุกใบซ้อนอยู่ช่องเดียวกัน กล่องเลยสูงเท่าใบที่ยาวที่สุดตลอด: ตอนสลับชนิดอัตโนมัติ เนื้อหาด้านล่างไม่ขยับขึ้นลง
-     (iPhone ไม่ชดเชยตำแหน่งให้เหมือน Chrome คนที่อ่านส่วนถัดไปอยู่จะเห็นหน้าเด้ง) */
-  .info { position: relative; display: grid; }
-  .info > .pane { grid-area: 1 / 1; align-self: start; }
-  /* สลับการ์ด = ค่อยๆ จางเข้า-ออกซ้อนกัน (ใบเก่าจางออก ใบใหม่ลอยขึ้นมา) ใช้ opacity/transform อย่างเดียว ไม่คำนวณเลย์เอาต์ใหม่ */
-  .pane { display: block; padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0df0, #0b0b0bf0); border: 1px solid #ffffff22; box-shadow: 0 18px 50px -20px #000; transition: opacity .4s ease .08s, transform .4s ease .08s, visibility 0s; }
-  .pane[hidden] { visibility: hidden; opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
-  .oils { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
-  .oils span { padding: 4px 10px; border-radius: 999px; background: #ffd04a1f; border: 1px solid #ffd04a55; color: #ffe2a8; font-size: 16px; font-weight: 600; }
-  .care { margin: 6px 0 2px; padding: 8px 12px 8px 28px; border-radius: 10px; background: #ffffff10; font-size: 16px; line-height: 1.5; color: #e9e9e9; }
+  .band::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
+  /* เม็ดละลาย: ขอบซ้าย-ขวาจาง สายน้ำมันกลืนไปกับเลือด ไม่ขาดเป็นเส้นตรง */
+  .band .melt { z-index: 2; inset: auto; -webkit-mask-image: linear-gradient(90deg, #0000, #000 10%, #000 78%, #0000); mask-image: linear-gradient(90deg, #0000, #000 10%, #000 78%, #0000); }
+  .drop { display: none; }
+  .caps { display: grid; gap: 10px; max-width: 640px; margin: 0 auto; padding: 18px 16px 0; text-align: left; }
+  .cap { padding: 14px 18px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0d, #0b0b0b); border: 1px solid #ffffff22; }
+  .cap b { display: block; font-size: clamp(20px, 5vw, 28px); line-height: 1.35; color: #ffd9a0; }
+  .cap span { display: block; margin-top: 2px; font-size: 16px; line-height: 1.5; color: #e6e6e6; }
+  .oils { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .oils i { font-style: normal; padding: 4px 10px; border-radius: 999px; background: #ffd04a1f; border: 1px solid #ffd04a55; color: #ffe2a8; font-size: 16px; font-weight: 600; }
+  .after { max-width: 640px; margin: 0 auto; padding: 14px 16px 56px; text-align: left; }
+  .care { padding: 14px 18px 16px; border-radius: 18px; background: #ffffff0d; border: 1px solid #ffffff1f; }
+  .care b { display: block; font-size: 18px; color: #ffd9a0; }
+  .care p { margin: 4px 0; font-size: 16px; line-height: 1.55; }
+  .care ul { margin: 6px 0 4px; padding: 8px 12px 8px 28px; border-radius: 10px; background: #ffffff10; font-size: 16px; line-height: 1.5; color: #e9e9e9; }
   .care li::marker { color: #ffd04a; }
-  .pt { display: block; font-size: 18px; color: #ffd9a0; }
-  .px { margin: 4px 0 4px; font-size: 16px; line-height: 1.55; }
-  .lg { display: block; font-size: 16px; color: #b9b9b9; }
-  .goal { margin: 2px 0 6px; padding: 6px 10px; border-radius: 10px; background: #ffffff12; font-size: 16px; font-weight: 600; color: #ffe2a8; }
-  .goal small { display: block; margin-top: 2px; font-size: 16px; font-weight: 400; color: #c9c9c9; }
-  .src { display: block; margin-top: 4px; font-size: 16px; color: #9a9a9a; }
-  .src a { color: #c9c9c9; text-decoration: underline; text-underline-offset: 2px; }
-  .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 16px; }
-  .links a { color: #ffe28a; text-underline-offset: 3px; }
-  .fnote { font-size: 15px; opacity: .55; margin: 0; padding: 8px 20px 0; }
-  .flow .fnote:first-of-type { padding-top: 16px; }
+  .care a { display: inline-block; margin-top: 6px; font-size: 16px; color: #ffe28a; text-underline-offset: 3px; }
+  .fnote { font-size: 15px; opacity: .6; margin: 0; padding: 10px 4px 0; text-align: center; }
 
-  /* จอกว้าง: แถบขั้น + การ์ดอยู่ใต้ภาพ (เดิมลอยทับมุมซ้ายล่าง บังเส้นเลือดและสายน้ำมัน) */
-  @media (min-width: 900px) {
-    .ui { max-width: 720px; padding-top: 18px; }
-    .fx-inside img { width: clamp(90px, 10vw, 150px); }
-  }
-  @media (max-width: 460px) {
-    .pane { padding: 12px 14px; }
-    /* ปุ่ม หยุด/เล่น (มีตัวหนังสือให้เห็นชัด) ย้ายไปลอยมุมขวาล่างของภาพเส้นเลือด: ปุ่มชนิดตัวใหญ่ 16px ได้ทั้งแถว ครบ 4 อันไม่ล้นจอ */
-    .bar { position: relative; }
-    .auto { position: absolute; right: 12px; bottom: calc(100% + 10px); z-index: 5; min-width: 44px; height: 40px; padding: 0 14px; gap: 6px; font-size: 15px; font-weight: 700; background: #000c; border-color: #ffffff55; }
-  }
-  /* จอแคบมาก (≤380px เช่น iPhone SE / Android 360): ซ่อนจุดสีในปุ่มชนิด ให้ปุ่มครบ 4 อัน + ปุ่ม หยุด/เล่น พอดีแถวเดียว (ไม่ย่อตัวหนังสือ) */
-
-  /* มือถือ (จอสูงพอ): ภาพเส้นเลือด + แถบเลือก ค้างอยู่ใต้หัวเว็บ การ์ดคำอธิบายเลื่อนขึ้นมาอ่านใต้ภาพได้ ภาพยังไหลอยู่ตลอด
-     ภาพเตี้ยลงเหลือ ~1/3 จอ ให้เหลือที่อ่าน · ตัด backdrop-filter ออก (แถบมีพื้นดำทึบแล้ว และเบลอทุกเฟรมตอนเลื่อนหนักบน iPhone) */
-  .stk { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
-  @media (max-width: 899px) and (min-height: 560px) {
-    .flow { --bh: clamp(200px, 36vh, 290px); }
-    @supports (height: 1svh) { .flow { --bh: clamp(200px, 36svh, 290px); } }
-    .band { position: sticky; top: var(--hdr, 100px); z-index: 4; height: var(--bh); }
-    .ui { padding-top: 0; gap: 4px; }
-    .bar { position: sticky; top: calc(var(--hdr, 100px) + var(--bh) - 1px); z-index: 4; background: #000; padding: 6px 0 4px; margin: 0 -12px; padding-inline: 12px; }
-    .bar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(#000, #0000); pointer-events: none; }
-    .tabs, .auto, .pane, .rl { -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .rl { background: #000c; } /* ป้ายชื่อขยับตามอนุภาคทุกเฟรม: เบลอพื้นหลังทุกเฟรมหนักมากบน iPhone ใช้พื้นทึบแทน */
-    .auto { background: #1f1f1f; }
-    .pane { background: linear-gradient(160deg, #1d0d0d, #0b0b0b); margin-top: 10px; }
-    .info { padding-bottom: 8px; }
-    :global(html.flow-read .chat-btn) { opacity: 0; transform: translateY(16px); pointer-events: none; }
-  }
-  :global(.chat-btn) { transition: opacity .25s, transform .25s; }
-  @media (prefers-reduced-motion: reduce) {
-    .pane, .pane[hidden], .c3, .tabs button::after, .fx, .fx * { animation: none !important; transition: none; }
-    .fx-take .gel, .fx-inside figure { opacity: 1; }
+  /* ===== เลื่อนแล้วขยับ (สคริปต์ใส่ .anim) ===== */
+  .anim .track { height: 520svh; }
+  @media (pointer: coarse) { .anim .track { height: calc(var(--vh, 1vh) * 560); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
+  .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); background: var(--cv, #fbf6ec); }
+  /* ไม่ข้ามการจัดวางส่วนนี้ (global.css html.lay): content-visibility ตัดภาพที่ล้นขอบ เม็ดที่ตกลงมาเหนือฉากจะโดนตัด */
+  :global(html.lay .page-home main > section.flow.anim) { content-visibility: visible; }
+  .anim .track { overflow-x: clip; } /* เม็ดที่ตกลงมาเลยขอบบนของฉากได้ (ทับท้ายฉากลำคอ) แต่ไม่ล้นซ้าย-ขวา */
+  .anim .band { position: absolute; left: 0; right: 0; top: 50%; height: min(66%, 150vw); translate: 0 -50%; }
+  @media (min-aspect-ratio: 1/1) and (min-width: 720px) { .anim .band { top: 0; height: 100%; translate: none; } }
+  .anim .drop { display: block; position: absolute; left: 0; top: 0; z-index: 4; width: 100px; height: auto; transform-origin: 50% 50%; filter: drop-shadow(0 8px 14px rgb(60 10 5 / .45)); pointer-events: none; }
+  .live .band, .live .drop, .live .melt { will-change: transform, clip-path; }
+  .anim .off { visibility: hidden; }
+  .anim .caps { position: absolute; left: 0; right: 0; top: 14px; z-index: 5; display: block; padding: 0; max-width: none; pointer-events: none; }
+  .anim .cap { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); text-align: center; background: #000000c4; opacity: 0; transform: translateY(14px); transition: opacity .35s, transform .35s; }
+  .anim .cap.on { opacity: 1; transform: none; }
+  .anim .oils { justify-content: center; }
+  @media (min-aspect-ratio: 1/1) and (min-width: 720px) {
+    .anim .caps { top: auto; bottom: 0; height: 100%; }
+    .anim .cap { left: 64%; right: auto; top: 50%; margin: 0; max-width: min(32%, 460px); text-align: left; translate: 0 -50%; padding: 18px 24px 20px; }
+    .anim .cap b { font-size: clamp(26px, 2.6vw, 42px); }
+    .anim .cap span { font-size: 18px; }
+    .anim .oils { justify-content: flex-start; }
   }
 </style>
+
+<script>
+  import type { Mode } from '@/scenes/bloodScene';
+  import { isLow, isHigh, guardBuild, onTier } from '@/lib/quality';
+  import { scrollIdle } from '@/lib/scroll-idle';
+  import { calm, syncHeaderVar, headerH } from '@/lib/motion';
+  const sec = document.querySelector<HTMLElement>('[data-flow]');
+  const band = sec?.querySelector<HTMLElement>('.band');
+  if (sec && band) {
+    const still = calm();
+    const hasClaim = sec.dataset.claim === '1';
+    type Scene = { setMode(m: Mode, idx?: number): void; story(st: { share: number; ring: boolean }): void; start(): void; stop(): void };
+    let scene: Scene | null = null, anim: Scene | null = null, visible = false;
+    let share = 1;
+    let kick = () => {}; // โหมดเลื่อนจอแทนที่ด้วยตัวที่ขยับฉาก (ภาพนิ่งไม่ต้องทำอะไร)
+    const apply = (sc: Scene) => { sc.story({ share, ring: false }); sc.setMode('ldl', -1); };
+    const setShare = (v: number) => { if (Math.abs(v - share) < 0.01) return; share = v; if (scene) apply(scene); };
+
+    // ----- เส้นเลือด: เริ่มด้วยฉากสำรอง (canvas 2D) ทันที แล้วค่อยสลับเป็น 3D ถ้าเครื่องไหว -----
+    const mobile = innerWidth < 760;
+    const boot = async () => {
+      const { createBloodFlat } = await import('@/scenes/bloodFlat');
+      const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, strong: isHigh(), still });
+      apply(flat); scene = flat; anim = flat; band.classList.add('flat');
+      if (visible) flat.start();
+      const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+      // เครื่องระดับ low/mid / ประหยัดเน็ต / ไม่มี WebGL2 ใช้ฉากสำรองต่อ (หน้าตาเหมือนกัน ไม่ต้องโหลด three.js)
+      let gl = isHigh() && !n.connection?.saveData && (n.deviceMemory ?? 8) >= 2;
+      try { const c = gl ? document.createElement('canvas').getContext('webgl2') : null; gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { gl = false; }
+      if (!gl) return;
+      try {
+        // สร้างฉาก 3D ตอนผู้ใช้หยุดเลื่อนเท่านั้น (สร้างระหว่างเลื่อน = จอค้าง)
+        const [{ createBloodScene }] = await Promise.all([import('@/scenes/bloodScene'), scrollIdle()]);
+        if (isLow()) return;
+        const s3 = await guardBuild(async () => {
+          const s = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, strong: isHigh(), still });
+          await Promise.race([s.ready, new Promise((r) => setTimeout(r, 4000))]);
+          return s;
+        });
+        if (isLow()) { s3.dispose(); return; }
+        apply(s3); s3.adopt(flat.state()); // รับช่วงสัดส่วน LDL/สีต่อจากฉากสำรอง ไม่เริ่มใหม่
+        flat.stop(); scene = s3; anim = s3; band.classList.add('gl');
+        if (visible) s3.start();
+        onTier((q) => {
+          if (q !== 'low' || scene !== s3) return;
+          s3.dispose(); apply(flat); scene = flat; anim = flat; band.classList.remove('gl');
+          if (visible) flat.start();
+        });
+      } catch { /* ใช้ฉากสำรองต่อ */ }
+    };
+    let booted = false;
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !booted) { booted = true; boot(); } }, { rootMargin: '60% 0px' }).observe(sec);
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting; sec.classList.toggle('live', visible);
+      if (visible) anim?.start(); else anim?.stop();
+      if (visible) kick();
+    }).observe(band);
+
+    // ----- เม็ดละลาย: ภาพเรียงเฟรม 4×7 (เฟรมละ 640×400) · 0–19 ละลาย · 20–27 สายน้ำมันไหลวน -----
+    const FW = 640, FH = 400, COLS = 4, MELT = 20, LOOP = 8;
+    const GXF = 0.355, GWF = 0.568; // ตำแหน่งกลางเม็ด / ความกว้างเม็ด เทียบกับความกว้างเฟรม (ตรงกับ bake-gel-melt.html)
+    const mc = band.querySelector<HTMLCanvasElement>('.melt')!, ctx = mc.getContext('2d')!;
+    const sheet = new Image();
+    let sheetOk = false, shown = -1;
+    const G = { x: 0, y: 0, w: 0, cw: 0, ch: 0 }; // ตำแหน่ง canvas เม็ดละลายในภาพเส้นเลือด
+    const placeMelt = () => {
+      const bw = band.clientWidth, bh = band.clientHeight, wide = bw > bh * 1.2 && bw >= 720;
+      const cw = Math.round(wide ? Math.min(bw * 0.62, 900) : Math.min(bw * 1.02, bh * 1.6 * 0.95)), ch = Math.round(cw / 1.6);
+      const left = Math.round((wide ? bw * 0.38 : bw * 0.5) - cw / 2), top = Math.round(bh / 2 - ch / 2);
+      Object.assign(mc.style, { left: `${left}px`, top: `${top}px`, width: `${cw}px`, height: `${ch}px` });
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      mc.width = Math.round(cw * dpr); mc.height = Math.round(ch * dpr); shown = -1;
+      G.cw = cw; G.ch = ch; G.w = cw * GWF; G.x = left + cw * GXF; G.y = top + ch / 2;
+    };
+    const frame = (i: number) => {
+      if (!sheetOk || i === shown) return;
+      shown = i; ctx.clearRect(0, 0, mc.width, mc.height);
+      if (i < 0) return;
+      ctx.drawImage(sheet, (i % COLS) * FW, Math.floor(i / COLS) * FH, FW, FH, 0, 0, mc.width, mc.height);
+    };
+    const loadSheet = () => new Promise<void>((ok) => {
+      sheet.onload = () => { sheetOk = true; shown = -1; ok(); }; sheet.onerror = () => ok();
+      sheet.decoding = 'async'; sheet.src = '/images/design/flow/gel-melt.webp';
+    });
+
+    if (still) {
+      // ภาพนิ่ง: เม็ดกำลังละลาย น้ำมันไหลออก (เฟรม 13)
+      new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); placeMelt(); loadSheet().then(() => frame(13)); }, { rootMargin: '60% 0px' }).observe(band);
+      new ResizeObserver(() => { placeMelt(); frame(13); }).observe(band);
+    } else {
+      syncHeaderVar();
+      sec.classList.add('anim');
+      const track = sec.querySelector<HTMLElement>('.track')!, pin = sec.querySelector<HTMLElement>('.pin')!, drop = sec.querySelector<HTMLImageElement>('.drop')!;
+      const caps = [...sec.querySelectorAll<HTMLElement>('.cap')];
+      const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0), mix = (a: number, b: number, t: number) => a + (b - a) * t;
+      const span = (a: number, b: number, v: number) => clamp((v - a) / (b - a)), ease = (v: number) => v * v * (3 - 2 * v);
+      // ช่วงข้อความ (สัดส่วนการเลื่อน): ไม่มีขั้นสรรพคุณ = ขั้นน้ำมัน 3 ชนิดค้างถึงท้าย
+      const RANGE: Record<string, [number, number]> = { enter: [0.12, 0.27], melt: [0.29, 0.53], inside: [0.55, hasClaim ? 0.68 : 1.01], claim: [0.7, 1.01] };
+      const cream = getComputedStyle(pin).backgroundColor.match(/\d+/g)?.map(Number) ?? [251, 246, 236];
+      // พื้นครีม → ดำ ไล่ผ่านทอง-น้ำตาล (สีเดียวกับแถบรอยต่อ .seam) ไม่ไล่ตรงๆ ที่จะออกมาเป็นสีเทาขุ่น
+      const STOPS = [cream, [231, 189, 110], [168, 116, 42], [74, 44, 10], [0, 0, 0]];
+      const dusk = (v: number) => {
+        const x = v * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), k = x - i;
+        return `rgb(${STOPS[i].map((c, j) => Math.round(c + (STOPS[i + 1][j] - c) * k)).join(',')})`;
+      };
+      const M = { w: 1, h: 1, bt: 0, d0: 100, th: 1 };
+      const measure = () => {
+        M.w = pin.clientWidth || 1; M.h = pin.clientHeight || 1; M.th = track.offsetHeight || 1; M.bt = band.getBoundingClientRect().top - pin.getBoundingClientRect().top;
+        M.d0 = Math.min(M.h * 0.29, M.w * 0.5) * 0.86 * 0.4; // ขนาดเม็ดตอนหลุดขอบล่างของฉากลำคอ (SwallowScene: --u × .86 × .4)
+        placeMelt();
+      };
+      const S = { g: -1e4 }; // ระยะที่เลื่อนผ่านขอบบนของฉาก (px) ติดลบ = ฉากยังโผล่ขึ้นมาจากขอบล่าง
+      let cap = '', loopAt = 0;
+      const draw = (now: number) => {
+        const g = S.g, run = Math.max(1, M.th - M.h), p = clamp(g / run), hdr = headerH();
+        // 1) เม็ดตกลงมาจากขอบบนของจอ ตั้งแต่ฉากเพิ่งโผล่จากขอบล่าง (ต่อจากเม็ดที่หลุดขอบล่างของฉากลำคอ ไม่มีช่วงจอว่าง)
+        //    หมุนจากแนวตั้ง (ตอนไหลลงคอ) เป็นแนวนอน แล้วโตเท่าเม็ดในภาพเส้นเลือด · คิดตำแหน่งเป็นพิกัดจอ แล้วลบตำแหน่งขอบบนของฉากออก
+        const f = ease(clamp((g + M.h) / (M.h + run * 0.13))), tx = G.x, ty = hdr + Math.max(0, -g) + M.bt + G.y;
+        const w = mix(M.d0, G.w, f), x = mix(M.w / 2, tx, f) - w / 2, y = mix(hdr - w, ty, f) - (w * 357 / 570) / 2 - (hdr + Math.max(0, -g));
+        drop.style.width = `${w.toFixed(1)}px`;
+        drop.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${mix(84, 0, ease(clamp((g + M.h * 0.6) / (M.h * 0.6 + run * 0.13)))).toFixed(1)}deg)`;
+        // 2) เส้นเลือดเปิดออกเป็นวงกลมรอบเม็ด พื้นครีมเปลี่ยนเป็นดำ
+        const iris = ease(span(0.1, 0.22, p)), r = iris * Math.hypot(M.w, M.h) * 1.05;
+        band.classList.toggle('off', iris <= 0);
+        band.style.clipPath = iris >= 1 ? 'none' : `circle(${r.toFixed(1)}px at ${tx.toFixed(1)}px ${G.y.toFixed(1)}px)`;
+        pin.style.backgroundColor = dusk(iris);
+        // 3) เม็ดละลาย: สลับจากรูปเม็ดเป็นเฟรมที่ตำแหน่งเดียวกัน · ละลายจบแล้วสายน้ำมันไหลวนตามเวลา
+        const mp = span(0.25, 0.53, p), useCanvas = sheetOk && p >= 0.22;
+        drop.classList.toggle('off', useCanvas || g <= -M.h || p >= 1);
+        if (useCanvas) {
+          if (mp >= 1) { if (!loopAt) loopAt = now; frame(MELT + (Math.floor((now - loopAt) / 110) % LOOP)); }
+          else { loopAt = 0; frame(Math.min(MELT - 1, Math.floor(mp * MELT))); }
+        } else frame(-1);
+        // 4) ไขมันเลวที่ลอยอยู่ค่อยๆ น้อยลง (เฉพาะเมื่อมีข้อความสรรพคุณ) · คราบที่ผนังคงเดิม
+        setShare(hasClaim ? 1 - 0.75 * span(0.66, 0.84, p) : 1);
+        let c = '';
+        for (const k in RANGE) { const [a, b] = RANGE[k]; if (p >= a && p < b) c = k; }
+        if (c !== cap) { caps.forEach((el) => el.classList.toggle('on', el.dataset.c === c)); cap = c; }
+      };
+      measure(); draw(performance.now());
+      new ResizeObserver(() => { measure(); kick(); }).observe(pin);
+      // ตำแหน่งวัดสดทุกเฟรมที่เลื่อน (เหมือน SwallowScene): ส่วนบนของหน้ายังยืดหดได้ตอนรูปทยอยโหลด
+      let raf = 0, last = 0;
+      const step = (now: number) => {
+        const hdr = headerH(), rr = track.getBoundingClientRect();
+        const g = Math.max(-M.h * 1.2, Math.min(rr.height, hdr - rr.top));
+        const k = 1 - Math.exp(-(last ? Math.min(now - last, 100) : 16) / 110);
+        last = now;
+        S.g = S.g < -M.h * 1.1 || Math.abs(g - S.g) < 0.5 ? g : S.g + (g - S.g) * k;
+        draw(now);
+        const looping = visible && S.g >= (M.th - M.h) * 0.53 && sheetOk;
+        raf = S.g !== g || looping ? requestAnimationFrame(step) : 0;
+        if (!raf) last = 0;
+      };
+      kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+      const near = new IntersectionObserver(([e]) => {
+        removeEventListener('scroll', kick);
+        if (e.isIntersecting) { addEventListener('scroll', kick, { passive: true }); if (!sheet.src) loadSheet().then(kick); }
+        kick();
+      }, { rootMargin: '60% 0px' });
+      near.observe(sec);
+    }
+  }
+</script>

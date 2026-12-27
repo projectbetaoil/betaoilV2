@@ -124,7 +124,8 @@ const GEL = '/images/design/unbox/gel@3x';
       const grow = ease(span(.34, .44, p)), sway = Math.sin(t * 9) * .05 * (1 - end);
       const gs = mix(.35, 1, grow) * mix(1, .4, ease(end));
       const gy = (mix(-.5, 0, grow) + Math.sin(t * 13) * .07) * M.u + ease(end) * M.h * .62;
-      gel.style.opacity = grow.toFixed(3);
+      // ท้ายฉากเม็ดจางหายตอนหลุดขอบล่าง: ตอนฉากเลื่อนพ้นจอ เม็ดจะได้ไม่ลอยย้อนขึ้นมา (ฉากเส้นเลือดถัดไปมีเม็ดตกลงมาต่อ)
+      gel.style.opacity = (grow * (1 - span(.97, 1, p))).toFixed(3);
       gel.style.transform = `translate3d(${(sway * M.u).toFixed(1)}px,${gy.toFixed(1)}px,0) rotate(${(84 + Math.sin(t * 7) * 13).toFixed(1)}deg) scale(${gs.toFixed(3)})`;
       const c = p < .22 ? 0 : p > .38 && p < .68 ? 1 : p > .73 && p < .95 ? 2 : -1;
       if (c !== cap) { caps.forEach((el, n) => el.classList.toggle('on', n === c)); cap = c; }

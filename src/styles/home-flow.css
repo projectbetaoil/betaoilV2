@@ -9,6 +9,8 @@
    ไม่ไล่ครีมเข้าดำตรงๆ ซึ่งจะออกมาเป็นสีเทาขุ่น · .dusk-in = ก่อนฉากเส้นเลือด (ดำ) · .marq-out = ใต้แถบตัวหนังสือวิ่ง (เหลืองทอง) ไล่กลับเป็นครีม */
 body.page-home .seam { height: clamp(140px, 18vw, 260px); }
 body.page-home .seam.dusk-in { background: linear-gradient(180deg, var(--cv) 0%, #f6e2b6 18%, #e7bd6e 38%, #a8742a 58%, #4a2c0a 80%, #000 100%); }
+/* .blood-out = ใต้ฉากเส้นเลือด (ดำ) ไล่กลับเป็นครีม ก่อนส่วนร่างกาย */
+body.page-home .seam.blood-out { margin-top: -1px; background: linear-gradient(0deg, var(--cv) 0%, #f6e2b6 18%, #e7bd6e 38%, #a8742a 58%, #4a2c0a 80%, #000 100%); }
 body.page-home .seam.marq-out { height: clamp(90px, 11vw, 160px); margin-top: -1px; background: linear-gradient(180deg, #f4c61c 0%, #f5d050 16%, #f6dd8a 38%, #f8e9bf 62%, #faf2df 82%, var(--cv) 100%); }
 body.page-home .nine { background: radial-gradient(70% 60% at 50% 45%, #fffbf1, var(--cv) 75%); }
 body.page-home .rg { background: radial-gradient(80% 60% at 50% 50%, #fffdf8, var(--cv) 80%); }
