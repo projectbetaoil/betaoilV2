@@ -63,7 +63,7 @@ const PROPS: Record<string, Prop[]> = {
               <radialGradient id="ncore" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#fff" /><stop offset=".75" stop-color="#fffaf0" /><stop offset="1" stop-color="#f3e6c4" /></radialGradient>
             </defs>
             {segs.map((s) => (
-              <g class="seg" data-i={s.i} aria-hidden="true">
+              <g class="seg" data-i={s.i} aria-hidden="true" style={`transform-origin:${s.cx.toFixed(1)}px ${s.cy.toFixed(1)}px`}>
                 <g clip-path={`url(#nc${s.i})`}>
                   <rect x={s.cx - 60} y={s.cy - 60} width="120" height="120" fill={s.color} opacity=".35" />
                   <image data-src={s.img} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" transform={`rotate(${s.i * STEP} ${s.cx.toFixed(1)} ${s.cy.toFixed(1)})`} />
@@ -75,7 +75,7 @@ const PROPS: Record<string, Prop[]> = {
             <circle cx={C} cy={C} r={r - 7} class="ring" />
           </svg>
           <div class="nbadges" aria-hidden="true">{segs.map((s) => <span class="nb" data-i={s.i} style={`left:${(s.bx / 4).toFixed(2)}%;top:${(s.by / 4).toFixed(2)}%`}>{s.i + 1}</span>)}</div>
-          <svg class="nlens" viewBox="0 0 400 400" aria-hidden="true"><path class="glow" d={segs[0].path} /><path class="lens" d={segs[0].path} /><path class="tip" d="M189 -4 L211 -4 L200 10Z" /></svg>
+          <svg class="nlens" viewBox="0 0 400 400" aria-hidden="true"><g class="lz" style={`transform-origin:${segs[0].cx.toFixed(1)}px ${segs[0].cy.toFixed(1)}px`}><path class="glow" d={segs[0].path} /><path class="lens" d={segs[0].path} /></g><path class="tip" d="M189 -4 L211 -4 L200 10Z" /></svg>
           <span class="ntap" aria-hidden="true" style={`left:${(segs[1].cx / 4).toFixed(1)}%;top:${(segs[1].cy / 4).toFixed(1)}%`}><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg></span>
           <div class="ncore" aria-hidden="true">
             <img class="ngel" src="/images/design/unbox/gel.webp" srcset="/images/design/unbox/gel.webp 380w, /images/design/unbox/gel@3x.webp 570w" sizes="25vw" width="380" height="238" alt="" loading="lazy" decoding="async" />
@@ -255,7 +255,12 @@ const PROPS: Record<string, Prop[]> = {
     transition: transform .75s cubic-bezier(.3, 1.5, .5, 1) calc(.15s + var(--d)), opacity .3s ease-out calc(.15s + var(--d)); }
   @media (prefers-reduced-motion: reduce) { .nset > img, .nset.on > img { transform: translate(-50%, -50%) rotate(var(--r)); transition: opacity .3s; } }
   .seg .edge { fill: none; stroke: rgb(255 255 255 / .6); stroke-width: 1.5; }
-  .js .seg { cursor: pointer; }
+  .js .seg { cursor: pointer; transition: transform .2s ease-out; }
+  /* ชิ้นที่เลือกขยายใหญ่กว่าชิ้นอื่นชัดเจน (เด้งขึ้นตอนวงล้อใกล้หยุด) วาดทับชิ้นข้างๆ · กรอบทองขยายเท่ากัน */
+  .js .seg.on { transform: scale(1.2); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1) .45s; }
+  .js .lz { transform: scale(1.2); }
+  .js .tip { transform: translateY(-9px); }
+  @media (prefers-reduced-motion: reduce) { .js .seg, .js .seg.on { transition: none; } }
   .js .seg > g { opacity: .7; } /* ไม่ใส่ transition: จางชิ้นใน SVG ต้องวาดวงล้อใหม่ทุกเฟรม */
   .js .seg.on > g { opacity: 1; }
   @media (hover: hover) { .js .seg:hover > g { opacity: .9; } }
