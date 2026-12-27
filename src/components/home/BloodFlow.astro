@@ -23,6 +23,13 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   img: { 'canola-oil': 'bub-canola', 'olive-oil': 'bub-olive', 'rice-bran-oil': 'bub-rice' }[g.slug],
   name: lang === 'en' ? g.en.replace(/^(Natural|Ordinary Virgin) /, '') : g.short, mg: g.mg,
 }));
+// สายน้ำมันสีทอง (ขั้น 4–5): ริบบิ้นขอบเป็นคลื่น ยาว 2 ช่วงคลื่นเท่ากัน เลื่อนไปครึ่งหนึ่งแล้ววนได้ไม่สะดุด
+const wave = (amp: number, mid: number, th: number, ph: number) => {
+  const pts = (off: number, sign: number) => Array.from({ length: 49 }, (_, i) => { const x = i * 50; return `${x},${(mid + sign * th / 2 + amp * Math.sin((x / 1200) * Math.PI * 2 * 2 + ph + off)).toFixed(1)}`; });
+  const top = pts(0, -1), bot = pts(1.3, 1).reverse();
+  return `M${top.join(' L')} L${bot.join(' L')} Z`;
+};
+const streams = [wave(12, 50, 70, 0), wave(9, 49, 40, 1.7), wave(6, 44, 10, 0.6)];
 const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25, care: 0.25 }; // สัดส่วน LDL ที่ยังลอยในภาพ
 ---
 <section class="flow" data-flow aria-labelledby="flow-h" data-step={steps[0].key}>
@@ -45,7 +52,14 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
       <div class="fx fx-inside" aria-hidden="true">
         {oils.map((o, i) => <figure style={`--i:${i}`}><img src={`/images/scene/${o.img}.webp`} alt="" width="200" height="200" loading="lazy" decoding="async" /><figcaption>{o.name}<small>{o.mg} {t('มก.', 'mg')}</small></figcaption></figure>)}
       </div>
-      <div class="fx fx-gold" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i style={`--y:${32 + ((i * 37) % 36)}%;--t:${(i * 0.41) % 5}s;--s:${0.8 + (i % 3) * 0.3}`}></i>)}</div>
+      <div class="fx fx-stream" aria-hidden="true">
+        <div class="flowin">
+          <svg viewBox="0 0 2400 100" preserveAspectRatio="none" class="wv w0"><defs><linearGradient id="oilg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf4a" stop-opacity=".15" /><stop offset=".25" stop-color="#f6b91c" stop-opacity=".85" /><stop offset=".5" stop-color="#ffd24a" stop-opacity=".95" /><stop offset=".75" stop-color="#d99400" stop-opacity=".85" /><stop offset="1" stop-color="#b87800" stop-opacity=".15" /></linearGradient></defs><path d={streams[0]} fill="url(#oilg)" /></svg>
+          <svg viewBox="0 0 2400 100" preserveAspectRatio="none" class="wv w1"><path d={streams[1]} fill="#ffe58a" fill-opacity=".45" /></svg>
+          <svg viewBox="0 0 2400 100" preserveAspectRatio="none" class="wv w2"><path d={streams[2]} fill="#fffbe0" fill-opacity=".7" /></svg>
+        </div>
+      </div>
+      <div class="fx fx-gold" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i style={`--y:${42 + ((i * 37) % 16)}%;--t:${(i * 0.41) % 5}s;--s:${0.8 + (i % 3) * 0.3}`}></i>)}</div>
     </div>
 
     <div class="ui">
@@ -308,7 +322,8 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
   /* ----- ภาพประกอบแต่ละขั้น: ซ้อนบนฉาก ขยับด้วย transform/opacity อย่างเดียว (GPU) · แสดงตาม data-step ----- */
   .fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
   .flow[data-step='take'] .fx-take, .flow[data-step='inside'] .fx-inside,
-  .flow[data-step='claim'] .fx-gold, .flow[data-step='care'] .fx-gold { opacity: 1; visibility: visible; transition: opacity .5s, visibility 0s; }
+  .flow[data-step='claim'] .fx-gold, .flow[data-step='care'] .fx-gold,
+  .flow[data-step='claim'] .fx-stream, .flow[data-step='care'] .fx-stream { opacity: 1; visibility: visible; transition: opacity .5s, visibility 0s; }
   /* ขั้น 2: แคปซูลลอยเข้ามากลางภาพ → แยกเป็น 2 ซีก → น้ำมันสีทองกระจายเป็นหยดเล็กๆ ไหลไปกับเลือด */
   .fx-take { --g: clamp(90px, 16vw, 190px); }
   .fx-take > * { position: absolute; left: 50%; top: 50%; }
@@ -335,7 +350,17 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
   .flow[data-step='inside'] .fx-inside figure { animation: bubIn .8s calc(.2s + var(--i) * .35s) cubic-bezier(.3,1.4,.5,1) both, bob 3.2s calc(1.2s + var(--i) * .4s) ease-in-out infinite alternate; }
   @keyframes bubIn { from { opacity: 0; transform: translate3d(0, 30px, 0) scale(.6); } to { opacity: 1; transform: none; } }
   @keyframes bob { from { translate: 0 -4px; } to { translate: 0 5px; } }
-  /* ขั้น 4–5: หยดน้ำมันสีทองเล็กๆ ไหลไปกับเลือด (ภาพจำลอง) */
+  /* ขั้น 4–5: สายน้ำมันสีทองไหลเข้ามาจากซ้ายตามช่องเลือด แล้วไหลต่อเนื่อง (ภาพจำลอง)
+     ไหลเข้า = clip-path ครั้งเดียว ~2.4 วิ · ไหลต่อ = เลื่อนริบบิ้นยาว 2 เท่าด้วย transform วนไม่สะดุด · กลางภาพหนาสุด ขอบจาง */
+  .fx-stream .flowin { position: absolute; left: 0; right: 0; top: 50%; height: clamp(46px, 14%, 96px); translate: 0 -50%; overflow: hidden; filter: drop-shadow(0 0 12px #ffc94a99); }
+  .fx-stream .wv { position: absolute; left: 0; top: 0; width: 200%; height: 100%; will-change: transform; }
+  .flow[data-step='claim'] .fx-stream .flowin { animation: flowIn 2.4s cubic-bezier(.3,.6,.4,1) both; }
+  .flow[data-step='claim'] .fx-stream .wv, .flow[data-step='care'] .fx-stream .wv { animation: oilRun 6s linear infinite; }
+  .flow .fx-stream .w1 { animation-duration: 4.2s; }
+  .flow .fx-stream .w2 { animation-duration: 3s; }
+  @keyframes flowIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes oilRun { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+  /* หยดน้ำมันเล็กๆ ไหลไปในสายน้ำมัน */
   .fx-gold i { position: absolute; left: 0; top: var(--y); width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff7d0, #f4b81c 60%, #b9780000); box-shadow: 0 0 10px #ffc94aaa; scale: var(--s); opacity: 0; }
   .flow[data-step='claim'] .fx-gold i, .flow[data-step='care'] .fx-gold i { animation: goldFlow 5s var(--t) linear infinite; }
   @keyframes goldFlow { 0% { transform: translate3d(-20px, 0, 0); opacity: 0; } 10%, 85% { opacity: .9; } 100% { transform: translate3d(calc(100vw + 20px), 0, 0); opacity: 0; } }
@@ -452,6 +477,7 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
   @media (prefers-reduced-motion: reduce) {
     .pane, .pane[hidden], .c3, .tabs button::after, .fx, .fx * { animation: none !important; transition: none; }
     .fx-take .gel, .fx-inside figure, .fx-gold i:nth-child(odd) { opacity: 1; }
+    .fx-stream .flowin { clip-path: none; }
     .fx-gold i { left: calc(var(--y) * 1.1); }
   }
 </style>
