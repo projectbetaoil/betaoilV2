@@ -31,9 +31,10 @@ const ext = { target: '_blank', rel: 'noopener' };
     <i class="co-gel g1" aria-hidden="true"></i><i class="co-gel g2" aria-hidden="true"></i><i class="co-gel g3" aria-hidden="true"></i>
     <div class="co-txt" data-rv="left">
       <h2 id="co-h" class="sr">HOPEFUL x RELIFE · {store.legalName}</h2>
+      {/* ⚠ ใช้ "ผู้จัดจำหน่าย" ไม่ใช่ "ผู้ผลิต": ผู้ผลิตตามฉลากคือ product.manufacturer (โอดี อินโนวาคอสเม็กซ์) */}
       <p>{t(
-        <>เป็นตัวแทนจำหน่ายและพาร์ทเนอร์อย่างเป็นทางการ ด้านการตลาดออนไลน์และอีคอมเมิร์ซ <span class="nb">ให้กับแบรนด์ HOPEFUL (โฮปฟูล)</span></>,
-        <>Official dealer and online marketing and e-commerce partner of the HOPEFUL brand</>,
+        <><span class="ln"><span class="nb">ตัวแทนจำหน่ายและพาร์ทเนอร์</span><wbr /><span class="nb">อย่างเป็นทางการ</span></span> <span class="ln">กับแบรนด์ HOPEFUL (โฮปฟูล)</span> <span class="ln">ผู้จัดจำหน่ายอาหารเสริมเบต้าออยล์</span></>,
+        <><span class="ln">Official dealer and partner of HOPEFUL,</span> <span class="ln">distributor of the BetaOil food supplement</span></>,
       )}</p>
     </div>
   </div>
@@ -286,6 +287,7 @@ const ext = { target: '_blank', rel: 'noopener' };
   /* ---------- HOPEFUL x RELIFE ---------- */
   .co { position: relative; container-type: inline-size; }
   .co-txt { padding: 4px 18px 18px; text-align: center; }
+  .co-txt .ln { display: block; }
   .co-txt p { margin: 0 auto; max-width: 36ch; font-size: 16px; line-height: 1.6; color: #3a3530; }
 
   /* ลูกเล่นตอนเลื่อนจอ (เบราว์เซอร์ที่รองรับ scroll-driven animation): ภาพบริษัทค่อยๆ ซูมออก ข้อความเลื่อนเข้า
