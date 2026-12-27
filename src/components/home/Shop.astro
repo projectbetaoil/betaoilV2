@@ -16,7 +16,7 @@ const { lang, t, en, locale } = useLang(Astro);
 const { product, shop, store } = siteFor(lang);
 const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null;
-const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 แคปซูล
+const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 เม็ด วันละ 1 เม็ด (จำนวนเม็ด = จำนวนวัน) · ร้านให้เรียก "ซอฟต์เจล" ไม่ใช่ "แคปซูล"
 const money = (n: number) => `฿${Math.round(n).toLocaleString(locale)}`;
 const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - (p.price ?? 0) : 0);
 const boxes = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
@@ -28,9 +28,8 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
   {packs.length ? (
     <form class="pf" data-pack-form data-max={shop.maxQty}>
       <header class="sh">
-        <p class="eyebrow">{t('ราคาและชุดสินค้า', 'Prices and sets')}</p>
         <h2 id="shop-h">{t('เลือกจำนวนกล่อง', 'Choose how many boxes')}</h2>
-        <p class="sub"><span class="ph">{t(`1 กล่องมี ${CAPS_PER_BOX} แคปซูล`, `1 box holds ${CAPS_PER_BOX} capsules`)}</span> <span class="ph"><i>· </i>{t('ฉลากแนะนำวันละ 1 แคปซูล', 'the label suggests 1 capsule a day')}</span></p>
+        <p class="sub"><span class="ph">{t(`1 กล่องมี ${CAPS_PER_BOX} ซอฟต์เจล`, `1 box holds ${CAPS_PER_BOX} softgels`)}</span> <span class="ph"><i>· </i>{t('ฉลากแนะนำวันละ 1 เม็ด', 'the label suggests 1 softgel a day')}</span></p>
       </header>
       <fieldset class="packs">
         <legend class="sr">{t('เลือกชุด', 'Choose a set')}</legend>
@@ -54,7 +53,7 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
               <img src={`/images/product/shop-scene-${p.boxes}-m-800.webp`} srcset={src(p.boxes, 'm', 'webp')} sizes={M_SIZES} width="1200" height="1000" alt={t(`พี่บินกับเบต้าออยล์ ${p.boxes} กล่อง`, `The brand owner with ${boxes(p.boxes)} of BetaOil`)} loading="lazy" decoding="async" />
             </picture>
             <div class="dtx">
-              <p class="dn">{boxes(p.boxes)} · {t(`${p.boxes * CAPS_PER_BOX} แคปซูล`, `${p.boxes * CAPS_PER_BOX} capsules`)}</p>
+              <p class="dn"><b>{t(`ชุด ${p.boxes} กล่อง`, `Set of ${boxes(p.boxes)}`)}</b> <span class="ph">{t(`${p.boxes * CAPS_PER_BOX} ซอฟต์เจล กินได้ ${p.boxes * CAPS_PER_BOX} วัน`, `${p.boxes * CAPS_PER_BOX} softgels, ${p.boxes * CAPS_PER_BOX} days`)}</span></p>
               <p class="dp"><b>{money(p.price!)}</b>
                 {p.boxes === 1 && p.compareAt && <span>{t('ราคาพิมพ์บนกล่อง', 'Printed box price')} <s>{money(p.compareAt)}</s></span>}
                 {save(p) > 0 && <span>{t('ราคาเต็ม', 'Full price')} <s>{money(base! * p.boxes)}</s></span>}
@@ -64,15 +63,16 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
           </div>
         ))}
       </div>
+      {/* สรุปก่อนใส่ตะกร้า: บอกว่าเลือกชุดไหน กี่ชุด รวมกี่กล่อง และยอดเงิน (ตัวเลขข้างปุ่ม − + คือจำนวนชุด ไม่ใช่จำนวนกล่อง) */}
       <div class="act">
+        <p class="sum" aria-live="polite"><span data-sum>{t(`ชุด ${boxes(packs[0].boxes)}`, `Set of ${boxes(packs[0].boxes)}`)}</span> <b data-total>{money(packs[0].price!)}</b></p>
         <div class="qty" role="group" aria-label={t('จำนวนชุด', 'Number of sets')}>
           <button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')}>−</button>
-          <output aria-live="polite">1</output>
+          <span class="qn"><output aria-live="polite">1</output> <span data-unit>{t('ชุด', 'set')}</span></span>
           <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}>+</button>
         </div>
         <button type="submit" class="btn buy add" data-add>
           <span data-add-label>{t('ใส่ตะกร้า', 'Add to cart')}</span>
-          <span class="tot" data-total>{money(packs[0].price!)}</span>
         </button>
       </div>
       <ul class="notes">
@@ -97,6 +97,9 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
     const addBtn = f.querySelector<HTMLButtonElement>('[data-add]')!;
     const label = f.querySelector<HTMLElement>('[data-add-label]')!;
     const idle = label.textContent;
+    const sum = f.querySelector<HTMLElement>('[data-sum]')!, unit = f.querySelector<HTMLElement>('[data-unit]')!;
+    const isEn = document.documentElement.lang.startsWith('en');
+    const bx = (b: number) => (isEn ? `${b} ${b === 1 ? 'box' : 'boxes'}` : `${b} กล่อง`);
     // ใส่จุลภาคเอง: Intl ต้องโหลดข้อมูลภาษาครั้งแรก ทำให้หน้าค้างช่วงเปิดบนมือถือช้า
     const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
     const sel = () => f.querySelector<HTMLInputElement>('input[name=sku]:checked')!;
@@ -104,6 +107,9 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
       const n = Number(out.value), r = sel();
       minus.disabled = n <= 1; plus.disabled = n >= max;
       total.textContent = `฿${fmt(Number(r.dataset.price) * n)}`;
+      const b = Number(r.dataset.boxes);
+      if (isEn) unit.textContent = n === 1 ? 'set' : 'sets';
+      sum.textContent = n === 1 ? (isEn ? `Set of ${bx(b)}` : `ชุด ${bx(b)}`) : isEn ? `${n} sets, ${bx(b * n)} total` : `${n} ชุด รวม ${bx(b * n)}`;
       f.querySelectorAll<HTMLElement>('.dt').forEach((el) => { el.hidden = el.dataset.b !== r.dataset.boxes; });
     };
     [minus, plus].forEach((b) => b.addEventListener('click', () => {
@@ -129,7 +135,7 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
       const r = sel(), qty = Number(out.value), price = Number(r.dataset.price);
       add(r.value, qty);
       track('add_to_cart', { currency: 'THB', value: price * qty, location: 'home_shop', items: [itemOf(r.value, price, qty)] });
-      label.textContent = document.documentElement.lang.startsWith('en') ? 'Added ✓' : 'ใส่แล้ว ✓';
+      label.textContent = isEn ? 'Added ✓' : 'ใส่แล้ว ✓';
       addBtn.classList.add('ok');
       setTimeout(() => { label.textContent = idle; addBtn.classList.remove('ok'); }, 1400);
       out.value = '1'; paint();
@@ -145,7 +151,6 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
   .pf { max-width: 560px; margin-inline: auto; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sh { text-align: center; margin-bottom: 16px; }
-  .eyebrow { margin: 0; color: var(--color-oil); font-size: 16px; font-weight: 600; line-height: 1.5; }
   .ph { display: inline-block; }
   .ph i { font-style: normal; }
   .sh h2 { margin: 2px 0 6px; font-size: var(--size-h2); line-height: 1.3; color: #1d1d1d; }
@@ -169,8 +174,9 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
   .det { overflow: hidden; margin-top: 12px; border-radius: 16px; background: #fff; box-shadow: 0 14px 36px -18px rgb(90 62 10 / .3); }
   .dt { text-align: center; }
   .dt[hidden] { display: none; }
-  .dtx { box-sizing: border-box; min-height: 176px; padding: 12px 16px 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
-  .dn { margin: 0; font-size: 18px; color: #4a463f; }
+  .dtx { box-sizing: border-box; min-height: 204px; padding: 12px 16px 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
+  .dn { margin: 0; font-size: 17px; line-height: 1.45; color: #4a463f; }
+  .dn b { display: block; font-size: 20px; color: #1d1d1d; }
   .dp { margin: 4px 0 0; display: grid; gap: 4px; line-height: 1.25; }
   .dp b { font-size: 34px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
   .dp span { font-size: 18px; color: #4a463f; }
@@ -178,13 +184,15 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
   .sv { display: inline-block; margin: 10px 0 0; padding: 4px 14px; border-radius: 999px; background: #fff; border: 1px solid #e3d3ad; color: #7a5a1e; font-size: 16px; font-weight: 600; line-height: 1.4; }
   .pv img { display: block; width: 100%; height: auto; aspect-ratio: 6 / 5; background: #f6c21c; }
   /* ปุ่มใส่ตะกร้า: มือถือติดล่างจอตลอดระหว่างเลื่อนอยู่ในส่วนนี้ */
-  .act { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; align-items: stretch; margin: 12px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--cv, #fff); border-top: 1px solid #efe9dc; }
+  .act { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: stretch; margin: 12px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--cv, #fff); border-top: 1px solid #efe9dc; }
+  .sum { flex: 1 0 100%; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 17px; line-height: 1.35; color: #4a463f; }
+  .sum b { font-size: 22px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
+  .qn { min-width: 3.4em; text-align: center; font-size: 17px; white-space: nowrap; }
   .qty { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1.5px solid #e6dfd1; border-radius: 999px; background: #fff; flex: none; }
   .qty button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #f3eee3; color: #1d1d1d; font-size: 20px; line-height: 1; cursor: pointer; }
   .qty button:disabled { opacity: .4; cursor: default; }
-  .qty output { min-width: 2.2ch; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .qty output { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
   .add { flex: 1; gap: 10px; min-height: 52px; font-size: 18px; }
-  .add .tot { font-variant-numeric: tabular-nums; }
   .add.ok { filter: brightness(1.05); }
   .notes { list-style: none; margin: 4px 0 0; padding: 0 0 28px; display: grid; gap: 8px; font-size: 16px; line-height: 1.5; color: #4a463f; }
   .notes li { padding-left: 16px; position: relative; }
@@ -208,7 +216,7 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
     .pf { max-width: 680px; }
     .packs { grid-template-columns: repeat(5, 1fr); }
     .pk, .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: auto; min-height: 84px; }
-    .dtx { min-height: 182px; padding-top: 18px; }
+    .dtx { min-height: 210px; padding-top: 18px; }
     .act { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
     .notes { margin-top: 14px; }
   }
@@ -224,7 +232,7 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
     .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: span 3; }
     .det { grid-area: det; margin: 0; }
     .pv img { aspect-ratio: 1; }
-    .dtx { min-height: 190px; padding: 18px 16px 24px; }
+    .dtx { min-height: 218px; padding: 18px 16px 24px; }
     .act { grid-area: act; }
     .notes { grid-area: notes; }
   }
@@ -233,5 +241,5 @@ const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw 
   .add { white-space: nowrap; }
   @media (max-width: 379px) { .act { gap: 8px; } .add { gap: 6px; padding: 0 10px; font-size: 17px; } }
   @media (max-width: 319px) { .sv { white-space: normal; border-radius: 16px; } }
-  @media (max-width: 349px) { .add .tot { display: none; } .qty button { width: 40px; } }
+  @media (max-width: 349px) { .qty button { width: 40px; } .qn { font-size: 16px; } }
 </style>
