@@ -8,6 +8,10 @@ import { siteFor, ingredientsFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t, u } = useLang(Astro);
 const { product } = siteFor(lang);
+const { brief } = product;
+const [eatWell, noCure, notFor] = product.warnings; // ข้อความบังคับตามประกาศ อย. แสดงเต็มคำ เรียง "ใครไม่ควรทาน" ขึ้นก่อน
+// ไม่ให้วลีเหล่านี้ถูกตัดกลางเมื่อขึ้นบรรทัดใหม่ (โดยเฉพาะ "ไม่ควร / รับประทาน")
+const keep = (s: string) => s.replace(/ไม่ควรรับประทาน|ในสัดส่วนที่เหมาะสม/g, '<span class="lb-keep">$&</span>');
 const { ingredients, others, inactive } = ingredientsFor(lang);
 const mg = t('มก.', 'mg');
 type Item = { name: string; mg: number; plain?: string };
@@ -58,15 +62,25 @@ const total = sum(rows);
     </div>
 
     <div class="lb-use">
-      <div>
-        <h3><Icon name="glass-water" size={24} />{t('วิธีรับประทาน', 'How to take')}</h3>
-        <p>{product.dosage}</p>
-        <h3><Icon name="sun" size={24} />{t('การเก็บรักษา', 'How to store')}</h3>
-        <p>{product.storage}</p>
+      <div class="lb-how">
+        <div>
+          <h3><Icon name="glass-water" size={22} />{t('วิธีรับประทาน', 'How to take')}</h3>
+          <p><b>{brief.dose}</b> {brief.water}</p>
+        </div>
+        <div>
+          <h3><Icon name="sun" size={22} />{t('การเก็บรักษา', 'How to store')}</h3>
+          <p>{brief.storage}</p>
+          <p>{brief.shelfLife}</p>
+        </div>
       </div>
-      <div>
-        <h3><Icon name="triangle-alert" size={24} />{t('ข้อควรระวัง', 'Warnings')}</h3>
-        <ul>{product.warnings.map((w) => <li>{w}</li>)}</ul>
+      <div class="lb-warn">
+        <h3><Icon name="triangle-alert" size={22} />{t('ข้อควรระวัง', 'Warnings')}</h3>
+        <ul>
+          <li><b set:html={keep(notFor)} /></li>
+          <li>{brief.advice} <small>{brief.adviceNote}</small></li>
+          <li>{noCure}</li>
+          <li set:html={keep(eatWell)} />
+        </ul>
       </div>
     </div>
 
@@ -110,14 +124,21 @@ const total = sum(rows);
   .lb details li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 16px; line-height: 1.5; color: #5e4b22; }
   .lb details li span:last-child { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-  .lb-use { display: grid; gap: 24px; margin-top: 28px; padding: 24px 20px; border-radius: 18px; background: #f4e6c6; }
-  .lb-use h3 { display: flex; align-items: center; gap: 10px; }
+  /* วิธีใช้กับข้อควรระวัง: 2 กรอบแยกกัน ข้อความเริ่มชิดซ้ายเต็มความกว้าง ไม่เยื้องตามไอคอน */
+  .lb-use { display: grid; gap: 12px; margin-top: 28px; }
+  .lb-use h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
   .lb-use h3 :global(svg) { flex: none; color: #8a5f0e; }
-  .lb-use p { margin: 4px 0 0 34px; font-size: 18px; line-height: 1.65; }
-  .lb-use p + h3 { margin-top: 20px; }
-  .lb-use ul { margin: 4px 0 0 34px; }
-  .lb-use li { font-size: 18px; line-height: 1.6; }
-  .lb-use li + li { margin-top: 8px; }
+  .lb-use p, .lb-use li { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+  .lb-use b { font-weight: 700; }
+  .lb-how, .lb-warn { padding: 18px; border-radius: 18px; }
+  .lb-how { background: #f4e6c6; }
+  .lb-how > div + div { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(176 132 31 / .3); }
+  .lb-warn { border: 1.5px solid #d3ae5c; }
+  .lb-warn li { padding: 8px 0; }
+  .lb-warn li + li { border-top: 1px solid rgb(176 132 31 / .22); }
+  .lb-warn li:last-child { padding-bottom: 0; }
+  .lb-use :global(.lb-keep) { white-space: nowrap; }
+  .lb-warn small { display: block; font-size: 16px; color: #75591c; }
 
   .lb-certs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin: 28px 0 0; }
   .lb-certs > div:first-child { grid-column: 1 / -1; }
@@ -127,7 +148,8 @@ const total = sum(rows);
   .lb-more a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin-top: 12px; font-size: 18px; font-weight: 600; color: #8a5f0e; }
 
   @media (min-width: 720px) {
-    .lb-use { grid-template-columns: 1fr 1fr; gap: 40px; padding: 32px; }
+    .lb-use { grid-template-columns: 1fr 1fr; gap: 20px; }
+    .lb-how, .lb-warn { padding: 24px 28px; }
     .lb-certs { grid-template-columns: repeat(4, auto); justify-content: space-between; }
   }
   @media (min-width: 900px) {
