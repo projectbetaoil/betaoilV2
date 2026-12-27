@@ -14,7 +14,7 @@ function addMapCss() {
   document.head.prepend(st);
 }
 import { dprCap, isHigh, isLow } from '@/lib/quality';
-import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, noReviewColor, abroad, abroadColor, SHOW_HEALTH_STORIES, SHOW_CONDITIONS, conditionLabel, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
+import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, noReviewColor, abroad, abroadColor, SHOW_HEALTH_STORIES, SHOW_CONDITIONS, conditionLabel, symptomGroups, symptomsIn, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 const IMG = '/images/reviews/';
@@ -235,43 +235,63 @@ export function mountReviewGlobe(root: HTMLElement) {
   story.addEventListener('cancel', (e) => { e.preventDefault(); closeDialog(); }); // ปุ่ม Esc
 
   // รายชื่อ: ค้นหาชื่อ/จังหวัด + เลือกกลุ่ม + แบ่งตามภาค (หัวภาคติดด้านบนตอนเลื่อน) แถวกะทัดรัด คอมแสดง 2 คอลัมน์
-  let lq = '', lg = ALL, lastTop = 0;
+  let lq = '', lg = ALL, ls = ALL, lastTop = 0; // lg = ภาค, ls = หมวดอาการ (ใช้คู่กันได้)
   const norm = (t: string) => t.toLowerCase().replace(/\s+/g, '');
   function rows() {
     const q = norm(lq);
-    const l = reviewCases.filter((c) => (lg === ALL || filterOf(c) === lg) && (!q || norm(c.name + c.province + (SHOW_CONDITIONS ? (c.condition || '') + (c.tags ?? []).join('') : '')).includes(q)));
+    const inArea = reviewCases.filter((c) => (lg === ALL || filterOf(c) === lg) && (!q || norm(c.name + c.province + (SHOW_CONDITIONS ? (c.condition || '') + (c.tags ?? []).join('') : '')).includes(q)));
+    const l = ls === ALL ? inArea : inArea.filter((c) => symptomsIn(c, ls).length);
+    // จำนวนคนในแต่ละหมวด นับตามภาคและคำค้นที่เลือกอยู่ หมวดที่ไม่มีใครกดไม่ได้
+    sb.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => {
+      if (b.dataset.s === ALL) return;
+      const n = inArea.filter((c) => symptomsIn(c, b.dataset.s!).length).length;
+      b.querySelector('small')!.textContent = String(n);
+      b.disabled = !n && b.dataset.s !== ls;
+    });
+    // ป้ายปกติไม่ได้บอกทุกอาการ เลือกหมวดแล้วจึงต่อท้ายด้วยคำที่ตรงกับหมวด
+    const label = (c: ReviewCase) => {
+      const base = conditionLabel(c);
+      return [base, ...symptomsIn(c, ls).filter((t) => !base.includes(t))].filter(Boolean).join(' · ');
+    };
     const body = sb.querySelector<HTMLElement>('.rg-list')!;
     sb.querySelector('.rg-ln')!.textContent = `${l.length} คน`;
-    if (!l.length) { body.innerHTML = '<p class="rg-empty">ไม่พบชื่อ จังหวัด หรืออาการนี้</p>'; return; }
+    if (!l.length) { body.innerHTML = '<p class="rg-empty">ไม่พบคนที่ตรงกับที่เลือก ลองเปลี่ยนภาคหรืออาการ</p>'; return; }
     body.innerHTML = regionOrder.map((r) => {
       const g = l.filter((c) => regionName(c) === r);
-      return g.length ? `<section><h4>${r} <small>${g.length}</small></h4><div class="rg-rows">${g.map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="44" height="44" alt="" loading="lazy" decoding="async"><span><b>${esc(c.name)}</b><small>จ.${esc(c.province)}${c.age ? ' · ' + esc(c.age) + ' ปี' : ''}</small>${conditionLabel(c) ? `<em>${esc(conditionLabel(c))}</em>` : ''}</span></button>`).join('')}</div></section>` : '';
-    }).join('');
+      return g.length ? `<section><h4>${r} <small>${g.length}</small></h4><div class="rg-rows">${g.map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="44" height="44" alt="" loading="lazy" decoding="async"><span><b>${esc(c.name)}</b><small>จ.${esc(c.province)}${c.age ? ' · ' + esc(c.age) + ' ปี' : ''}</small>${label(c) ? `<em>${esc(label(c))}</em>` : ''}</span></button>`).join('')}</div></section>` : '';
+    }).join('') + '<p class="rg-lnote">จัดหมวดตามที่ลูกค้าเล่าไว้เอง ไม่ใช่สรรพคุณของผลิตภัณฑ์ ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค</p>';
     body.querySelectorAll<HTMLButtonElement>('.rg-gi').forEach((b) => (b.onclick = () => openStory(reviewCases.find((c) => c.id === b.dataset.id)!, true)));
   }
   function renderList() {
     story.classList.add('is-list');
-    sb.innerHTML = `<div class="rg-lh"><h3>รายชื่อทั้งหมด <small class="rg-ln"></small></h3>
+    story.setAttribute('aria-label', 'รายชื่อลูกค้าที่รีวิวทั้งหมด'); // หัวที่เห็นเป็นสโลแกน จึงบอกชื่อหน้าต่างไว้ให้โปรแกรมอ่านหน้าจอ
+    sb.innerHTML = `<div class="rg-lh"><h3>ดีขึ้นทุกวัน กับ เบต้าออยล์</h3><p class="rg-ln" role="status"></p>
       <input class="rg-q" type="search" inputmode="search" placeholder="ค้นหาชื่อ จังหวัด หรืออาการ" aria-label="ค้นหาชื่อ จังหวัด หรืออาการ" value="${esc(lq)}">
-      <div class="rg-lchips" role="group" aria-label="เลือกกลุ่ม">${reviewFilters.map((g) => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === lg}">${esc(g)}</button>`).join('')}</div></div>
+      <div class="rg-lchips" role="group" aria-label="เลือกภาค"><span>ภาค</span>${reviewFilters.map((g) => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === lg}">${esc(g)}</button>`).join('')}</div>
+      ${SHOW_CONDITIONS ? `<div class="rg-lchips rg-lsym" role="group" aria-label="เลือกอาการที่ลูกค้าเล่า"><span>อาการ</span>${[ALL, ...symptomGroups.map((g) => g.name)].map((g) => `<button type="button" data-s="${esc(g)}" aria-pressed="${g === ls}">${esc(g)}${g === ALL ? '' : ' <small></small>'}</button>`).join('')}</div>` : ''}</div>
       <div class="rg-list"></div>`;
     const qi = sb.querySelector<HTMLInputElement>('.rg-q')!;
     requestAnimationFrame(() => sb.style.setProperty('--lh', `${sb.querySelector<HTMLElement>('.rg-lh')!.offsetHeight}px`));
     let t = 0;
     qi.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(() => { lq = qi.value; rows(); }, 120); });
     sb.querySelectorAll<HTMLButtonElement>('.rg-lchips button').forEach((b) => (b.onclick = () => {
-      lg = b.dataset.g!; sb.querySelectorAll('.rg-lchips button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); rows();
+      if (b.dataset.s) ls = b.dataset.s; else lg = b.dataset.g!;
+      b.parentElement!.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      rows(); sb.scrollTop = 0;
     }));
     rows();
     openDialog();
+    // แถวปุ่มเลื่อนได้บนมือถือ: เลื่อนให้เห็นปุ่มที่เลือกไว้
+    sb.querySelectorAll<HTMLElement>('.rg-lchips').forEach((r) => { const on = r.querySelector<HTMLElement>('[aria-pressed="true"]'); if (on) r.scrollLeft = on.offsetLeft - r.offsetLeft - 60; });
     sb.scrollTop = lastTop; // กลับจากเรื่องเต็ม ให้อยู่ตำแหน่งเดิมในรายชื่อ
   }
-  function openList() { viaList = true; lq = ''; lg = group; lastTop = 0; push('list'); renderList(); }
+  function openList() { viaList = true; lq = ''; lg = group; ls = ALL; lastTop = 0; push('list'); renderList(); }
 
   function openStory(c: ReviewCase, fromList = false) {
     if (fromList) lastTop = sb.scrollTop;
     push('story');
     story.classList.remove('is-list');
+    story.setAttribute('aria-label', 'เรื่องเต็ม');
     sb.innerHTML = `${fromList ? '<button type="button" class="rg-back">‹ กลับไปรายชื่อ</button>' : ''}<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" alt="${esc(c.name)}" decoding="async"></div>
       <div class="rg-b">${sym(c)}<h3>${esc(c.headline || c.name)}</h3>
       ${c.tags?.length ? `<div class="rg-tags">${c.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` : ''}
