@@ -5,7 +5,7 @@
 // - ข้อมูลและสวิตช์ซ่อนเรื่องสุขภาพ: src/data/reviewGlobe.ts · ตัวแผนที่: src/scenes/reviewGlobe.ts
 // - หน้าแรกมีส่วนหัวตามดีไซน์ทีม (รูปรวมลูกค้า + จำนวนกล่องที่ขายไปแล้ว + ปุ่ม) อยู่เหนือลูกโลก · หน้า /reviews/ (full) ไม่มี
 import Pic from '@/components/ui/Pic.astro';
-import { reviewFilters, reviewCases, filterOf, ALL, careHeadline as ch, reviewLevels, noReviewColor, topProvinces, levelOf, abroad, abroadColor } from '@/data/reviewGlobe';
+import { reviewFilters, reviewCases, filterOf, ALL, careHeadline as ch, reviewLevels, topProvinces, levelOf, abroad, abroadColor } from '@/data/reviewGlobe';
 interface Props { id?: string; heading?: 'h1' | 'h2'; full?: boolean } // full: แผนที่เต็มจอ (หน้า /reviews/)
 const { id = 'reviews', heading = 'h2', full = false } = Astro.props;
 const H = heading;
@@ -24,7 +24,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   <div class="rg-stage">
     <div class="rg-body">
       <div class="rg-key">
-        <ul class="rg-kl" aria-label="จำนวนรีวิวในแต่ละจังหวัด สีเข้มคือมีรีวิวมาก"><li><i style={`background:${noReviewColor}`}></i>0</li>{reviewLevels.map((l) => <li><i style={`background:${l.color}`}></i>{l.label}</li>)}</ul>
+        <ul class="rg-kl" aria-label="จำนวนรีวิวในแต่ละจังหวัด สีเข้มคือมีรีวิวมาก">{reviewLevels.map((l) => <li><i style={`background:${l.color}`}></i>{l.label}</li>)}</ul>
         <p class="rg-kt rg-ktop">จังหวัดที่มีรีวิวมากที่สุด</p>
         <ol class="rg-ktop">{topProvinces.map(([p, n]) => <li><span>{p}</span><i style={`width:${(n / topProvinces[0][1]) * 100}%;background:${levelOf(n).color}`}></i><b>{n}</b></li>)}</ol>
         <div class="rg-ab">
@@ -229,8 +229,8 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg-key :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
   /* แถบสีเส้นเดียว "รีวิวน้อย → มาก" ไม่มีตัวเลข (ชี้หรือแตะจังหวัดเพื่อดูจำนวน) */
   .rg-kl { display: flex; align-items: center; font-size: 0; }
-  .rg-kl::before, .rg-kl::after { font-size: 16px; line-height: 1.3; color: var(--color-ink); }
-  .rg-kl::before { content: 'ยังไม่มีรีวิว'; margin-right: 10px; }
+  .rg-kl::before, .rg-kl::after { font-size: 16px; line-height: 1.3; white-space: nowrap; color: var(--color-ink); }
+  .rg-kl::before { content: 'ลูกค้าเบต้าออยล์'; margin-right: 10px; } /* แถบเริ่มที่จังหวัดที่มีรีวิวแล้ว (ไม่รวมเหลืองอ่อนสุด = ยังไม่มีรีวิว) เพราะป้ายนี้พูดถึงลูกค้า */
   .rg-kl::after { content: 'มาก'; margin-left: 10px; }
   .rg-kl li { flex: 1; }
   .rg-kl i { display: block; height: 10px; }
@@ -454,6 +454,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   }
   @media (prefers-reduced-motion: reduce) { .rg-story[open] { animation: none; } }
   /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
+  @media (max-width: 379px) { .rg-key .rg-kl { left: 8px; padding: 7px 8px; } .rg-kl::before { margin-right: 5px; } .rg-kl::after { margin-left: 5px; } .rg-kl i { width: 8px; } } /* แถบสีไม่ชนปุ่มถามน้องนุช */
   @media (max-width: 379px) { .rg-ddb { padding: 0 12px; gap: 6px; } .rg-ddb .k { display: none; } .rg-ddb .v { white-space: nowrap; } }
   @media (max-width: 339px) { .rg-ctrl { gap: 6px; } .rg-dd { flex: 1 0 auto; } .rg-ddb { padding: 0 10px; } .rg-listbtn { padding: 0 9px; gap: 4px; font-size: 15px; } }
 </style>
