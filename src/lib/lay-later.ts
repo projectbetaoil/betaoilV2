@@ -45,7 +45,9 @@ export function layLater() {
     let el = parts.shift();
     if (el) { let n = size(el); open(el); while (parts.length && (n += size(parts[0])) < 20) open((el = parts.shift()!)); }      // ชิ้นเล็กเปิดพร้อมกันหลายชิ้น
     else if ((el = todo.shift())) {
-      laying = el; parts = size(el) > BIG && !(near.has(el) && scrollY > 40) ? chunks(el) : [];
+      // ส่วนที่เลื่อนผ่านไปแล้วไม่แบ่งก้อน: ความสูงที่หดแล้วโตเหนือจอทำให้ฉากค้างจอที่กำลังดูอยู่กระโดดไปบทอื่น
+      const passed = scrollY > 40 && el.getBoundingClientRect().bottom <= 0;
+      laying = el; parts = size(el) > BIG && !passed && !(near.has(el) && scrollY > 40) ? chunks(el) : [];
       parts.forEach((p) => { p.style.contentVisibility = 'hidden'; p.style.visibility = 'hidden'; });
       reveal(el);
     } else return end();
