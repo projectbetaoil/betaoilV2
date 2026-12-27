@@ -282,14 +282,28 @@ const bloodEn: Record<string, { tab: string; title: string; text: string; goal: 
   tg: { tab: 'Triglycerides', title: 'Triglycerides', text: 'A blood fat the body uses for energy. When you eat more than you use, the body turns the extra into triglycerides and stores them in fat cells.', goal: 'Desirable: below 150 mg/dL (fasting test)', legend: 'Gold bar = glycerol · 3 zigzag lines = 3 fatty acid chains', link: 'What are triglycerides? (Thai)' },
   hdl: { tab: 'HDL', title: 'HDL, "good cholesterol"', text: 'HDL picks up extra cholesterol in the blood and takes it back to the liver, which removes it from the body. That is why it is called good cholesterol.', goal: 'Desirable: 60 mg/dL or higher (below 40 for men or below 50 for women is low)', legend: 'Dashed line = size of LDL for comparison · HDL is smaller and denser', link: 'Read about HDL (Thai)' },
 };
-const genuineEn = [
-  { short: 'Box colour', title: 'The genuine box', em: 'is lighter', sub: 'Fakes are a deeper yellow' },
-  { short: 'Lettering', title: 'On the back, fakes print', em: '"ร่า" instead of "รำ"', sub: 'Check the rice bran oil line' },
-  { short: 'FDA number', title: 'FDA number', em: '13-1-01566-5-0001', sub: 'Check the number with the Thai FDA yourself' },
-  { short: 'Inner pouch', title: 'The genuine inner pouch', em: 'is darker', sub: 'Look at the yellow and the word OIL' },
-  { short: 'Desiccant', title: 'The genuine desiccant', em: 'is a clear sachet', sub: 'Fakes use a white sachet with green text' },
-  { short: 'Blister', title: 'The genuine blister', em: 'has an embossed expiry date', sub: 'You can feel it with your finger' },
-  { short: 'Shipping box', title: 'Genuine orders ship', em: 'in a HOPEFUL box', sub: 'If you get a plain mailing bag, check with the seller right away', after: 'only' },
+// ลำดับเดียวกับ genuineSteps[].pics ใน src/data/design.ts
+type PicEn = { tab?: string; title: string; em: string; after?: string; sub: string };
+const colourEn: PicEn = { title: 'The genuine box', em: 'is lighter', sub: 'Fakes are a deeper yellow' };
+const riceEn: PicEn = { tab: 'Rice bran', title: 'On the back, fakes print', em: '"ร่า" instead of "รำ"', sub: 'Check the rice bran oil line' };
+const pouchEn: PicEn = { title: 'The genuine inner pouch', em: 'is darker', sub: 'Look at the yellow and the word OIL' };
+const desiccantEn: PicEn = { title: 'The genuine desiccant', em: 'is a clear sachet', sub: 'Fakes use a white sachet with green text' };
+const parcelEn: PicEn = { title: 'Genuine orders ship', em: 'in a HOPEFUL box', sub: 'If you get a plain mailing bag, check with the seller right away', after: 'only' };
+const genuineEn: { short: string; pics: PicEn[] }[] = [
+  { short: 'Box colour', pics: [colourEn, colourEn] },
+  { short: 'Lettering', pics: [riceEn, { tab: 'Gelatin', title: 'On the back, fakes print', em: '"เจลาดิน" instead of "เจลาติน"', sub: 'Check the Edible Gelatin line' }, riceEn] },
+  { short: 'Box numbers', pics: [
+    { tab: 'Dates', title: 'On fakes, the printed dates', em: 'run off the white label', sub: 'On genuine boxes they sit inside it and are easy to read' },
+    { tab: 'FDA number', title: 'FDA number', em: '13-1-01566-5-0001', sub: 'Fakes can print this number too, so check the other points' },
+  ] },
+  { short: 'Inner pouch', pics: [pouchEn, pouchEn] },
+  { short: 'Desiccant', pics: [desiccantEn, desiccantEn] },
+  { short: 'Blister', pics: [
+    { tab: 'Front', title: 'The genuine blister', em: 'has an embossed expiry date', sub: 'You can feel it. Fakes have no numbers there' },
+    { tab: 'Back', title: 'On the back, fakes have', em: 'a lot number in black ink', sub: 'Genuine ones only have the BETA OIL pattern' },
+    { title: 'The genuine blister', em: 'has an embossed expiry date', sub: 'You can feel it with your finger' },
+  ] },
+  { short: 'Shipping box', pics: [parcelEn, parcelEn] },
 ];
 
 export function designFor(lang: Lang) {
@@ -321,7 +335,7 @@ export function designFor(lang: Lang) {
     bloodGoalNote: 'General guidelines for adults. Your doctor may set different targets based on your own risk.',
     bloodIntro: { title: 'What flows in your blood?', text: 'Tap a button below, or anything floating in the scene, to see what it is', scale: 'Illustration, not to scale' },
     marquee: ['Hom Mali and Hom Nil rice', 'TISTR research', '3 plant oils', 'Thai FDA', 'Halal'],
-    genuineSteps: design.genuineSteps.map((s, i) => ({ ...s, ...genuineEn[i] })),
+    genuineSteps: design.genuineSteps.map((s, i) => ({ short: genuineEn[i].short, pics: s.pics.map((p, k) => ({ ...p, ...genuineEn[i].pics[k] })) })),
     fdaVerify: {
       steps: ['Open the Thai FDA product number check page', 'Paste the FDA number you copied and press search', 'Check that the product name and manufacturer match the box'],
       other: 'Or add LINE @FDAthai · Thai FDA hotline 1556',
