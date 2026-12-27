@@ -2,7 +2,7 @@
 // ส่วนเลือกชุดและใส่ตะกร้า (หน้าแรก ลำดับที่ 3)
 // โครง: ปุ่มเลือกจำนวนกล่อง (กระชับ เห็นครบในจอเดียว) → การ์ดภาพและราคาของชุดที่เลือก → ปุ่มใส่ตะกร้าติดล่างจอระหว่างอยู่ในส่วนนี้ (มือถือ)
 // - ราคาและส่วนที่ประหยัด คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
-//   ⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง (คำสั่งร้าน ธ.ค. 2569) · ส่วนที่ประหยัด = ราคา 1 กล่อง × จำนวนกล่อง − ราคาชุด (ตัวเลขจริง)
+//   ⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง (คำสั่งร้าน ธ.ค. 2569) · ราคาเต็มของชุดใหญ่ = ราคา 1 กล่อง × จำนวนกล่อง (ร้านเลือก 27 ธ.ค. 2569 ตรงกับหน้าสินค้า) · ส่วนที่ประหยัด = ราคา 1 กล่อง × จำนวนกล่อง − ราคาชุด (ตัวเลขจริง)
 // - ป้ายบนปุ่มชุด (เช่น "ขายดีสุด") มาจาก badge ใน product.packs เท่านั้น ร้านเป็นผู้ยืนยัน · ไม่มี "คุ้มที่สุด" หรือนับถอยหลัง ไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
 // - ภาพกองกล่องตามจำนวนจริง: public/images/product/shop-set-{1,4,8,15,24}-*.webp สร้างด้วย scripts/product-shots/shop_packs.cjs + shop_packs.py (ใช้เฉพาะส่วนนี้)
 // - พี่บินอยู่ในการ์ดใบเดียวกันทุกชุด (ภาพนิ่ง ไม่โหลดซ้ำตอนเปลี่ยนชุด) กองกล่องวางด้านหน้าและเปลี่ยนตามชุดที่เลือก
@@ -57,6 +57,7 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
               <p class="dn">{boxes(p.boxes)} · {t(`${p.boxes * CAPS_PER_BOX} แคปซูล`, `${p.boxes * CAPS_PER_BOX} capsules`)}</p>
               <p class="dp"><b>{money(p.price!)}</b>
                 {p.boxes === 1 && p.compareAt && <span>{t('ราคาพิมพ์บนกล่อง', 'Printed box price')} <s>{money(p.compareAt)}</s></span>}
+                {save(p) > 0 && <span>{t('ราคาเต็ม', 'Full price')} <s>{money(base! * p.boxes)}</s></span>}
               </p>
               {save(p) > 0 && <p class="sv">{t(`ประหยัด ${money(save(p))} เทียบกับซื้อทีละกล่อง`, `Save ${money(save(p))} vs. single boxes`)}</p>}
             </div>
@@ -174,7 +175,7 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
   .bin img { display: block; width: 100%; height: calc(100% - 10px); object-fit: contain; object-position: left bottom; }
   .dt { position: relative; padding: calc(var(--st) + var(--ct)) 16px 0; text-align: center; }
   .dt[hidden] { display: none; }
-  .dtx { box-sizing: border-box; min-height: 148px; padding: 12px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
+  .dtx { box-sizing: border-box; min-height: 176px; padding: 12px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
   /* กองกล่องวางบนเคาน์เตอร์หน้าพี่บิน ชิดขวา: กล่องใหญ่ได้โดยไม่บังหน้าและกล่องในมือ · --w = ความกว้างของแต่ละชุด · --r = กว้าง÷สูงของภาพ กันกองสูงเกินการ์ด */
   .pv { --w: 68%; position: absolute; right: 0; top: calc(var(--st) + var(--ct) - 4px); width: min(var(--w), calc((var(--st) + var(--ct) - 10px) * var(--r))); transform: translateY(-100%); }
   .dt[data-b="1"] .pv { --w: 50%; }
@@ -225,7 +226,7 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
     .pv, .dt[data-b="15"] .pv { --w: 54%; }
     .dt[data-b="1"] .pv { --w: 40%; }
     .dt[data-b="4"] .pv { --w: 49%; }
-    .dtx { min-height: 154px; padding-top: 18px; }
+    .dtx { min-height: 182px; padding-top: 18px; }
     .act { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
     .notes { margin-top: 14px; }
   }
@@ -246,7 +247,7 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
     .dt[data-b="4"] .pv { --w: 62%; }
     .dt[data-b="15"] .pv { --w: 66%; }
     .dt[data-b="24"] .pv { --w: 60%; }
-    .dtx { min-height: 162px; padding: 18px 0 24px; }
+    .dtx { min-height: 190px; padding: 18px 0 24px; }
     .act { grid-area: act; }
     .notes { grid-area: notes; }
   }
