@@ -172,13 +172,16 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const level = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }; // 1 = ปกติ, >1 = ถูกเลือก, <1 = จาง
   const target = { ...level };
   let pin = -1; // อนุภาคที่ผู้ใช้แตะ: วงแหวนป้ายชื่อเกาะตัวนี้จนกว่าจะไหลพ้นจอหรือเปลี่ยนโหมด
+  // เรื่องเล่าสินค้า (หน้าแรก): LDL ลอยอยู่ในเลือดเท่านั้น ไม่เกาะผนัง ไม่มีคราบ (จึงไม่มีภาพคราบหาย / ท่อกว้างขึ้น)
+  // share = สัดส่วน LDL ที่ยังลอยอยู่ (1 = ทั้งหมด) ค่อยๆ ลดลงตอนขั้น "ช่วยลดไขมันในเลือด" · ring = แสดงวงแหวนป้ายชื่อหรือไม่
+  let story = false, share = 1, shareT = 1, ringOn = true;
   const setMode = (m: Mode, idx = -1) => {
     pin = idx;
     if (m === mode) { if (still) draw(0); return; }
     mode = m;
     for (const k of Object.keys(target) as (keyof typeof target)[]) target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3;
     // LDL: ครึ่งหนึ่งไปเกาะผนังด้านบน (กระจายตามแนวยาวบนจอ)
-    const pl = m === 'ldl' ? plaqueSpots(nL, sites(), rnd) : [];
+    const pl = m === 'ldl' && !story ? plaqueSpots(nL, sites(), rnd) : [];
     groups.ldl.ps.forEach((p, i) => { const q = pl[i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
@@ -317,7 +320,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
       let yn = MathUtils.clamp(p.y + wob, -1.1, 1.1);
       if (!stuck && pqE > 0) { const L = lumen(p.x, pqE, sites()); yn = L.lo + ((yn / 1.1 + 1) / 2) * (L.hi - L.lo); } // บีบเข้าช่องที่เหลือ
       const x = p.x * span(), y = yn * (stuck ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
-      const s = sc * p.s * (lv > 1 ? 1 + (lv - 1) * (g === 'rbc' ? 0.2 : 0.6) : 1);
+      const s = sc * p.s * (lv > 1 ? 1 + (lv - 1) * (g === 'rbc' ? 0.2 : 0.6) : 1) * (g === 'ldl' && !stuck ? Math.min(1, Math.max(0, share * ps.length - i)) : 1);
       o.position.set(x, y, p.z);
       o.rotation.set(p.rx, p.ry, p.rz);
       o.scale.setScalar(s);
@@ -343,7 +346,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   // หาอนุภาคที่เลือกซึ่งอยู่ใกล้กลางจอที่สุด เพื่อวางวงแหวนป้ายชื่อ
   function focus() {
     if (!opt.onFocus) return;
-    if (mode === 'none') { opt.onFocus(0, 0, 0, false); return; }
+    if (mode === 'none' || !ringOn) { opt.onFocus(0, 0, 0, false); return; }
     const G = groups[mode];
     let best = -1, bd = 1e9;
     if (pin >= 0 && pin < G.ps.length && Math.abs(G.ps[pin].x) < 0.97) best = pin; else pin = -1;
@@ -359,7 +362,9 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     const dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; t += dt;
     boost *= Math.pow(0.25, dt);
     tint(still ? 1 : dt);
-    pq = still ? (mode === 'ldl' ? 1 : 0) : stepPlaque(pq, mode === 'ldl', dt); pqE = ease(pq);
+    const grow = mode === 'ldl' && !story;
+    pq = still ? (grow ? 1 : 0) : stepPlaque(pq, grow, dt); pqE = ease(pq);
+    share += (shareT - share) * (still ? 1 : Math.min(1, dt * 0.7));
     placePlaque();
     (['rbc', 'tg', 'ldl', 'hdl'] as const).forEach((g) => place(g, still ? 0 : dt));
     renderer.render(scene, camera);
@@ -451,10 +456,12 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     ready,
     setMode,
     pick,
+    /** โหมดเรื่องเล่าสินค้า: เรียกก่อน setMode('ldl') · share ลดลงเรื่อยๆ ไม่ใช่ทันที */
+    story(st: { share: number; ring: boolean }) { story = true; shareT = st.share; ringOn = st.ring; if (still) { share = shareT; draw(0); } },
     /** รับช่วงต่อจากฉากสำรอง (2D): คราบหนาเท่าเดิม สีชนิดที่เลือกสว่างเท่าเดิม LDL ที่ควรเกาะผนังก็เกาะอยู่แล้ว
      *  ไม่งั้นตอนสลับมา 3D คราบจะหายแล้วค่อยๆ พอกใหม่ ดูเหมือนฉากเริ่มเล่นซ้ำ */
-    adopt(st: { pq: number; level: Record<string, number> }) {
-      pq = st.pq; pqE = ease(pq); lastPq = -1;
+    adopt(st: { pq: number; level: Record<string, number>; share?: number }) {
+      pq = st.pq; if (st.share !== undefined) share = st.share; pqE = ease(pq); lastPq = -1;
       for (const k of Object.keys(level) as (keyof typeof level)[]) if (typeof st.level[k] === 'number') level[k] = st.level[k];
       if (mode === 'ldl' && pq > 0.05) groups.ldl.ps.forEach((p) => {
         if (p.stick === undefined) return;

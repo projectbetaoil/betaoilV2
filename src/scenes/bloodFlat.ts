@@ -45,12 +45,14 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   let mode: Mode = 'none';
   const level: Record<G, number> = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }, target = { ...level };
   let pin: P | null = null; // อนุภาคที่ผู้ใช้แตะ (วงแหวนเกาะตัวนี้)
+  // เรื่องเล่าสินค้า: เหมือน bloodScene.ts (LDL ลอยอย่างเดียว ไม่มีคราบ · share = สัดส่วนที่ยังลอยอยู่)
+  let story = false, share = 1, shareT = 1, ringOn = true;
   const setMode = (m: Mode, idx = -1) => {
     pin = idx >= 0 ? ps.find((p) => p.g === m && p.i === idx) ?? null : null;
     if (m === mode) { if (still) draw(0); return; }
     mode = m;
     (Object.keys(target) as G[]).forEach((k) => (target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3));
-    const pl = m === 'ldl' ? plaqueSpots(n.ldl, sites(), rnd) : [];
+    const pl = m === 'ldl' && !story ? plaqueSpots(n.ldl, sites(), rnd) : [];
     ps.forEach((p) => { if (p.g !== 'ldl') return; const q = pl[p.i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
@@ -148,7 +150,9 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     boost *= Math.pow(0.25, dt);
     (Object.keys(level) as G[]).forEach((k) => (level[k] += (target[k] - level[k]) * (still ? 1 : Math.min(1, dt * 5))));
     c.clearRect(0, 0, W, H);
-    pq = still ? (mode === 'ldl' ? 1 : 0) : stepPlaque(pq, mode === 'ldl', dt); pqE = ease(pq);
+    const grow = mode === 'ldl' && !story;
+    pq = still ? (grow ? 1 : 0) : stepPlaque(pq, grow, dt); pqE = ease(pq);
+    share += (shareT - share) * (still ? 1 : Math.min(1, dt * 0.7));
     drawPlaque();
     ps.sort((a, b) => a.z - b.z);
     const ready = img.complete && img.naturalWidth > 0;
@@ -161,8 +165,9 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
       if (!stuck && pqE > 0) { const L = lumen(p.x, pqE, sites()); yn = L.lo + ((yn / 1.1 + 1) / 2) * (L.hi - L.lo); } // บีบเข้าช่องที่เหลือ
       const yw = yn * (stuck ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
       const x = W / 2 + p.x * span() * ppw * f, y = H / 2 - yw * ppw * f;
-      const r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f;
+      const r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f * (p.g === 'ldl' && !stuck ? Math.min(1, Math.max(0, share * n.ldl - p.i)) : 1);
       p.sx = x; p.sy = y; p.sr = r;
+      if (r < 0.5) { p.sx = undefined; continue; }
       if (!ready || x < -r * 2 || x > W + r * 2) continue;
       // ยิ่งไกลยิ่งจาง (แทนหมอกสีเลือดในฉาก 3D) · โหมดที่ไม่ได้เลือกจางลง
       const fog = Math.min(1, Math.max(0.35, (p.z + 9) / 11));
@@ -187,7 +192,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   }
   function focus() {
     if (!opt.onFocus) return;
-    if (mode === 'none') { opt.onFocus(0, 0, 0, false); return; }
+    if (mode === 'none' || !ringOn) { opt.onFocus(0, 0, 0, false); return; }
     let best: P | null = null, bd = 1e9;
     const aim = VW > VH * 1.4 ? 0.3 : 0;
     if (pin && pin.g === mode && Math.abs(pin.x) < 0.97) best = pin; else { pin = null;
@@ -213,8 +218,9 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   draw(0);
   return {
     setMode, pick,
+    story(st: { share: number; ring: boolean }) { story = true; shareT = st.share; ringOn = st.ring; if (still) { share = shareT; draw(0); } },
     /** สถานะตอนนี้ (ความหนาคราบ + ความสว่างแต่ละชนิด) ให้ฉาก 3D รับช่วงต่อได้โดยไม่เริ่มใหม่ */
-    state: () => ({ pq, level: { ...level } }),
+    state: () => ({ pq, level: { ...level }, share }),
     points: () => ps.filter((p) => p.sx !== undefined).map((p) => ({ mode: p.g as Mode, idx: p.i, x: p.sx!, y: p.sy!, r: p.sr! })),
     kick() { boost = 1; },
     start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
