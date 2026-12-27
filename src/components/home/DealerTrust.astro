@@ -6,6 +6,7 @@
 // ⚠ ปุ่ม "ตรวจรหัสกับโฮปฟูล" แสดงเมื่อใส่ store.dealerCheckUrl แล้ว · การ์ดวิดีโอกดเล่นได้เมื่อใส่ store.dealerVideoUrl
 // ⚠ กฎ อย.: ส่วนนี้พูดแค่ตัวแทน บริษัท และเลข อย. ไม่มีคำอ้างสรรพคุณ
 import Pic from '@/components/ui/Pic.astro';
+import DocViewer from '@/components/ui/DocViewer.astro';
 import { oryorCheckUrl } from '@/data/design';
 import { fdaCheckUrl } from '@/data/site';
 import { siteFor, designFor } from '@/i18n/data';
@@ -108,10 +109,13 @@ const ext = { target: '_blank', rel: 'noopener' };
         <span class="cimg"><Pic name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 92vw, 500px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} /></span>
         <figcaption>
           {ap.holder && <span class="holder">{t('ผู้ถือบัตร', 'Card holder')} <b>{ap.holder}</b></span>}
-          <span class="letter">
-            <Pic class="ltr" data-rv="tilt" style="--d:.35s" name="dealer-letter" w={136} h={197} sizes="80px" alt={t(`หนังสือแต่งตั้งตัวแทนจำหน่าย ปี ${ap.year}`, `Dealer appointment letter ${ap.year}`)} />
-            <span><b>{t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}</b>{ap.period}</span>
-          </span>
+          {/* กดแล้วเปิดหนังสือเต็มจอให้อ่าน (src/components/ui/DocViewer.astro) */}
+          <button type="button" class="letter" aria-haspopup="dialog" data-doc={`/images/d/${ap.letterImg}-full`} data-doc-w="1600" data-doc-h="2262"
+            data-doc-title={t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}
+            data-doc-alt={t(`หนังสือรับรองการแต่งตั้งตัวแทนจำหน่ายอย่างเป็นทางการ จากบริษัท โฮปฟูล จำกัด ถึง ${store.legalName} รหัสตัวแทน ${store.dealerId} มีผล ${ap.period}`, `Official dealer appointment letter from Hopeful Co., Ltd. for ${store.legalName}, dealer ID ${store.dealerId}, valid ${ap.period} (in Thai)`)}>
+            <Pic class="ltr" data-rv="tilt" style="--d:.35s" name={ap.letterImg} w={136} h={192} sizes="80px" alt="" />
+            <span><b>{t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}</b>{ap.period}<u>{t('กดเพื่ออ่านเต็มจอ', 'Read it full screen')}</u></span>
+          </button>
           <small class="note">{store.dealerProof}</small>
         </figcaption>
       </figure>
@@ -181,6 +185,7 @@ const ext = { target: '_blank', rel: 'noopener' };
       </div>
     </div>
   </div>
+  <DocViewer />
 </section>
 
 <script>
@@ -437,7 +442,9 @@ const ext = { target: '_blank', rel: 'noopener' };
   .cimg :global(img), .vimg :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
   .card figcaption { display: grid; gap: 8px; align-content: start; margin-top: 12px; padding: 0 2px; font-size: 16px; color: #3a3530; flex: 1; }
   .holder b { color: #2b2622; }
-  .letter { display: flex; align-items: center; gap: 10px; }
+  .letter { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+  .letter:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
+  .letter u { color: var(--blue); font-weight: 600; text-underline-offset: 3px; }
   .ltr { flex: none; width: 40px; rotate: -4deg; }
   .ltr :global(img) { border-radius: 2px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
   .letter > span { display: grid; font-size: 16px; color: #6b665d; line-height: 1.35; }
