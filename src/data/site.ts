@@ -52,7 +52,7 @@ export const store = {
     { kind: 'line', label: 'LINE OA', name: brand.line.id, url: brand.line.url, match: [brand.line.id, brand.line.url] },
   ] as { kind: string; label: string; name: string; url: string; match: string[] }[],
   // แพลตฟอร์มที่ BetaOil ไม่มีจำหน่าย (เจ้าของร้านยืนยัน 27 ธ.ค. 2569) ใช้ในการ์ด "ซื้อของแท้" คำถามที่พบบ่อย แชต และ llms.txt
-  // ต่อท้ายด้วย "หากพบ ให้สงสัยว่าเป็นของปลอม" (เจ้าของร้านสั่ง 27 ธ.ค. 2569) ⚠ ใช้คำว่า "ให้สงสัย" ห้ามฟันธงว่าเป็นของปลอม · ถ้าวันหนึ่งเปิดร้านบนแพลตฟอร์มไหน ให้ลบชื่อออกจากที่นี่
+  // ต่อท้ายด้วย "หากพบ คือของปลอม 100%" (เจ้าของร้านสั่ง 27 ธ.ค. 2569) · ถ้าวันหนึ่งเปิดร้านบนแพลตฟอร์มไหน ให้ลบชื่อออกจากที่นี่
   notSoldOn: ['Lazada', 'Shopee', 'TikTok'],
   // ชื่อผู้ถือบัตร/หนังสือแต่งตั้ง: ในดีไซน์ชื่อไม่ตรงกับรูปบัตรเดิม รอยืนยัน
   appointment: { year: '2569', period: '1 มกราคม – 31 ธันวาคม 2569', holder: null as string | null, letterNo: null as string | null, letterImg: 'dealer-letter-2569' }, // letterImg: รูปจาก npm run dealer-letter (ได้หนังสือปีใหม่ ดูวิธีใน scripts/dealer-letter.mjs)
