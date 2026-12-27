@@ -260,7 +260,7 @@ export function ingredientsFor(lang: Lang) {
 
 // ---------- design.ts ----------
 const tourEn = {
-  peptide: { ...design.tour.peptide, kicker: 'The heart of the formula', title: 'Peptides', em: 'from Hom Mali and Hom Nil rice', text: 'When rice is milled, the thin layer around each grain comes off as bran. The protein in that bran is broken down into small pieces called "peptides".' },
+  peptide: { ...design.tour.peptide, kicker: 'The heart of the formula', title: 'Peptides', em: 'from Hom Mali and Hom Nil rice', text: 'A rice bran extract that TISTR, a Thai state research institute, researched and developed as a food supplement in the area of blood fat and blood pressure.' },
   research: { ...design.tour.research, kicker: 'Where the formula comes from', title: 'Built on', em: 'TISTR research', text: 'The Thailand Institute of Scientific and Technological Research (TISTR) transferred the production technology to Hopeful Co., Ltd. on 28 November 2022, and the research won awards at 3 international events.' },
   oils: { ...design.tour.oils, kicker: 'In one softgel', title: 'Plant oils', em: '3 kinds', list: ['Canola oil 200 mg', 'Olive oil 200 mg', 'Rice bran oil 109 mg'], text: 'Plant sources of unsaturated fat, with phytosterol, vitamin C and vitamin E.' },
   who: { ...design.tour.who, kicker: 'Who it is for', title: 'Adults who care about', em: 'blood fats and pressure', list: ['Enjoy rich or fried food', 'Do not exercise much', 'Had a high blood fat reading', 'Watching their blood pressure'], text: 'Take 1 capsule before bed, alongside a balanced diet.', care: 'A supplement, not a medicine. If you have a lipid or blood pressure condition or take medicine, ask your doctor first and keep taking it as prescribed.' },

@@ -19,8 +19,8 @@ const mg = t(' มก.', ' mg');
 const { peptide, oils, who } = tour;
 const askLine = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(t('สอบถามเรื่อง BETA OIL', 'Question about BETA OIL'))}`;
 const chapters = [peptide, oils, who];
-// คำในเครื่องหมายคำพูดท้ายย่อหน้า (“เปปไทด์”) ไม่ให้ถูกตัดครึ่งบรรทัด
-const pText = peptide.text.split('“');
+// วลีท้าย “ไขมันในเลือดและความดัน” อยู่บรรทัดเดียวกัน ไม่ถูกตัดเป็น ไข|มัน (ภาษาอังกฤษไม่มีคำนี้ จึงแสดงทั้งย่อหน้า)
+const pText = peptide.text.split('ไขมัน');
 // น้ำมัน 3 ชนิด แยกชื่อ/มก. จากข้อความเดิม + สีประจำแต่ละชนิด (วงแหวนสัดส่วนรอบเม็ด)
 const oilColors = ['#d9780f', '#5f7d24', '#6b2c4f'];
 let acc = 0;
@@ -59,7 +59,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       <div class="txt">
         <small class="rv">{peptide.kicker}</small>
         <h2><span class="ln"><span class="rv">{peptide.title}</span></span><span class="ln"><i class="rv">{peptide.em}</i></span></h2>
-        <p class="rv">{pText[0]}{pText[1] && <span class="nw">“{pText[1]}</span>}</p>
+        <p class="rv">{pText[0]}{pText[1] && <span class="nw">ไขมัน{pText[1]}</span>}</p>
         <ol class="flow rv" aria-label={t('ขั้นตอนจากข้าวสู่เปปไทด์', 'From rice to peptides')}><li>{t('ข้าวหอมมะลิ + หอมนิล', 'Hom Mali + Hom Nil rice')}</li><li>{t('รำข้าว', 'Rice bran')}</li><li>{t('เปปไทด์', 'Peptides')}</li></ol>
       </div>
     </div>
