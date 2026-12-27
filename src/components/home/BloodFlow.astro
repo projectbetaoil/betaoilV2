@@ -113,12 +113,14 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   if (sec && band) {
     const still = calm();
     const hasClaim = sec.dataset.claim === '1';
-    type Scene = { setMode(m: Mode, idx?: number): void; story(st: { share: number; ring: boolean }): void; start(): void; stop(): void };
+    type Scene = { setMode(m: Mode, idx?: number): void; story(st: { share: number; ring: boolean; clear?: number; clearH?: number }): void; start(): void; stop(): void };
     let scene: Scene | null = null, anim: Scene | null = null, visible = false;
-    let share = 1;
+    let share = 1, clear = -1, clearH = 0.2;
     let kick = () => {}; // โหมดเลื่อนจอแทนที่ด้วยตัวที่ขยับฉาก (ภาพนิ่งไม่ต้องทำอะไร)
-    const apply = (sc: Scene) => { sc.story({ share, ring: false }); sc.setMode('ldl', -1); };
+    const apply = (sc: Scene) => { sc.story({ share, ring: false, clear, clearH }); sc.setMode('ldl', -1); };
     const setShare = (v: number) => { if (Math.abs(v - share) < 0.01) return; share = v; if (scene) apply(scene); };
+    // หัวสายน้ำมัน (สัดส่วนความกว้างจอ): ไขมันเลวที่ลอยอยู่ในแนวสายน้ำมันหลังหัวน้ำมันสลายหายไป
+    const setClear = (v: number) => { if (Math.abs(v - clear) < 0.004) return; clear = v; if (scene) apply(scene); };
 
     // ----- เส้นเลือด: เริ่มด้วยฉากสำรอง (canvas 2D) ทันที แล้วค่อยสลับเป็น 3D ถ้าเครื่องไหว -----
     const mobile = innerWidth < 760;
@@ -170,6 +172,12 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
       Object.assign(mc.style, { top: `${Math.round(bh / 2 - ch / 2)}px`, width: `${bw}px`, height: `${ch}px` });
       const dpr = Math.min(2, devicePixelRatio || 1);
       mc.width = Math.round(bw * dpr); mc.height = Math.round(ch * dpr); shown = -1;
+      clearH = (ch / bh) * 0.24; // ครึ่งความสูงแนวสายน้ำมัน (เส้นกลางส่ายขึ้นลงในเฟรม ~±7% ของความสูง)
+    };
+    // หัวน้ำมันในเฟรม (ตรงกับ bake-oil-pour.html: x0 = -MS-.4, ยาว t×(2MS+.9), MS = 2.2) → สัดส่วนความกว้างจอ (หลังตัดขอบเฟรม)
+    const frontAt = (t: number) => {
+      const fx = (t * 5.3 - 0.4) / 4.4, k = Math.min(FW, FH * (mc.width / Math.max(1, mc.height))) / FW;
+      return (fx - (1 - k) / 2) / k;
     };
     // สายน้ำมันกว้างเท่าภาพ: จอแคบตัดขอบซ้าย-ขวาของเฟรมออกเท่าๆ กัน (ไม่บีบให้สายน้ำมันผอม)
     const frame = (i: number) => {
@@ -186,7 +194,7 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
 
     if (still) {
       // ภาพนิ่ง: สายน้ำมันเต็มเส้น
-      new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); placeOil(); loadSheet().then(() => frame(LAST)); }, { rootMargin: '60% 0px' }).observe(band);
+      new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); placeOil(); loadSheet().then(() => frame(LAST)); clear = 1.2; if (scene) apply(scene); }, { rootMargin: '60% 0px' }).observe(band);
       new ResizeObserver(() => { placeOil(); frame(LAST); }).observe(band);
     } else {
       syncHeaderVar();
@@ -208,6 +216,7 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
         const fp = span(POUR_AT[0], POUR_AT[1], p);
         if (fp >= 1) { if (!loopAt) loopAt = now; frame(POUR + (Math.floor((now - loopAt) / 110) % LOOP)); }
         else { loopAt = 0; frame(fp <= 0 ? -1 : Math.min(POUR - 1, Math.floor(fp * POUR))); }
+        setClear(fp <= 0 ? -1 : fp >= 1 ? 1.2 : frontAt(fp));
         // 2) ไขมันเลวที่ลอยอยู่ค่อยๆ น้อยลง (เฉพาะเมื่อมีข้อความสรรพคุณ) · คราบที่ผนังคงเดิม
         setShare(hasClaim ? 1 - 0.75 * span(0.64, 0.84, p) : 1);
         let c = '';

@@ -14,7 +14,7 @@ import { bloodProfile, plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPl
 import { dprCap } from '@/lib/quality';
 
 export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
-type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number };
+type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number; gone?: number };
 
 /** โปรไฟล์เม็ดเลือดแดง (ครึ่งตัด) รัศมี 1 หนา ~0.28 เว้ากลาง ~0.1 แล้วหมุนรอบแกนเป็นจาน */
 function rbcGeometry(seg: number) {
@@ -175,6 +175,10 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   // เรื่องเล่าสินค้า (หน้าแรก): คราบที่ผนังพอกตอนแรกแล้วคงที่ตลอด (ไม่มีภาพคราบหาย / ท่อกว้างขึ้น)
   // share = สัดส่วน LDL ที่ลอยอยู่ในเลือด (1 = ทั้งหมด) ค่อยๆ ลดลงตอนขั้น "ลดไขมันในเลือด" · ตัวที่เกาะผนังไม่หาย · ring = แสดงวงแหวนป้ายชื่อหรือไม่
   let story = false, share = 1, shareT = 1, ringOn = true;
+  // clear = หัวสายน้ำมัน (สัดส่วนความกว้างจอ 0–1, ติดลบ = ยังไม่มีน้ำมัน) · clearH = ครึ่งความสูงของแนวสายน้ำมัน (สัดส่วนความสูงจอ)
+  // LDL ที่ลอยอยู่ในแนวสายน้ำมันหลังหัวน้ำมัน ค่อยๆ หดหายไป (สลาย) · เลื่อนย้อนกลับ = กลับมา · ตัวที่เกาะผนังไม่หาย
+  let clearX = -1, clearH = 0.2;
+  const cv = new Vector3();
   const setMode = (m: Mode, idx = -1) => {
     pin = idx;
     if (m === mode) { if (still) draw(0); return; }
@@ -321,7 +325,13 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
       let yn = MathUtils.clamp(p.y + wob, -1.1, 1.1);
       if (!stuck && pqE > 0) { const L = lumen(p.x, pqE, sites()); yn = L.lo + ((yn / 1.1 + 1) / 2) * (L.hi - L.lo); } // บีบเข้าช่องที่เหลือ
       const x = p.x * span(), y = yn * (stuck ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
-      const s = sc * p.s * (lv > 1 ? 1 + (lv - 1) * (g === 'rbc' ? 0.2 : 0.6) : 1) * (g === 'ldl' && !stuck ? Math.min(1, Math.max(0, share * ps.length - i)) : 1);
+      let s = sc * p.s * (lv > 1 ? 1 + (lv - 1) * (g === 'rbc' ? 0.2 : 0.6) : 1) * (g === 'ldl' && !stuck ? Math.min(1, Math.max(0, share * ps.length - i)) : 1);
+      if (g === 'ldl' && !stuck) {
+        let d = -1.4;
+        if (clearX > 0) { cv.set(x, y, p.z).project(camera); const sx = (cv.x + 1) / 2, sy = (1 - cv.y) / 2; d = sx < clearX && Math.abs(sy - 0.5) < clearH ? 1.2 : sx > clearX + 0.04 ? -1.4 : 0; }
+        p.gone = Math.min(1, Math.max(0, (p.gone ?? 0) + d * (still ? 9 : dt)));
+        s *= 1 - p.gone * p.gone * (3 - 2 * p.gone);
+      }
       o.position.set(x, y, p.z);
       o.rotation.set(p.rx, p.ry, p.rz);
       o.scale.setScalar(s);
@@ -458,7 +468,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     setMode,
     pick,
     /** โหมดเรื่องเล่าสินค้า: เรียกก่อน setMode('ldl') · share ลดลงเรื่อยๆ ไม่ใช่ทันที */
-    story(st: { share: number; ring: boolean }) { story = true; shareT = st.share; ringOn = st.ring; if (still) { share = shareT; draw(0); } },
+    story(st: { share: number; ring: boolean; clear?: number; clearH?: number }) { story = true; shareT = st.share; ringOn = st.ring; clearX = st.clear ?? -1; clearH = st.clearH ?? 0.2; if (still) { share = shareT; draw(0); } },
     /** รับช่วงต่อจากฉากสำรอง (2D): คราบหนาเท่าเดิม สีชนิดที่เลือกสว่างเท่าเดิม LDL ที่ควรเกาะผนังก็เกาะอยู่แล้ว
      *  ไม่งั้นตอนสลับมา 3D คราบจะหายแล้วค่อยๆ พอกใหม่ ดูเหมือนฉากเริ่มเล่นซ้ำ */
     adopt(st: { pq: number; level: Record<string, number>; share?: number }) {
