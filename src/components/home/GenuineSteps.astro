@@ -57,7 +57,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
         </ol>
       </div>
       <div class="side">
-        <div class="rhead"><small>HOPEFUL | RELIFE · {t(`เช็กของแท้ ${n} จุด`, `${n} checks for a genuine box`)}</small><h2 id="real-h">{t('ระวังสินค้าปลอม!', 'Beware of fakes!')}</h2><p>{t('พลิกดูทีละจุด ก่อนทานทุกกล่อง', 'Check each point before you open every box')}</p></div>
+        <div class="rhead"><small>HOPEFUL | RELIFE · {t(`เช็กของแท้ ${n} จุด`, `${n} checks for a genuine box`)}</small><h2 id="real-h">{t('ระวังสินค้าปลอม!', 'Beware of fakes!')}</h2><p class="still">{t('พลิกดูทีละจุด ก่อนทานทุกกล่อง', 'Check each point before you open every box')}</p><p class="tip">{t(<>เลื่อนดู หรือ<strong>กดที่เลข</strong>ได้เลย</>, <>Scroll, or <strong>tap a number</strong></>)}</p></div>
         <nav class="rnav" aria-label={t('จุดเช็กของแท้', 'Genuine checks')}>
           {genuineSteps.map((s, i) => <button type="button" data-go={i}><b>{i + 1}</b><span>{s.short}</span></button>)}
         </nav>
@@ -288,7 +288,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     const goTo = (i: number) => { const [a, len] = range(); scrollTo({ top: a + ((i + 0.5) / n) * len, behavior: 'smooth' }); };
     sec.addEventListener('click', (ev) => {
       const b = (ev.target as Element).closest<HTMLElement>('[data-go]');
-      if (b) goTo(+b.dataset.go!);
+      if (b) { sec.classList.add('tapped'); goTo(+b.dataset.go!); }
     });
   }
 </script>
@@ -328,6 +328,16 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
 
   /* แถบความคืบหน้า: จุด 1–7 ต่อด้วยเส้นที่เติมสีตามจุดที่ดูแล้ว */
   .cap em, .caps em { display: inline-block; }
+  /* บอกว่าเลขกดได้: บรรทัดใต้หัวข้อ (เฉพาะแบบฉากค้างจอที่มีแถบเลข) + วงกระเพื่อมที่เลขถัดไป หยุดเมื่อลูกค้ากดเลขครั้งแรก */
+  .rhead .tip, .anim .rhead .still { display: none; }
+  .anim .rhead .tip { display: block; }
+  .rhead strong { font-weight: 700; }
+  .rnav b { position: relative; box-shadow: 0 3px 8px -2px rgb(90 62 10 / .4); }
+  .rnav button::after { content: ''; position: absolute; inset: -10px 0; } /* พื้นที่กดสูงขึ้น นิ้วกดง่าย */
+  .live:not(.tapped) .rnav .on + button b::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--red); animation: tapme 1.8s ease-out infinite; }
+  @keyframes tapme { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.75); opacity: 0; } }
+  @media (hover: hover) { .rnav button:not(.on):hover b { transform: scale(1.12); border-color: var(--red); } .rnav button:hover span { opacity: 1; } }
+  .rnav button:not(.on):active b { transform: scale(.92); }
   .rnav { position: relative; display: flex; margin: 16px auto 0; padding: 0 12px; width: min(100%, 620px); }
   .rnav::before, .rnav::after { content: ''; position: absolute; top: 14px; left: calc(12px + (100% - 24px) / (var(--n) * 2)); height: 3px; border-radius: 3px; }
   .rnav::before { right: calc(12px + (100% - 24px) / (var(--n) * 2)); background: rgb(61 40 6 / .12); }
@@ -376,7 +386,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     .anim .cap.many > i { display: none; } /* ปุ่มสลับแทนบรรทัดชื่อจุด รูปจะได้ไม่เล็กลง */
   }
   @media (max-height: 700px) and (orientation: portrait) { .anim .rhead small { display: none; } }
-  @media (max-height: 600px) and (orientation: portrait) { .anim .rhead p, .anim .rnav span { display: none; } }
+  @media (max-height: 600px) and (orientation: portrait) { .anim .rhead .tip, .anim .rnav span { display: none; } }
 
   /* จอกว้าง/แนวนอน: รูปใหญ่ด้านซ้าย ข้อความด้านขวา */
   @media (min-width: 720px) and (min-aspect-ratio: 5/4) {
@@ -394,7 +404,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   }
   /* มือถือแนวนอน: ซ่อนรายละเอียดรอง */
   @media (orientation: landscape) and (max-height: 520px) {
-    .anim .rhead small, .anim .rhead p, .anim .rnav span, .anim .cap span, .anim .cap.many > i { display: none; }
+    .anim .rhead small, .anim .rhead .tip, .anim .rnav span, .anim .cap span, .anim .cap.many > i { display: none; }
     .anim .rhead h2 { font-size: 24px; } .anim .cap b { font-size: 18px; } .anim .cap { padding: 10px 14px; }
     .anim .rnav, .anim .caps { margin-top: 8px; padding-top: 0; }
     .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before, .anim .rnav::after { top: 11px; }
