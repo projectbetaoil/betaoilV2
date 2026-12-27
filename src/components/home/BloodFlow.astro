@@ -1,11 +1,12 @@
 ---
 // ฉากเส้นเลือด = เล่าต่อจากฉากกลืน (SwallowScene) แบบเลื่อนจอแล้วขยับ เจ้าของงานสั่ง 27 ธ.ค. 2569:
 //   "กินเสร็จเม็ด betaoil ละลายแล้วไหลเข้าไปในเส้นเลือดแล้วค่อยไป anatomy" · "เส้นเลือดยังดูเป็นอย่างนี้" (ฉาก 3D สีแดงเดิม)
-// ลำดับตามการเลื่อน: เม็ดตกลงมาจากขอบบน (ต่อจากเม็ดที่หลุดขอบล่างของฉากลำคอ) → เส้นเลือดเปิดออกรอบเม็ด → เม็ดเจลนิ่มลง เปลือกใส รอยต่อปริ
-//   น้ำมันไหลออก เปลือกยุบแล้วละลายหาย → น้ำมันไหลไปกับเลือด → ไขมันเลว LDL ที่ลอยอยู่ค่อยๆ น้อยลง (คราบที่ผนังคงเดิม)
+//   ภาพตัวอย่างที่เจ้าของงานชอบ: เม็ดไหลผ่านหลอดอาหาร แล้วตัดภาพมาที่เส้นเลือด น้ำมันสีทองเงาไหลเข้ามาจากด้านซ้าย
+// ลำดับตามการเลื่อน: เส้นเลือดที่มีไขมันเลว LDL ลอยอยู่ → น้ำมันไหลเข้ามาจากซ้ายจนสุดขวา แล้วไหลต่อเนื่อง → น้ำมัน 3 ชนิด
+//   → ไขมันเลว LDL ที่ลอยอยู่ค่อยๆ น้อยลง (คราบที่ผนังคงเดิม) → คำแนะนำการดูแลตัวเอง + คำเตือน แล้วต่อด้วยส่วนร่างกาย
 // - เส้นเลือด: ภาพจากทีมดีไซน์ + ฉาก 3D (src/scenes/bloodScene.ts) เครื่องสเปกต่ำใช้ canvas 2D (bloodFlat.ts) หน้าตาเหมือนกัน
-// - เม็ดละลาย: ภาพเรียงเฟรม /images/design/flow/gel-melt.webp (วาดด้วย scripts/bake-gel-melt.mjs) วาดลง canvas ตามการเลื่อน ไม่ใช้ 3D เพิ่ม
-// - ลดการเคลื่อนไหว / เครื่องสเปกต่ำ: ภาพนิ่ง (เม็ดกำลังละลาย) + ข้อความเรียงกันด้านล่าง
+// - สายน้ำมัน: ภาพเรียงเฟรม /images/design/flow/oil-pour.webp (วาดด้วย scripts/bake-oil-pour.mjs) วาดลง canvas ตามการเลื่อน ไม่ใช้ 3D เพิ่ม
+// - ลดการเคลื่อนไหว / เครื่องสเปกต่ำ: ภาพนิ่ง (สายน้ำมันเต็มเส้น) + ข้อความเรียงกันด้านล่าง
 // - ข้อความ: flow / bloodStory ใน src/data/design.ts · สรรพคุณ + ข้อควรระวัง: src/data/benefits.ts · ส่วนประกอบ: src/data/ingredients.ts
 // ⚠ อย.: ไม่มีภาพคราบที่ผนังหลุด / เส้นเลือดกว้างขึ้น (ลดลงแค่ LDL ที่ลอยในเลือด) · ข้อความสรรพคุณยังไม่มีเลข ฆอ. ให้ทีมตรวจก่อนเปิดเว็บจริง
 import { designFor } from '@/i18n/data';
@@ -35,7 +36,6 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
       <canvas class="c3" aria-hidden="true"></canvas>
       <canvas class="melt" aria-hidden="true"></canvas>
     </div>
-    <img class="drop" src="/images/design/unbox/gel@3x.webp" width="570" height="357" alt="" loading="lazy" decoding="async" aria-hidden="true" />
     <div class="caps">
       {caps.map((c) => (
         <div class="cap" data-c={c.key}>
@@ -67,9 +67,8 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   .band.gl .c3 { opacity: 1; } .band.gl .c2 { opacity: 0; }
   /* ขอบบน-ล่างของภาพมืดลง ให้ฉาก 3D ลอยเด่นและกลืนกับพื้นดำ */
   .band::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
-  /* เม็ดละลาย: ขอบซ้าย-ขวาจาง สายน้ำมันกลืนไปกับเลือด ไม่ขาดเป็นเส้นตรง */
-  .band .melt { z-index: 2; inset: auto; -webkit-mask-image: linear-gradient(90deg, #0000, #000 10%, #000 78%, #0000); mask-image: linear-gradient(90deg, #0000, #000 10%, #000 78%, #0000); }
-  .drop { display: none; }
+  /* สายน้ำมัน: กว้างเต็มภาพ อยู่กลางเส้นเลือด */
+  .band .melt { z-index: 2; inset: auto; left: 0; -webkit-mask-image: linear-gradient(90deg, #000 88%, #0000); mask-image: linear-gradient(90deg, #000 88%, #0000); }
   .caps { display: grid; gap: 10px; max-width: 640px; margin: 0 auto; padding: 18px 16px 0; text-align: left; }
   .cap { padding: 14px 18px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0d, #0b0b0b); border: 1px solid #ffffff22; }
   .cap b { display: block; font-size: clamp(20px, 5vw, 28px); line-height: 1.35; color: #ffd9a0; }
@@ -88,25 +87,19 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   /* ===== เลื่อนแล้วขยับ (สคริปต์ใส่ .anim) ===== */
   .anim .track { height: 520svh; }
   @media (pointer: coarse) { .anim .track { height: calc(var(--vh, 1vh) * 560); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
-  .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); background: var(--cv, #fbf6ec); }
-  /* ไม่ข้ามการจัดวางส่วนนี้ (global.css html.lay): content-visibility ตัดภาพที่ล้นขอบ เม็ดที่ตกลงมาเหนือฉากจะโดนตัด */
-  :global(html.lay .page-home main > section.flow.anim) { content-visibility: visible; }
-  .anim .track { overflow-x: clip; } /* เม็ดที่ตกลงมาเลยขอบบนของฉากได้ (ทับท้ายฉากลำคอ) แต่ไม่ล้นซ้าย-ขวา */
+  .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; }
   .anim .band { position: absolute; left: 0; right: 0; top: 50%; height: min(66%, 150vw); translate: 0 -50%; }
   @media (min-aspect-ratio: 1/1) and (min-width: 720px) { .anim .band { top: 0; height: 100%; translate: none; } }
-  .anim .drop { display: block; position: absolute; left: 0; top: 0; z-index: 4; width: 100px; height: auto; transform-origin: 50% 50%; filter: drop-shadow(0 8px 14px rgb(60 10 5 / .45)); pointer-events: none; }
-  .live .band, .live .drop, .live .melt { will-change: transform, clip-path; }
-  .anim .off { visibility: hidden; }
   .anim .caps { position: absolute; left: 0; right: 0; top: 14px; z-index: 5; display: block; padding: 0; max-width: none; pointer-events: none; }
   .anim .cap { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); text-align: center; background: #000000c4; opacity: 0; transform: translateY(14px); transition: opacity .35s, transform .35s; }
   .anim .cap.on { opacity: 1; transform: none; }
   .anim .oils { justify-content: center; }
   @media (min-aspect-ratio: 1/1) and (min-width: 720px) {
     .anim .caps { top: auto; bottom: 0; height: 100%; }
-    .anim .cap { left: 64%; right: auto; top: 50%; margin: 0; max-width: min(32%, 460px); text-align: left; translate: 0 -50%; padding: 18px 24px 20px; }
+    /* ข้อความอยู่ล่างกลางจอ ไม่ทับสายน้ำมันที่ไหลกลางเส้นเลือด */
+    .anim .cap { top: auto; bottom: calc(4% + 64px); max-width: min(70%, 760px); padding: 14px 26px 16px; } /* 64px = แถบปุ่มถาม/ซื้อเลยด้านล่างจอ */
     .anim .cap b { font-size: clamp(26px, 2.6vw, 42px); }
     .anim .cap span { font-size: 18px; }
-    .anim .oils { justify-content: flex-start; }
   }
 </style>
 
@@ -167,83 +160,56 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
       if (visible) kick();
     }).observe(band);
 
-    // ----- เม็ดละลาย: ภาพเรียงเฟรม 4×7 (เฟรมละ 640×400) · 0–19 ละลาย · 20–27 สายน้ำมันไหลวน -----
-    const FW = 640, FH = 400, COLS = 4, MELT = 20, LOOP = 8;
-    const GXF = 0.355, GWF = 0.568; // ตำแหน่งกลางเม็ด / ความกว้างเม็ด เทียบกับความกว้างเฟรม (ตรงกับ bake-gel-melt.html)
+    // ----- สายน้ำมัน: ภาพเรียงเฟรม 4×7 (เฟรมละ 720×360) · 0–19 ไหลเข้ามาจากซ้าย · 20–27 ไหลวน -----
+    const FW = 720, FH = 360, COLS = 4, POUR = 20, LOOP = 8, LAST = POUR + LOOP - 1;
     const mc = band.querySelector<HTMLCanvasElement>('.melt')!, ctx = mc.getContext('2d')!;
     const sheet = new Image();
     let sheetOk = false, shown = -1;
-    const G = { x: 0, y: 0, w: 0, cw: 0, ch: 0 }; // ตำแหน่ง canvas เม็ดละลายในภาพเส้นเลือด
-    const placeMelt = () => {
-      const bw = band.clientWidth, bh = band.clientHeight, wide = bw > bh * 1.2 && bw >= 720;
-      const cw = Math.round(wide ? Math.min(bw * 0.62, 900) : Math.min(bw * 1.02, bh * 1.6 * 0.95)), ch = Math.round(cw / 1.6);
-      const left = Math.round((wide ? bw * 0.38 : bw * 0.5) - cw / 2), top = Math.round(bh / 2 - ch / 2);
-      Object.assign(mc.style, { left: `${left}px`, top: `${top}px`, width: `${cw}px`, height: `${ch}px` });
+    const placeOil = () => {
+      const bw = band.clientWidth, bh = band.clientHeight, ch = Math.round(bw > bh ? Math.min(bw * 0.34, bh * 0.6) : Math.min(bw * 0.75, bh * 0.9));
+      Object.assign(mc.style, { top: `${Math.round(bh / 2 - ch / 2)}px`, width: `${bw}px`, height: `${ch}px` });
       const dpr = Math.min(2, devicePixelRatio || 1);
-      mc.width = Math.round(cw * dpr); mc.height = Math.round(ch * dpr); shown = -1;
-      G.cw = cw; G.ch = ch; G.w = cw * GWF; G.x = left + cw * GXF; G.y = top + ch / 2;
+      mc.width = Math.round(bw * dpr); mc.height = Math.round(ch * dpr); shown = -1;
     };
+    // สายน้ำมันกว้างเท่าภาพ: จอแคบตัดขอบซ้าย-ขวาของเฟรมออกเท่าๆ กัน (ไม่บีบให้สายน้ำมันผอม)
     const frame = (i: number) => {
       if (!sheetOk || i === shown) return;
       shown = i; ctx.clearRect(0, 0, mc.width, mc.height);
       if (i < 0) return;
-      ctx.drawImage(sheet, (i % COLS) * FW, Math.floor(i / COLS) * FH, FW, FH, 0, 0, mc.width, mc.height);
+      const sw = Math.min(FW, FH * (mc.width / mc.height));
+      ctx.drawImage(sheet, (i % COLS) * FW + (FW - sw) / 2, Math.floor(i / COLS) * FH, sw, FH, 0, 0, mc.width, mc.height);
     };
     const loadSheet = () => new Promise<void>((ok) => {
       sheet.onload = () => { sheetOk = true; shown = -1; ok(); }; sheet.onerror = () => ok();
-      sheet.decoding = 'async'; sheet.src = '/images/design/flow/gel-melt.webp';
+      sheet.decoding = 'async'; sheet.src = '/images/design/flow/oil-pour.webp';
     });
 
     if (still) {
-      // ภาพนิ่ง: เม็ดกำลังละลาย น้ำมันไหลออก (เฟรม 13)
-      new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); placeMelt(); loadSheet().then(() => frame(13)); }, { rootMargin: '60% 0px' }).observe(band);
-      new ResizeObserver(() => { placeMelt(); frame(13); }).observe(band);
+      // ภาพนิ่ง: สายน้ำมันเต็มเส้น
+      new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); placeOil(); loadSheet().then(() => frame(LAST)); }, { rootMargin: '60% 0px' }).observe(band);
+      new ResizeObserver(() => { placeOil(); frame(LAST); }).observe(band);
     } else {
       syncHeaderVar();
       sec.classList.add('anim');
-      const track = sec.querySelector<HTMLElement>('.track')!, pin = sec.querySelector<HTMLElement>('.pin')!, drop = sec.querySelector<HTMLImageElement>('.drop')!;
+      const track = sec.querySelector<HTMLElement>('.track')!, pin = sec.querySelector<HTMLElement>('.pin')!;
       const caps = [...sec.querySelectorAll<HTMLElement>('.cap')];
-      const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0), mix = (a: number, b: number, t: number) => a + (b - a) * t;
-      const span = (a: number, b: number, v: number) => clamp((v - a) / (b - a)), ease = (v: number) => v * v * (3 - 2 * v);
+      const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0);
+      const span = (a: number, b: number, v: number) => clamp((v - a) / (b - a));
       // ช่วงข้อความ (สัดส่วนการเลื่อน): ไม่มีขั้นสรรพคุณ = ขั้นน้ำมัน 3 ชนิดค้างถึงท้าย
-      const RANGE: Record<string, [number, number]> = { enter: [0.12, 0.27], melt: [0.29, 0.53], inside: [0.55, hasClaim ? 0.68 : 1.01], claim: [0.7, 1.01] };
-      const cream = getComputedStyle(pin).backgroundColor.match(/\d+/g)?.map(Number) ?? [251, 246, 236];
-      // พื้นครีม → ดำ ไล่ผ่านทอง-น้ำตาล (สีเดียวกับแถบรอยต่อ .seam) ไม่ไล่ตรงๆ ที่จะออกมาเป็นสีเทาขุ่น
-      const STOPS = [cream, [231, 189, 110], [168, 116, 42], [74, 44, 10], [0, 0, 0]];
-      const dusk = (v: number) => {
-        const x = v * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), k = x - i;
-        return `rgb(${STOPS[i].map((c, j) => Math.round(c + (STOPS[i + 1][j] - c) * k)).join(',')})`;
-      };
-      const M = { w: 1, h: 1, bt: 0, d0: 100, th: 1 };
-      const measure = () => {
-        M.w = pin.clientWidth || 1; M.h = pin.clientHeight || 1; M.th = track.offsetHeight || 1; M.bt = band.getBoundingClientRect().top - pin.getBoundingClientRect().top;
-        M.d0 = Math.min(M.h * 0.29, M.w * 0.5) * 0.86 * 0.4; // ขนาดเม็ดตอนหลุดขอบล่างของฉากลำคอ (SwallowScene: --u × .86 × .4)
-        placeMelt();
-      };
-      const S = { g: -1e4 }; // ระยะที่เลื่อนผ่านขอบบนของฉาก (px) ติดลบ = ฉากยังโผล่ขึ้นมาจากขอบล่าง
+      const RANGE: Record<string, [number, number]> = { enter: [0, 0.18], oil: [0.2, 0.5], inside: [0.52, hasClaim ? 0.68 : 1.01], claim: [0.7, 1.01] };
+      const POUR_AT: [number, number] = [0.18, 0.48];
+      const M = { h: 1 };
+      const measure = () => { M.h = pin.clientHeight || 1; placeOil(); };
+      const S = { p: 0 };
       let cap = '', loopAt = 0;
       const draw = (now: number) => {
-        const g = S.g, run = Math.max(1, M.th - M.h), p = clamp(g / run), hdr = headerH();
-        // 1) เม็ดตกลงมาจากขอบบนของจอ ตั้งแต่ฉากเพิ่งโผล่จากขอบล่าง (ต่อจากเม็ดที่หลุดขอบล่างของฉากลำคอ ไม่มีช่วงจอว่าง)
-        //    หมุนจากแนวตั้ง (ตอนไหลลงคอ) เป็นแนวนอน แล้วโตเท่าเม็ดในภาพเส้นเลือด · คิดตำแหน่งเป็นพิกัดจอ แล้วลบตำแหน่งขอบบนของฉากออก
-        const f = ease(clamp((g + M.h) / (M.h + run * 0.13))), tx = G.x, ty = hdr + Math.max(0, -g) + M.bt + G.y;
-        const w = mix(M.d0, G.w, f), x = mix(M.w / 2, tx, f) - w / 2, y = mix(hdr - w, ty, f) - (w * 357 / 570) / 2 - (hdr + Math.max(0, -g));
-        drop.style.width = `${w.toFixed(1)}px`;
-        drop.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${mix(84, 0, ease(clamp((g + M.h * 0.6) / (M.h * 0.6 + run * 0.13)))).toFixed(1)}deg)`;
-        // 2) เส้นเลือดเปิดออกเป็นวงกลมรอบเม็ด พื้นครีมเปลี่ยนเป็นดำ
-        const iris = ease(span(0.1, 0.22, p)), r = iris * Math.hypot(M.w, M.h) * 1.05;
-        band.classList.toggle('off', iris <= 0);
-        band.style.clipPath = iris >= 1 ? 'none' : `circle(${r.toFixed(1)}px at ${tx.toFixed(1)}px ${G.y.toFixed(1)}px)`;
-        pin.style.backgroundColor = dusk(iris);
-        // 3) เม็ดละลาย: สลับจากรูปเม็ดเป็นเฟรมที่ตำแหน่งเดียวกัน · ละลายจบแล้วสายน้ำมันไหลวนตามเวลา
-        const mp = span(0.25, 0.53, p), useCanvas = sheetOk && p >= 0.22;
-        drop.classList.toggle('off', useCanvas || g <= -M.h || p >= 1);
-        if (useCanvas) {
-          if (mp >= 1) { if (!loopAt) loopAt = now; frame(MELT + (Math.floor((now - loopAt) / 110) % LOOP)); }
-          else { loopAt = 0; frame(Math.min(MELT - 1, Math.floor(mp * MELT))); }
-        } else frame(-1);
-        // 4) ไขมันเลวที่ลอยอยู่ค่อยๆ น้อยลง (เฉพาะเมื่อมีข้อความสรรพคุณ) · คราบที่ผนังคงเดิม
-        setShare(hasClaim ? 1 - 0.75 * span(0.66, 0.84, p) : 1);
+        const p = S.p;
+        // 1) น้ำมันไหลเข้ามาจากซ้ายตามการเลื่อน · ไหลถึงขวาแล้วไหลวนตามเวลา
+        const fp = span(POUR_AT[0], POUR_AT[1], p);
+        if (fp >= 1) { if (!loopAt) loopAt = now; frame(POUR + (Math.floor((now - loopAt) / 110) % LOOP)); }
+        else { loopAt = 0; frame(fp <= 0 ? -1 : Math.min(POUR - 1, Math.floor(fp * POUR))); }
+        // 2) ไขมันเลวที่ลอยอยู่ค่อยๆ น้อยลง (เฉพาะเมื่อมีข้อความสรรพคุณ) · คราบที่ผนังคงเดิม
+        setShare(hasClaim ? 1 - 0.75 * span(0.64, 0.84, p) : 1);
         let c = '';
         for (const k in RANGE) { const [a, b] = RANGE[k]; if (p >= a && p < b) c = k; }
         if (c !== cap) { caps.forEach((el) => el.classList.toggle('on', el.dataset.c === c)); cap = c; }
@@ -254,13 +220,13 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
       let raf = 0, last = 0;
       const step = (now: number) => {
         const hdr = headerH(), rr = track.getBoundingClientRect();
-        const g = Math.max(-M.h * 1.2, Math.min(rr.height, hdr - rr.top));
+        const p = clamp((hdr - rr.top) / Math.max(1, rr.height - M.h));
         const k = 1 - Math.exp(-(last ? Math.min(now - last, 100) : 16) / 110);
         last = now;
-        S.g = S.g < -M.h * 1.1 || Math.abs(g - S.g) < 0.5 ? g : S.g + (g - S.g) * k;
+        S.p = Math.abs(p - S.p) < 0.0004 ? p : S.p + (p - S.p) * k;
         draw(now);
-        const looping = visible && S.g >= (M.th - M.h) * 0.53 && sheetOk;
-        raf = S.g !== g || looping ? requestAnimationFrame(step) : 0;
+        const looping = visible && S.p >= POUR_AT[1] && sheetOk;
+        raf = S.p !== p || looping ? requestAnimationFrame(step) : 0;
         if (!raf) last = 0;
       };
       kick = () => { if (!raf) raf = requestAnimationFrame(step); };

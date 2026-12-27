@@ -334,7 +334,7 @@ export function designFor(lang: Lang) {
     // ภาษาอังกฤษไม่มีขั้นสรรพคุณ (กฎ อย. ด้านบนของไฟล์) · BloodFlow ตัดขั้น claim ออกเองเมื่อเป็นภาษาอังกฤษ
     bloodStory: design.bloodStory.map((b) => ({ ...b, ...({
       enter: { tab: 'In the blood', title: 'Into the bloodstream', text: 'LDL “bad cholesterol” floats in the blood · Illustration' },
-      melt: { tab: 'Melts', title: 'The softgel slowly melts', text: 'The oil inside flows out with the blood · Illustration' },
+      oil: { tab: 'Oil', title: 'BetaOil’s oil flows with the blood', text: 'Illustration' },
       inside: { tab: 'Inside', title: '3 plant oils', text: 'With rice extract, phytosterol, vitamin C and vitamin E.' },
       claim: {},
       care: { tab: 'Daily care', title: 'Take it alongside healthy habits', text: 'Watch your diet, exercise and keep your check-ups. If your doctor prescribed cholesterol medicine, keep taking it as prescribed.' },
