@@ -9,17 +9,15 @@
 // เนื้อหาความรู้และกฎ อย.: src/data/body.ts (ข้อความเดียวกับหน้า /body/<id>/ ไม่ใช่สรรพคุณสินค้า)
 import Base from '@/layouts/Base.astro';
 import Pic from '@/components/ui/Pic.astro';
-import { bodyPoints, bodyImage } from '@/data/body';
+import { bodyPoints, bodyImage, bodyFocus } from '@/data/body';
 import OrganTabs from '@/components/body/OrganTabs.astro';
 import { bodyReviews, SHOW_HEALTH_STORIES, reviewNote } from '@/data/reviewGlobe';
 import { brand } from '@/data/site';
 
 // คีย์ในฉาก 3D → id หน้าอวัยวะ
 const sceneKey: Record<string, string> = { nape: 'neck' }; // ที่เหลือใช้ชื่อเดียวกัน
-// หน้าทั้งร่างเน้น 4 จุดที่เกี่ยวกับเบต้าออยล์ (ขอ 27 ธ.ค. 2569 "ดูรก อยากให้เน้น beta oil"): ท้ายทอย หัวใจ = อาการที่แนะนำเบต้าออยล์ใน body.ts · สมอง ปลายมือ = จุดที่ลูกค้าเบต้าออยล์เล่าไว้ในรีวิว
-// จุดที่เหลืออยู่ในปุ่ม "อวัยวะอื่น" และแตะบนตัวหุ่นได้เหมือนเดิม
-const focus: Record<string, string> = { brain: 'มึนหัว', nape: 'ปวดตึง ปวดหัว', heart: 'ไขมันในเลือดสูง', hand: 'ชาปลายมือ' };
-const items = bodyPoints.map((p, i) => ({ hi: focus[p.id], k: sceneKey[p.id] ?? p.id, id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
+// หน้าทั้งร่างเน้น 4 จุดที่เกี่ยวกับเบต้าออยล์ (bodyFocus) จุดที่เหลืออยู่ในปุ่ม "อวัยวะอื่น" และแตะบนตัวหุ่นได้เหมือนเดิม
+const items = bodyPoints.map((p, i) => ({ hi: bodyFocus[p.id], k: sceneKey[p.id] ?? p.id, id: p.id, n: i + 1, name: p.name, x: p.x, y: p.y, cap: p.cap }));
 const main = items.filter((it) => it.hi);
 // แผ่นรีวิว (wireframe 3.1c): รีวิวจริงที่มีรูปในเว็บ (src/data/reviewGlobe.json) แยกตามจุดที่ลูกค้าพูดถึง
 // SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด เหมือนลูกโลกรีวิว ไม่บอกชื่ออาการ

@@ -41,6 +41,10 @@ export interface BodyPoint {
   approved?: { slug: string; copy: string; adNo: string }[]; // สินค้าที่มีใบอนุญาตโฆษณาให้พูดกับจุดนี้ได้ (slug จาก products.ts, ข้อความตรงคำ, เลข ฆอ.)
 }
 
+// 4 จุดที่เกี่ยวกับเบต้าออยล์ ใช้ทั้งหน้าแรกและหน้า 3D (ขอ 27 ธ.ค. 2569 "ดูรก อยากให้เน้น beta oil") · id → อาการสั้นๆ ใต้ชื่อ
+// ท้ายทอย หัวใจ = มีอาการที่แนะนำเบต้าออยล์ใน signs ด้านล่าง · สมอง ปลายมือ = จุดที่ลูกค้าเบต้าออยล์เล่าไว้ในรีวิว
+export const bodyFocus: Record<string, string> = { brain: 'มึนหัว', nape: 'ปวดตึง ปวดหัว', heart: 'ไขมันในเลือดสูง', hand: 'ชาปลายมือ' };
+
 export const bodyPoints: BodyPoint[] = [
   {
     id: 'brain', name: 'สมอง', en: 'Brain', x: 50, y: 7, zoom: 2.4,
