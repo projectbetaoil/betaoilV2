@@ -19,7 +19,7 @@ export interface Award {
 
 export const awardList: Award[] = [
   {
-    id: 'davinci', img: 'davinci-gold', tone: 'gold', year: 2023,
+    id: 'davinci', img: 'davinci-front', tone: 'gold', year: 2023,
     medal: ['เหรียญทอง', 'Gold Medal'],
     event: ['The 4th All American DAVINCI International Innovation and Invention Expo', 'The 4th All American DAVINCI International Innovation and Invention Expo'],
     short: ['DAVINCI Expo', 'DAVINCI Expo'],
