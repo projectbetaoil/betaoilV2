@@ -14,7 +14,7 @@ function addMapCss() {
   document.head.prepend(st);
 }
 import { dprCap, isHigh, isLow } from '@/lib/quality';
-import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, abroad, abroadColor, SHOW_HEALTH_STORIES, SHOW_CONDITIONS, conditionLabel, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
+import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, noReviewColor, abroad, abroadColor, SHOW_HEALTH_STORIES, SHOW_CONDITIONS, conditionLabel, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 const IMG = '/images/reviews/';
@@ -71,8 +71,8 @@ export function mountReviewGlobe(root: HTMLElement) {
         { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#e6e4dd' } },
         { id: 'abroad', type: 'fill', source: 'abroad', paint: { 'fill-color': abroadColor } },
         { id: 'abroad-line', type: 'line', source: 'abroad', paint: { 'line-color': '#d9b400', 'line-width': 1.2 } },
-        { id: 'prov-base', type: 'fill', source: 'prov', paint: { 'fill-color': '#fffbea' } }, // ทั้งประเทศสว่างกว่าเพื่อนบ้าน เห็นไทยเต็มแผ่น
-        { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#d8d2c0', 'line-width': 0.7 } },
+        { id: 'prov-base', type: 'fill', source: 'prov', paint: { 'fill-color': noReviewColor } }, // ทั้งประเทศสว่างกว่าเพื่อนบ้าน เห็นไทยเต็มแผ่น
+        { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#e3cf7c', 'line-width': 0.7 } },
         { id: 'prov-on', type: 'fill', source: 'prov', paint: { 'fill-color': reviewLevels[0].color } },
         { id: 'prov-on-line', type: 'line', source: 'prov', paint: { 'line-color': '#fff', 'line-width': 1.3 } },
       ],
@@ -309,16 +309,19 @@ export function mountReviewGlobe(root: HTMLElement) {
 
   bindCommon(() => { paint(); draw(); map.flyTo({ ...home(), duration: still ? 0 : 1200, essential: true }); });
   map.on('click', hideCard);
-  // ชี้ (คอม) หรือแตะ (มือถือ) ที่จังหวัด: บอกชื่อและจำนวนรีวิว
+  // ชี้ (คอม) หรือแตะ (มือถือ) ที่จังหวัด: บอกชื่อและจำนวนรีวิว (จังหวัดที่ยังไม่มีก็บอกตรงๆ)
   const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'rg-tip', offset: 12 });
   const tipAt = (e: maplibregl.MapMouseEvent) => {
-    const name = map.getLayer('prov-on') && map.queryRenderedFeatures(e.point, { layers: ['prov-on'] })[0]?.properties.name;
-    const p = counts.get(name);
-    if (p) tip.setLngLat(e.lngLat).setHTML(`<b>${esc(p.th)}</b> ${p.n} เรื่อง`).addTo(map); else tip.remove();
+    const f = map.getLayer('prov-base') && map.queryRenderedFeatures(e.point, { layers: ['prov-base'] })[0]?.properties;
+    if (!f) { tip.remove(); return; }
+    const n = counts.get(f.name)?.n, any = reviewCases.some((c) => provinceEn[c.province] === f.name);
+    tip.setLngLat(e.lngLat).setHTML(`<b>${esc(f.th)}</b> ${n ? `${n} เรื่อง` : any ? 'ไม่มีรีวิวในกลุ่มนี้' : 'ยังไม่มีรีวิว'}`).addTo(map);
   };
-  map.on('mousemove', tipAt);
   map.on('click', tipAt);
-  map.on('mouseout', () => tip.remove());
+  if (matchMedia('(hover: hover)').matches) { // จอสัมผัสส่ง mouseout ตามหลังการแตะทันที ป้ายจะหายก่อนได้อ่าน
+    map.on('mousemove', tipAt);
+    map.on('mouseout', () => tip.remove());
+  }
   map.on('movestart', () => tip.remove());
   map.on('moveend', () => { if (!ctrlPanning) draw(); }); // ระหว่าง Ctrl+ลาก ไม่วาดหมุดใหม่ทุกเฟรม วาดทีเดียวตอนปล่อย
 
