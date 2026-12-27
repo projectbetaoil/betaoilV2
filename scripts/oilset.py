@@ -35,7 +35,8 @@ def out(n,im):   # ตัดขอบใส แล้วบอกตำแหน
     b=im.getchannel('A').point(lambda v:255*(v>6)).getbbox(); t=im.crop(b)
     t.save(f'{DST}/{n}.webp',quality=84,method=6); t.save(f'{DST}/{n}.avif',quality=64,speed=4)
     info[n]=dict(w=t.width,h=t.height,l=round(b[0]/W*100,1),t=round(b[1]/H*100,1),s=round(t.width/W*100,1))
-out('gel',m); ring.save(f'{DST}/ring.webp',quality=86,method=6); ring.save(f'{DST}/ring.avif',quality=66,speed=4)
+out('shell',m);  # แล้วรัน scripts/oilgel.mjs เพื่อสร้าง gel (เม็ดที่มีน้ำมันข้างใน) ตำแหน่งเดียวกัน
+ring.save(f'{DST}/ring.webp',quality=86,method=6); ring.save(f'{DST}/ring.avif',quality=66,speed=4)
 for k,d in enumerate(drops): d.save(f'{DST}/drop-{k+1}.webp',quality=90); print('drop',d.size)
 for n,p,x,y,w,r in L: out(n,put(new(),o(p),x,y,w,r))
 print(json.dumps(info,indent=0))
