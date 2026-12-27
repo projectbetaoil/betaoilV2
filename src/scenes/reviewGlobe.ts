@@ -67,9 +67,9 @@ export function mountReviewGlobe(root: HTMLElement) {
       },
       layers: [
         { id: 'sea', type: 'background', paint: { 'background-color': '#cfe3f3' } },
-        { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#ece5d6' } },
-        { id: 'prov-base', type: 'fill', source: 'prov', paint: { 'fill-color': '#fdf1cd' } }, // ทั้งประเทศสว่างกว่าเพื่อนบ้าน เห็นไทยเต็มแผ่น
-        { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#dcc692', 'line-width': 0.7 } },
+        { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#e6e4dd' } },
+        { id: 'prov-base', type: 'fill', source: 'prov', paint: { 'fill-color': '#fffbea' } }, // ทั้งประเทศสว่างกว่าเพื่อนบ้าน เห็นไทยเต็มแผ่น
+        { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#d8d2c0', 'line-width': 0.7 } },
         { id: 'prov-on', type: 'fill', source: 'prov', paint: { 'fill-color': reviewLevels[0].color } },
         { id: 'prov-on-line', type: 'line', source: 'prov', paint: { 'line-color': '#fff', 'line-width': 1.3 } },
       ],

@@ -60,10 +60,10 @@ export const careHeadline = { lead: 'ดูแลกว่า', num: '2 ล้�
 // ระดับสีบนแผนที่: นับจำนวนรีวิวต่อจังหวัด (ไม่ใช่ยอดขาย) ยิ่งเยอะยิ่งเข้ม
 // ใช้ทั้งแผนที่ (src/scenes/reviewGlobe.ts) และคำอธิบายสี (ReviewGlobe.astro) · min = จำนวนต่ำสุดของช่วง
 export const reviewLevels = [
-  { min: 1, label: '1', color: '#f9cb4a' },
-  { min: 2, label: '2-3', color: '#e8930c' },
-  { min: 4, label: '4-5', color: '#b9520c' },
-  { min: 6, label: '6+', color: '#6b1f08' },
+  { min: 1, label: '1', color: '#ffee8a' },
+  { min: 2, label: '2-3', color: '#ffd91f' },
+  { min: 4, label: '4-5', color: '#fab900' },
+  { min: 6, label: '6+', color: '#ec9c00' },
 ];
 /** จังหวัดที่มีรีวิวมากที่สุด เรียงจากมากไปน้อย */
 export const topProvinces = [...reviewCases.reduce((m, c) => m.set(c.province, (m.get(c.province) ?? 0) + 1), new Map<string, number>())]
