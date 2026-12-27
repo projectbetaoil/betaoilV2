@@ -112,9 +112,11 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const inset = { x: 0, y: 0 }, insetNow = { x: 0, y: 0 };
   const applyInset = () => { if (insetNow.x || insetNow.y) camera.setViewOffset(W(), H(), insetNow.x, insetNow.y, W(), H()); else camera.clearViewOffset(); };
 
+  let crop = 1; // ส่วนของหุ่นจากหัวลงมาที่อยากให้เห็นในมุมทั้งร่าง (มือถือซูมครึ่งบน)
   const homeView = () => {
     const tanV = Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
     const s = bodyBox.getSize(new THREE.Vector3()), c = bodyBox.getCenter(new THREE.Vector3());
+    s.y *= crop; c.y = bodyBox.max.y - s.y / 2;
     // พื้นที่ที่แผงด้านล่าง/ด้านข้างไม่ได้บัง (มือถือ: แผงเลือกจุดอยู่ครึ่งล่าง หุ่นต้องพอดีครึ่งบน)
     // inset.y > 0 (มือถือ): เว้นหัวจอ 64px ให้ปุ่มกลับ/ชื่อหน้า ด้วย (หน้าเลื่อนศูนย์กลางลงตามที่หน้าเว็บส่งมา)
     const fh = Math.max(.3, (H() - 2 * inset.y - (inset.y ? 128 : 0)) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
@@ -135,10 +137,10 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     if (k === 'neck') goal.pos.set(c.x - d * .8, c.y + s.y * .1, c.z - d * .6); // ท้ายทอย: มองจากด้านหลังเฉียงๆ
   };
 
-  function setInset(x: number, y: number) {
+  function setInset(x: number, y: number, c = 1) {
     // แผงเปลี่ยนขนาด (ฟอนต์โหลดเสร็จ หมุนจอ): จัดมุมกล้องใหม่ให้พอดีพื้นที่ที่เหลือ
-    const changed = Math.abs(x - inset.x) > 1 || Math.abs(y - inset.y) > 1;
-    inset.x = x; inset.y = y;
+    const changed = Math.abs(x - inset.x) > 1 || Math.abs(y - inset.y) > 1 || c !== crop;
+    inset.x = x; inset.y = y; crop = c;
     if (changed && bodyBox.isEmpty() === false) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } if (reduced) { insetNow.x = x; insetNow.y = y; applyInset(); } kick(); }
   // snap: ข้ามการบินกล้องและการจาง (ใช้ตอนเปิดหน้ามาที่อวัยวะเลย จะได้ไม่เห็นทั้งร่างซ้อนกับอวัยวะระหว่างบิน)
   let snap = false;

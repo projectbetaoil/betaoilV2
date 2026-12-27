@@ -53,13 +53,15 @@ const reviews = bodyReviews;
 
     <!-- ป้ายชื่ออวัยวะเรียงสองข้างหุ่น มีเส้นลากไปหาจุดบนตัว (ตำแหน่งมาจากฉาก 3D ทุกเฟรม) · มีหลายจุดแต่ป้ายไม่ทับกัน -->
     <div class="ib-hots" id="ib-hots">
-      <svg aria-hidden="true">{main.map((it) => <g data-k={it.k}><line /><circle r="7" /></g>)}</svg>
+      <svg aria-hidden="true">{main.map((it, i) => <g data-k={it.k}><line /><circle r="7" /><text>{i + 1}</text></g>)}</svg>
       {main.map((it) => <button type="button" class="ib-hot" data-k={it.k} aria-label={`ซูมดู${it.name}`}><b>{it.name}</b>{it.hi}</button>)}
     </div>
 
     <!-- ทั้งร่าง: หัวเรื่องกับปุ่มเปิดรายการอวัยวะอื่น (รายการปิดไว้ก่อน ไม่รก) -->
     <div class="ib-ui">
       <div class="ib-lead"><img src="/images/products/beta-oil/box.webp" width="900" height="642" alt="กล่องเบต้าออยล์" /><h2>จุดที่เกี่ยวกับ<br /><span class="g">เบต้าออยล์</span></h2><p>แตะป้ายเพื่อดูอาการและผลิตภัณฑ์</p></div>
+      <!-- มือถือ: 4 จุดเป็นการ์ดใต้หุ่น เลขตรงกับจุดบนตัว ป้ายจะได้ไม่ทับหุ่น -->
+      <ol class="ib-four" id="ib-four">{main.map((it, i) => <li><button type="button" data-k={it.k}><i>{i + 1}</i><span><b>{it.name}</b><small>{it.hi}</small></span></button></li>)}</ol>
       <article class="ib-card" id="ib-card">
         <h2>เลือกอวัยวะ</h2>
         <ol class="ib-pick">
@@ -148,7 +150,7 @@ const reviews = bodyReviews;
   if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
   else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 0.8 MB)';
 
-  let api: { select(k: string, instant?: boolean): void; release(): void; dispose(): void; resume(): void; setMood(m: [string, number] | null): void; setInset(x: number, y: number): void; home(): void } | null = null;
+  let api: { select(k: string, instant?: boolean): void; release(): void; dispose(): void; resume(): void; setMood(m: [string, number] | null): void; setInset(x: number, y: number, crop?: number): void; home(): void } | null = null;
   const sheet = $('ib-sheet');
   const mini = $('ib-mini');
   // ---------- แผ่นรีวิว ----------
@@ -178,6 +180,7 @@ const reviews = bodyReviews;
   sheet.querySelectorAll<HTMLElement>('[data-next-point]').forEach((b) => b.addEventListener('click', () => go(items[(items.findIndex((i) => i.k === cur) + 1) % items.length].k)));
   const wide = matchMedia('(min-width: 900px)');
   const flat = matchMedia('(min-width: 600px) and (max-width: 899px) and (max-height: 500px)'); // มือถือแนวนอน: ภาพซ้าย ข้อมูลขวา
+  const phone = matchMedia('(max-width: 599px)'), four = $('ib-four'); // มือถือแนวตั้ง: ทั้งร่างซูมครึ่งบน
   let cur = 'all';
   // เปิดมาจากหน้าแรก /body/3d/?p=<id> (หรือหน้าอวัยวะเดิมที่ส่งต่อมา) → เลือกอวัยวะนั้นเลย
   let initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
@@ -239,7 +242,7 @@ const reviews = bodyReviews;
     if (credit) ib.style.setProperty('--ib-credit-h', `${credit.offsetHeight + 16}px`);
     // มือถือ ทั้งร่าง: แผงเลือก 6 จุดอยู่ครึ่งล่าง → หุ่นย่อลงอยู่ในพื้นที่ด้านบน ไม่ถูกบัง
     // มือถือ ทั้งร่าง: หุ่นอยู่ในพื้นที่ระหว่างแถบปุ่มกลับ (64px ดู homeView) กับแถบ ‹ ทั้งร่าง › ด้านล่าง ไม่ถูกบัง
-    if (k === 'all') return wide.matches ? [0, 0] : [0, (ib.clientHeight - nav.getBoundingClientRect().top + ib.getBoundingClientRect().top + 4 - 64) / 2];
+    if (k === 'all') return wide.matches ? [0, 0] : [0, (ib.clientHeight - ((phone.matches && four.offsetHeight ? four : nav).getBoundingClientRect().top) + ib.getBoundingClientRect().top + 4 - 64) / 2];
     // อวัยวะ: ตอนมีภาพซูมอยู่ขวาล่าง อวัยวะเยื้องซ้าย · ไม่มีภาพซูมอยู่กลางพื้นที่ว่าง
     const moving = lens();
     // จอคอม: มีภาพซูม = อวัยวะอยู่กลางครึ่งซ้าย ภาพซูมอยู่ครึ่งขวา ไม่ทับกัน
@@ -248,12 +251,14 @@ const reviews = bodyReviews;
     const free = ib.clientHeight - sheet.offsetHeight;
     return [moving ? ib.clientWidth * .16 : 26, ib.clientHeight / 2 - free * (moving ? .4 : .5)];
   };
+  // มือถือแนวตั้ง: ยิ่งพื้นที่เตี้ย ยิ่งซูมช่วงบน หุ่นจะไม่เล็กจนจุดซ้อนกัน
+  const cropFor = (y: number) => (phone.matches ? Math.max(.4, Math.min(.68, (ib.clientHeight - 2 * y - 128) / 600)) : 1);
   const go = (k: string, instant = false) => {
     setList(false);
     if (!api) return show(k);
-    show(k); const [x, y] = insetFor(k); api.setInset(x, y); api.select(k, instant);
+    show(k); const [x, y] = insetFor(k); api.setInset(x, y, cropFor(y)); api.select(k, instant);
   };
-  const reInset = () => { if (api && ib.dataset.state === 'ready') { const [x, y] = insetFor(cur); api.setInset(x, y); } };
+  const reInset = () => { if (api && ib.dataset.state === 'ready' && !(cur === 'all' && 'list' in ib.dataset)) { const [x, y] = insetFor(cur); api.setInset(x, y, cropFor(y)); } };
   addEventListener('resize', reInset);
   // แผงสูงขึ้น/ลดลงเอง (เช่นฟอนต์ไทยโหลดเสร็จทีหลัง) → จัดหุ่นให้พอดีพื้นที่อีกครั้ง
   if ('ResizeObserver' in window) new ResizeObserver(reInset).observe(nav);
@@ -261,6 +266,7 @@ const reviews = bodyReviews;
   const stepOrg = (d: number) => go(items[(items.findIndex((i) => i.k === cur) + d + items.length) % items.length].k);
   sheet.querySelectorAll<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => stepOrg(Number(b.dataset.step))));
   document.querySelectorAll<HTMLElement>('[data-home]').forEach((b) => b.addEventListener('click', () => go('all')));
+  four.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => go(b.dataset.k!)));
   document.querySelectorAll<HTMLAnchorElement>('.ib-pick a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(a.dataset.k!); }));
   addEventListener('keydown', (e) => {
     if (ib.dataset.state !== 'ready') return;
@@ -291,7 +297,7 @@ const reviews = bodyReviews;
 
   // ป้ายชื่อสองข้างหุ่น: ข้างซ้าย/ขวาคงที่ เรียงตามความสูงของอวัยวะ ห่างกันพอให้แตะง่าย แล้วลากเส้นไปหาจุดบนตัว
   const hots = $('ib-hots'), LEFT = ['brain', 'heart'];
-  const tags = [...hots.querySelectorAll<HTMLButtonElement>('.ib-hot')].map((el) => { const g = hots.querySelector(`g[data-k="${el.dataset.k}"]`)!; return { k: el.dataset.k!, el, line: g.querySelector('line')!, dot: g.querySelector('circle')! }; });
+  const tags = [...hots.querySelectorAll<HTMLButtonElement>('.ib-hot')].map((el) => { const g = hots.querySelector(`g[data-k="${el.dataset.k}"]`)!; return { k: el.dataset.k!, el, line: g.querySelector('line')!, dot: g.querySelector('circle')!, num: g.querySelector('text')! }; });
   type P = { x: number; y: number };
   let spots: Record<string, P> = {}, ends: Record<string, P> = {}, laid = '';
   tags.forEach((t) => t.el.addEventListener('click', () => go(t.k)));
@@ -327,7 +333,7 @@ const reviews = bodyReviews;
     spots = at;
     // จัดป้ายใหม่เมื่อจอหรือแผงเปลี่ยนขนาด ไม่จัดตอนหมุนหุ่น (ป้ายอยู่นิ่ง เส้นขยับตาม)
     const key = [ib.clientWidth, ib.clientHeight, nav.offsetTop, document.fonts?.status].join(); if (key !== laid) { laid = key; layTags(); }
-    for (const t of tags) { const a = at[t.k], b = ends[t.k]; t.line.setAttribute('x1', a.x.toFixed(1)); t.line.setAttribute('y1', a.y.toFixed(1)); t.line.setAttribute('x2', b.x.toFixed(1)); t.line.setAttribute('y2', b.y.toFixed(1)); t.dot.setAttribute('cx', a.x.toFixed(1)); t.dot.setAttribute('cy', a.y.toFixed(1)); }
+    for (const t of tags) { const a = at[t.k], b = ends[t.k]; t.line.setAttribute('x1', a.x.toFixed(1)); t.line.setAttribute('y1', a.y.toFixed(1)); t.line.setAttribute('x2', b.x.toFixed(1)); t.line.setAttribute('y2', b.y.toFixed(1)); t.dot.setAttribute('cx', a.x.toFixed(1)); t.dot.setAttribute('cy', a.y.toFixed(1)); t.num.setAttribute('x', a.x.toFixed(1)); t.num.setAttribute('y', a.y.toFixed(1)); }
   };
   // แตะบนตัวหุ่นตรงอวัยวะ = เลือกจุดที่ใกล้ที่สุด (ลากหมุนหุ่นไม่นับ)
   const stage = $('ib-stage'); let down: P | null = null;
@@ -419,6 +425,7 @@ const reviews = bodyReviews;
   .ib-hots circle { fill: #fff; stroke: #b3261e; stroke-width: 3; }
   .ib[data-tight] .ib-hots circle { r: 4px; }
   .ib[data-tight] .ib-hots :is(line, .ib-hot) { display: none; }
+  .ib-hots text, .ib-four { display: none; }
   .ib-hot { position: absolute; left: 0; top: 0; min-height: 44px; height: 60px; padding: 0 16px; border: 0; border-radius: 18px; background: #fff; color: #5a4526; font: inherit; font-size: 16px; line-height: 1.25; text-align: left; white-space: nowrap; box-shadow: 0 3px 10px rgb(60 40 0 / .2); cursor: pointer; pointer-events: auto; }
   .ib-hot b { display: block; font-size: 20px; color: #2b1a0c; }
   .ib-hot:hover { background: #fff3da; }
@@ -538,7 +545,7 @@ const reviews = bodyReviews;
     .ib { top: var(--hd, 56px); z-index: 1; --sh: calc((100svh - var(--hd, 56px)) * .56); }
     .ib-sheet { left: 0; right: 0; bottom: 0; height: var(--sh); border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px -14px rgb(80 60 20 / .4); }
     .ib-mo { top: 0; bottom: var(--sh); }
-    .ib-mo button { left: 16px; right: auto; top: 70px; bottom: auto; } /* ใต้ปุ่มกลับ ไม่บังภาพซูมกับป้ายชื่อ */
+    .ib-mo button { right: 76px; top: 14px; bottom: auto; } /* ข้างหุ่นจิ๋ว ไม่บังอวัยวะ ภาพซูม และป้ายชื่อ */
     .ib:not([data-sel="all"]) :is(.ib-ui, .ib-brand) { display: none; }
     .ib:not([data-sel="all"]) .ib-credit { display: none; }
     /* ดูอวัยวะ: ปุ่มกลับเหลือลูกศร ไม่ทับอวัยวะ */
@@ -555,6 +562,26 @@ const reviews = bodyReviews;
     .ib-credit summary { padding: 2px 4px; }
     .ib-credit details[open] { display: block; }
   }
+  /* มือถือแนวตั้ง หน้าทั้งร่าง (ขอ 27 ธ.ค. 2569 "ในมือถือยังไม่ค่อยสวย"): หุ่นใหญ่ขึ้นเห็นครึ่งบน ไม่มีป้ายทับ · 4 จุดเป็นการ์ดด้านล่าง */
+  @media (max-width: 599px) {
+    .ib[data-sel="all"] .ib-brand b { display: none; }
+    .ib[data-sel="all"] .ib-brand .mb { font-size: 20px; line-height: 1.25; }
+    .ib .ib-hots :is(line, .ib-hot) { display: none; }
+    .ib .ib-hots circle { r: 12px; fill: #b3261e; stroke: #fff; stroke-width: 2.5; }
+    .ib-hots text { display: block; fill: #fff; font-size: 15px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+    .ib-ui::before { content: ''; position: absolute; z-index: -1; inset: -70px -16px -140px; background: linear-gradient(transparent, #f8e9cb 78px); pointer-events: none; }
+    .ib[data-state="ready"][data-sel="all"]:not([data-list]) .ib-four { display: grid; }
+    .ib-four { list-style: none; width: 100%; margin: 0; padding: 0; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ib-four button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 6px 10px; border: 0; border-radius: 16px; background: #fffdf6; box-shadow: 0 2px 8px rgb(90 60 10 / .14); color: #5a4526; font: inherit; font-size: 16px; line-height: 1.25; text-align: left; }
+    .ib-four b { display: block; font-size: 19px; color: #2b1a0c; }
+    .ib-four small { font-size: inherit; }
+    .ib-four i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #b3261e; color: #fff; font-style: normal; font-size: 15px; font-weight: 700; }
+    .ib-four button:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+    .ib-nav { width: 100%; } .ib-nav > * { flex: 1 1 auto; justify-content: center; }
+  }
+  @media (max-width: 599px) and (max-height: 700px) { .ib-four small { display: none; } .ib-four button { min-height: 48px; } .ib .ib-hots circle { r: 10px; } .ib-hots text { font-size: 13px; } }
+  @media (max-width: 359px) { .ib[data-sel="all"] .ib-brand .mb { font-size: 17px; } .ib[data-sel="all"] .ib-top { gap: 10px; } }
+  @media (max-width: 379px) { .ib-four button { padding: 6px; gap: 7px; font-size: 15px; } .ib-four i { width: 24px; height: 24px; } .ib-prod { font-size: 17px; } .ib-list { padding: 0 12px; } }
   /* มือถือแนวนอน: ภาพซ้าย แผงข้อมูลขวาเต็มความสูง */
   @media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
     .ib-sheet { left: auto; top: 0; width: 52%; height: auto; border-radius: 20px 0 0 20px; }
