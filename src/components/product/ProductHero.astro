@@ -34,7 +34,8 @@ const first = packs[0];
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 const boxesT = (n: number) => (isBeta ? t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`) : `${n} ${unit}`);
 const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 0);
-const best = packs.reduce((a, b) => (b.price! / b.boxes < a.price! / a.boxes ? b : a)); // ใช้เลือกป้าย "คุ้มที่สุด" เท่านั้น ไม่แสดงตัวเลข
+const rate = (p: (typeof packs)[number]) => p.price! / p.boxes;
+const best = packs.reduce((a, b) => (rate(b) < rate(a) ? b : a)); // ใช้เลือกป้าย "คุ้มที่สุด" เท่านั้น ไม่แสดงตัวเลข
 // ราคาเทียบ (ขีดฆ่า): ชุด 1 กล่องใช้ราคาเต็มตามฉลาก · ชุดใหญ่ใช้ราคา 1 กล่อง × จำนวนกล่อง (ส่วนต่าง = ที่ประหยัด)
 const was = (p: (typeof packs)[number]) => (p.boxes === 1 ? p.compareAt ?? null : base ? base * p.boxes : null);
 // ป้ายบนปุ่มชุด: ตั้งเองใน site.ts (badge) · ไม่ตั้ง = ชุดที่ราคาต่อกล่องต่ำสุดได้ "คุ้มที่สุด"
