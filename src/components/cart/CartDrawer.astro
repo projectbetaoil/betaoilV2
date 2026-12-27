@@ -250,7 +250,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   /* รายการสินค้าในลิ้นชัก: การ์ดขาวบนพื้นครีม */
   .cd .cl-list { display: grid; gap: 10px; }
   .cd .cl { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-areas: "img info total" "img step del"; gap: 8px 12px; padding: 12px; border: 1px solid #f1e6d6; border-bottom: 1px solid #f1e6d6; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgb(80 50 20 / .04); }
-  .cd .cl-img { align-self: center; }
+  .cd .cl-img { align-self: stretch; display: grid; place-items: center; background: var(--gradient-cream); }
   .cd .cl-img img { width: 84px; height: 84px; }
   .cd .cl-info { align-self: start; }
   .cd .cl-name { font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--oil); text-transform: uppercase; }
@@ -272,7 +272,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .cd-extra-h span { font-size: 16px; color: var(--muted); }
   .cd-extra ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .cd-extra li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "img name add" "img meta add" "img save add"; gap: 0 12px; align-items: center; padding: 10px 12px 10px 10px; border: 1px solid #f1e6d6; border-radius: 16px; background: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
-  .cd-extra img { grid-area: img; width: 56px; height: 56px; padding: 4px; object-fit: contain; border-radius: 12px; background: #f6f2ea; }
+  .cd-extra img { grid-area: img; width: 56px; height: 56px; padding: 4px; object-fit: contain; border-radius: 12px; background: var(--gradient-cream); }
   .cd-extra .x-name { grid-area: name; font-size: 18px; font-weight: 600; line-height: 1.3; }
   .cd-extra .x-name small { display: block; font-size: 15px; color: var(--oil); }
   .cd-extra .x-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; line-height: 1.4; }
