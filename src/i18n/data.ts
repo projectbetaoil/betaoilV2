@@ -191,7 +191,7 @@ const faqGroupsEn = [
   },
 ];
 // ลำดับและจำนวนข้อต้องตรงกับฉบับไทย (หน้าสินค้าเลือกข้อด้วยตำแหน่ง)
-export function faqFor(lang: Lang) {
+export function faqFor(lang: Lang): { faqGroups: { group: string; items: faqTh.FaqItem[] }[]; faq: faqTh.FaqItem[] } {
   if (lang !== 'en') return { faqGroups: faqTh.faqGroups, faq: faqTh.faq };
   const groups = faqGroupsEn.map((g) => ({ ...g, items: g.items.filter((f) => !f.a.startsWith('Pending')) })).filter((g) => g.items.length);
   return { faqGroups: groups, faq: groups.flatMap((g) => g.items) };
