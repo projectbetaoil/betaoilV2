@@ -18,10 +18,9 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 ---
 <link rel="preload" href={mark} as="font" type="font/woff2" crossorigin />
 <style is:inline set:html={fonts}></style>
-<p style="margin:0;background:#B3261E;color:#fff;text-align:center;font-weight:700;font-size:16px;line-height:1.4;padding:6px 10px;position:fixed;left:0;right:0;bottom:0;z-index:99">ฉบับร่างให้หัวหน้าตรวจ ข้อความยังไม่ได้รับอนุมัติ</p>
 <section class="hero">
 <div class="opening" data-opening>
-<div id="track"><div id="stage" class="lite pre">
+<div id="track"><div id="stage" class="lite pre"><p style="position:absolute;left:0;right:0;top:0;z-index:20;margin:0;background:#B3261E;color:#fff;text-align:center;font:700 13px/18px sans-serif">ฉบับร่างให้หัวหน้าตรวจ ข้อความยังไม่ได้รับอนุมัติ</p>
   <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
   <!-- เฟรมแรกของวิดีโอ (clip-p / clip-w) เป็นภาพนิ่งภาพเดียว: ขึ้นทันทีโดยไม่รอโค้ด แล้ววิดีโอเล่นต่อจากภาพเดียวกัน · จอที่วิดีโอไม่พอดีสัดส่วนใช้ภาพแยกชิ้นข้างล่าง (source data-off = ยังไม่โหลด) -->
   <picture id="open"><source media="(min-aspect-ratio:142/100)" srcset={img('open-w.webp')}><source media="(min-aspect-ratio:661/1000)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img id="m0" src={img('open-p.webp')} alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} fetchpriority="high"></picture>
