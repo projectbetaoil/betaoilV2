@@ -24,7 +24,7 @@ const colors = ['#e0b02c', '#8a9440', '#b9772f'];
 const rows: { name: string; mg: number; color: string; parts?: Item[] }[] = [
   ...oils.map((o, i) => ({ name: o.name, mg: o.mg, color: colors[i] })),
   { name: t(`สารสกัดจากข้าว วิตามิน และอื่นๆ รวม ${extras.length} ชนิด`, `Rice extract, vitamins and others, ${extras.length} in total`), mg: sum(extras), color: '#6b4f12', parts: extras },
-  { name: t('เปลือกแคปซูล', 'Capsule shell'), mg: sum(shell), color: '#e6d6b0', parts: shell },
+  { name: t('เปลือกซอฟต์เจล', 'Capsule shell'), mg: sum(shell), color: '#e6d6b0', parts: shell },
 ];
 const total = sum(rows);
 ---
@@ -36,13 +36,13 @@ const total = sum(rows);
       <div class="lb-pic">
         <picture>
           <source type="image/avif" srcset="/images/product/box-1-trim-480.avif 480w, /images/product/box-1-trim-800.avif 800w" sizes="(min-width: 900px) 430px, 260px" />
-          <img src="/images/product/box-1-trim-800.webp" srcset="/images/product/box-1-trim-480.webp 480w, /images/product/box-1-trim-800.webp 800w" sizes="(min-width: 900px) 430px, 260px" width="800" height="789" alt={t('กล่อง BetaOil 10 แคปซูล', 'A box of BetaOil, 10 softgels')} loading="lazy" decoding="async" />
+          <img src="/images/product/box-1-trim-800.webp" srcset="/images/product/box-1-trim-480.webp 480w, /images/product/box-1-trim-800.webp 800w" sizes="(min-width: 900px) 430px, 260px" width="800" height="789" alt={t('กล่อง BetaOil 10 เม็ด', 'A box of BetaOil, 10 softgels')} loading="lazy" decoding="async" />
         </picture>
         <p>{product.packSize}</p>
       </div>
 
       <div class="lb-mix">
-        <h3>{t('ส่วนประกอบใน 1 แคปซูล', 'Ingredients per capsule')} <span>{total} {mg}</span></h3>
+        <h3>{t('ส่วนประกอบใน 1 ซอฟต์เจล', 'Ingredients per capsule')} <span>{total} {mg}</span></h3>
         <div class="lb-bar" aria-hidden="true">{rows.map((r) => <i style={`flex:${r.mg};background:${r.color}`}></i>)}</div>
         <ul class="lb-rows">
           {rows.map((r) => (

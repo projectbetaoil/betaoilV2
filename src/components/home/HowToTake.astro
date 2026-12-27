@@ -21,17 +21,17 @@ const D = '/images/design/howto/presenter';
         <source media="(min-width: 900px)" type="image/avif" srcset={`${D}-960.avif 960w, ${D}-1464.avif 1464w`} sizes="min(100vw, 1240px)" width="1464" height="1075" />
         <source media="(min-width: 900px)" type="image/webp" srcset={`${D}-960.webp 960w, ${D}-1464.webp 1464w`} sizes="min(100vw, 1240px)" width="1464" height="1075" />
         <source type="image/avif" srcset={`${D}-m-480.avif 480w, ${D}-m-860.avif 860w`} sizes="100vw" />
-        <img src={`${D}-m-860.webp`} srcset={`${D}-m-480.webp 480w, ${D}-m-860.webp 860w`} sizes="100vw" width="860" height="1015" alt={t('ผู้นำเสนอทาน BetaOil 1 แคปซูลกับน้ำเปล่า', 'Our presenter taking one BetaOil capsule with water')} loading="lazy" decoding="async" />
+        <img src={`${D}-m-860.webp`} srcset={`${D}-m-480.webp 480w, ${D}-m-860.webp 860w`} sizes="100vw" width="860" height="1015" alt={t('ผู้นำเสนอทาน BetaOil 1 เม็ดกับน้ำเปล่า', 'Our presenter taking one BetaOil capsule with water')} loading="lazy" decoding="async" />
       </picture>
     ) : (
       <picture class="htk-box">
         <source type="image/avif" srcset="/images/product/box-1-hero-480.avif 480w, /images/product/box-1-hero-800.avif 800w" sizes="(min-width: 900px) 440px, 70vw" />
-        <img src="/images/product/box-1-hero-800.webp" srcset="/images/product/box-1-hero-480.webp 480w, /images/product/box-1-hero-800.webp 800w" sizes="(min-width: 900px) 440px, 70vw" width="800" height="800" alt={t('กล่อง BetaOil 10 แคปซูล', 'A box of BetaOil, 10 softgels')} loading="lazy" decoding="async" />
+        <img src="/images/product/box-1-hero-800.webp" srcset="/images/product/box-1-hero-480.webp 480w, /images/product/box-1-hero-800.webp 800w" sizes="(min-width: 900px) 440px, 70vw" width="800" height="800" alt={t('กล่อง BetaOil 10 เม็ด', 'A box of BetaOil, 10 softgels')} loading="lazy" decoding="async" />
       </picture>
     )}
 
     <div class="htk-copy">
-      <h2 id="htk-h"><span class="htk-big">{t('วันละ 1 แคปซูล', '1 capsule a day')}</span><span class="htk-when">{t('ก่อนนอนทุกวัน', 'every night before bed')}<sup aria-hidden="true">*</sup></span></h2>
+      <h2 id="htk-h"><span class="htk-big">{t('วันละ 1 เม็ด', '1 capsule a day')}</span><span class="htk-when">{t('ก่อนนอนทุกวัน', 'every night before bed')}<sup aria-hidden="true">*</sup></span></h2>
       <a class="htk-btn" href={`${u('/products/beta-oil/')}#how-to`}>{t('วิธีทาน', 'How to take it')}<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path d="M3 9l6-6M4.5 3H9v4.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <p class="htk-note">{t(`* คำแนะนำจากร้าน ฉลากเขียนว่า "${product.dosage}"`, `* Our store’s suggestion. The label says: “${product.dosage}”`)}</p>
     </div>

@@ -44,7 +44,7 @@ const gels = [
       <a class="l l3" href={`/ingredients/${rice.slug}/`}><strong>น้ำมันรำข้าว</strong>{rice.mg} มก. ต่อเม็ด</a>
     </div>
 
-    <p class="big2 c" aria-hidden="true">รวมใน <b>1</b> แคปซูล</p>
+    <p class="big2 c" aria-hidden="true">รวมใน <b>1</b> ซอฟต์เจล</p>
 
     {/* น้ำมันไหลลงมา → แอ่ง → ก่อตัวเป็นกล่อง → แข็งเป็นกล่องจริง · ทุกชิ้นวางอิงขนาดกล่อง (--w) จึงตามกันทุกจอ */}
     <div class="boxwrap c">
@@ -60,7 +60,7 @@ const gels = [
       <picture class="blister pop" aria-hidden="true"><source type="image/avif" srcset={`${d}/blister-y.avif`} /><img src={`${d}/blister-y.webp`} width="284" height="501" alt="" loading="lazy" decoding="async" /></picture>
 
       <div class="solid">
-        <div class="box3d" role="img" aria-label="กล่อง BetaOil 10 แคปซูล">
+        <div class="box3d" role="img" aria-label="กล่อง BetaOil 10 เม็ด">
           <picture class="f front"><source type="image/avif" srcset={`${d}/box-front.avif 480w, ${d}/box-front@2x.avif 800w`} sizes="(max-width: 719px) 64vw, 400px" /><img src={`${d}/box-front.webp`} srcset={`${d}/box-front.webp 480w, ${d}/box-front@2x.webp 800w`} sizes="(max-width: 719px) 64vw, 400px" width="480" height="374" alt="" loading="lazy" decoding="async" /></picture>
           <picture class="f back"><source type="image/avif" srcset={`${d}/box-front.avif`} /><img src={`${d}/box-front.webp`} width="480" height="374" alt="" loading="lazy" decoding="async" /></picture>
           <picture class="f right"><source type="image/avif" srcset={`${d}/box-side.avif`} /><img src={`${d}/box-side.webp`} width="48" height="600" alt="" loading="lazy" decoding="async" /></picture>
@@ -81,7 +81,7 @@ const gels = [
     {/* ป้ายส่วนผสมแบบฉลากโภชนาการ (ไอเดียจาก freshmilk.ch) */}
     <div class="cap c">
       <table class="label">
-        <caption>ส่วนประกอบใน 1 แคปซูล</caption>
+        <caption>ส่วนประกอบใน 1 ซอฟต์เจล</caption>
         <tbody>
           {[canola, olive, rice, extract].map((i) => <tr><th scope="row">{i.name.replace('ธรรมชาติ', '')}</th><td>{i.mg} มก.</td></tr>)}
         </tbody>

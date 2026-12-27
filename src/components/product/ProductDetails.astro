@@ -36,7 +36,7 @@ const activeCount = oils.length + extras.length;
 // ตารางชื่อเต็มตามฉลาก
 const table = [
   { title: t(`ส่วนผสมสำคัญ ${activeCount} ชนิด`, `${activeCount} active ingredients`), items: [...oils.map((o) => ({ name: o.name, plain: undefined as string | undefined, mg: o.mg })), { name: rice.name, plain: undefined, mg: rice.mg }, ...others.map((o) => ({ name: o.name, plain: o.title !== o.name ? o.title : undefined, mg: o.mg }))] },
-  { title: t('เปลือกแคปซูล', 'Capsule shell'), items: inactive.map((i) => ({ name: i.name, plain: i.plain, mg: i.mg })) },
+  { title: t('เปลือกซอฟต์เจล', 'Capsule shell'), items: inactive.map((i) => ({ name: i.name, plain: i.plain, mg: i.mg })) },
 ];
 const itemCount = table.reduce((s, g) => s + g.items.length, 0);
 const perDay = Number(/(\d+)/.exec(product.dosage)?.[1] ?? 0) || null;
@@ -68,15 +68,15 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
 
 <section class="pd" aria-labelledby="pd-cap">
   <header class="pd-head">
-    <p class="pd-eyebrow">{t('ส่วนประกอบต่อ 1 แคปซูล', 'Per capsule')}</p>
-    <h2 id="pd-cap">{t(`ใน 1 แคปซูลมีอะไร`, 'What is in one capsule?')}</h2>
+    <p class="pd-eyebrow">{t('ส่วนประกอบต่อ 1 ซอฟต์เจล', 'Per capsule')}</p>
+    <h2 id="pd-cap">{t(`ใน 1 ซอฟต์เจลมีอะไร`, 'What is in one capsule?')}</h2>
     <p class="pd-lede">{t(`ส่วนผสม ${activeCount} ชนิดรวมอยู่ในเม็ดเดียว${perDay === 1 ? ' ทานวันละ 1 เม็ด ตัวเลขข้างล่างจึงเป็นปริมาณที่ได้ต่อวัน' : ''}`, `${activeCount} ingredients in a single softgel.${perDay === 1 ? ' You take 1 a day, so these figures are your daily amount.' : ''}`)}</p>
   </header>
 
   <div class="comp">
     <div class="cap-row">
-      <p class="cap-h"><b>{t('ทั้งแคปซูล', 'Whole capsule')}</b> <span><b class="num">{TOTAL}</b> {MG}</span></p>
-      <div class="capsule" role="img" aria-label={`${t('สัดส่วนใน 1 แคปซูล', 'Share of one capsule')}: ${[...oils, { name: t('ส่วนผสมอื่น', 'Other ingredients'), mg: extrasMg }, { name: t('เปลือกแคปซูล', 'Capsule shell'), mg: shellMg }].map((x) => `${x.name} ${x.mg} ${MG}`).join(', ')}`}>
+      <p class="cap-h"><b>{t('ทั้งเม็ด', 'Whole capsule')}</b> <span><b class="num">{TOTAL}</b> {MG}</span></p>
+      <div class="capsule" role="img" aria-label={`${t('สัดส่วนใน 1 ซอฟต์เจล', 'Share of one capsule')}: ${[...oils, { name: t('ส่วนผสมอื่น', 'Other ingredients'), mg: extrasMg }, { name: t('เปลือกซอฟต์เจล', 'Capsule shell'), mg: shellMg }].map((x) => `${x.name} ${x.mg} ${MG}`).join(', ')}`}>
         {oils.map((o, i) => <span class={`seg seg-oil seg-oil-${i}`} style={`--w:${pct(o.mg)}%`}><em>{o.short} <b class="num">{o.mg}</b></em></span>)}
         <span class="seg seg-x" style={`--w:${pct(extrasMg)}%;background:${extrasGrad}`}></span>
         <span class="seg seg-shell" style={`--w:${pct(shellMg)}%`}><em>{t('เปลือก', 'Shell')} <b class="num">{shellMg}</b></em></span>
@@ -84,7 +84,7 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
       </div>
       <div class="cap-keys" style={`--a:${pct(oilMg)}%;--b:${pct(oilMg + extrasMg)}%`}>
         <span class="k-oil"><i></i>{t('น้ำมันพืช 3 ชนิด', '3 plant oils')} <b class="num">{oilMg}</b> {MG} · {fmtPct(oilMg)}</span>
-        <span class="k-shell"><i></i>{t('เปลือกแคปซูล', 'Capsule shell')} <b class="num">{shellMg}</b> {MG}</span>
+        <span class="k-shell"><i></i>{t('เปลือกซอฟต์เจล', 'Capsule shell')} <b class="num">{shellMg}</b> {MG}</span>
       </div>
       <div class="zoom" style={`--a:${pct(oilMg)}%;--b:${pct(oilMg + extrasMg)}%`} aria-hidden="true"></div>
     </div>
@@ -125,7 +125,7 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
     </div>
   </details>
 
-  <p class="cap"><Icon name="info" size={16} /> {t(`ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · 1 แคปซูลหนัก ${TOTAL} มก.`, `Figures from the back of the box · mg = milligrams · one capsule weighs ${TOTAL} mg`)}</p>
+  <p class="cap"><Icon name="info" size={16} /> {t(`ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · 1 ซอฟต์เจลหนัก ${TOTAL} มก.`, `Figures from the back of the box · mg = milligrams · one capsule weighs ${TOTAL} mg`)}</p>
 </section>
 
 <section class="pd" aria-labelledby="pd-info">

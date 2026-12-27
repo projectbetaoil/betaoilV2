@@ -63,8 +63,8 @@ export const products: ShopProduct[] = [
     points: ['ลดไขมันในเลือด (LDL)', 'ปรับสมดุลค่าความดัน', 'บรรเทาอาการปวดศีรษะ'],
     fdaNumber: beta.fdaNumber,
     unit: 'กล่อง',
-    contents: '10 แคปซูล',
-    dosage: 'วันละ 1 แคปซูล',
+    contents: '10 เม็ด',
+    dosage: 'วันละ 1 เม็ด',
     image: '/images/products/beta-oil/box.webp', // หน้ากล่องแบบเดียวกับสินค้าอื่น (รูปเรนเดอร์ใช้บนแบนเนอร์)
     packs: beta.packs,
     status: 'active',
