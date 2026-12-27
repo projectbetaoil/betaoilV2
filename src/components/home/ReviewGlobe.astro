@@ -25,8 +25,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   <div class="rg-stage">
     <div class="rg-body">
       <div class="rg-key">
-        <p class="rg-kt">จำนวนรีวิวในแต่ละจังหวัด</p>
-        <ul class="rg-kl">{reviewLevels.map((l) => <li><i style={`background:${l.color}`}></i>{l.label}</li>)}</ul>
+        <ul class="rg-kl" aria-label="จำนวนรีวิวในแต่ละจังหวัด สีเข้มคือมีรีวิวมาก">{reviewLevels.map((l) => <li><i style={`background:${l.color}`}></i>{l.label}</li>)}</ul>
         <p class="rg-kt rg-ktop">จังหวัดที่มีรีวิวมากที่สุด</p>
         <ol class="rg-ktop">{topProvinces.map(([p, n]) => <li><span>{p}</span><i style={`width:${(n / topProvinces[0][1]) * 100}%;background:${levelOf(n).color}`}></i><b>{n}</b></li>)}</ol>
         <div class="rg-ab">
@@ -226,23 +225,27 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg :global(.rg-pin:hover), .rg :global(.rg-pin:focus-visible) { box-shadow: 0 0 0 4px var(--color-accent), 0 8px 20px rgb(90 67 20 / .4); outline: none; }
 
   /* คำอธิบายสี: มุมซ้ายล่างของแผนที่ · คอมมี 5 จังหวัดที่รีวิวมากที่สุดด้วย · แตะทะลุไปที่แผนที่ได้ */
-  .rg-key { position: absolute; z-index: 3; left: max(12px, calc((100% - 1200px) / 2)); bottom: 20px; width: 290px; padding: 14px 16px; border-radius: 16px; background: rgb(255 255 255 / .94); box-shadow: 0 6px 18px rgb(59 35 20 / .14); pointer-events: none; }
-  .rg-kt { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--color-brand); }
+  .rg-key { position: absolute; z-index: 3; left: max(12px, calc((100% - 1200px) / 2)); bottom: 20px; width: 296px; padding: 16px 18px; border-radius: 20px; background: rgb(255 255 255 / .92); box-shadow: 0 8px 28px rgb(59 35 20 / .12); pointer-events: none; }
+  .rg-kt { margin: 0 0 10px; font-size: 16px; font-weight: 400; line-height: 1.3; color: var(--color-muted); }
   .rg-key :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
-  .rg-kl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; text-align: center; font-size: 16px; line-height: 1.3; }
-  .rg-kl i { display: block; height: 12px; margin-bottom: 4px; }
+  /* แถบสีเส้นเดียว "รีวิวน้อย → มาก" ไม่มีตัวเลข (ชี้หรือแตะจังหวัดเพื่อดูจำนวน) */
+  .rg-kl { display: flex; align-items: center; font-size: 0; }
+  .rg-kl::before, .rg-kl::after { font-size: 16px; line-height: 1.3; color: var(--color-ink); }
+  .rg-kl::before { content: 'รีวิวน้อย'; margin-right: 10px; }
+  .rg-kl::after { content: 'มาก'; margin-left: 10px; }
+  .rg-kl li { flex: 1; }
+  .rg-kl i { display: block; height: 10px; }
   .rg-kl li:first-child i { border-radius: 6px 0 0 6px; }
   .rg-kl li:last-child i { border-radius: 0 6px 6px 0; }
-  p.rg-ktop { margin-top: 14px; }
+  p.rg-ktop, .rg-ab { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--color-line); }
   ol.rg-ktop li { display: grid; grid-template-columns: 104px 1fr 18px; align-items: center; gap: 8px; font-size: 16px; line-height: 1.6; }
-  ol.rg-ktop i { height: 10px; border-radius: 0 4px 4px 0; }
+  ol.rg-ktop i { height: 8px; border-radius: 99px; }
   ol.rg-ktop b { text-align: right; }
-  .rg-ab { margin-top: 14px; }
   .rg-abc { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border: 1.5px solid #d9b400; border-radius: 4px; vertical-align: -1px; }
-  .rg-go-to { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
-  .rg-go-to button { flex: none; min-height: 36px; padding: 0 13px; border: 1px solid var(--color-line); border-radius: 99px; background: #fff; color: var(--color-ink); font: 500 16px/1 var(--font-body); cursor: pointer; }
-  .rg-go-to button.th { background: var(--color-cream); color: var(--color-brand); }
-  .rg-go-to button:hover { border-color: var(--color-brand); }
+  .rg-go-to { display: flex; flex-wrap: wrap; gap: 6px; margin-inline: -4px; pointer-events: auto; }
+  .rg-go-to button { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 99px; background: var(--color-cream); color: var(--color-ink); font: 500 16px/1 var(--font-body); cursor: pointer; transition: background .15s; }
+  .rg-go-to button.th { background: none; border-color: var(--color-line); }
+  .rg-go-to button:hover { background: #ffee8a; }
   .rg-go-to button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
   :global(.rg.is-grid) .rg-key { display: none; }
   .rg :global(.rg-land) { display: flex; align-items: center; gap: 6px; font: 600 16px/1 var(--font-body); color: var(--color-brand); white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; pointer-events: none; }
@@ -255,18 +258,16 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-body { flex-direction: column; }
     .rg-key { order: -1; position: static; flex: none; width: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 7px 12px; border-radius: 0; pointer-events: auto; box-shadow: none; background: #fffdf8; border-bottom: 1px solid var(--color-line); }
     .rg-ktop { display: none; }
-    .rg-kt { margin: 0; white-space: nowrap; }
-    .rg-key > .rg-kt { display: none; }
+    .rg-kt { margin: 0; white-space: nowrap; font-weight: 600; color: var(--color-brand); }
     .rg-ab { display: contents; }
-    .rg-go-to { flex-wrap: nowrap; margin-right: -12px; padding-right: 12px; overflow-x: auto; scrollbar-width: none; }
+    .rg-go-to { flex-wrap: nowrap; margin: 0 -12px 0 0; padding-right: 12px; overflow-x: auto; scrollbar-width: none; }
     .rg-go-to::-webkit-scrollbar { display: none; }
     .rg-go-to button { min-height: 40px; }
     /* คำอธิบายสีเหลือแถบเล็กมุมซ้ายล่างของแผนที่ ไม่มีตัวเลข (แตะจังหวัดเพื่อดูจำนวนได้) */
     .rg-key .rg-kl { position: absolute; z-index: 3; left: 12px; bottom: 14px; display: flex; align-items: center; gap: 0; padding: 7px 12px; border-radius: 99px; background: rgb(255 255 255 / .92); box-shadow: 0 2px 8px rgb(59 35 20 / .12); font-size: 0; pointer-events: none; }
-    .rg-kl::before, .rg-kl::after { font-size: 16px; line-height: 1.3; color: var(--color-ink); }
-    .rg-kl::before { content: 'รีวิวน้อย'; margin-right: 8px; }
-    .rg-kl::after { content: 'มาก'; margin-left: 8px; }
-    .rg-kl i { width: 16px; height: 10px; margin: 0; }
+    .rg-kl::before { margin-right: 8px; }
+    .rg-kl::after { margin-left: 8px; }
+    .rg-kl i { width: 16px; }
   }
 
   /* ===== ส่วนหัวตามดีไซน์ทีม (หน้าแรก): รูปรวมลูกค้า → จำนวนกล่องที่ขายไปแล้ว → ปุ่มทอง ===== */
