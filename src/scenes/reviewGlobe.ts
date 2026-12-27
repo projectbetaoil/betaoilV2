@@ -14,7 +14,7 @@ function addMapCss() {
   document.head.prepend(st);
 }
 import { dprCap, isHigh, isLow } from '@/lib/quality';
-import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, abroad, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
+import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, reviewLevels, abroad, SHOW_HEALTH_STORIES, SHOW_CONDITIONS, conditionLabel, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 const IMG = '/images/reviews/';
@@ -173,6 +173,7 @@ export function mountReviewGlobe(root: HTMLElement) {
     }
   }
 
+  const sym = (c: ReviewCase) => { const l = conditionLabel(c); return l ? `<span class="rg-sym">${esc(l)}</span>` : ''; };
   const imgStyle = (c: ReviewCase) => `object-position:${c.pos || '50% 30%'};aspect-ratio:${c.ar || 1.5}`;
 
   function show() {
@@ -181,10 +182,11 @@ export function mountReviewGlobe(root: HTMLElement) {
     card.innerHTML = `<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" style="${imgStyle(c)}" alt="${esc(c.name)}" decoding="async">
       ${many ? `<span class="rg-count">${idx + 1} / ${open.length}<em> · ปัดเพื่อดูคนถัดไป</em></span><button type="button" class="rg-nav p" aria-label="คนก่อนหน้า">‹</button><button type="button" class="rg-nav n" aria-label="คนถัดไป">›</button>` : ''}
       <button type="button" class="rg-x" aria-label="ปิด">×</button></div>
-      <div class="rg-b">${SHOW_HEALTH_STORIES && c.condition ? `<span class="rg-sym">${esc(c.condition)}</span>` : ''}<h3>${esc(c.name)}</h3>
+      <div class="rg-b">${sym(c)}<h3>${esc(c.name)}</h3>
       <div class="rg-where">${c.age ? esc(c.age) + ' ปี · ' : ''}จ.${esc(c.province)}</div>
       ${SHOW_HEALTH_STORIES && c.headline ? `<p class="rg-hl">${esc(c.headline)}</p>` : !SHOW_HEALTH_STORIES && c.quote ? `<p class="rg-hl">“${esc(c.quote)}”</p>` : ''}
-      ${SHOW_HEALTH_STORIES && (c.before || c.after) ? '<button type="button" class="rg-go">อ่านเรื่องเต็ม</button>' : ''}</div>`;
+      ${SHOW_HEALTH_STORIES && (c.before || c.after) ? '<button type="button" class="rg-go">อ่านเรื่องเต็ม</button>' : ''}
+      <p class="rg-cnote">ประสบการณ์ส่วนบุคคล ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค</p></div>`;
     const first = card.hidden;
     card.hidden = false;
     // มือถือ: ถ้าการ์ดล้นจอ (โดนแถบปุ่มล่างบัง) เลื่อนหน้าให้เห็นการ์ดเต็มๆ
@@ -234,20 +236,20 @@ export function mountReviewGlobe(root: HTMLElement) {
   const norm = (t: string) => t.toLowerCase().replace(/\s+/g, '');
   function rows() {
     const q = norm(lq);
-    const l = reviewCases.filter((c) => (lg === ALL || filterOf(c) === lg) && (!q || norm(c.name + c.province + (c.condition || '')).includes(q)));
+    const l = reviewCases.filter((c) => (lg === ALL || filterOf(c) === lg) && (!q || norm(c.name + c.province + (SHOW_CONDITIONS ? (c.condition || '') + (c.tags ?? []).join('') : '')).includes(q)));
     const body = sb.querySelector<HTMLElement>('.rg-list')!;
     sb.querySelector('.rg-ln')!.textContent = `${l.length} คน`;
-    if (!l.length) { body.innerHTML = '<p class="rg-empty">ไม่พบชื่อหรือจังหวัดนี้</p>'; return; }
+    if (!l.length) { body.innerHTML = '<p class="rg-empty">ไม่พบชื่อ จังหวัด หรืออาการนี้</p>'; return; }
     body.innerHTML = regionOrder.map((r) => {
       const g = l.filter((c) => regionName(c) === r);
-      return g.length ? `<section><h4>${r} <small>${g.length}</small></h4><div class="rg-rows">${g.map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="44" height="44" alt="" loading="lazy" decoding="async"><span><b>${esc(c.name)}</b><small>จ.${esc(c.province)}${c.age ? ' · ' + esc(c.age) + ' ปี' : ''}${SHOW_HEALTH_STORIES && c.condition ? ' · ' + esc(c.condition) : ''}</small></span></button>`).join('')}</div></section>` : '';
+      return g.length ? `<section><h4>${r} <small>${g.length}</small></h4><div class="rg-rows">${g.map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="44" height="44" alt="" loading="lazy" decoding="async"><span><b>${esc(c.name)}</b><small>จ.${esc(c.province)}${c.age ? ' · ' + esc(c.age) + ' ปี' : ''}</small>${conditionLabel(c) ? `<em>${esc(conditionLabel(c))}</em>` : ''}</span></button>`).join('')}</div></section>` : '';
     }).join('');
     body.querySelectorAll<HTMLButtonElement>('.rg-gi').forEach((b) => (b.onclick = () => openStory(reviewCases.find((c) => c.id === b.dataset.id)!, true)));
   }
   function renderList() {
     story.classList.add('is-list');
     sb.innerHTML = `<div class="rg-lh"><h3>รายชื่อทั้งหมด <small class="rg-ln"></small></h3>
-      <input class="rg-q" type="search" inputmode="search" placeholder="ค้นหาชื่อ หรือจังหวัด" aria-label="ค้นหาชื่อ หรือจังหวัด" value="${esc(lq)}">
+      <input class="rg-q" type="search" inputmode="search" placeholder="ค้นหาชื่อ จังหวัด หรืออาการ" aria-label="ค้นหาชื่อ จังหวัด หรืออาการ" value="${esc(lq)}">
       <div class="rg-lchips" role="group" aria-label="เลือกกลุ่ม">${reviewFilters.map((g) => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === lg}">${esc(g)}</button>`).join('')}</div></div>
       <div class="rg-list"></div>`;
     const qi = sb.querySelector<HTMLInputElement>('.rg-q')!;
@@ -268,7 +270,7 @@ export function mountReviewGlobe(root: HTMLElement) {
     push('story');
     story.classList.remove('is-list');
     sb.innerHTML = `${fromList ? '<button type="button" class="rg-back">‹ กลับไปรายชื่อ</button>' : ''}<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" alt="${esc(c.name)}" decoding="async"></div>
-      <div class="rg-b">${c.condition ? `<span class="rg-sym">${esc(c.condition)}</span>` : ''}<h3>${esc(c.headline || c.name)}</h3>
+      <div class="rg-b">${sym(c)}<h3>${esc(c.headline || c.name)}</h3>
       ${c.tags?.length ? `<div class="rg-tags">${c.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` : ''}
       <div class="rg-facts"><div><small>ชื่อ</small>${esc(c.name)}</div><div><small>จังหวัด</small>${esc(c.province)}</div>
       ${c.age ? `<div><small>อายุ</small>${esc(c.age)} ปี</div>` : ''}${c.job ? `<div><small>อาชีพ</small>${esc(c.job)}</div>` : ''}</div>
@@ -294,7 +296,7 @@ export function mountReviewGlobe(root: HTMLElement) {
   function mountGrid() {
     root.classList.add('is-grid', 'is-ready');
     const fill = () => {
-      stage.innerHTML = `<div class="rg-grid">${list().map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="52" height="52" alt="" loading="lazy"><span>${esc(c.name)}<small>จ.${esc(c.province)}</small></span></button>`).join('')}</div>`;
+      stage.innerHTML = `<div class="rg-grid">${list().map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="52" height="52" alt="" loading="lazy"><span>${esc(c.name)}<small>จ.${esc(c.province)}</small>${conditionLabel(c) ? `<em>${esc(conditionLabel(c))}</em>` : ''}</span></button>`).join('')}</div>`;
       stage.querySelectorAll<HTMLButtonElement>('.rg-gi').forEach((b) => (b.onclick = () => { open = [reviewCases.find((c) => c.id === b.dataset.id)!]; idx = 0; show(); }));
     };
     bindCommon(fill);
