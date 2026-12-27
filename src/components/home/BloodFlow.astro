@@ -409,6 +409,9 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.35,
   @media (min-width: 900px) {
     .ui { position: absolute; z-index: 3; left: max(24px, 4vw); bottom: 28px; width: min(560px, 46vw); padding: 0; margin: 0; }
     .bar { justify-self: start; max-width: 100%; }
+    /* ขั้น 3: ฟองน้ำมันอยู่ฝั่งขวาของการ์ด ไม่ซ้อนปุ่ม/การ์ดที่มุมซ้ายล่าง */
+    .fx-inside { padding-left: calc(max(24px, 4vw) + min(560px, 46vw) + 16px); padding-right: 24px; }
+    .fx-inside img { width: clamp(80px, 9vw, 150px); }
     .info > .pane { align-self: end; }
     /* กล่องแถบ+การ์ดลอยทับภาพ: ส่วนที่ว่าง (การ์ดซ่อนที่ซ้อนอยู่) ไม่บังการชี้/คลิกอนุภาคด้านหลัง */
     .ui, .info { pointer-events: none; }
