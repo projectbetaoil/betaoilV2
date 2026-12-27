@@ -6,6 +6,7 @@
 // จุดเดียวมีของปลอมได้หลายแบบ: ปุ่มสลับใต้รูป (genuineSteps[].pics) · กรอบเขียวชี้จุดที่ต่างบนฝั่งของแท้ (pics[].ring) · ท้ายฉาก: ปุ่มดูรูปทั้ง 7 จุด + ตรวจเลข อย. + ปุ่มสั่งซื้อ
 // ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps) · ตรวจเลข อย. อยู่ที่เดียวใน DealerTrust (#fda-check)
 import Pic from '@/components/ui/Pic.astro';
+import { genuineClip } from '@/data/design';
 import { designFor, siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
@@ -69,6 +70,8 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     <div class="panel">
       {/* ลูกค้าเพิ่งเลื่อนดูครบทุกจุดแล้ว: ไม่ต้องแจกแจงซ้ำ เหลือปุ่มเดียวเปิดอัลบั้มรูปจากจุดแรก */}
       <button type="button" class="recap" data-zoom="0">{t(`ดูรูปทั้ง ${n} จุดอีกครั้ง`, `See all ${n} checks again`)} <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+      <a class="howclip" href={genuineClip} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--red)"/><path d="m10 7.8 6.4 4.2-6.4 4.2z" fill="#fff"/></svg><span>{t('ดูคลิปวิธีเช็ก', 'Watch how to check')}</span><small class="sr">{t('(YouTube เปิดแท็บใหม่)', '(YouTube, opens in a new tab)')}</small></a>
 
       <div class="cta">
         <div class="ctx">
@@ -410,6 +413,9 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   .recap:active { transform: scale(.98); }
   .recap:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .real:not(.anim) .recap { display: none; }
+  .howclip { display: inline-flex; align-items: center; justify-self: center; gap: 8px; min-height: 48px; margin-bottom: 10px; padding: 0 12px; border-radius: 12px; color: inherit; font-size: 17px; font-weight: 600; text-decoration: none; }
+  .howclip span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  .howclip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   details ol { margin: 10px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
   details ol small { display: block; opacity: .7; }
