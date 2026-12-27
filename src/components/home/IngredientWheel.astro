@@ -91,6 +91,7 @@ const PROPS: Record<string, Prop[]> = {
               <div class="ntop"><span class="ntag">{s.tag}</span></div>
               <h3>{s.name}<span class="nmg">{s.mg} {mgU}</span></h3>
               <p>{s.note}</p>
+              {s.benefit && <p class="nben"><b>{t('ประโยชน์', 'What it does')}</b>{s.benefit}</p>}
               {s.href && <a href={s.href}>{t(`รู้จัก${s.name}เพิ่มเติม`, `More about ${s.name.toLowerCase()}`)}<span aria-hidden="true"> →</span></a>}
             </article>
           ))}
@@ -303,6 +304,8 @@ const PROPS: Record<string, Prop[]> = {
   .nmg { font-size: 16px; font-weight: 600; color: var(--c); }
   .js .nmg { display: none; }
   .ncard p { margin: 0; font-size: 18px; line-height: 1.55; color: #5a4620; }
+  .ncard .nben { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, #fff); color: #4a3a17; }
+  .ncard .nben b { display: block; margin-bottom: 2px; font-size: 14px; letter-spacing: .02em; color: color-mix(in srgb, var(--c) 60%, #000); }
   .ncard a { display: inline-block; margin-top: 6px; font-size: 16px; font-weight: 600; color: #8a5f0e; text-underline-offset: 3px; padding: 4px 0; }
 
   /* ปุ่มเลือก 9 ปุ่ม */
