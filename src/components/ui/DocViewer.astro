@@ -3,6 +3,7 @@
 // วิธีใช้: ปุ่มไหนก็ได้ที่ใส่ data-doc
 //   <button type="button" aria-haspopup="dialog" data-doc="/images/d/xxx-full" data-doc-w="1600" data-doc-h="2262" data-doc-title="ชื่อเอกสาร" data-doc-alt="คำอธิบายรูป">
 // data-doc = ที่อยู่รูปไม่ใส่นามสกุล (ต้องมีทั้ง .avif และ .webp) · w/h = ขนาดจริงของไฟล์รูป · รูปโหลดตอนกดเปิดเท่านั้น
+// data-doc-view="x w" (ไม่บังคับ): บนจอมือถือให้เปิดมาขยายที่ช่วงเริ่ม x กว้าง w (พิกเซลของไฟล์) ใช้กับภาพแนวนอนที่ย่อทั้งแผ่นแล้วอ่านไม่ออก
 // เปิดมาเห็นทั้งแผ่น · แตะรูปหรือกด + เพื่อขยาย (เอกสารแนวนอนขยายถึงขนาดจริงของไฟล์) · ลากดู · ถ่างนิ้ว · ปิดด้วย ✕ / พื้นที่ว่าง / Esc
 import { useLang } from '@/i18n';
 const { t } = useLang(Astro);
@@ -50,6 +51,8 @@ const { t } = useLang(Astro);
       src.srcset = `${d.doc}.avif`; img.src = `${d.doc}.webp`;
       dlg.showModal();
       fit(); setZ(1); view.scrollTo(0, 0);
+      const [vx, vw] = (d.docView ?? '').split(' ').map(Number);
+      if (vw && view.clientWidth < 720) { const k = view.clientWidth / vw; setZ(nw * k / base); view.scrollTo(vx * k, 0); }
     };
     document.addEventListener('click', (ev) => { const b = (ev.target as Element).closest<HTMLElement>('[data-doc]'); if (b) open(b); });
     addEventListener('resize', () => { if (dlg.open) { fit(); setZ(z); } });

@@ -179,7 +179,13 @@ const ext = { target: '_blank', rel: 'noopener' };
         </details>
       </form>
       <div class="fda-art" data-rv="page" style="--d:.1s">
-        <Pic name="fda-page" w={800} h={283} class="fda-page" sizes="(max-width: 719px) 100vw, 560px" alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย.`, `The Thai FDA product page for ${product.fdaNumber}`)} />
+        {/* กดแล้วเปิดหน้า อย. เต็มจอให้อ่าน (DocViewer) · รูปเต็มมาจากภาพหน้าจอต้นฉบับในไฟล์ดีไซน์ 1920px · มือถือเปิดมาขยายที่ช่วงชื่อหัวข้อ+ข้อมูลให้อ่านได้เลย */}
+        <button type="button" class="fda-open" aria-haspopup="dialog" data-doc="/images/d/fda-page-full" data-doc-w="1920" data-doc-h="815" data-doc-view="165 590"
+          data-doc-title={t('ข้อมูลผลิตภัณฑ์จาก อย.', 'Thai FDA product record')}
+          data-doc-alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย.`, `The Thai FDA product page for ${product.fdaNumber}`)}>
+          <Pic name="fda-page" w={800} h={283} class="fda-page" sizes="(max-width: 719px) 100vw, 560px" alt="" />
+          <u>{t('กดเพื่ออ่านเต็มจอ', 'Read it full screen')}</u>
+        </button>
         {/* กล่องและมือถือแผงโผล่ขึ้นจากหลังหน้า อย.: หน้า อย. อยู่หน้าสุด ไม่มีอะไรบัง และขอบล่างของกล่อง/ข้อมือซ่อนหลังหน้า อย. พอดี */}
         <Pic name="fda-box-2" w={440} h={323} class="fda-box" sizes="(max-width: 719px) 54vw, 400px" alt={t('กล่อง BetaOil', 'BetaOil box')} />
         <Pic name="fda-hand-2" w={560} h={595} class="fda-hand" sizes="(max-width: 719px) 62vw, 460px" alt={t('แผงซอฟต์เจล BetaOil', 'A BetaOil softgel blister')} />
@@ -491,9 +497,12 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fv .other { margin: 6px 0 0; color: #6b665d; }
   /* ฐานล่างของภาพ = หน้า อย. เต็มความกว้าง · กล่อง (ซ้าย) กับมือ (ขวา) ยืนอยู่หลังขอบบนของหน้า อย. กว้างรวมเกือบเท่าหน้า อย. */
   .fda-art { grid-area: art; position: relative; width: 100%; margin-top: 26px; padding-top: 57%; }
-  .fda-page { position: relative; z-index: 3; display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 -10px 26px -8px rgb(70 40 10 / .3), 0 18px 40px -18px rgb(70 40 10 / .5); }
+  .fda-open { position: relative; z-index: 3; display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: center; cursor: zoom-in; }
+  .fda-open:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 12px; }
+  .fda-open u { display: inline-block; padding: 14px 8px 6px; font-size: 16px; font-weight: 600; color: var(--blue); text-underline-offset: 3px; }
+  .fda-page { display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 -10px 26px -8px rgb(70 40 10 / .3), 0 18px 40px -18px rgb(70 40 10 / .5); }
   .fda-hand { position: absolute; z-index: 2; left: 42%; top: 0; width: 62%; filter: drop-shadow(-6px 10px 16px rgb(70 40 10 / .3)); animation: fda-float 6s ease-in-out infinite; transform-origin: 40% 100%; }
-  .fda-box { position: absolute; z-index: 1; left: 3%; top: 18.6%; width: 56%; filter: drop-shadow(0 8px 16px rgb(70 40 10 / .24)); }
+  .fda-box { position: absolute; z-index: 1; left: 3%; top: 0; margin-top: 17.2%; width: 56%; filter: drop-shadow(0 8px 16px rgb(70 40 10 / .24)); }
   .fda-box :global(img), .fda-hand :global(img) { display: block; width: 100%; height: auto; }
   @keyframes fda-float { 50% { rotate: -1.6deg; } }
   @media (prefers-reduced-motion: reduce) { .fda-hand { animation: none; } }
