@@ -3,7 +3,7 @@
 //  - แกลเลอรีปัดซ้าย/ขวา: ชุดที่เลือก (ภาพจัดองค์ประกอบกับส่วนผสมจริง) · ซอง · แผง · เม็ด มีจุดบอกตำแหน่ง และปุ่ม "หมุนดู 3D"
 //    ภาพสร้างด้วย scripts/product-shots/compose.py (ใช้ภาพเรนเดอร์จาก render.cjs + ภาพส่วนผสมของทีมดีไซน์)
 //    ตัวแสดง 3D โหลดล่วงหน้าตอนเครื่องว่าง จึงเปิดได้ทันทีเมื่อกด (ไม่หมุนในแกลเลอรีเพราะจะชนกับการปัดภาพ)
-//  - เลือกชุดเป็นการ์ดตัวใหญ่ บอกราคา ราคาต่อกล่อง และส่วนที่ประหยัดชัดๆ ป้าย "คุ้มที่สุด" = ราคาต่อกล่องต่ำสุดจริง
+//  - เลือกชุดเป็นการ์ดตัวใหญ่ บอกราคาและส่วนที่ประหยัดชัดๆ (⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง ทั้งบนจอและใน aria-label)
 //  - ป้ายความน่าเชื่อถือ: เลข อย. · สินค้าแท้จากตัวแทน · เก็บเงินปลายทางได้ · ปรึกษาทาง LINE
 //  - มือถือ: แถบซื้อติดล่างจอตลอด (ชุด ราคา จำนวน ใส่ตะกร้า) · คอม: 2 คอลัมน์ ภาพติดอยู่ด้านซ้ายขณะเลื่อน
 // ⚠ กฎ อย.: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/รักษา ในข้อความส่วนนี้ · ไม่แสดงดาวรีวิว/ยอดขายจนกว่าจะมีข้อมูลจริง
@@ -33,9 +33,9 @@ const base = packs.find((p) => p.boxes === 1)?.price ?? null; // ราคา 1 
 const first = packs[0];
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 const boxesT = (n: number) => (isBeta ? t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`) : `${n} ${unit}`);
-const perBox = (p: (typeof packs)[number]) => Math.round(p.price! / p.boxes);
 const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 0);
-const best = packs.reduce((a, b) => (perBox(b) < perBox(a) ? b : a)); // ราคาต่อกล่องต่ำสุด
+const rate = (p: (typeof packs)[number]) => p.price! / p.boxes;
+const best = packs.reduce((a, b) => (rate(b) < rate(a) ? b : a)); // ใช้เลือกป้าย "คุ้มที่สุด" เท่านั้น ไม่แสดงตัวเลข
 // ราคาเทียบ (ขีดฆ่า): ชุด 1 กล่องใช้ราคาเต็มตามฉลาก · ชุดใหญ่ใช้ราคา 1 กล่อง × จำนวนกล่อง (ส่วนต่าง = ที่ประหยัด)
 const was = (p: (typeof packs)[number]) => (p.boxes === 1 ? p.compareAt ?? null : base ? base * p.boxes : null);
 // ป้ายบนปุ่มชุด: ตั้งเองใน site.ts (badge) · ไม่ตั้ง = ชุดที่ราคาต่อกล่องต่ำสุดได้ "คุ้มที่สุด"
@@ -44,7 +44,7 @@ const off = (p: (typeof packs)[number]) => { const w = was(p); return w && w > p
 const unitT = unit;
 const oneNote = isBeta ? t('ราคาทดลอง ลดจากราคาปกติตามฉลาก', 'Trial price, down from the label price') : packs.some((k) => k.boxes === 1 && k.compareAt) ? t('ลดจากราคาปกติตามฉลาก', 'Down from the label price') : '';
 const oneDeal = isBeta ? t('ราคาทดลอง', 'Trial price') : '';
-const note = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ตก${unitT}ละ ${baht(perBox(p))} ประหยัด ${baht(save(p))}`, `${baht(perBox(p))} per ${unitT}, save ${baht(save(p))}`) : oneNote);
+const note = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))} เทียบกับซื้อทีละ${unitT}`, `Save ${baht(save(p))} vs. buying one at a time`) : oneNote);
 const dealNote = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))}`, `Save ${baht(save(p))}`) : oneDeal);
 const tagOf = (p: (typeof packs)[number]) => p.badge ?? (p === best && packs.length > 2 ? t('คุ้มที่สุด', 'Best value') : null);
 // ภาพตัดขอบโปร่งใสแล้ว (scripts/product-shots/trim.py): แสดงแบบ contain เห็นครบทุกกล่อง อยู่กลางกรอบเสมอ
@@ -159,8 +159,8 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
         <div class="ph-packs" role="radiogroup" aria-labelledby="ph-packs">
           {packs.map((p, i) => (
             <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
-              data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-was={was(p) ?? ''} data-off={off(p)}
-              aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}${tagOf(p) ? ` ${tagOf(p)}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}${tagOf(p) ? `, ${tagOf(p)}` : ''}`)}>
+              data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-save={save(p)} data-was={was(p) ?? ''} data-off={off(p)}
+              aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}${tagOf(p) ? ` ${tagOf(p)}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}${save(p) > 0 ? `, save ${baht(save(p))}` : ''}${tagOf(p) ? `, ${tagOf(p)}` : ''}`)}>
               <img class="pk-img" src={packThumb(p.boxes)} alt="" width="132" height="132" loading="lazy" decoding="async" />
               <span class="pk-t"><b>{boxesT(p.boxes)}</b><small>{baht(p.price!)}</small>{save(p) > 0 && <i class="pk-sv">{t('ลด', 'Save')} {baht(save(p))}</i>}</span>
               {tagOf(p) && <em class="pk-tag">{tagOf(p)}</em>}
@@ -330,7 +330,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
       const was = $('[data-was]'); was.hidden = !w; was.textContent = w ? baht(w) : '';
       const sv = Number(b.dataset.save);
       const nEl = $('[data-o-note]'); const u = nEl.dataset.unit ?? '';
-      nEl.textContent = sv > 0 ? tx(`ตก${u}ละ ${baht(Number(b.dataset.per))} ประหยัด ${baht(sv)}`, `${baht(Number(b.dataset.per))} per ${u}, save ${baht(sv)}`) : nEl.dataset.one ?? '';
+      nEl.textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)} เทียบกับซื้อทีละ${u}`, `Save ${baht(sv)} vs. buying one at a time`) : nEl.dataset.one ?? '';
       remember(b);
       $('[data-o-sel]').textContent = b.dataset.short!;
       const s2 = $('[data-o-save2]'); s2.textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)}`, `Save ${baht(sv)}`) : s2.dataset.one ?? '';

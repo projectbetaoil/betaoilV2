@@ -19,8 +19,9 @@ const arts = (await allArticles()).filter((a) => p.articles.includes(a.id));
 const nReviews = reviewsAt(p.id).length;
 const tabs = [['learn', 'อาการ'], ['label', 'ผลิตภัณฑ์'], ['voice', 'รีวิว']];
 // แนะนำสินค้าตามอาการของจุดนี้ (signs ใน src/data/body.ts) สินค้าเดียวกันหลายอาการ = แถวเดียว ที่เหลือกดดูเพิ่ม
-const picks = [...new Set(p.signs.flatMap((x) => x.slug ?? []))].flatMap((slug) => {
-  const item = findProduct(slug), on = p.signs.flatMap((x, i) => x.slug === slug ? [{ ...x, i }] : []);
+const pairs = p.signs.flatMap((x, i) => x.slug ? [{ slug: x.slug, why: x.why, t: x.t, i }, ...(x.also ? [{ ...x.also, t: x.t, i }] : [])] : []);
+const picks = [...new Set(pairs.map((x) => x.slug))].flatMap((slug) => {
+  const item = findProduct(slug), on = pairs.filter((x) => x.slug === slug);
   return item?.status === 'active' ? [{ slug, item, when: on.map((x) => x.t), why: [...new Set(on.map((x) => x.why))].join(' '), signs: Object.fromEntries(on.map((x) => [x.i, x.why])) }] : [];
 });
 const others = products.filter((x) => x.status === 'active' && !picks.some((k) => k.slug === x.slug));

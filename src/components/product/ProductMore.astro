@@ -88,7 +88,7 @@ const steps = [
   </picture>
   <div>
     <h2 id="pm-end">{t(`พร้อมสั่ง ${product.name.split(' ')[0]} แล้วหรือยัง`, `Ready to order ${product.name.split(' ')[0]}?`)}</h2>
-    <p>{t('เลือกจำนวนกล่องที่ต้องการ ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก', 'Choose how many boxes you want. The more you buy, the less each box costs.')}</p>
+    <p>{t('เลือกจำนวนกล่องที่ต้องการ แล้วสั่งซื้อได้เลย', 'Choose how many boxes you want, then place your order.')}</p>
     <div class="end-btns">
       <a class="pm-btn" href="#buy" data-goto-buy><Icon name="shopping-bag" size={20} />{t('เลือกชุดและสั่งซื้อ', 'Choose a set and order')}</a>
       <a class="pm-btn ghost" href={brand.line.url} rel="noopener"><Icon name="message-circle" size={20} />{t('ถามทาง LINE', 'Ask on LINE')}</a>
