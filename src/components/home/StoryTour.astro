@@ -72,7 +72,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
         </svg>
         {oilLabels.map((o) => <span class="tag" style={`left:${o.x}%;top:${o.y}%;--c:${o.c};--dl:${o.i * 0.18 + 0.7}s`} aria-hidden="true">{o.mg}<small>{mg}</small></span>)}
         <div class="pool" aria-hidden="true"></div>
-        <div class="bob"><img class="spinc" src="/images/design/unbox/gel@3x.webp" alt={t('เม็ดซอฟเจล', 'Softgel')} width="570" height="357" loading="lazy" decoding="async" /></div>
+        <div class="bob"><img class="spinc" src="/images/design/unbox/gel@3x.webp" alt={t('เม็ดซอฟต์เจล', 'Softgel')} width="570" height="357" loading="lazy" decoding="async" /></div>
       </div>
       <div class="txt">
         <small class="rv">{oils.kicker}</small>
@@ -214,7 +214,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour .txt .flow li:not(:last-child)::after { content: ""; position: absolute; right: -18px; top: 50%; width: 12px; height: 1px; background: #ffd45e; }
   @media (max-width: 460px) { .flow { gap: 8px 14px; } .tour .txt .flow li { padding: 5px 7px; font-size: 15px; } .tour .txt .flow li:not(:last-child)::after { right: -12px; width: 8px; } }
   .tour .txt .flow li:last-child { background: #ffd45e; border-color: #ffd45e; color: #2a1406; font-weight: 600; }
-  /* ===== บทน้ำมัน 3 ชนิด: เม็ดซอฟเจล + วงแหวนสัดส่วน · ตารางน้ำมันแบบมีจุดสี ===== */
+  /* ===== บทน้ำมัน 3 ชนิด: เม็ดซอฟต์เจล + วงแหวนสัดส่วน · ตารางน้ำมันแบบมีจุดสี ===== */
   .ring { position: absolute; inset: 4%; width: 92%; height: 92%; transform: rotate(-90deg); overflow: visible; }
   .ring circle { fill: none; stroke-width: 1.7; }
   .ring .track { stroke: rgb(61 40 6 / .12); stroke-width: .6; }
