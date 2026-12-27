@@ -117,7 +117,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
         </div>
         <div class="art" aria-hidden="true">
           <Pic class="a-par" dir="design/genuine" name="parcel" w={360} h={243} sizes="(max-width: 719px) 1px, 330px" alt="" />
-          <Pic class="a-box" name="dealer-boxes" w={420} h={390} sizes="(max-width: 719px) 128px, 380px" alt="" />
+          <Pic class="a-box" name="dealer-boxes" w={420} h={390} sizes="(max-width: 719px) 280px, 460px" alt="" />
         </div>
         {/* หลักฐาน 3 ข้อที่ลูกค้ากดตรวจเองได้ในหน้านี้ (ไม่มีคำอ้างสรรพคุณ) */}
         <ul class="facts">
@@ -505,8 +505,8 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   .ln { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; color: #b9efc8; font-size: 16px; font-weight: 600; line-height: 1.4; text-decoration: none; }
   .ln svg { flex: none; color: #06c755; }
   .ln:hover { text-decoration: underline; text-underline-offset: 3px; }
-  /* ภาพสินค้า: มือถือเล็กอยู่มุมขวาบนข้างหัวข้อ · จอกว้างเต็มครึ่งขวา มีกล่องพัสดุ HOPEFUL อยู่ด้านหลัง */
-  .art { position: absolute; top: 16px; right: 10px; width: 128px; pointer-events: none; }
+  /* ภาพสินค้า: มือถืออยู่บนสุดของการ์ด กลางจอ · จอกว้างเต็มครึ่งขวา มีกล่องพัสดุ HOPEFUL อยู่ด้านหลัง */
+  .art { order: -1; justify-self: center; width: min(280px, 88%); pointer-events: none; }
   .art :global(img) { display: block; width: 100%; height: auto; }
   .a-par { display: none; }
   .facts { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; border-radius: 16px; background: rgb(255 244 220 / .08); box-shadow: 0 0 0 1px rgb(229 207 143 / .2) inset; }
@@ -525,14 +525,14 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     .panel { gap: 16px; }
     .panel > div { padding: 26px 28px; }
     .panel > .fk { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px 32px; padding: 32px 40px; }
-    .panel > .cta { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px 24px; padding: 40px 40px 32px; }
+    .panel > .cta { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px 24px; padding: 40px 40px 32px; }
     .ctx { align-content: center; gap: 12px; }
     .dl { font-size: 18px; }
     .acts { justify-items: start; margin-top: 12px; }
     .buy { min-width: min(300px, 100%); min-height: 58px; font-size: 20px; }
-    .art { position: relative; inset: auto; width: auto; min-height: 330px; }
-    .a-par { display: block; position: absolute; right: 0; top: 0; width: 64%; }
-    .a-box { position: absolute; left: 0; bottom: -6px; width: 76%; filter: drop-shadow(0 18px 20px rgb(0 0 0 / .4)); }
+    .art { order: 0; position: relative; justify-self: stretch; width: auto; min-height: 430px; }
+    .a-par { display: block; position: absolute; right: -14px; top: 0; width: 62%; }
+    .a-box { position: absolute; left: 0; bottom: -6px; width: 83%; filter: drop-shadow(0 18px 20px rgb(0 0 0 / .4)); }
     .facts { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
     .facts li + li { border-top: 0; border-left: 1px solid rgb(229 207 143 / .2); }
     .facts :is(a, button) { grid-template-columns: 1fr; padding: 16px 20px; height: 100%; }
@@ -542,16 +542,12 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   @media (min-width: 720px) and (max-width: 859px) {
     .panel > .fk { padding: 28px; gap: 24px; }
     .panel > .cta { padding: 32px 28px 28px; }
-    .art { min-height: 280px; }
+    .art { min-height: 330px; }
     .facts :is(a, button) { padding: 14px; }
     .facts b { font-size: 17px; }
   }
   @media (max-width: 559px) {
     .panel > div { padding: 18px; border-radius: 20px; }
-    .art { width: 112px; right: 6px; }
-  }
-  @media (max-width: 379px) {
-    .art { width: 92px; }
   }
   /* ซูม */
   .card[data-zoom] { cursor: zoom-in; }
