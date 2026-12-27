@@ -52,7 +52,8 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (m === mode) { if (still) draw(0); return; }
     mode = m;
     (Object.keys(target) as G[]).forEach((k) => (target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3));
-    const pl = m === 'ldl' && !story ? plaqueSpots(n.ldl, sites(), rnd) : [];
+    // เรื่องเล่าสินค้า: เกาะผนังแค่ 1 ใน 3 (เดิม 2 ใน 3) ให้มี LDL ลอยในเลือดมากพอจะเห็นว่าค่อยๆ น้อยลง
+    const pl = m === 'ldl' ? plaqueSpots(n.ldl, sites(), rnd).map((q, i) => (story && i % 3 === 1 ? null : q)) : [];
     ps.forEach((p) => { if (p.g !== 'ldl') return; const q = pl[p.i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
@@ -150,7 +151,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     boost *= Math.pow(0.25, dt);
     (Object.keys(level) as G[]).forEach((k) => (level[k] += (target[k] - level[k]) * (still ? 1 : Math.min(1, dt * 5))));
     c.clearRect(0, 0, W, H);
-    const grow = mode === 'ldl' && !story;
+    const grow = mode === 'ldl'; // เรื่องเล่าสินค้าอยู่โหมด LDL ทุกขั้น: คราบหนาขึ้นตอนแรกแล้วคงที่ ไม่บางลง (ไม่แสดงคราบหาย)
     pq = still ? (grow ? 1 : 0) : stepPlaque(pq, grow, dt); pqE = ease(pq);
     share += (shareT - share) * (still ? 1 : Math.min(1, dt * 0.7));
     drawPlaque();

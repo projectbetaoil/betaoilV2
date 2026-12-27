@@ -172,8 +172,8 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const level = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }; // 1 = ปกติ, >1 = ถูกเลือก, <1 = จาง
   const target = { ...level };
   let pin = -1; // อนุภาคที่ผู้ใช้แตะ: วงแหวนป้ายชื่อเกาะตัวนี้จนกว่าจะไหลพ้นจอหรือเปลี่ยนโหมด
-  // เรื่องเล่าสินค้า (หน้าแรก): LDL ลอยอยู่ในเลือดเท่านั้น ไม่เกาะผนัง ไม่มีคราบ (จึงไม่มีภาพคราบหาย / ท่อกว้างขึ้น)
-  // share = สัดส่วน LDL ที่ยังลอยอยู่ (1 = ทั้งหมด) ค่อยๆ ลดลงตอนขั้น "ช่วยลดไขมันในเลือด" · ring = แสดงวงแหวนป้ายชื่อหรือไม่
+  // เรื่องเล่าสินค้า (หน้าแรก): คราบที่ผนังพอกตอนแรกแล้วคงที่ตลอด (ไม่มีภาพคราบหาย / ท่อกว้างขึ้น)
+  // share = สัดส่วน LDL ที่ลอยอยู่ในเลือด (1 = ทั้งหมด) ค่อยๆ ลดลงตอนขั้น "ลดไขมันในเลือด" · ตัวที่เกาะผนังไม่หาย · ring = แสดงวงแหวนป้ายชื่อหรือไม่
   let story = false, share = 1, shareT = 1, ringOn = true;
   const setMode = (m: Mode, idx = -1) => {
     pin = idx;
@@ -181,7 +181,8 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     mode = m;
     for (const k of Object.keys(target) as (keyof typeof target)[]) target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3;
     // LDL: ครึ่งหนึ่งไปเกาะผนังด้านบน (กระจายตามแนวยาวบนจอ)
-    const pl = m === 'ldl' && !story ? plaqueSpots(nL, sites(), rnd) : [];
+    // เรื่องเล่าสินค้า: เกาะผนังแค่ 1 ใน 3 (เดิม 2 ใน 3) ให้มี LDL ลอยในเลือดมากพอจะเห็นว่าค่อยๆ น้อยลง
+    const pl = m === 'ldl' ? plaqueSpots(nL, sites(), rnd).map((q, i) => (story && i % 3 === 1 ? null : q)) : [];
     groups.ldl.ps.forEach((p, i) => { const q = pl[i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
@@ -362,7 +363,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     const dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; t += dt;
     boost *= Math.pow(0.25, dt);
     tint(still ? 1 : dt);
-    const grow = mode === 'ldl' && !story;
+    const grow = mode === 'ldl'; // เรื่องเล่าสินค้าอยู่โหมด LDL ทุกขั้น: คราบหนาขึ้นตอนแรกแล้วคงที่ ไม่บางลง (ไม่แสดงคราบหาย)
     pq = still ? (grow ? 1 : 0) : stepPlaque(pq, grow, dt); pqE = ease(pq);
     share += (shareT - share) * (still ? 1 : Math.min(1, dt * 0.7));
     placePlaque();

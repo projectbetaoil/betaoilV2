@@ -7,10 +7,11 @@
  *  - มือถือเครื่องแรง (ระดับ high ใน src/lib/quality.ts): ความหนาแน่นเท่าที่ออกแบบไว้สำหรับจอแคบ (30/10/8/5) วัสดุเงาแบบเต็ม
  *    (จอแคบใส่ 56 ตัวเท่าคอมไม่ได้ เพราะอนุภาคกระจายตามความกว้างภาพ จอแคบจะแน่นเกินจนบังกัน)
  *  - มือถือระดับ mid/low: ลดจำนวนราว 40% วัสดุแบบเบา ความละเอียด 1.25x ให้ลื่นบนเครื่องรุ่นเก่า */
+// LDL มากขึ้น (เรื่องเล่าสินค้า): ให้เห็นไขมันเลวลอยในเลือดเยอะตอนแรก แล้วค่อยๆ น้อยลง
 export function bloodProfile(small: boolean, strong: boolean) {
-  if (!small) return { lite: false, n: { rbc: 56, ldl: 15, hdl: 12, tg: 7 }, beads: 640, dpr: 2 };
-  if (strong) return { lite: false, n: { rbc: 30, ldl: 10, hdl: 8, tg: 5 }, beads: 240, dpr: 1.5 };
-  return { lite: true, n: { rbc: 18, ldl: 7, hdl: 5, tg: 4 }, beads: 150, dpr: 1.25 };
+  if (!small) return { lite: false, n: { rbc: 56, ldl: 22, hdl: 12, tg: 7 }, beads: 640, dpr: 2 };
+  if (strong) return { lite: false, n: { rbc: 30, ldl: 15, hdl: 8, tg: 5 }, beads: 240, dpr: 1.5 };
+  return { lite: true, n: { rbc: 18, ldl: 11, hdl: 5, tg: 4 }, beads: 150, dpr: 1.25 };
 }
 
 export type Site = { x: number; side: 1 | -1; depth: number; w: number };
