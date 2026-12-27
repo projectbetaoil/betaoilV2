@@ -55,7 +55,8 @@ const { t, en } = useLang(Astro);
   <BloodFlow />
   <div class="seam blood-out" aria-hidden="true"></div>
   {!en && <BodyMap />}
-  <HowToTake />
+  {/* หน้าแรกไทย: "วันละ 1 เม็ด" อยู่เป็นภาพแรกของฉากกลืน (SwallowScene) แล้ว ไม่ซ้ำอีกที่ */}
+  {en && <HowToTake />}
   {/* หน้าสินค้าตัวอื่นๆ ยังมีแค่ภาษาไทย จึงไม่แสดงในหน้าแรกอังกฤษ */}
   {!en && <ProductSlider />}
   <Faq />

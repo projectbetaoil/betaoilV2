@@ -6,6 +6,11 @@
 // - ⚠ กฎ อย.: บอกแค่ทางที่เม็ดผ่าน (คอ → กระเพาะ) ห้ามบอกว่าไปทำอะไรกับอวัยวะ · คำแนะนำการทานตามฉลาก
 // - ช่วงท้าย เม็ดเล็กไหลต่อบนภาพร่างกาย: สคริปต์ใส่เม็ดลงใน .bm-pic ของ BodyMap เอง (ไม่มี .bm-pic ก็แค่ไม่แสดง)
 // ภาษาไทยอย่างเดียว เหมือน BodyMap
+import { siteFor } from '@/i18n/data';
+const { product } = siteFor('th');
+// ภาพแรกของฉาก = ส่วน "วันละ 1 เม็ด" เดิม (HowToTake ยุบเข้ามาที่นี่ 27 ธ.ค. 2569 เจ้าของงานส่ง journey: วิธีทาน → เม็ดไหลลงหลอดอาหาร → เส้นเลือด → ร่างกาย)
+//   หน้าแรกไทยจึงไม่มี HowToTake แยกแล้ว (หน้าอังกฤษยังใช้ HowToTake เพราะฉากนี้มีแค่ภาษาไทย)
+//   ⚠ ข้อความวิธีทานตามฉลาก "ก่อนนอน" เป็นคำแนะนำร้าน ต้องมีหมายเหตุ (ดู HowToTake.astro)
 const P = '/images/design/howto/presenter', T = '/images/design/swallow/throat';
 const GEL = '/images/design/unbox/gel@3x';
 ---
@@ -26,7 +31,11 @@ const GEL = '/images/design/unbox/gel@3x';
       </picture>
       <picture class="swal-gel"><source type="image/avif" srcset={`${GEL}.avif`} /><img src={`${GEL}.webp`} width="570" height="357" alt="" loading="lazy" decoding="async" /></picture>
     </div>
-    <div class="swal-cap" data-c="0"><b>เบต้าออยล์ 1 เม็ด</b><span>ดื่มน้ำตามมากๆ</span></div>
+    <div class="swal-cap swal-how" data-c="0">
+      <h2><b>วันละ 1 เม็ด</b><span class="when">ก่อนนอนทุกวัน<sup aria-hidden="true">*</sup></span></h2>
+      <a class="swal-btn" href="/products/beta-oil/#how-to">วิธีทาน<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path d="M3 9l6-6M4.5 3H9v4.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <p class="note">{`* คำแนะนำจากร้าน ฉลากเขียนว่า "${product.dosage}"`}</p>
+    </div>
     <div class="swal-cap" data-c="1"><b>ไหลผ่านลำคอ</b><span>ภาพจำลอง</span></div>
     <div class="swal-cap" data-c="2"><b>ลงสู่กระเพาะอาหาร</b><span>ภาพจำลอง</span></div>
   </div>
@@ -71,6 +80,20 @@ const GEL = '/images/design/unbox/gel@3x';
     /* ช่วงหลอดอาหาร: ข้อความทับภาพบางส่วน จึงมีพื้นรอง */
     .anim .swal-cap:not([data-c='0']) { left: 66%; padding: 14px 26px 16px; background: rgb(255 253 246 / .92); box-shadow: 0 10px 30px -12px rgb(90 60 10 / .4); }
     .anim .swal-cap:not([data-c='0']) b { font-size: clamp(26px, 2.8vw, 46px); }
+  }
+  /* ภาพแรก: วันละ 1 เม็ด + ปุ่มวิธีทาน (เดิมคือส่วน HowToTake) */
+  .swal-how h2 { margin: 0; display: grid; line-height: 1.15; }
+  .swal-how .when { display: block; margin-top: 4px; font-size: clamp(20px, 5vw, 32px); font-weight: 700; color: #1d1d1d; }
+  .swal-how sup { font-size: .5em; color: var(--oil); margin-left: 2px; }
+  .swal-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 12px; padding: 0 24px; border-radius: 14px; background: linear-gradient(180deg, #c99a48, #a8792b); color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; text-shadow: 0 1px 1px rgb(0 0 0 / .18); box-shadow: 0 10px 22px -8px rgb(122 84 22 / .55), inset 0 1px 0 rgb(255 255 255 / .35); }
+  .swal-btn:focus-visible { outline: 3px solid #3b2a16; outline-offset: 3px; }
+  .swal-how .note { max-width: 46ch; margin: 10px auto 0; font-size: 14px; line-height: 1.5; color: #5e5545; }
+  .anim .swal-cap:not(.on) { pointer-events: none; }
+  @media (min-aspect-ratio: 1/1) and (min-width: 720px) {
+    .anim .swal-how { left: auto; right: max(4%, calc(50% - 640px)); max-width: 42%; text-align: center; }
+    .anim .swal-how b { font-size: clamp(44px, 5.4vw, 84px); font-weight: 800; }
+    .anim .swal-how .when { font-size: clamp(26px, 2.8vw, 42px); }
+    .anim .swal-how .note { font-size: 16px; text-shadow: 0 0 12px rgb(255 255 255 / .9); }
   }
   @media (max-height: 420px) { .anim .swal-cap span { font-size: 16px; } }
 

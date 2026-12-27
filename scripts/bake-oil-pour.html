@@ -7,13 +7,13 @@ const q=new URLSearchParams(location.search),CW=+q.get('w')||800,CH=+q.get('h')|
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(CW,CH);R.setClearColor(0,0);if(BG)R.setClearColor(BG,1);
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;document.body.append(R.domElement);
 const S=new THREE.Scene();const asp=CW/CH,VH=2.2,MS=VH*asp/2;const C=new THREE.OrthographicCamera(-MS,MS,VH/2,-VH/2,.1,50);C.position.set(0,0,10);
-S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.38;
+S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.75;
 const L=new THREE.DirectionalLight(0xfff1dc,2.4);L.position.set(-3,4,6);S.add(L);
 const L2=new THREE.DirectionalLight(0xff9a80,.9);L2.position.set(4,-3,2);S.add(L2);
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 // น้ำมันโปร่งแสง (เห็นเลือดผ่านได้นิดๆ) + แกนในสว่าง เหมือนแสงส่องผ่านน้ำมัน
-const oilM=new THREE.MeshPhysicalMaterial({color:'#f0a018',roughness:.03,clearcoat:1,clearcoatRoughness:.015,ior:1.47,emissive:new THREE.Color('#9a4e00'),emissiveIntensity:.22,transparent:true,opacity:.86,depthWrite:false});
-const coreM=new THREE.MeshBasicMaterial({color:'#ffd860',transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false});
+const oilM=new THREE.MeshPhysicalMaterial({color:'#ffb000',roughness:.02,clearcoat:1,clearcoatRoughness:.015,ior:1.47,emissive:new THREE.Color('#e09000'),emissiveIntensity:.5,transparent:true,opacity:.8,depthWrite:false});
+const coreM=new THREE.MeshBasicMaterial({color:'#ffe040',transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false});
 const MC=new MarchingCubes(128,oilM,false,false,120000);MC.isolation=60;MC.scale.set(MS,MS,MS);MC.renderOrder=2;S.add(MC);
 const CORE=new MarchingCubes(96,coreM,false,false,60000);CORE.isolation=60;CORE.scale.set(MS,MS,MS);CORE.position.z=-.02;CORE.renderOrder=1;S.add(CORE);
 const toMC=(x,y,z)=>[(x/MS+1)/2,(y/MS+1)/2,(z/MS+1)/2];
@@ -31,12 +31,12 @@ window.frame=(t,lp=0)=>{const PH=lp*Math.PI*2,T=t*3;
   const y=mid(x,T,PH);
   // หนาบางไม่เท่ากัน: ป่องเป็นช่วงๆ แล้วคอดลง เหมือนของเหลวที่ไหลอยู่
   const th=1+.38*Math.sin(x*3.4-T*3-PH*3)+.18*Math.sin(x*7.3-T*4.4-PH*4+1);
-  const st=.042*th*head+.035*bulb;
+  const st=.07*th*head+.05*bulb;
   [a,b,c]=toMC(x,y,0);MC.addBall(a,b,c,st,sub);
-  [a,b,c]=toMC(x,y+.01,.02);CORE.addBall(a,b,c,st*.32,sub);
+  [a,b,c]=toMC(x,y+.01,.02);CORE.addBall(a,b,c,st*.3,sub);
   // สายเล็ก 2 เส้น แยกออกแล้วไหลกลับมารวม
-  for(let k=0;k<2;k++){const sp=.03+.2*ss(-.2,.8,Math.sin(x*1.3-T*2-PH*2+k*2.4));const ang=x*2.3-T*2.2-PH*2+k*Math.PI;
-   [a,b,c]=toMC(x,y+sp*Math.sin(ang),sp*Math.cos(ang)*.6);MC.addBall(a,b,c,.022*head*(1+.35*Math.sin(x*4.6-T*3-PH*5+k)),sub)}}
+  for(let k=0;k<2;k++){const sp=.05+.26*ss(-.2,.8,Math.sin(x*1.3-T*2-PH*2+k*2.4));const ang=x*2.3-T*2.2-PH*2+k*Math.PI;
+   [a,b,c]=toMC(x,y+sp*Math.sin(ang),sp*Math.cos(ang)*.6);MC.addBall(a,b,c,.032*head*(1+.35*Math.sin(x*4.6-T*3-PH*5+k)),sub)}}
  MC.update();CORE.update();
  drops.forEach((d,i)=>{const ph=(t*1.5+lp+N(i))%1,x=-MS+ph*2*MS;d.visible=t>.15&&x<x0+len-.3;const off=(N(i+7)-.5)*.6,y=mid(x,T,PH)+off+.03*Math.sin(ph*12+i);const r=.012+.022*N(i+9);
   d.position.set(x,y,.2);d.scale.set(r*1.25,r,r);d.scale.multiplyScalar((1-ss(.85,1,ph))*ss(0,.1,ph))});
