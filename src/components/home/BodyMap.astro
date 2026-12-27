@@ -1,81 +1,90 @@
 ---
-// ส่วน 3: ภาพร่างกาย ทุกจุด (ตามต้นแบบที่ลูกค้าส่งมา 21 ธ.ค. 2569) แตะจุดบนร่างกายหรือปุ่ม → หน้า 3D /body/3d/?p=<id> เปิดที่อวัยวะนั้น
+// ส่วน 3: ภาพร่างกาย 4 จุดที่เกี่ยวกับเบต้าออยล์ → หน้า 3D /body/3d/?p=<id> เปิดที่อวัยวะนั้น
 // (21 ธ.ค. 2569: ลูกค้าขอให้หน้าแรกกับหน้า 3D ต่อกันเป็นเรื่องเดียว หน้าอวัยวะแยก /body/<id>/ ยกเลิก ส่งต่อไปหน้า 3D ใน vercel.json)
-// หน้าตา (25 ธ.ค. 2569): จัดวางตาม wireframe 3.0 (ร่างกายเต็มตัว ปุ่ม 3 คอลัมน์ ด้านล่าง ไล่ทีละจุด แรกถึงสุดท้าย) + ดีไซน์ Website Beta Oil.pdf
-// (พื้นครีมไล่ทอง จุดแก้วบนตัว ป้ายหัวลูกศรชี้จุดที่เลือก แผงกระจกฝ้า ไอคอนอวัยวะ)
-// หน้านี้ไม่โหลด 3D เลย เป็นภาพนิ่ง
+// หน้าตา (27 ธ.ค. 2569 "ดูรก อยากให้เน้น beta oil"): เหมือนหน้า 3D · จอคอมมีป้ายสองข้าง เส้นชี้ไปที่จุด · มือถือเป็นการ์ดใต้ภาพ เลขตรงกับจุด
+// อวัยวะอื่นอยู่ในหน้า 3D (ปุ่ม "ดูทั้งร่างแบบ 3D") · หน้านี้ไม่โหลด 3D เลย เป็นภาพนิ่ง
 // ข้อมูล ตำแหน่งจุด และกฎ อย. ของส่วนนี้: src/data/body.ts
-// ⚠ หัวข้อในดีไซน์ "มีปัญหาจุดไหนอยู่?" ชวนให้คิดว่าสินค้าแก้ปัญหาได้ จึงใช้ "อยากรู้เรื่องจุดไหน?" (ส่วนนี้เป็นความรู้ ไม่ใช่สรรพคุณ)
 // ภาษาไทยอย่างเดียว (หน้าแรกภาษาอังกฤษไม่แสดงส่วนนี้ ดู src/pages/index.astro)
 import Pic from '@/components/ui/Pic.astro';
-import { bodyPoints, bodyImage } from '@/data/body';
-import { organIcons } from '@/data/organIcons';
+import { bodyPoints, bodyImage, bodyFocus } from '@/data/body';
+
+const main = bodyPoints.filter((p) => bodyFocus[p.id]);
+const left = ['brain', 'nape']; // ป้ายฝั่งซ้ายของภาพ (จอคอม) ที่เหลืออยู่ฝั่งขวา
 ---
 <section id="body" class="bm" aria-labelledby="bm-h">
   <div class="bm-in">
-    <h2 id="bm-h">อยากรู้เรื่องจุดไหน?</h2>
-    <p class="bm-sub">แตะอวัยวะ แล้วหมุนดูแบบ 3D ได้เลย</p>
+    <h2 id="bm-h"><span>จุดที่เกี่ยวกับ</span> <span class="o">เบต้าออยล์</span></h2>
+    <p class="bm-sub">แตะจุดที่อยากรู้ ดูแบบ 3D ได้เลย</p>
     <div class="bm-fig">
-      <Pic class="bm-img" name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="(max-width: 519px) 100vw, 480px" alt="ภาพร่างกายคนแสดงหัวใจและหลอดเลือด" />
-      {bodyPoints.filter((p) => !p.off).map((p) => (
-        <a class:list={['hot', { on: p.id === 'heart', flip: p.x < 35 }]} data-p={p.id} href={`/body/3d/?p=${p.id}`} style={`left:${p.x}%;top:${p.y}%`} aria-label={`ดู${p.name}แบบ 3D`} tabindex="-1">
-          <span class="tag" aria-hidden="true"><svg viewBox={`0 0 ${organIcons[p.id].box} ${organIcons[p.id].box}`} width="28" height="28" set:html={organIcons[p.id].body} />{p.name}</span>
-          <i aria-hidden="true"></i>
-        </a>
+      <div class="bm-pic">
+      <Pic class="bm-img" name={bodyImage.name} w={bodyImage.w} h={bodyImage.h} sizes="(max-width: 519px) 100vw, 520px" alt="ภาพร่างกายคนแสดงหัวใจและหลอดเลือด" />
+      {main.map((p, i) => (
+        <a class="hot" href={`/body/3d/?p=${p.id}`} style={`left:${p.x}%;top:${p.y}%`} aria-hidden="true" tabindex="-1"><i>{i + 1}</i></a>
       ))}
+      </div>
+      <ol class="bm-list">
+        {main.map((p, i) => (
+          <li class:list={{ l: left.includes(p.id) }} style={`--x:${p.x}%;--y:${p.y}%`}>
+            <a href={`/body/3d/?p=${p.id}`}><i aria-hidden="true">{i + 1}</i><span><b>{p.name}</b>{bodyFocus[p.id]}</span></a>
+          </li>
+        ))}
+      </ol>
     </div>
-    <ul class="bm-list">
-      {bodyPoints.map((p) => (
-        <li><a class:list={[{ on: p.id === 'heart' }]} data-p={p.id} href={`/body/3d/?p=${p.id}`}>
-          <svg viewBox={`0 0 ${organIcons[p.id].box} ${organIcons[p.id].box}`} width="28" height="28" aria-hidden="true" set:html={organIcons[p.id].body} />{p.name}
-        </a></li>
-      ))}
-      <li style={`grid-column:span ${3 - bodyPoints.length % 3}`}><a class="bm-3d" href="/body/3d/">ดูทั้งร่าง</a></li>
-    </ul>
+    <div class="bm-go">
+      <a class="oil" href="/products/beta-oil/">ดูเบต้าออยล์</a>
+      <a href="/body/3d/">ดูทั้งร่างแบบ 3D</a>
+    </div>
     <p class="bm-note">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำแนะนำทางการแพทย์ และไม่ใช่สรรพคุณของผลิตภัณฑ์</p>
   </div>
 </section>
 
 <style>
   /* พื้นเริ่มและจบที่สีครีมของหน้า (--cv) ต่อกับส่วนข้างเคียงได้ไม่มีขอบ */
-  .bm { background: linear-gradient(180deg, var(--cv) 0%, #fbeccb 34%, #efcf92 78%, var(--cv) 100%); padding: clamp(20px, 4vw, 48px) 0 var(--sec-y, 56px); overflow: hidden; }
+  .bm { background: linear-gradient(180deg, var(--cv) 0%, #fbeccb 34%, #f3dbab 78%, var(--cv) 100%); padding: clamp(20px, 4vw, 48px) 0 var(--sec-y, 56px); overflow: hidden; }
   .bm-in { display: grid; justify-items: center; }
-  #bm-h { margin: 0; padding: .16em 16px .1em; font-size: clamp(34px, 9.4vw, 54px); line-height: 1.2; text-align: center; background: linear-gradient(90deg, #3a1d0c 20%, #7a4a1c 60%, #b5802f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #bm-h { margin: 0; padding: .16em 16px .1em; font-size: clamp(30px, 8.4vw, 50px); line-height: 1.25; text-align: center; color: #2b1a0c; text-wrap: balance; }
+  #bm-h span { white-space: nowrap; } #bm-h .o { color: #a5121b; }
   .bm-sub { margin: 0 16px 14px; font-size: 18px; color: #5a4526; text-align: center; }
 
-  .bm-fig { position: relative; width: min(100%, 480px, max(310px, 43svh)); aspect-ratio: 668 / 894; }
-  .bm-img :global(img) { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+  .bm-fig { position: relative; width: min(100%, 480px); }
+  .bm-pic { position: relative; }
+  .bm-img { display: block; }
+  .bm-img :global(img) { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 
-  /* จุดแก้วบนตัว: จุดเห็นเล็ก แต่พื้นที่แตะ 48px · จุดที่เลือก (.on) มีป้ายหัวลูกศรชี้จากด้านซ้าย ป้ายก็แตะได้ */
-  .hot { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: grid; place-items: center; border-radius: 50%; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-  .hot.on { z-index: 1; }
-  .hot i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #fff 0 24%, rgb(120 132 150 / .55) 62%, rgb(120 132 150 / .4) 100%); box-shadow: 0 0 0 2px rgb(255 255 255 / .9), 0 2px 8px rgb(40 60 100 / .3); transition: transform .25s; }
-  .hot.on i { transform: scale(1.18); background: radial-gradient(circle, #fff 0 30%, #b5802f 34% 100%); }
-  .tag { position: absolute; right: 42px; top: 50%; translate: 10px -50%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 28px 0 12px; background: #fff; color: #2b1a0c; font-size: 20px; font-weight: 700; white-space: nowrap; border-radius: 12px 0 0 12px; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s; }
-  /* จุดริมซ้าย: ป้ายไปอยู่ขวา ไม่ล้นจอ */
-  .hot.flip .tag { right: auto; left: 42px; clip-path: none; padding: 0 16px 0 12px; border-radius: 14px; }
-  .hot.on .tag { opacity: 1; translate: 0 -50%; pointer-events: auto; }
+  /* จุดบนตัว: เห็นเล็ก แต่พื้นที่แตะ 48px (ซ้ำกับการ์ด จึงข้ามเวลาใช้แป้นพิมพ์หรือโปรแกรมอ่านจอ) */
+  .hot { position: absolute; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0 -24px; display: grid; place-items: center; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .bm i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #b3261e; color: #fff; font-style: normal; font-size: 16px; font-weight: 700; line-height: 1; }
+  .hot i { box-shadow: 0 0 0 2.5px #fff, 0 3px 8px rgb(60 30 0 / .35); }
 
-  /* แผงกระจกฝ้า 3 คอลัมน์ วางเกยปลายภาพ (wireframe 3.0) */
-  .bm-list { list-style: none; position: relative; margin: -22px 0 0; padding: 8px; width: min(100% - 20px, 720px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-radius: 22px; background: rgb(255 255 255 / .42); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7), 0 14px 30px -18px rgb(110 70 10 / .5); }
-  .bm-list a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 0 6px; border-radius: 15px; background: rgb(255 255 255 / .6); color: #2b1a0c; font-size: 17px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: background .25s, box-shadow .25s; }
-  .bm-list a.on, .bm-list a:active { background: #fff; box-shadow: 0 3px 12px -3px rgb(110 70 10 / .4); }
-  .bm-list svg { flex: none; color: #8a5a1a; }
-  .bm-list .bm-3d { background: #3a1d0c; color: #fff; }
-  .bm-list .bm-3d:hover { background: #57300f; }
-  .hot:focus-visible, .bm-list a:focus-visible, .bm-3d:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
-  .bm-note { margin: 14px 16px 0; font-size: 16px; color: #5a4526; text-align: center; text-wrap: balance; }
+  .bm-list { list-style: none; position: relative; z-index: 1; margin: 6px 0 0; padding: 0 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bm-list a { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 8px 12px; border-radius: 16px; background: #fffdf6; color: #5a4526; font-size: 16px; line-height: 1.3; text-decoration: none; box-shadow: 0 2px 10px rgb(90 60 10 / .14); }
+  .bm-list a:hover { background: #fff; box-shadow: 0 4px 16px rgb(90 60 10 / .24); }
+  .bm-list b { display: block; font-size: 20px; color: #2b1a0c; }
 
-  @media (max-width: 359px) { .bm-list a { font-size: 16px; gap: 3px; } .bm-list svg { width: 22px; } }
-  @media (min-width: 720px) {
-    .bm-sub { font-size: 20px; }
-    .bm-list { padding: 12px; gap: 12px; }
-    .bm-list a { font-size: 20px; gap: 10px; min-height: 60px; }
-    .bm-list svg { width: 32px; height: 32px; }
+  .bm-go { display: flex; gap: 10px; width: min(100% - 32px, 448px); margin-top: 14px; }
+  .bm-go a { flex: 1 1 auto; display: grid; place-items: center; min-height: 54px; padding: 0 14px; border-radius: 99px; background: #fff; color: #2b1a0c; font-size: 18px; font-weight: 700; white-space: nowrap; text-decoration: none; }
+  .bm-go .oil { background: #a5121b; color: #fff; }
+  .bm-go .oil:hover { background: #8a0d15; } .bm-go a:not(.oil):hover { background: #fff7e6; }
+  .bm-list a:focus-visible, .bm-go a:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
+  .bm-note { margin: 16px 16px 0; font-size: 16px; color: #5a4526; text-align: center; text-wrap: balance; }
+
+  @media (max-width: 379px) { .bm-list { padding: 0 12px; gap: 8px; } .bm-list a { padding: 8px; gap: 7px; font-size: 15px; } .bm-list i { width: 25px; height: 25px; } .bm-go a { font-size: 17px; padding: 0 8px; } }
+  @media (max-width: 319px) { .bm-list i { display: none; } .bm-go { flex-direction: column; } }
+
+  /* จอคอม: ป้ายอยู่สองข้างภาพ มีเส้นชี้ไปที่จุด */
+  @media (min-width: 900px) {
+    .bm-sub { font-size: 20px; margin-bottom: 20px; }
+    .bm-fig { width: clamp(420px, 62svh, 540px); }
+    .bm-list { position: absolute; inset: 0; z-index: 0; display: block; margin: 0; padding: 0; pointer-events: none; }
+    .bm-list li { position: absolute; top: var(--y); left: var(--x); right: -70px; height: 0; border-top: 2px solid #a8732a; }
+    .bm-list li.l { left: -70px; right: calc(100% - var(--x)); }
+    .bm-list a { position: absolute; top: 0; left: 100%; translate: 0 -50%; pointer-events: auto; padding: 12px 22px; border-radius: 18px; font-size: 18px; white-space: nowrap; }
+    .bm-list li.l a { left: auto; right: 100%; }
+    .bm-list b { font-size: 24px; }
+    .bm-list i { display: none; }
+    .hot i { width: 24px; height: 24px; font-size: 0; background: #fff; box-shadow: inset 0 0 0 5px #b3261e, 0 3px 8px rgb(60 30 0 / .35); }
+    .bm-go { width: auto; margin-top: 6px; } .bm-go a { padding: 0 30px; font-size: 20px; min-height: 58px; }
   }
-  @media (prefers-reduced-motion: reduce) { .tag, .hot i, .bm-list a { transition: none; } }
-  /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
-  @media (max-width: 319px) { .bm-list { padding: 6px; gap: 6px; } .bm-list a { flex-direction: column; justify-content: center; gap: 0; padding: 4px 2px; line-height: 1.3; } }
 </style>
 
 <script>
@@ -83,25 +92,6 @@ import { organIcons } from '@/data/organIcons';
   // กดเข้าไปแล้วจึงไม่ต้องรอโหลดอีก (ไฟล์พวกนี้แคชได้นาน ครั้งถัดไปก็ไม่โหลดซ้ำ)
   // ข้าม: เปิดประหยัดดาต้า เน็ตช้า (2G/3G) หรือเครื่องไม่มี WebGL — หน้า 3D จะถามก่อนโหลดเองอยู่แล้ว
   const sec = document.getElementById('body');
-
-  // ป้ายไล่ชี้ทีละจุด แรกถึงสุดท้าย รอบเดียวตอนเลื่อนมาถึง แล้วหยุดที่หัวใจ (ให้รู้ว่าแต่ละปุ่มคือตรงไหน) · ชี้เมาส์/โฟกัส/แตะเมื่อไร หยุดไล่ทันที
-  if (sec) {
-    const links = [...sec.querySelectorAll<HTMLElement>('[data-p]')];
-    const ids = [...new Set(links.map((a) => a.dataset.p!))];
-    const show = (id: string) => links.forEach((a) => a.classList.toggle('on', a.dataset.p === id));
-    let timer = 0;
-    const stop = () => { clearTimeout(timer); tour?.disconnect(); };
-    const step = (i: number) => { show(ids[i] ?? 'heart'); if (i < ids.length) timer = window.setTimeout(step, 1100, i + 1); };
-    const tour = matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window) ? null
-      : new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { tour!.disconnect(); step(0); } }, { threshold: .6 });
-    const fig = sec.querySelector('.bm-fig');
-    if (fig) tour?.observe(fig);
-    for (const ev of ['pointerover', 'focusin', 'pointerdown'] as const) sec.addEventListener(ev, (e) => {
-      if (ev === 'pointerover' && (e as PointerEvent).pointerType !== 'mouse') return;
-      const id = (e.target as Element).closest<HTMLElement>('[data-p]')?.dataset.p;
-      if (id) { stop(); show(id); }
-    }, { passive: true });
-  }
   const conn = navigator.connection;
   const slow = !!conn?.saveData || /(^|-)2g|3g/.test(conn?.effectiveType || '');
   let done = false;
