@@ -137,7 +137,7 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 .opening #gl{position:absolute;inset:0;transform-origin:0 100%;width:100%;height:100%;z-index:-1;touch-action:pan-y}
 .opening #gl.grab{cursor:grab}.opening #gl.grab:active{cursor:grabbing}
 
-/* ช่วงเกลียว: เลข 3 ตัวหนาสูงเท่าข้อความสองบรรทัด ใต้ลงมาเป็นภาพกับชื่อน้ำมันสามชนิด · จอตั้ง: ชื่อน้ำมันอยู่ล่างจอ เหนือแถวปุ่ม */
+/* ช่วงเกลียว: เลข 3 ตัวหนาสูงเท่าข้อความสองบรรทัด ใต้ลงมาเป็นภาพกับชื่อน้ำมันสามชนิด · จอตั้ง: ชื่อน้ำมันเรียงลงมาชิดซ้าย สายน้ำมันไหลอยู่ครึ่งขวา ไม่มีอะไรบัง */
 .opening #fat{position:absolute;left:var(--x);bottom:calc(var(--k)*58 + 58px + max(20px,var(--k)*34));color:#33230A;pointer-events:none;translate:0 var(--y,0px)}
 .opening #fat :is(p,ul){margin:0;padding:0;list-style:none}
 .opening #fat p{--f:calc(var(--k)*100);display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:.12em;font-size:var(--f);font-weight:700;line-height:1;white-space:nowrap}
@@ -150,9 +150,9 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 .opening #fat li img{width:calc(var(--k)*104);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(120,72,14,.16))}
 .opening #fat li b{display:block;height:1.3em;overflow:visible;font-weight:700;font-size:max(19px,var(--k)*27);line-height:1.3;white-space:nowrap}.opening #fat li b *{vertical-align:top}
 .tall .opening #fat{inset:0}
-.tall .opening #fat p{--f:14vw;position:absolute;left:20px;top:20px}
-.tall .opening #fat ul{position:absolute;left:12px;right:12px;bottom:calc(136px + var(--b,0px));margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.tall .opening #fat li{gap:4px}.tall .opening #fat li img{width:min(21vw,13vh)}.tall .opening #fat li b{font-size:clamp(20px,5.9vw,44px)}
+.tall .opening #fat p{--f:12.4vw;position:absolute;left:20px;top:20px}
+.tall .opening #fat ul{position:absolute;left:14px;top:calc(20px + 28vw);bottom:calc(88px + var(--b,0px));margin:0;display:grid;align-content:space-evenly;justify-items:center}
+.tall .opening #fat li{gap:2px}.tall .opening #fat li img{width:min(20vw,10.5vh)}.tall .opening #fat li b{font-size:clamp(18px,min(5.1vw,3.6vh),38px)}
 
 /* ฉากจบ: ชื่ออยู่บน กล่องอยู่กลาง ปุ่มอยู่ล่าง */
 .opening #copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(58px,8.5vh,92px) 20px 20px;pointer-events:none}
