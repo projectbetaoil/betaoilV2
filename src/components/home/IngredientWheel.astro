@@ -1,6 +1,6 @@
 ---
 // วงล้อ 9 สารสกัด (ต้นแบบดีไซน์: design-reference/scroll-prototype/index.html section.nine)
-// ใช้ง่าย: แตะรูปในวงล้อ หรือปุ่มก่อนหน้า/ถัดไป → กรอบทองเลื่อนไปที่ชิ้นนั้น พื้นหลังจางเป็นรูปของสารนั้น และภาพประกอบของสารเด้งออกมารอบวงล้อ
+// ใช้ง่าย: แตะรูปในวงล้อ หรือปุ่มก่อนหน้า/ถัดไป → วงล้อหมุนพาชิ้นนั้นขึ้นไปอยู่ใต้ลูกศรด้านบน (ตำแหน่งเลข 1) ชิ้นนั้นขยายเด่นขึ้น พื้นหลังจางเป็นรูปของสารนั้น และภาพประกอบของสารเด้งออกมารอบวงล้อ
 // ตรงกลางบอกปริมาณ (มก.) การ์ดบอกว่ามาจากอะไร · หมุนครั้งเดียวต่อการกด ไม่มีแอนิเมชันวนซ้ำ (ลดการเคลื่อนไหว = ไม่หมุน)
 // ไม่มี JS = วงล้อนิ่ง + การ์ดเรียงครบ 9 ใบ · ข้อความแก้ที่ src/data/design.ts (wheel)
 import { wheelColors } from '@/data/design';
@@ -66,15 +66,15 @@ const PROPS: Record<string, Prop[]> = {
               <g class="seg" data-i={s.i} aria-hidden="true">
                 <g clip-path={`url(#nc${s.i})`}>
                   <rect x={s.cx - 60} y={s.cy - 60} width="120" height="120" fill={s.color} opacity=".35" />
-                  <image data-src={s.img} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" />
+                  <image data-src={s.img} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" transform={`rotate(${s.i * STEP} ${s.cx.toFixed(1)} ${s.cy.toFixed(1)})`} />
                 </g>
                 <path class="edge" d={s.path} />
-                <g class="badge" style={`transform-origin:${s.bx.toFixed(1)}px ${s.by.toFixed(1)}px`}><circle cx={s.bx} cy={s.by} r="12" /><text x={s.bx} y={s.by} dy=".35em">{s.i + 1}</text></g>
               </g>
             ))}
             <circle cx={C} cy={C} r={r - 7} fill="url(#ncore)" />
             <circle cx={C} cy={C} r={r - 7} class="ring" />
           </svg>
+          <div class="nbadges" aria-hidden="true">{segs.map((s) => <span class="nb" data-i={s.i} style={`left:${(s.bx / 4).toFixed(2)}%;top:${(s.by / 4).toFixed(2)}%`}>{s.i + 1}</span>)}</div>
           <svg class="nlens" viewBox="0 0 400 400" aria-hidden="true"><path class="glow" d={segs[0].path} /><path class="lens" d={segs[0].path} /><path class="tip" d="M189 -4 L211 -4 L200 10Z" /></svg>
           <span class="ntap" aria-hidden="true" style={`left:${(segs[1].cx / 4).toFixed(1)}%;top:${(segs[1].cy / 4).toFixed(1)}%`}><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg></span>
           <div class="ncore" aria-hidden="true">
@@ -114,7 +114,8 @@ const PROPS: Record<string, Prop[]> = {
     const box = sec.querySelector<HTMLElement>('.nbox')!, rotBg = sec.querySelector<HTMLElement>('.nrot')!;
     const cards = [...sec.querySelectorAll<HTMLElement>('.ncard')], dots = [...sec.querySelectorAll<HTMLElement>('.ndots i')], count = sec.querySelector<HTMLElement>('.ncount')!;
     const bgs = [...sec.querySelectorAll<HTMLElement>('.nbg i')], bgSrcs = sec.querySelector<HTMLElement>('.nbg')!.dataset.srcs!.split(' '), mgs = [...sec.querySelectorAll<HTMLElement>('.ncore p')], segs = [...sec.querySelectorAll<SVGGElement>('.seg')];
-    const sets = [...sec.querySelectorAll<HTMLElement>('.nset')], lens = sec.querySelector<SVGElement>('.nlens')!;
+    const sets = [...sec.querySelectorAll<HTMLElement>('.nset')], wheelSvg = sec.querySelector<SVGElement>('.nw')!;
+    const coreDisc = wheelSvg.querySelector(':scope > circle'), badgeRing = sec.querySelector<HTMLElement>('.nbadges')!, badges = [...badgeRing.children] as HTMLElement[];
     const N = cards.length, STEP = 360 / N;
     let cur = -1, turn = 0, front = 0, imgSuffix = '';
     // พื้นหลังมีแค่ 2 ชั้นสลับกัน: ใส่รูปใหม่ในชั้นที่ซ่อนอยู่ แล้วจางเข้า (ชั้นเดิมจางออก)
@@ -144,13 +145,15 @@ const PROPS: Record<string, Prop[]> = {
     };
     const show = (i: number) => {
       if (i === cur) return;
-      // กรอบทองเลื่อนไปหาชิ้นที่เลือก ไปทางที่ใกล้กว่า ไม่วนอ้อมทั้งวง
+      // วงล้อหมุนพาชิ้นที่เลือกขึ้นไปด้านบน ไปทางที่ใกล้กว่า ไม่วนอ้อมทั้งวง
       const d = ((((i - (cur < 0 ? 0 : cur)) % N) + N + N / 2) % N) - N / 2;
       const prev = cur; turn += Math.round(d); cur = i;
-      // ตั้งค่าที่กรอบทองตัวเดียว (ถ้าตั้งที่ทั้งส่วน เบราว์เซอร์ต้องคำนวณสไตล์ใหม่ทั้งส่วนทุกครั้งที่กด → มือถือสเปกต่ำกระตุก)
-      lens.style.setProperty('--rot', String(-turn * STEP));
+      // ตั้งค่าที่วงล้อเท่านั้น (ถ้าตั้งที่ทั้งส่วน เบราว์เซอร์ต้องคำนวณสไตล์ใหม่ทั้งส่วนทุกครั้งที่กด → มือถือสเปกต่ำกระตุก)
+      wheelSvg.style.setProperty('--rot', String(-turn * STEP)); badgeRing.style.setProperty('--rot', String(-turn * STEP));
+      // ชิ้นที่เลือกวาดทับชิ้นข้างๆ (SVG ไม่มี z-index: ย้ายไปท้ายสุดก่อนวงกลมตรงกลาง)
+      wheelSvg.insertBefore(segs[i], coreDisc);
       // เปลี่ยนเฉพาะชิ้นเดิมกับชิ้นใหม่ (ไม่แตะทั้ง 9 ชิ้น เบราว์เซอร์คำนวณสไตล์น้อยลง)
-      for (const list of [cards, mgs, segs, dots] as Element[][]) { if (prev >= 0) list[prev].classList.remove('on'); list[i].classList.add('on'); }
+      for (const list of [cards, mgs, segs, dots, badges] as Element[][]) { if (prev >= 0) list[prev].classList.remove('on'); list[i].classList.add('on'); }
       // โหลดภาพประกอบชุดที่เลือก + ชุดก่อน/หลังก่อน (ชุดที่เหลือตามมาทีหลังเมื่อเริ่มแตะ)
       if (loaded) loadProps(i);
       if (prev >= 0) sets[prev].classList.remove('on');
@@ -207,14 +210,14 @@ const PROPS: Record<string, Prop[]> = {
      จางเปลี่ยนรูปครั้งเดียวต่อการกด (opacity บน GPU ไม่วนซ้ำ ไม่หมุน) */
   .nbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
   /* จังหวะเดียวกันทุกชิ้น: ออกตัวนุ่ม ไหลต่อเนื่อง แล้วค่อยๆ เข้าที่ (ไม่พุ่งไปจบในเสี้ยววินาทีแรก จึงเห็นช่วงระหว่างทาง) */
-  .nine { --rot: 0; --ease: cubic-bezier(.45, .05, .25, 1); --spin: 1s var(--ease); }
+  .nine { --rot: 0; --ease: cubic-bezier(.45, .05, .25, 1); --spin: 1s var(--ease); --turn: .8s var(--ease); }
   /* พื้นหลังหมุนตามวงล้อแค่ 1 ใน 4 ของมุม (ภาพใหญ่เต็มจอหมุนเต็มมุมแล้วเวียนหัว) */
   .nrot { position: absolute; inset: 0; }
   .nbg i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity var(--spin); will-change: opacity; } /* แยกเป็นเลเยอร์ GPU: จางเปลี่ยนรูปโดยไม่วาดทั้งส่วนใหม่ทุกเฟรม */
   .nbg i.on { opacity: 1; }
   .nbg i.pre { opacity: .001; } /* วาดชั้นถัดไปไว้ล่วงหน้า กดครั้งแรกจะไม่กระตุก */
   .nbg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(120% 75% at 50% 42%, rgb(255 251 238 / .9), rgb(255 248 230 / .78) 55%, rgb(250 240 214 / .62)); }
-  @media (prefers-reduced-motion: reduce) { .nine { --spin: 0s linear; } .nbg i { transition: opacity .3s; } }
+  @media (prefers-reduced-motion: reduce) { .nine { --spin: 0s linear; --turn: 0s linear; } .nbg i { transition: opacity .3s; } }
   .nwrap { max-width: 1040px; margin: 0 auto; }
   .nh { text-align: center; }
   .nh small { opacity: .8; font-size: 16px; }
@@ -230,10 +233,16 @@ const PROPS: Record<string, Prop[]> = {
   .nbox::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; box-shadow: 0 14px 34px -10px rgb(90 62 10 / .35); pointer-events: none; }
   .nbox::after { content: ''; position: absolute; inset: -10%; z-index: -1; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(255 250 236 / .9) 70%, transparent); }
   .nw, .nlens { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  /* วงล้อหมุนทั้งวง · รูปและเลขในแต่ละชิ้นหมุนสวนทางเท่ากัน จึงตั้งตรงตลอด */
-  /* วงล้ออยู่นิ่ง มีแค่กรอบทองเลื่อนไปหาชิ้นที่เลือก (ทางที่ใกล้กว่า) */
-  .js .nlens { transform: rotate(calc(var(--rot) * -1deg)); transition: transform .7s var(--ease); }
-  .nw image { transform-box: fill-box; transform-origin: center; }
+  /* วงล้อหมุนทั้งวงพาชิ้นที่เลือกขึ้นไปใต้ลูกศรด้านบน · รูปและเลขในแต่ละชิ้นหมุนสวนทางเท่ากัน จึงตั้งตรงตลอด
+     กรอบทองอยู่นิ่งด้านบน · หมุนครั้งเดียวต่อการกด (ลดการเคลื่อนไหว = เปลี่ยนทันที ไม่หมุน) */
+  .js .nw { transform: rotate(calc(var(--rot) * 1deg)); transition: transform var(--turn); will-change: transform; }
+  /* หมุนทั้งวงเป็นภาพเดียวบน GPU (ไม่วาด SVG ใหม่ระหว่างหมุน): รูปในแต่ละชิ้นเอียงไว้ล่วงหน้าให้ตั้งตรงเมื่อชิ้นนั้นขึ้นไปอยู่ด้านบน
+     เลขบอกชิ้นแยกเป็นชั้น HTML หมุนตามวง แต่ตัวเลขหมุนสวนทาง จึงตั้งตรงตลอด */
+  .nbadges { display: none; }
+  .js .nbadges { display: block; position: absolute; inset: 0; pointer-events: none; transform: rotate(calc(var(--rot) * 1deg)); transition: transform var(--turn); will-change: transform; }
+  .nb { position: absolute; display: grid; place-items: center; width: 6cqw; height: 6cqw; border-radius: 50%; background: rgb(255 255 255 / .92); box-shadow: inset 0 0 0 1px rgb(176 132 31 / .5); font: 700 4cqw/1 var(--font-body); color: #6b4f12; transform: translate(-50%, -50%) rotate(calc(var(--rot) * -1deg)); transition: transform var(--turn); }
+  .nb.on { background: #b0841f; box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 3px rgb(255 214 120 / .6); color: #fff; }
+  /* ชิ้นที่เลือก: ชิ้นอื่นจางลง + กรอบทองหนาเรืองแสงด้านบน ให้ชิ้นที่เลือกเด่น */
   /* ฉากประกอบรอบวงล้อ: อยู่หลังวงล้อ เด้งออกจากวงล้อทีละชิ้นแบบสปริง แล้วอยู่นิ่ง · ชุดเดิมยุบกลับเข้าไป */
   .nprops { display: none; }
   .js .nprops { display: block; position: absolute; inset: 0; pointer-events: none; }
@@ -247,13 +256,13 @@ const PROPS: Record<string, Prop[]> = {
   @media (prefers-reduced-motion: reduce) { .nset > img, .nset.on > img { transform: translate(-50%, -50%) rotate(var(--r)); transition: opacity .3s; } }
   .seg .edge { fill: none; stroke: rgb(255 255 255 / .6); stroke-width: 1.5; }
   .js .seg { cursor: pointer; }
-  .js .seg > g { opacity: .86; } /* ไม่ใส่ transition: จางชิ้นใน SVG ต้องวาดวงล้อใหม่ทุกเฟรม */
+  .js .seg > g { opacity: .7; } /* ไม่ใส่ transition: จางชิ้นใน SVG ต้องวาดวงล้อใหม่ทุกเฟรม */
   .js .seg.on > g { opacity: 1; }
-  @media (hover: hover) { .js .seg:hover > g { opacity: .95; } }
+  @media (hover: hover) { .js .seg:hover > g { opacity: .9; } }
   .nlens { display: none; pointer-events: none; }
   .js .nlens { display: block; }
-  .glow { fill: none; stroke: rgb(255 214 120 / .55); stroke-width: 9; stroke-linejoin: round; }
-  .lens { fill: none; stroke: #b0841f; stroke-width: 3.5; stroke-linejoin: round; }
+  .glow { fill: none; stroke: rgb(255 214 120 / .7); stroke-width: 12; stroke-linejoin: round; }
+  .lens { fill: none; stroke: #b0841f; stroke-width: 4; stroke-linejoin: round; }
   .tip { fill: #b0841f; }
   .ring { fill: none; stroke: rgb(176 132 31 / .35); stroke-width: 1.5; }
   /* กลางวง: เม็ดซอฟเจล + ปริมาณ จัดเป็นก้อนเดียวกึ่งกลางวงกลม · ขนาดอิงความกว้างวงล้อ (cqw) จึงสัดส่วนเท่ากันทุกจอ */
@@ -269,12 +278,6 @@ const PROPS: Record<string, Prop[]> = {
   .ncore p:not(:first-child) { display: none; }
   .js .ncore p { display: block; opacity: 0; transition: opacity .45s var(--ease); }
   .js .ncore p.on { opacity: 1; }
-  .badge { display: none; }
-  .js .badge { display: inline; pointer-events: none; }
-  .badge circle { fill: rgb(255 255 255 / .92); stroke: rgb(176 132 31 / .5); stroke-width: 1; }
-  .badge text { font: 700 16px var(--font-body); fill: #6b4f12; text-anchor: middle; }
-  .seg.on .badge circle { fill: #b0841f; stroke: #fff; }
-  .seg.on .badge text { fill: #fff; }
   .nhint { display: none; }
   .js .nhint { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 5px 14px 5px 10px; border-radius: 999px; background: #fff; border: 1px solid rgb(176 132 31 / .35); font-size: 16px; font-weight: 600; color: #7a5a14; box-shadow: 0 4px 12px -6px rgb(90 62 10 / .35); }
   .nhint svg, .ntap svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
