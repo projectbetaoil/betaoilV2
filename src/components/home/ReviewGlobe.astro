@@ -9,7 +9,6 @@ import { reviewFilters, reviewCases, filterOf, ALL, careHeadline as ch, reviewLe
 interface Props { id?: string; heading?: 'h1' | 'h2'; full?: boolean } // full: แผนที่เต็มจอ (หน้า /reviews/)
 const { id = 'reviews', heading = 'h2', full = false } = Astro.props;
 const H = heading;
-const provinces = new Set(reviewCases.map((c) => c.province)).size;
 const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filter((c) => filterOf(c) === g).length);
 ---
 <section id={id} class:list={['rg', { 'rg-full': full }]} data-rg data-v="2" data-full={full ? '' : undefined} aria-labelledby={`${id}-h`}>
@@ -46,7 +45,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
       <div class="rg-head">
         <span class="rg-kick">เสียงจากลูกค้าจริง</span>
         {full && <H id={`${id}-h`}>ดูแลมาแล้ว <b>ทั่วไทย</b></H>}
-        <p class="rg-sub"><b>{reviewCases.length} เรื่องจริง</b> จาก {provinces} จังหวัด<span class="rg-how"> · แตะที่รูปเพื่อฟังเรื่องของแต่ละคน</span></p>
+        {full ? <p class="rg-sub rg-how">แตะที่รูปเพื่อฟังเรื่องของแต่ละคน</p> : <p class="rg-sub"><b>ดูแลสุขภาพคนไทยทั่วประเทศ</b><span class="rg-how"> · แตะที่รูปเพื่อฟังเรื่องของแต่ละคน</span></p>}
       </div>
       <div class="rg-ctrl">
         <div class="rg-chips" role="group" aria-label="เลือกดูตามกลุ่ม">
