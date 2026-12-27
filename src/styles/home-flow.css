@@ -52,7 +52,7 @@ body.page-home .rg-intro::before { filter: none; opacity: 1; background: radial-
 body.page-home .tour::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(150px, 24svh, 280px); z-index: 5; pointer-events: none;
   background: linear-gradient(transparent, rgb(120 84 30 / .18) 30%, rgb(74 50 18 / .62) 62%, #2a1d0c 90%, #1f150a); }
 body.page-home .hall { background: linear-gradient(#1f150a, transparent clamp(120px, 16vw, 220px)), radial-gradient(80% 60% at 50% 0%, #2a1d0c, transparent 70%), radial-gradient(120% 80% at 50% 100%, #1a0f22, #0b0710 70%); }
-@media (max-width: 800px) { body.page-home .hall { background: linear-gradient(#1f150a, #120b0c 130px); } }
+@media (max-width: 719px) { body.page-home .hall { padding-top: 48px; } }
 /* ห้องรางวัล → วงล้อ 9 สารสกัด: ม่วงเข้มก้นห้อง ค่อยๆ อุ่นขึ้นเป็นทองแล้วครีม */
 body.page-home .seam.hall-out { height: clamp(120px, 14vw, 210px); margin-top: -1px; background: linear-gradient(180deg, #1a0f1c 0%, #33201a 20%, #6e4a26 42%, #b88a48 62%, #e6c88c 80%, var(--cv) 100%); }
 /* วิธีทาน → ตัวแทน (มือถือ/แท็บเล็ตเล็ก): ขอบล่างรูปโต๊ะจางเข้าพื้นครีม ไม่เป็นเส้นตัด */
