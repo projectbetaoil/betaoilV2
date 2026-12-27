@@ -10,7 +10,7 @@ const { product } = siteFor(lang);
 const { brief } = product;
 const [eatWell, noCure, notFor] = product.warnings; // ข้อความบังคับตามประกาศ อย. แสดงเต็มคำ เรียง "ใครไม่ควรทาน" ขึ้นก่อน
 // ไม่ให้วลีเหล่านี้ถูกตัดกลางเมื่อขึ้นบรรทัดใหม่ (โดยเฉพาะ "ไม่ควร / รับประทาน")
-const keep = (s: string) => s.replace(/ไม่ควรรับประทาน|ในสัดส่วนที่เหมาะสม/g, '<span class="lb-keep">$&</span>');
+const keep = (s: string) => s.replace(/เด็กและสตรีมีครรภ์|ไม่ควรรับประทาน|ในสัดส่วนที่เหมาะสม/g, '<span class="lb-keep">$&</span>');
 ---
 <section class="lb" aria-labelledby="lb-h">
   <div class="lb-in">
@@ -18,14 +18,14 @@ const keep = (s: string) => s.replace(/ไม่ควรรับประท�
 
     <div class="lb-use">
       <div class="lb-how">
-        <div>
+        <div class="lb-dose">
           <h3><Icon name="glass-water" size={22} />{t('วิธีรับประทาน', 'How to take')}</h3>
           <p><b>{brief.dose}</b> {brief.water}</p>
         </div>
-        <div>
+        <div class="lb-keepit">
           <h3><Icon name="sun" size={22} />{t('การเก็บรักษา', 'How to store')}</h3>
-          <p>{brief.storage}</p>
-          <p>{brief.shelfLife}</p>
+          <p><b>{brief.dry}</b> {brief.avoid}</p>
+          <p><b>{brief.shelf}</b> {brief.shelfFrom}</p>
         </div>
       </div>
       <div class="lb-warn">
@@ -61,6 +61,7 @@ const keep = (s: string) => s.replace(/ไม่ควรรับประท�
   .lb-use h3 :global(svg) { flex: none; color: #8a5f0e; }
   .lb-use p, .lb-use li { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
   .lb-use b { font-weight: 700; }
+  .lb-keepit b { font-weight: inherit; }
   .lb-how, .lb-warn { padding: 18px; border-radius: 18px; }
   .lb-how { background: #f4e6c6; }
   .lb-how > div + div { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(176 132 31 / .3); }
@@ -78,13 +79,31 @@ const keep = (s: string) => s.replace(/ไม่ควรรับประท�
   .lb-more { text-align: center; }
   .lb-more a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin-top: 12px; font-size: 18px; font-weight: 600; color: #8a5f0e; }
 
+  /* แท็บเล็ตและคอม: แถบวิธีใช้ 3 ช่องตัวใหญ่ → ข้อควรระวัง (ใครไม่ควรทานตัวใหญ่ทางซ้าย ข้ออื่นทางขวา) → เลข อย. และมาตรฐาน */
   @media (min-width: 720px) {
-    .lb-use { grid-template-columns: 1fr 1fr; gap: 20px; }
-    .lb-how, .lb-warn { padding: 24px 28px; }
-    .lb-certs { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+    .lb-in { --pad: 28px; max-width: 1160px; }
+    .lb-use { gap: 16px; }
+    .lb-how, .lb-warn { display: grid; grid-template-columns: 1fr 2fr; padding: var(--pad); border-radius: 24px; }
+    .lb-how > div + div { margin: 0; padding: 0 0 0 var(--pad); border-top: 0; border-left: 1px solid rgb(176 132 31 / .35); }
+    .lb-dose { padding-right: 16px; }
+    .lb-keepit { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-content: start; }
+    .lb-keepit h3 { grid-column: 1 / -1; }
+    .lb-how h3 { margin-bottom: 8px; color: #75591c; }
+    .lb-how b { display: block; font-size: clamp(26px, 2.9vw, 38px); font-weight: 700; line-height: 1.35; color: #4a3a17; }
+    .lb-warn h3 { grid-area: 1 / 1; align-self: start; }
+    .lb-warn ul { grid-area: 1 / 1 / 2 / 3; display: grid; grid-template-columns: 1fr 2fr; }
+    .lb-warn li { grid-column: 2; margin-left: var(--pad); padding: 12px 0; }
+    .lb-warn li:first-child { grid-area: 1 / 1 / 4 / 2; margin: 40px 0 0; padding: 0 16px 0 0; font-size: clamp(20px, 1.9vw, 24px); }
+    .lb-warn li + li:nth-child(2) { padding-top: 0; border-top: 0; }
+    .lb-warn li:last-child { padding-bottom: 0; }
+    .lb-certs { grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 0 var(--pad); }
   }
   @media (min-width: 900px) {
-    .lb-certs { grid-template-columns: repeat(5, auto); }
+    .lb-certs { grid-template-columns: repeat(5, auto); margin-top: 32px; }
     .lb-certs > div:first-child { grid-column: auto; }
+  }
+  @media (min-width: 1100px) {
+    .lb-in { --pad: 40px; }
+    .lb-how p, .lb-warn li { font-size: 20px; }
   }
 </style>
