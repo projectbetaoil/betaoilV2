@@ -25,7 +25,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   <div class="rg-stage">
     <div class="rg-body">
       <div class="rg-key">
-        <p class="rg-kt"><span class="x">จำนวน</span>รีวิว<span class="x">ใน</span>แต่ละจังหวัด</p>
+        <p class="rg-kt">จำนวนรีวิวในแต่ละจังหวัด</p>
         <ul class="rg-kl">{reviewLevels.map((l) => <li><i style={`background:${l.color}`}></i>{l.label}</li>)}</ul>
         <p class="rg-kt rg-ktop">จังหวัดที่มีรีวิวมากที่สุด</p>
         <ol class="rg-ktop">{topProvinces.map(([p, n]) => <li><span>{p}</span><i style={`width:${(n / topProvinces[0][1]) * 100}%;background:${levelOf(n).color}`}></i><b>{n}</b></li>)}</ol>
@@ -256,12 +256,17 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-key { order: -1; position: static; flex: none; width: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 7px 12px; border-radius: 0; pointer-events: auto; box-shadow: none; background: #fffdf8; border-bottom: 1px solid var(--color-line); }
     .rg-ktop { display: none; }
     .rg-kt { margin: 0; white-space: nowrap; }
-    .rg-kt .x { display: none; }
+    .rg-key > .rg-kt { display: none; }
     .rg-ab { display: contents; }
     .rg-go-to { flex-wrap: nowrap; margin-right: -12px; padding-right: 12px; overflow-x: auto; scrollbar-width: none; }
     .rg-go-to::-webkit-scrollbar { display: none; }
     .rg-go-to button { min-height: 40px; }
-    .rg-kl i { height: 9px; margin-bottom: 2px; }
+    /* คำอธิบายสีเหลือแถบเล็กมุมซ้ายล่างของแผนที่ ไม่มีตัวเลข (แตะจังหวัดเพื่อดูจำนวนได้) */
+    .rg-key .rg-kl { position: absolute; z-index: 3; left: 12px; bottom: 14px; display: flex; align-items: center; gap: 0; padding: 7px 12px; border-radius: 99px; background: rgb(255 255 255 / .92); box-shadow: 0 2px 8px rgb(59 35 20 / .12); font-size: 0; pointer-events: none; }
+    .rg-kl::before, .rg-kl::after { font-size: 16px; line-height: 1.3; color: var(--color-ink); }
+    .rg-kl::before { content: 'รีวิวน้อย'; margin-right: 8px; }
+    .rg-kl::after { content: 'มาก'; margin-left: 8px; }
+    .rg-kl i { width: 16px; height: 10px; margin: 0; }
   }
 
   /* ===== ส่วนหัวตามดีไซน์ทีม (หน้าแรก): รูปรวมลูกค้า → จำนวนกล่องที่ขายไปแล้ว → ปุ่มทอง ===== */
