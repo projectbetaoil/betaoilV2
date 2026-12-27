@@ -175,9 +175,9 @@ const ext = { target: '_blank', rel: 'noopener' };
       </form>
       <div class="fda-art" data-rv="page" style="--d:.1s">
         <Pic name="fda-page" w={800} h={283} class="fda-page" sizes="(max-width: 719px) 100vw, 560px" alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย.`, `The Thai FDA product page for ${product.fdaNumber}`)} />
-        {/* กล่องกับมือถือแผงซอฟต์เจล: ภาพแยกชั้น ลอยทับมุมขวาบนของหน้า อย. วางเฉพาะที่ว่าง ไม่บังชื่อหน้าและข้อมูลใบอนุญาต */}
-        <Pic name="fda-box" w={400} h={334} class="fda-box" sizes="(max-width: 719px) 38vw, 280px" alt={t('กล่อง BetaOil', 'BetaOil box')} />
-        <Pic name="fda-hand" w={360} h={383} class="fda-hand" sizes="(max-width: 719px) 50vw, 360px" alt={t('แผงซอฟต์เจล BetaOil', 'A BetaOil softgel blister')} />
+        {/* กล่องและมือถือแผงโผล่ขึ้นจากหลังหน้า อย.: หน้า อย. อยู่หน้าสุด ไม่มีอะไรบัง และขอบล่างของกล่อง/ข้อมือซ่อนหลังหน้า อย. พอดี */}
+        <Pic name="fda-box" w={440} h={323} class="fda-box" sizes="(max-width: 719px) 54vw, 400px" alt={t('กล่อง BetaOil', 'BetaOil box')} />
+        <Pic name="fda-hand" w={360} h={383} class="fda-hand" sizes="(max-width: 719px) 62vw, 460px" alt={t('แผงซอฟต์เจล BetaOil', 'A BetaOil softgel blister')} />
       </div>
     </div>
   </div>
@@ -352,9 +352,9 @@ const ext = { target: '_blank', rel: 'noopener' };
   .rv-on [data-rv="page"] { transition-duration: .9s, 1.2s; }
   .rv-on [data-rv="page"]:not(.in) { transform: perspective(1400px) translateY(80px) rotateX(28deg); }
   .rv-on [data-rv="page"] .fda-hand :global(img) { transition: transform 1.1s cubic-bezier(.2,.8,.2,1) .55s, opacity .6s ease .55s; }
-  .rv-on [data-rv="page"]:not(.in) .fda-hand :global(img) { transform: translateX(70%) rotate(18deg); opacity: 0; }
+  .rv-on [data-rv="page"]:not(.in) .fda-hand :global(img) { transform: translateY(46%) rotate(6deg); opacity: 0; }
   .rv-on [data-rv="page"] .fda-box :global(img) { transition: transform 1s cubic-bezier(.2,.8,.2,1) .35s, opacity .6s ease .35s; }
-  .rv-on [data-rv="page"]:not(.in) .fda-box :global(img) { transform: translateY(-24%) rotate(-8deg); opacity: 0; }
+  .rv-on [data-rv="page"]:not(.in) .fda-box :global(img) { transform: translateY(40%); opacity: 0; }
   .rv-on .fda-h i { display: inline-block; transition: transform .5s cubic-bezier(.3,1.8,.5,1) .7s; }
   .rv-on .fda-h:not(.in) i { transform: scale(0); }
   /* บัตรตัวแทน: เอียงตามเมาส์ + แสงวาบวิ่งผ่านทุก 5 วินาที */
@@ -470,13 +470,14 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fv .steps li { display: list-item; }
   .fv .steps small { display: block; color: #6b665d; }
   .fv .other { margin: 6px 0 0; color: #6b665d; }
-  .fda-art { grid-area: art; position: relative; width: 100%; margin-top: 18px; padding-top: 28%; }
-  .fda-page { display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 14px 34px -16px rgb(40 60 140 / .45); }
-  .fda-hand { position: absolute; z-index: 2; right: -2%; top: 0; width: 50%; filter: drop-shadow(0 16px 22px rgb(70 40 10 / .28)); -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); animation: fda-float 5s ease-in-out infinite; transform-origin: 60% 100%; }
-  .fda-box { position: absolute; z-index: 1; left: 39%; top: 10%; width: 38%; filter: drop-shadow(0 12px 16px rgb(70 40 10 / .26)); animation: fda-float 6s ease-in-out -2s infinite; }
+  /* ฐานล่างของภาพ = หน้า อย. เต็มความกว้าง · กล่อง (ซ้าย) กับมือ (ขวา) ยืนอยู่หลังขอบบนของหน้า อย. กว้างรวมเกือบเท่าหน้า อย. */
+  .fda-art { grid-area: art; position: relative; width: 100%; margin-top: 26px; padding-top: 57%; }
+  .fda-page { position: relative; z-index: 3; display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 -10px 26px -8px rgb(70 40 10 / .3), 0 18px 40px -18px rgb(70 40 10 / .5); }
+  .fda-hand { position: absolute; z-index: 2; left: 42%; top: 0; width: 62%; filter: drop-shadow(-6px 10px 16px rgb(70 40 10 / .3)); animation: fda-float 6s ease-in-out infinite; transform-origin: 40% 100%; }
+  .fda-box { position: absolute; z-index: 1; left: 3%; top: 18.6%; width: 56%; filter: drop-shadow(0 8px 16px rgb(70 40 10 / .24)); }
   .fda-box :global(img), .fda-hand :global(img) { display: block; width: 100%; height: auto; }
-  @keyframes fda-float { 50% { translate: 0 -8px; rotate: -2deg; } }
-  @media (prefers-reduced-motion: reduce) { .fda-hand, .fda-box { animation: none; } }
+  @keyframes fda-float { 50% { rotate: -1.6deg; } }
+  @media (prefers-reduced-motion: reduce) { .fda-hand { animation: none; } }
   .st { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #17733a; }
   .st i { width: 8px; height: 8px; border-radius: 50%; background: #1f9d4c; box-shadow: 0 0 0 4px rgb(31 157 76 / .18); }
 
@@ -545,9 +546,9 @@ const ext = { target: '_blank', rel: 'noopener' };
     .ct { font-size: 18px; }
     .cs { font-size: 16px; }
     .clip .vlink { font-size: 18px; }
-    .fda-wrap { max-width: 1040px; margin-top: 64px; grid-template-columns: .82fr 1.18fr; column-gap: 48px; grid-template-areas: "h art" "pill art"; grid-template-rows: auto 1fr; justify-items: start; text-align: left; align-items: start; }
-    .fda-h { font-size: 52px; }
-    .fda-art { align-self: center; margin-top: 0; }
+    .fda-wrap { max-width: 1040px; margin-top: 64px; grid-template-columns: 370px 1fr; column-gap: 40px; grid-template-areas: "h art" "pill art"; grid-template-rows: auto 1fr; justify-items: start; text-align: left; align-items: start; }
+    .fda-h { font-size: 52px; margin: 130px 0 16px; }
+    .fda-art { align-self: start; margin-top: 0; }
   }
   @media (max-width: 319px) { .code { padding-left: 10px; } .code b { font-size: 18px; } .code button { padding: 0 8px; } }
 </style>
