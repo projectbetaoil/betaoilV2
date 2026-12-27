@@ -30,9 +30,10 @@ const oilItems = oils.list.map((l, i) => {
 // ชุดภาพรอบเม็ด เรียงจากหลังไปหน้า: ชื่อ, กว้าง, สูง (px), ซ้าย %, บน %, กว้าง %, ระยะขยับตามการเลื่อน (px), หน่วงเวลาตอนโผล่ (วิ)
 // ภาพและตำแหน่งสร้างจาก scripts/oilset.py
 const oilSet: [string, number, number, number, number, number, number, number][] = [
-  ['olive-b', 309, 194, 68.8, 4.3, 25.8, 46, 0.5], ['flower-b', 295, 202, 26.7, 8.6, 24.6, 34, 0.6],
-  ['gel', 688, 832, 31.2, 9.9, 57.3, 0, 0], ['ring', 1089, 745, 5.4, 34.7, 90.8, 0, 0],
-  ['olive-a', 389, 286, 3.2, 66, 32.4, -40, 0.7], ['flower-a', 305, 378, 68.8, 53.9, 25.4, -58, 0.85], ['rice', 367, 291, 32.8, 76.8, 30.6, -30, 1],
+  ['olive-b', 299, 188, 68.4, 2.1, 24.9, 46, 0.5], ['flower-b', 285, 196, 24.6, 7.6, 23.8, 34, 0.6],
+  ['ring', 1000, 996, 6.25, 10.8, 94.2, 0, 0], ['gel', 688, 832, 29.9, 7.1, 57.3, 0, 0], ['ring', 1000, 996, 6.25, 10.8, 94.2, 0, 0],
+  ['olive-a', 370, 273, 1.5, 64.7, 30.8, -40, 0.7], ['flower-a', 286, 356, 73.3, 56.2, 23.8, -58, 0.85], ['rice', 349, 275, 36.1, 76.7, 29.1, -30, 1],
+  ['drop-1', 79, 65, 21, 37, 5.4, 60, 0.9], ['drop-2', 59, 53, 27.5, 32, 3.2, 90, 1.1], ['drop-1', 79, 65, 27, 92, 4.6, -70, 1.2], ['drop-2', 59, 53, 91, 39, 3.6, 80, 1],
 ];
 // ไอคอนเส้นของแต่ละกลุ่ม (เหมาะกับใคร): กระทะของทอด · รองเท้าวิ่ง · ใบตรวจสุขภาพ · หยดน้ำมัน
 const whoIcons = [
@@ -64,8 +65,8 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       </div>
     </div>
     <div class="ch ink oil" data-bg={oils.bg}>
-      <div class="obj"><div class="set">{oilSet.map(([name, w, h, l, tp, s, dy, dl]) => <picture class={name === 'gel' || name === 'ring' ? name : 'bit'} style={`left:${l}%;top:${tp}%;width:${s}%;--dy:${dy}px;--dl:${dl}s`}>
-        <source type="image/avif" srcset={`/images/design/oilset/${name}.avif`} />
+      <div class="obj"><div class="set">{oilSet.map(([name, w, h, l, tp, s, dy, dl], i) => <picture class={name === 'gel' ? 'gel' : name === 'ring' ? `ring ${i < 3 ? 'back' : 'front'}` : 'bit'} style={`left:${l}%;top:${tp}%;width:${s}%;--dy:${dy}px;--dl:${dl}s;--f:${(5 + (i * 1.7) % 3).toFixed(1)}s`}>
+        {!name.startsWith('drop') && <source type="image/avif" srcset={`/images/design/oilset/${name}.avif`} />}
         <img src={`/images/design/oilset/${name}.webp`} width={w} height={h} loading="lazy" decoding="async" alt={name === 'gel' ? t('ซอฟต์เจล BETA OIL กับสายน้ำมัน มะกอก ดอกคาโนลา และรวงข้าว', 'BETA OIL softgel with flowing oil, olives, canola flowers and rice') : ''} />
       </picture>)}</div></div>
       <div class="txt">
@@ -107,13 +108,16 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     }));
     const dots = [...sec.querySelectorAll<HTMLElement>('.dots b')];
     const paddy = sec.querySelector<HTMLElement>('.paddy')!, rise = sec.querySelector<HTMLElement>('.rise')!, glow = sec.querySelector<HTMLElement>('.glow')!;
-    const oilSet = sec.querySelector<HTMLElement>('.set')!, num = sec.querySelector<HTMLElement>('.num')!;
+    const oilSet = sec.querySelector<HTMLElement>('.set')!, oilCh = ch[1]!, num = sec.querySelector<HTMLElement>('.num')!;
     // NaN/อนันต์ → 0 (กันค่าพังตอนหน้ายังวัดขนาดไม่เสร็จ)
     const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0), ease = (v: number) => v * v * (3 - 2 * v), mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const outCubic = (v: number) => 1 - (1 - v) ** 3;
     const rgb = ch.map((c) => [1, 3, 5].map((k) => parseInt(c.bg.substr(k, 2), 16)));
     const total = Number(num.textContent);
     let lastNum = -1, lastBg = '';
+    // น้ำมันไหลรอบเม็ด (WebGL โหลดทีหลัง) วาดเฉพาะตอนบทน้ำมันอยู่บนจอ
+    let flow: { run: (on: boolean) => void } | null = null, live = false, shown = false;
+    const syncFlow = () => { shown ||= oilCh.on; flow?.run(live && shown && oilCh.vis); };
     // ค่าที่ต้องวัด วัดเฉพาะตอนจอเปลี่ยนขนาด (refresh) ไม่วัดระหว่างเลื่อน: ไม่มี layout กระตุก
     const M = { vh: innerHeight, enter: 0.3 };
     const S = { p: 0 };
@@ -150,6 +154,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       sec.classList.toggle('dim', fade <= 0);
       // บทน้ำมันคือบทที่ 2 (ลำดับ 1): มะกอก ดอกไม้ รวงข้าว ขยับต่างระยะกันตามการเลื่อน ให้ภาพมีมิติ · ตัวเลขรวมนับขึ้นตอนข้อความเริ่มเห็น และครบก่อนบทเข้าที่
       if (at > 0.2) oilSet.style.setProperty('--sx', (1 - x).toFixed(3));
+      syncFlow();
       const v = Math.round(total * clamp((at - 0.6) / 0.3));
       if (v !== lastNum) { num.textContent = String(v); lastNum = v; }
       dots.forEach((b, n) => (b.style.transform = `scaleX(${clamp(p * ch.length - n).toFixed(3)})`));
@@ -160,8 +165,13 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     const place = () => narrow.matches && ch.map((c) => c.txt.offsetTop).forEach((y, n) => ch[n]!.el.style.setProperty('--ot', `${y}px`));      // อ่านให้ครบก่อนค่อยเขียน หน้าจึงจัดวางครั้งเดียว
     void laid.then(() => { place(); document.fonts?.ready.then(place); });
     new IntersectionObserver(([en]) => en.isIntersecting && sec.classList.add('near'), { rootMargin: '100% 0px' }).observe(sec);
-    new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(sec);
+    new IntersectionObserver(([en]) => { live = en.isIntersecting; sec.classList.toggle('live', live); syncFlow(); }).observe(sec);
     draw();
+    new IntersectionObserver(([en], io) => {
+      if (!en.isIntersecting) return;
+      io.disconnect();
+      void import('@/scenes/oilRing').then((m) => m.oilRing(oilSet, oilSet.querySelector('.ring img')!, oilSet.querySelector('.gel img')!)).then((f) => { flow = f; syncFlow(); }).catch((e) => console.warn('oilRing', e));
+    }, { rootMargin: '60% 0px' }).observe(sec);
     whenNear(sec, async () => {
       const { gsap } = await loadGsap();
       gsap.to(S, {
@@ -178,10 +188,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     });
   }
 </script>
-
-<style is:global>
-  @property --pour { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
-</style>
 
 <style>
   /* ===== ภาพนิ่ง (ค่าเริ่มต้น) ===== */
@@ -213,11 +219,15 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour .txt .flow li:last-child { background: #ffd45e; border-color: #ffd45e; color: #2a1406; font-weight: 600; }
   /* ===== บทน้ำมัน 3 ชนิด: เม็ดใหญ่ชิดขอบขวา · ข้อความซ้าย: หัวข้อ → จุดเด่น → รายการน้ำมัน =====
      ภาพแยกชั้น: เม็ด · สายน้ำมันโอบเม็ด · มะกอก ดอกคาโนลา รวงข้าว */
-  .oil .obj { aspect-ratio: 12 / 13; }
+  .oil .obj { aspect-ratio: 1200 / 1180; }
   .set { position: absolute; inset: 0; --sx: 0; }
   .set picture { position: absolute; }
   .tour .set picture, .tour .set img { filter: none; }
   .tour .set img { position: static; display: block; width: 100%; height: auto; }
+  /* สายน้ำมันแบ่งสองครึ่ง: ครึ่งบนอยู่หลังเม็ด ครึ่งล่างอยู่หน้าเม็ด · ขึ้น canvas แล้ว (.flowing, ดู src/scenes/oilRing.ts) ซ่อนภาพนิ่ง */
+  .set .ring { rotate: -12deg; } .set .back { clip-path: inset(0 0 49.8% 0); } .set .front { clip-path: inset(50.2% 0 0 0); }
+  .set.flowing .ring, .set.flowing .gel { visibility: hidden; }
+  .set :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
   .set .bit { translate: 0 calc(var(--sx) * var(--dy)); }
   .tour .oil .txt small { font-size: 16px; }
   .oil .lead b { font-weight: 700; }
@@ -327,11 +337,10 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .anim .on p.rv { transition-delay: .3s; }
   .anim .on .flow { transition-delay: .42s; }
   .anim .on .legend .rv { transition-delay: var(--dl); } .anim .on .total { transition-delay: .7s; }
-  /* สายน้ำมันไหลโอบเม็ดจากขวาไปซ้าย แล้ววัตถุดิบโผล่ทีละชิ้น เล่นครั้งเดียวเมื่อบทขึ้นมา (เบราว์เซอร์เก่าเห็นภาพเต็มทันที) */
-  .anim .ring { --pour: 120%; transition: --pour 1.5s cubic-bezier(.3, .6, .3, 1) .2s;
-    -webkit-mask-image: linear-gradient(255deg, #000 calc(var(--pour) - 20%), transparent var(--pour)); mask-image: linear-gradient(255deg, #000 calc(var(--pour) - 20%), transparent var(--pour)); }
-  .anim .oil:not(.on) .ring { --pour: 0%; transition-duration: .3s; transition-delay: 0s; }
-  .anim .bit img { transition: opacity .5s ease var(--dl), scale .8s cubic-bezier(.2, 1.3, .4, 1) var(--dl); }
+  /* วัตถุดิบโผล่ทีละชิ้นเมื่อบทขึ้นมา แล้วลอยเบา ๆ คนละจังหวะ */
+  .anim .bit img { transition: opacity .5s ease var(--dl), scale .8s cubic-bezier(.2, 1.3, .4, 1) var(--dl); animation: drift var(--f) ease-in-out var(--dl) infinite alternate paused; }
+  .live .on .bit img { animation-play-state: running; }
+  @keyframes drift { from { transform: translate3d(0, 5px, 0) rotate(-2.5deg); } to { transform: translate3d(0, -9px, 0) rotate(3deg); } }
   .anim .oil:not(.on) .bit img { opacity: 0; scale: .7; transition-duration: .25s; transition-delay: 0s; }
   /* การ์ดไอคอน "เหมาะกับใคร" ไม่ซ่อนรอคิว: ขึ้นพร้อมบทตามการเลื่อน (เดิมซ่อนแล้วหน่วงทีละใบ และเริ่มใหม่ทุกครั้งที่เลื่อนผ่าน ไอคอนจึงดูเหมือนไม่โหลด) */
   .anim .ch.who:not(.on) .cards.rv, .anim .ch.who .cards.rv { opacity: 1; transform: none; transition: none; }
