@@ -45,11 +45,7 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
       <div class="fx fx-inside" aria-hidden="true">
         {oils.map((o, i) => <figure style={`--i:${i}`}><img src={`/images/scene/${o.img}.webp`} alt="" width="200" height="200" loading="lazy" decoding="async" /><figcaption>{o.name}<small>{o.mg} {t('มก.', 'mg')}</small></figcaption></figure>)}
       </div>
-      <div class="fx fx-stream" aria-hidden="true">
-        <!-- ภาพสายน้ำมันต่อกันได้ไม่มีรอยต่อ (scripts/oil-stream.py) 2 ชั้น ไหลเร็วไม่เท่ากัน ดูเป็นของเหลวไหลจริง -->
-        <div class="flowin"><i class="ol o1"></i><i class="ol o2"></i></div>
-      </div>
-      <div class="fx fx-gold" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i style={`--y:${42 + ((i * 37) % 16)}%;--t:${(i * 0.41) % 5}s;--s:${0.8 + (i % 3) * 0.3}`}></i>)}</div>
+      <canvas class="oil" aria-hidden="true"></canvas>
     </div>
 
     <div class="ui">
@@ -110,6 +106,10 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
 
     // ฉากอยู่ในโหมด LDL ตลอด (LDL สว่าง อย่างอื่นจาง คราบพอกแล้วคงที่) · เปลี่ยนแค่สัดส่วน LDL ที่ลอยในเลือด + วงแหวนป้ายชื่อ (ขั้นแรก)
     const apply = (sc: Scene) => { sc.story({ share: share[step] ?? 1, ring: step === 'ldl' }); sc.setMode('ldl', step === 'ldl' ? pinned : -1); };
+    // สายน้ำมัน (ขั้น 4–5): โหลดโมดูลตอนบูตฉาก วาดเฉพาะตอนเปิดอยู่และฉากอยู่บนจอ
+    let oil: { set(v: boolean): void; start(): void; stop(): void } | null = null;
+    const oilOn = () => step === 'claim' || step === 'care';
+    const oilRun = () => { if (!oil) return; oil.set(oilOn()); if (oilOn() && visible) oil.start(); else setTimeout(() => { if (!oilOn() || !visible) oil?.stop(); }, 600); };
     const set = (k: string, idx = -1) => {
       step = k; pinned = idx;
       const at = TOUR.indexOf(k);
@@ -117,6 +117,7 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
       panes.forEach((p) => (p.hidden = p.dataset.p !== k));
       sec.dataset.step = k;
       if (scene) apply(scene); else ring.hidden = true;
+      oilRun();
     };
     tabs.forEach((t) => t.addEventListener('click', () => set(t.dataset.k!)));
     band.addEventListener('click', () => scene?.kick());
@@ -139,7 +140,8 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
     };
     const mobile = innerWidth < 760;
     const boot = async () => {
-      const { createBloodFlat } = await import('@/scenes/bloodFlat');
+      const [{ createBloodFlat }, { createOilStream }] = await Promise.all([import('@/scenes/bloodFlat'), import('@/scenes/oilStream')]);
+      oil = createOilStream(band.querySelector<HTMLCanvasElement>('.oil')!, { still }); oilRun();
       const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, strong: isHigh(), still, onFocus: focusRing });
       apply(flat); scene = flat; (band as HTMLElement & { _blood?: unknown })._blood = flat; anim = flat; band.classList.add('flat');
       if (visible) flat.start();
@@ -282,6 +284,7 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting; band.classList.toggle('live', visible);
       if (visible) anim?.start(); else anim?.stop();
+      oilRun();
     }).observe(band);
   }
 </script>
@@ -312,8 +315,7 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
   /* ----- ภาพประกอบแต่ละขั้น: ซ้อนบนฉาก ขยับด้วย transform/opacity อย่างเดียว (GPU) · แสดงตาม data-step ----- */
   .fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
   .flow[data-step='take'] .fx-take, .flow[data-step='inside'] .fx-inside,
-  .flow[data-step='claim'] .fx-gold, .flow[data-step='care'] .fx-gold,
-  .flow[data-step='claim'] .fx-stream, .flow[data-step='care'] .fx-stream { opacity: 1; visibility: visible; transition: opacity .5s, visibility 0s; }
+  .flow[data-step='__none'] .fx { opacity: 1; visibility: visible; transition: opacity .5s, visibility 0s; }
   /* ขั้น 2: แคปซูลลอยเข้ามากลางภาพ → แยกเป็น 2 ซีก → น้ำมันสีทองกระจายเป็นหยดเล็กๆ ไหลไปกับเลือด */
   .fx-take { --g: clamp(90px, 16vw, 190px); }
   .fx-take > * { position: absolute; left: 50%; top: 50%; }
@@ -340,22 +342,9 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
   .flow[data-step='inside'] .fx-inside figure { animation: bubIn .8s calc(.2s + var(--i) * .35s) cubic-bezier(.3,1.4,.5,1) both, bob 3.2s calc(1.2s + var(--i) * .4s) ease-in-out infinite alternate; }
   @keyframes bubIn { from { opacity: 0; transform: translate3d(0, 30px, 0) scale(.6); } to { opacity: 1; transform: none; } }
   @keyframes bob { from { translate: 0 -4px; } to { translate: 0 5px; } }
-  /* ขั้น 4–5: สายน้ำมันสีทองไหลเข้ามาจากซ้ายตามช่องเลือด แล้วไหลต่อเนื่อง (ภาพจำลอง)
-     ไหลเข้า = clip-path ครั้งเดียว ~2.4 วิ · ไหลต่อ = เลื่อนริบบิ้นยาว 2 เท่าด้วย transform วนไม่สะดุด · กลางภาพหนาสุด ขอบจาง */
-  .fx-stream .flowin { position: absolute; left: 0; right: 0; top: 50%; height: clamp(70px, 26%, 170px); translate: 0 -50%; overflow: hidden; }
-  .fx-stream .ol { position: absolute; left: 0; top: 0; width: 200%; height: 100%; background: url(/images/design/flow/oil-stream.webp) repeat-x 0 50% / 50% 100%; will-change: transform; }
-  .fx-stream .o2 { top: 18%; height: 64%; opacity: .55; transform: scaleY(-1); background-position: 37% 50%; }
-  @media (max-width: 760px) { .fx-stream .ol { background-image: url(/images/design/flow/oil-stream-sm.webp); } }
-  .flow[data-step='claim'] .fx-stream .flowin { animation: flowIn 2.6s cubic-bezier(.3,.6,.4,1) both; }
-  .flow[data-step='claim'] .fx-stream .o1, .flow[data-step='care'] .fx-stream .o1 { animation: oilRun 9s linear infinite; }
-  .flow[data-step='claim'] .fx-stream .o2, .flow[data-step='care'] .fx-stream .o2 { animation: oilRun2 5.5s linear infinite; }
-  @keyframes oilRun2 { from { transform: translate3d(-50%, 0, 0) scaleY(-1); } to { transform: translate3d(0, 0, 0) scaleY(-1); } }
-  @keyframes flowIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-  @keyframes oilRun { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
-  /* หยดน้ำมันเล็กๆ ไหลไปในสายน้ำมัน */
-  .fx-gold i { position: absolute; left: 0; top: var(--y); width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff7d0, #f4b81c 60%, #b9780000); box-shadow: 0 0 10px #ffc94aaa; scale: var(--s); opacity: 0; }
-  .flow[data-step='claim'] .fx-gold i, .flow[data-step='care'] .fx-gold i { animation: goldFlow 5s var(--t) linear infinite; }
-  @keyframes goldFlow { 0% { transform: translate3d(-20px, 0, 0); opacity: 0; } 10%, 85% { opacity: .9; } 100% { transform: translate3d(calc(100vw + 20px), 0, 0); opacity: 0; } }
+  /* ขั้น 4–5: สายน้ำมันสีทอง (canvas วาดโดย src/scenes/oilStream.ts) จางเข้า-ออกตามขั้น */
+  .oil { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  .flow[data-step='claim'] .oil, .flow[data-step='care'] .oil { opacity: 1; }
   .ring::before { content: ''; position: absolute; left: 88%; top: 12%; width: 26px; height: 1px; background: #fffc; transform: rotate(-35deg); transform-origin: left; }
   .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #000c; border: 1px solid #fff6; }
 
@@ -436,16 +425,10 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
   .fnote { font-size: 15px; opacity: .55; margin: 0; padding: 8px 20px 0; }
   .flow .fnote:first-of-type { padding-top: 16px; }
 
+  /* จอกว้าง: แถบขั้น + การ์ดอยู่ใต้ภาพ (เดิมลอยทับมุมซ้ายล่าง บังเส้นเลือดและสายน้ำมัน) */
   @media (min-width: 900px) {
-    .ui { position: absolute; z-index: 3; left: max(24px, 4vw); bottom: 28px; width: min(560px, 46vw); padding: 0; margin: 0; }
-    .bar { justify-self: stretch; max-width: 100%; padding: 4px 6px 4px 12px; border-radius: 14px; background: #000b; }
-    /* ขั้น 3: ฟองน้ำมันอยู่ฝั่งขวาของการ์ด ไม่ซ้อนปุ่ม/การ์ดที่มุมซ้ายล่าง */
-    .fx-inside { padding-left: calc(max(24px, 4vw) + min(560px, 46vw) + 16px); padding-right: 24px; }
-    .fx-inside img { width: clamp(80px, 9vw, 150px); }
-    .info > .pane { align-self: end; }
-    /* กล่องแถบ+การ์ดลอยทับภาพ: ส่วนที่ว่าง (การ์ดซ่อนที่ซ้อนอยู่) ไม่บังการชี้/คลิกอนุภาคด้านหลัง */
-    .ui, .info { pointer-events: none; }
-    .bar, .pane:not([hidden]) { pointer-events: auto; }
+    .ui { max-width: 720px; padding-top: 18px; }
+    .fx-inside img { width: clamp(90px, 10vw, 150px); }
   }
   @media (max-width: 460px) {
     .pane { padding: 12px 14px; }
@@ -475,8 +458,6 @@ const share: Record<string, number> = { ldl: 1, take: 1, inside: 1, claim: 0.25,
   :global(.chat-btn) { transition: opacity .25s, transform .25s; }
   @media (prefers-reduced-motion: reduce) {
     .pane, .pane[hidden], .c3, .tabs button::after, .fx, .fx * { animation: none !important; transition: none; }
-    .fx-take .gel, .fx-inside figure, .fx-gold i:nth-child(odd) { opacity: 1; }
-    .fx-stream .flowin { clip-path: none; }
-    .fx-gold i { left: calc(var(--y) * 1.1); }
+    .fx-take .gel, .fx-inside figure { opacity: 1; }
   }
 </style>
