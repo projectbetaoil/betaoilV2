@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { applyLook, ARTERY } from './organLook';
+import { applyLook, loadDetail, ARTERY } from './organLook';
 import baked from '@/data/organArteries.json';
 import { extraArteries, extraParts } from './organExtras';
 
@@ -44,7 +44,7 @@ const GROUPS: Record<Exclude<BodyKey, 'all'>, { parts: string[]; skin: number; r
 };
 
 // อวัยวะที่ปั้นเพิ่มซ้อนกับของเดิม: มุมทั้งร่างให้จางหรือซ่อนไว้ จะได้ไม่บังหัวใจและตับ
-const HOME_OP: Record<string, number> = { Lungs: .28, Airway: .5, lungArt: 0, Esophagus: 0, Duodenum: 0, stomachArt: 0, pancreasArt: 0, Bone: 0, Cartilage: 0 };
+const HOME_OP: Record<string, number> = { Liver: .5, Stomach: .4, Pancreas: .4, Kidney: .5, Adrenal: .4, liverArt: 0, kidneyArt: 0, Lungs: .22, Airway: .4, lungArt: 0, Esophagus: 0, Duodenum: 0, stomachArt: 0, pancreasArt: 0, Bone: 0, Cartilage: 0 };
 // ตำแหน่งจุดที่ไม่มีในไฟล์หุ่น (จุดของไตเลื่อนลงให้พ้นตับและตับอ่อน)
 const ANCHORS: Record<string, [number, number, number]> = { lung: [-.078, 1.36, -.05], stomach: [.062, 1.21, -.06], pancreas: [-.012, 1.138, -.09], kidney: [-.066, 1.088, -.125], knee: [.137, .5, -.08], skin: [-.31, 1.225, -.09] };
 
@@ -112,9 +112,11 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
   const inset = { x: 0, y: 0 }, insetNow = { x: 0, y: 0 };
   const applyInset = () => { if (insetNow.x || insetNow.y) camera.setViewOffset(W(), H(), insetNow.x, insetNow.y, W(), H()); else camera.clearViewOffset(); };
 
+  let crop = 1; // ส่วนของหุ่นจากหัวลงมาที่อยากให้เห็นในมุมทั้งร่าง (มือถือซูมครึ่งบน)
   const homeView = () => {
     const tanV = Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
     const s = bodyBox.getSize(new THREE.Vector3()), c = bodyBox.getCenter(new THREE.Vector3());
+    s.y *= crop; c.y = bodyBox.max.y - s.y / 2;
     // พื้นที่ที่แผงด้านล่าง/ด้านข้างไม่ได้บัง (มือถือ: แผงเลือกจุดอยู่ครึ่งล่าง หุ่นต้องพอดีครึ่งบน)
     // inset.y > 0 (มือถือ): เว้นหัวจอ 64px ให้ปุ่มกลับ/ชื่อหน้า ด้วย (หน้าเลื่อนศูนย์กลางลงตามที่หน้าเว็บส่งมา)
     const fh = Math.max(.3, (H() - 2 * inset.y - (inset.y ? 128 : 0)) / H()), fw = Math.max(.35, (W() - 2 * inset.x) / W());
@@ -135,10 +137,10 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     if (k === 'neck') goal.pos.set(c.x - d * .8, c.y + s.y * .1, c.z - d * .6); // ท้ายทอย: มองจากด้านหลังเฉียงๆ
   };
 
-  function setInset(x: number, y: number) {
+  function setInset(x: number, y: number, c = 1) {
     // แผงเปลี่ยนขนาด (ฟอนต์โหลดเสร็จ หมุนจอ): จัดมุมกล้องใหม่ให้พอดีพื้นที่ที่เหลือ
-    const changed = Math.abs(x - inset.x) > 1 || Math.abs(y - inset.y) > 1;
-    inset.x = x; inset.y = y;
+    const changed = Math.abs(x - inset.x) > 1 || Math.abs(y - inset.y) > 1 || c !== crop;
+    inset.x = x; inset.y = y; crop = c;
     if (changed && bodyBox.isEmpty() === false) { if (cur === 'all') homeView(); else focusView(cur); flying = true; } if (reduced) { insetNow.x = x; insetNow.y = y; applyInset(); } kick(); }
   // snap: ข้ามการบินกล้องและการจาง (ใช้ตอนเปิดหน้ามาที่อวัยวะเลย จะได้ไม่เห็นทั้งร่างซ้อนกับอวัยวะระหว่างบิน)
   let snap = false;
@@ -182,8 +184,8 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
             gl_FragColor.a = clamp(.3 + .66*fres, 0., .92) * uFade;`);
         };
         m.material = skinMat; m.renderOrder = 10;
-        // เขียนความลึกของผิวก่อน: โพรงปากกับเบ้าตาด้านในจะไม่ซ้อนขึ้นมาเป็นแผ่นสี่เหลี่ยมบนหน้า
-        const front = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })); front.renderOrder = 9; front.raycast = () => {}; queueMicrotask(() => m.add(front));
+        // เขียนความลึกของผิวก่อน: โพรงปากกับเบ้าตาด้านในจะไม่ซ้อนขึ้นมาเป็นแผ่นสี่เหลี่ยมบนหน้า (transparent = วาดหลังอวัยวะที่จางอยู่ ไม่บังมัน)
+        const front = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true })); front.renderOrder = 9; front.raycast = () => {}; queueMicrotask(() => m.add(front));
         return;
       }
       const mat = new THREE.MeshStandardMaterial({ color: src.color, map: src.map, roughness: grp === 'Brain' ? .6 : .38, metalness: 0, side: THREE.DoubleSide, transparent: false });
@@ -217,6 +219,7 @@ export function mountBodyLite(root: HTMLElement, opts: Opts = {}) {
     try { await renderer.compileAsync(scene, camera); } catch { /* ไม่รองรับก็ข้าม */ }
     select('all');
     opts.onReady?.();
+    loadDetail(groupMeshes, () => { if (!dead) kick(); });
   }, undefined, (e) => opts.onError?.(e));
 
   // ---------- เฟรม ----------

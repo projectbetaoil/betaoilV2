@@ -6,6 +6,7 @@ type G = CanvasRenderingContext2D;
 type RGB = [number, number, number];
 
 const { brain, heart, liver, kidney, hand } = SCENES;
+const MAIN = trace(heart.routes[0].p);
 // เส้นหนา = ท่อกลม: ไล่จากขอบเข้มเข้ากลางสว่าง
 export const line = (g: G, w: number, col: string) => {
   g.lineWidth = w; g.strokeStyle = col; g.stroke(); if (w < .09 || col.includes('/')) return;
@@ -159,6 +160,11 @@ export const SIGNS: Record<string, Scene> = {
       for (let i = 0; i < 6; i++) { const u = (t * .3 + i / 6) % 1, P = AIRWAY[u < .4 ? 0 : i % 2 ? 1 : 5], p = P[Math.round((u < .4 ? u / .4 : (u - .4) / .6) * N)]; dot(g, p.x, p.y, .036, `rgb(38 132 214 / ${Math.min(1, (1 - u) * 5)})`); }
     },
     outline: (g) => { const R = [[.14, -1.12], [.16, -.7], [.42, -1.02], [.86, -.62], [1.1, .2], [1.08, .95], [.62, .98], [.24, .74], [.16, .1]]; blob(g, [...R, ...R.map(([x, y]) => [-x, y]).reverse()]); },
+  },
+  // ไขมันในเลือดสูง: เม็ดไขมันลอยในเลือดและเกาะผนัง
+  lipid: {
+    cells: 7, tint: heart.tint, outline: heart.outline, routes: heart.routes,
+    live: (g, _k, t, ball) => { for (let i = 0; i < 9; i++) { const u = (t * .06 + i / 9) % 1, p = MAIN[Math.round(u * N)], d = p.r * .5 * Math.sin(i * 2.3), s = Math.min(.055, p.r * .36) * Math.min(1, u * 10, (1 - u) * 10); g.drawImage(ball, p.x + p.nx * d - s, p.y + p.ny * d - s, s * 2, s * 2); } },
   },
   // ---------- ตับ ----------
   // เมาค้าง: แอลกอฮอล์ (เม็ดเขียว) ไหลเข้าตับมากกว่าที่กำจัดทัน

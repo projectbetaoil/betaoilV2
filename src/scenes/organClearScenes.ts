@@ -76,16 +76,6 @@ export const CLEAR: Record<string, Scene> = {
     cubes(g, t, 9, (i) => i ? 1 - k : 1);
     g.save(); g.setLineDash([.05, .045]); for (let i = 1; i < 9; i++) { const u = (t * .045 + i * .618) % 1, p = LANE[Math.round(u * N)], d = lane(i); g.save(); g.translate(p.x + p.nx * d, p.y + p.ny * d); g.rotate(i + t * .2); g.beginPath(); g.rect(-.075, -.075, .15, .15); line(g, .02, rgba([70, 96, 150], .8 * k)); g.restore(); } g.restore();
   } },
-  // ไขมันในเลือดสูง: ตัดขวางหลอดเลือด เห็นไขมันพอกเป็นวงจนรูแคบลง
-  lipid: { cells: 0, tint: '#f0a49a', outline: disc, routes: [], live: (g, k, t, ball) => {
-    for (const [r, c] of [[.98, '#d4766f'], [.94, '#ee9a93'], [.84, '#c65f5c'], [.8, '#f6b9b0'], [.72, '#fff1ee']] as const) { g.beginPath(); g.arc(0, 0, r, 0, 7); fill(g, c); }
-    for (let i = 0; i < 40; i++) { const a = i * .157; g.beginPath(); g.moveTo(Math.cos(a) * .86, Math.sin(a) * .86); g.lineTo(Math.cos(a + .1) * .92, Math.sin(a + .1) * .92); line(g, .02, 'rgb(150 40 44 / .4)'); }
-    const hole = .72 - .34 * k, cx = .1 * k, cy = -.12 * k;
-    g.save(); g.beginPath(); g.arc(0, 0, .72, 0, 7); g.clip(); g.beginPath(); g.arc(0, 0, .74, 0, 7); g.arc(cx, cy, hole, 0, 7, true); fill(g, '#eda524');
-    for (let i = 0; i < 230; i++) { const a = i * 2.4, r = .74 * Math.sqrt((i + 1) / 230), x = Math.cos(a) * r, y = Math.sin(a) * r, e = Math.hypot(x - cx, y - cy) - hole; if (e < .02) continue; const s = Math.min(.062, .03 + e * .2); g.drawImage(ball as CanvasImageSource, x - s, y - s, s * 2, s * 2); }
-    g.restore();
-    for (let i = 0; i < 7; i++) { const a = i < 6 ? i * 1.047 + t * .25 : 0, d = i < 6 ? hole * .6 : 0, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, r = hole * .24; g.beginPath(); g.ellipse(x, y, r, r * .82, a, 0, 7); fill(g, '#cf2231'); dot(g, x, y, r * .78, '#e2424a'); g.beginPath(); g.ellipse(x, y, r * .4, r * .32, a, 0, 7); fill(g, '#ab1427'); }
-  } },
   // ภูมิคุ้มกัน: เม็ดเลือดขาวตัวใหญ่ยื่นแขนโอบเชื้อโรคที่เข้ามา
   immune: { cells: 4, tint: '#eda79b', outline: disc, routes: [{ p: [[-1.35, .26, .7], [-.45, .06, .7], [.45, -.06, .7], [1.35, -.26, .7]] }], live: (g, _k, t) => {
     // เชื้อเข้ามา → แขนโอบ → เข้าไปอยู่ในตัว → จางหาย แล้วเริ่มใหม่ (ภาพนิ่งหยุดที่จังหวะกำลังโอบ)
