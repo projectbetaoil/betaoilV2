@@ -4,9 +4,9 @@
 // - ราคาและส่วนที่ประหยัด คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
 //   ⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง (คำสั่งร้าน ธ.ค. 2569) · ราคาเต็มของชุดใหญ่ = ราคา 1 กล่อง × จำนวนกล่อง (ร้านเลือก 27 ธ.ค. 2569 ตรงกับหน้าสินค้า) · ส่วนที่ประหยัด = ราคา 1 กล่อง × จำนวนกล่อง − ราคาชุด (ตัวเลขจริง)
 // - ป้ายบนปุ่มชุด (เช่น "ขายดีสุด") มาจาก badge ใน product.packs เท่านั้น ร้านเป็นผู้ยืนยัน · ไม่มี "คุ้มที่สุด" หรือนับถอยหลัง ไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
-// - ภาพกองกล่องตามจำนวนจริง: public/images/product/shop-set-{1,4,8,15,24}-*.webp สร้างด้วย scripts/product-shots/shop_packs.cjs + shop_packs.py (ใช้เฉพาะส่วนนี้)
-// - พี่บินอยู่ในการ์ดใบเดียวกันทุกชุด (ภาพนิ่ง ไม่โหลดซ้ำตอนเปลี่ยนชุด) กองกล่องวางด้านหน้าและเปลี่ยนตามชุดที่เลือก
-//   ภาพ: public/images/product/bin-shop-*.webp ตัดจาก src/scenes/opening/img/bin.webp ใน repo betaoilV2 ช่วงศีรษะถึงเอว ไม่แต่งใบหน้า
+// - ภาพพี่บินกับกองกล่องของแต่ละชุด: ทีมออกแบบของร้านทำให้ (27 ธ.ค. 2569) public/images/product/shop-scene-{1,4,8,15,24}-{d,m}-*
+//   d = 1:1 สำหรับคอม · m = 6:5 สำหรับมือถือและแท็บเล็ต · แสดงเต็มภาพ ไม่ครอบตัด
+//   ⚠ จำนวนกล่องในภาพต้องเท่ากับชุดที่ขาย: ไฟล์ต้นฉบับของชุด 15 วาดมา 16 กล่อง จึงเอาออก 1 กล่องจากแถวบน (แตะเฉพาะกล่อง ไม่แตะพี่บิน)
 // - ตัวอักษรมี 4 ระดับ: หัวข้อ > ราคา > จำนวนกล่อง > รายละเอียด (ไม่ต่ำกว่า 16px) · .ph = วลีที่ตัดบรรทัดทั้งก้อน ไม่ให้คำขาดกลางประโยค
 // - ⚠ หัวข้อในดีไซน์เดิม "ดูแลไขมัน ความดัน" ใช้ไม่ได้ตามกฎ อย.
 import { skuOf } from '@/data/catalog';
@@ -20,11 +20,9 @@ const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 �
 const money = (n: number) => `฿${Math.round(n).toLocaleString(locale)}`;
 const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - (p.price ?? 0) : 0);
 const boxes = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
-const BIN_SIZES = '(min-width: 1024px) 440px, (min-width: 720px) 370px, 250px';
-const PACK_SIZES = '(min-width: 720px) 350px, 66vw';
-// ขนาดจริงของภาพ shop-set-N-800 (สูง) สคริปต์ shop_packs.py พิมพ์ให้
-const PACK_H: Record<number, number> = { 1: 906, 4: 773, 8: 835, 15: 977, 24: 1271 };
-const img = (n: number) => `/images/product/shop-set-${n}`;
+const src = (n: number, v: 'd' | 'm', ext: string) => (v === 'd' ? [640, 1080] : [480, 800, 1200, 1600]).map((w) => `/images/product/shop-scene-${n}-${v}-${w}.${ext} ${w}w`).join(', ');
+const D_SIZES = '(min-width: 1130px) 516px, 46vw';
+const M_SIZES = '(min-width: 728px) 680px, (min-width: 592px) 560px, calc(100vw - 32px)';
 ---
 <section id="order" class="shop" aria-labelledby="shop-h">
   {packs.length ? (
@@ -47,12 +45,14 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
       </fieldset>
       {/* การ์ดของชุดที่เลือก: แสดงทีละใบ (ไม่มี JS ก็เห็นใบแรก) */}
       <div class="det" aria-live="polite">
-        <picture class="bin">
-          <source type="image/avif" srcset="/images/product/bin-shop-480.avif 480w, /images/product/bin-shop-800.avif 800w, /images/product/bin-shop-1200.avif 1200w" sizes={BIN_SIZES} />
-          <img src="/images/product/bin-shop-480.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes={BIN_SIZES} width="1200" height="1098" alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} loading="lazy" decoding="async" />
-        </picture>
         {packs.map((p, i) => (
           <div class="dt" data-b={p.boxes} hidden={i !== 0}>
+            <picture class="pv">
+              <source media="(min-width: 1024px)" type="image/avif" srcset={src(p.boxes, 'd', 'avif')} sizes={D_SIZES} width="1080" height="1080" />
+              <source media="(min-width: 1024px)" type="image/webp" srcset={src(p.boxes, 'd', 'webp')} sizes={D_SIZES} width="1080" height="1080" />
+              <source type="image/avif" srcset={src(p.boxes, 'm', 'avif')} sizes={M_SIZES} />
+              <img src={`/images/product/shop-scene-${p.boxes}-m-800.webp`} srcset={src(p.boxes, 'm', 'webp')} sizes={M_SIZES} width="1200" height="1000" alt={t(`พี่บินกับเบต้าออยล์ ${p.boxes} กล่อง`, `The brand owner with ${boxes(p.boxes)} of BetaOil`)} loading="lazy" decoding="async" />
+            </picture>
             <div class="dtx">
               <p class="dn">{boxes(p.boxes)} · {t(`${p.boxes * CAPS_PER_BOX} แคปซูล`, `${p.boxes * CAPS_PER_BOX} capsules`)}</p>
               <p class="dp"><b>{money(p.price!)}</b>
@@ -61,10 +61,6 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
               </p>
               {save(p) > 0 && <p class="sv">{t(`ประหยัด ${money(save(p))} เทียบกับซื้อทีละกล่อง`, `Save ${money(save(p))} vs. single boxes`)}</p>}
             </div>
-            <picture class="pv" aria-hidden="true" style={`--r:${(800 / PACK_H[p.boxes]).toFixed(3)}`}>
-              <source type="image/avif" srcset={`${img(p.boxes)}-480.avif 480w, ${img(p.boxes)}-800.avif 800w`} sizes={PACK_SIZES} />
-              <img src={`${img(p.boxes)}-480.webp`} srcset={`${img(p.boxes)}-480.webp 480w, ${img(p.boxes)}-800.webp 800w`} sizes={PACK_SIZES} width="800" height={PACK_H[p.boxes]} alt="" loading="lazy" decoding="async" />
-            </picture>
           </div>
         ))}
       </div>
@@ -121,7 +117,7 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
     paint();
     // ภาพกองกล่องของทุกชุด: เริ่มโหลดตั้งแต่ผู้ใช้เลื่อนมาใกล้ส่วนนี้ (ล่วงหน้าราว 1.5 จอ) รวมภาพชุดที่ยังซ่อนอยู่ด้วย
     // เดิมเป็น loading="lazy" อย่างเดียว: มือถือเริ่มโหลดภาพตอนส่วนนี้โผล่บนจอแล้ว และภาพชุดอื่นเริ่มโหลดตอนแตะเลือก ภาพจึงขึ้นช้า
-    // (ภาพซ่อนอยู่ใน hidden ถ้าเป็น lazy เบราว์เซอร์จะไม่โหลดจนกว่าจะเห็น เปลี่ยนเป็น eager จึงโหลดไว้ก่อนได้ รวมราว 110 KB)
+    // (ภาพซ่อนอยู่ใน hidden ถ้าเป็น lazy เบราว์เซอร์จะไม่โหลดจนกว่าจะเห็น เปลี่ยนเป็น eager จึงโหลดไว้ก่อนได้ รวมราว 190-370 KB)
     const pre = new IntersectionObserver((es) => {
       if (!es.some((x) => x.isIntersecting)) return;
       f.querySelectorAll<HTMLImageElement>('.det img').forEach((im) => (im.loading = 'eager'));
@@ -169,26 +165,18 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
   .pk:has(input:checked)::after { content: '✓'; position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #c5a059; color: #fff; font-size: 16px; font-weight: 700; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px #fff; }
   .pk:has(.tag):has(input:checked)::after { top: auto; bottom: -8px; } /* ปุ่มที่มีป้าย: เครื่องหมายถูกอยู่มุมล่าง ไม่ทับป้ายบนจอแคบ */
   .pk:has(input:focus-visible) { outline: 3px solid #c5a059; outline-offset: 2px; }
-  /* การ์ดชุดที่เลือก: บน = พี่บินกับกองกล่องของชุดที่เลือก · ล่าง = จำนวนและราคา (--st = ความสูงของฉากพี่บิน · --ct = เคาน์เตอร์ด้านหน้าที่กล่องวางอยู่) */
-  .det { --st: 256px; --ct: 46px; position: relative; overflow: hidden; margin-top: 12px; border-radius: 16px; background: linear-gradient(#fdf5df, #f1dfb3) 0 var(--st) / 100% var(--ct) no-repeat, linear-gradient(#f3e3b8, #e2c583) top / 100% var(--st) no-repeat #fff; box-shadow: 0 14px 36px -18px rgb(90 62 10 / .3); }
-  .bin { position: absolute; left: -12%; top: 0; display: flex; align-items: flex-end; width: 72%; height: var(--st); }
-  .bin img { display: block; width: 100%; height: calc(100% - 10px); object-fit: contain; object-position: left bottom; }
-  .dt { position: relative; padding: calc(var(--st) + var(--ct)) 16px 0; text-align: center; }
+  /* การ์ดชุดที่เลือก: บน = ภาพของชุด (เต็มภาพ) · ล่าง = จำนวนและราคา */
+  .det { overflow: hidden; margin-top: 12px; border-radius: 16px; background: #fff; box-shadow: 0 14px 36px -18px rgb(90 62 10 / .3); }
+  .dt { text-align: center; }
   .dt[hidden] { display: none; }
-  .dtx { box-sizing: border-box; min-height: 176px; padding: 12px 0 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
-  /* กองกล่องวางบนเคาน์เตอร์หน้าพี่บิน ชิดขวา: กล่องใหญ่ได้โดยไม่บังหน้าและกล่องในมือ · --w = ความกว้างของแต่ละชุด · --r = กว้าง÷สูงของภาพ กันกองสูงเกินการ์ด */
-  .pv { --w: 68%; position: absolute; right: 0; top: calc(var(--st) + var(--ct) - 4px); width: min(var(--w), calc((var(--st) + var(--ct) - 10px) * var(--r))); transform: translateY(-100%); }
-  .dt[data-b="1"] .pv { --w: 50%; }
-  .dt[data-b="4"] .pv { --w: 62%; }
-  .dt[data-b="15"] .pv { --w: 66%; }
-  .dt[data-b="24"] .pv { --w: 60%; }
+  .dtx { box-sizing: border-box; min-height: 176px; padding: 12px 16px 16px; } /* ความสูงเท่ากันทุกชุด หน้าไม่ขยับตอนเปลี่ยนชุด */
   .dn { margin: 0; font-size: 18px; color: #4a463f; }
   .dp { margin: 4px 0 0; display: grid; gap: 4px; line-height: 1.25; }
   .dp b { font-size: 34px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
   .dp span { font-size: 18px; color: #4a463f; }
   .dp s { color: #4a463f; }
   .sv { display: inline-block; margin: 10px 0 0; padding: 4px 14px; border-radius: 999px; background: #fff; border: 1px solid #e3d3ad; color: #7a5a1e; font-size: 16px; font-weight: 600; line-height: 1.4; }
-  .pv img { display: block; width: 100%; height: auto; }
+  .pv img { display: block; width: 100%; height: auto; aspect-ratio: 6 / 5; background: #f6c21c; }
   /* ปุ่มใส่ตะกร้า: มือถือติดล่างจอตลอดระหว่างเลื่อนอยู่ในส่วนนี้ */
   .act { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; align-items: stretch; margin: 12px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--cv, #fff); border-top: 1px solid #efe9dc; }
   .qty { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1.5px solid #e6dfd1; border-radius: 999px; background: #fff; flex: none; }
@@ -211,7 +199,6 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
     .sub .ph i { display: none; }
     .sv { padding: 4px 8px; font-size: 15px; white-space: nowrap; }
     .pk { padding-inline: 2px; }
-    .det { --st: 222px; --ct: 38px; }
     .dp b { font-size: 28px; }
     .add { font-size: 18px; gap: 6px; padding: 0 12px; }
   }
@@ -221,11 +208,6 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
     .pf { max-width: 680px; }
     .packs { grid-template-columns: repeat(5, 1fr); }
     .pk, .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: auto; min-height: 84px; }
-    .det { --st: 370px; --ct: 60px; }
-    .bin { left: -1%; width: 64%; }
-    .pv, .dt[data-b="15"] .pv { --w: 54%; }
-    .dt[data-b="1"] .pv { --w: 40%; }
-    .dt[data-b="4"] .pv { --w: 49%; }
     .dtx { min-height: 182px; padding-top: 18px; }
     .act { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
     .notes { margin-top: 14px; }
@@ -240,14 +222,9 @@ const img = (n: number) => `/images/product/shop-set-${n}`;
     .packs { gap: 10px; }
     .sh { margin-bottom: 20px; }
     .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: span 3; }
-    .det { --st: 430px; --ct: 70px; grid-area: det; margin: 0; }
-    .bin { width: 84%; left: -13%; }
-    .pv { --w: 68%; }
-    .dt[data-b="1"] .pv { --w: 50%; }
-    .dt[data-b="4"] .pv { --w: 62%; }
-    .dt[data-b="15"] .pv { --w: 66%; }
-    .dt[data-b="24"] .pv { --w: 60%; }
-    .dtx { min-height: 190px; padding: 18px 0 24px; }
+    .det { grid-area: det; margin: 0; }
+    .pv img { aspect-ratio: 1; }
+    .dtx { min-height: 190px; padding: 18px 16px 24px; }
     .act { grid-area: act; }
     .notes { grid-area: notes; }
   }
