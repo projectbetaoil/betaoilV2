@@ -134,6 +134,7 @@ const reviews = bodyReviews;
 
 <script>
   import { createOrganVessel } from '@/scenes/organVessel';
+  import { MOODS } from '@/scenes/organTags';
   type Item = { k: string; id: string; n: number; name: string; x: number; y: number; cap: [string, string] };
   const data: { items: Item[] } = JSON.parse(document.getElementById('ib-data')!.textContent || '{}');
   const items = data.items;
@@ -149,7 +150,7 @@ const reviews = bodyReviews;
   if (!gl) { start.disabled = true; ib.dataset.state = 'failed'; status.textContent = 'เครื่องนี้แสดง 3D ไม่ได้ ดูรายการด้านล่างแทนได้เลย'; }
   else if (lowData) $('ib-size').textContent = 'เปิดประหยัดดาต้าอยู่ กดเพื่อโหลด 3D (ราว 0.8 MB)';
 
-  let api: { select(k: string, instant?: boolean): void; release(): void; dispose(): void; resume(): void; setInset(x: number, y: number): void; home(): void } | null = null;
+  let api: { select(k: string, instant?: boolean): void; release(): void; dispose(): void; resume(): void; setMood(m: [string, number] | null): void; setInset(x: number, y: number): void; home(): void } | null = null;
   const sheet = $('ib-sheet');
   const mini = $('ib-mini');
   // ---------- แผ่นรีวิว ----------
@@ -188,7 +189,8 @@ const reviews = bodyReviews;
   // pic = ภาพของอาการที่กด ไม่มี = ภาพหลักของอวัยวะ
   let tab = 'learn', moOn = !still, pic: { k: string; cap: string[] } | null = null;
   const lens = () => cur !== 'all' && (tab === 'learn' || (tab === 'label' && !!pic));
-  const drawPic = () => { const it = byK[cur]; if (!it) return; [$('ib-cap-f').textContent, $('ib-cap-n').textContent] = pic?.cap ?? it.cap; $('ib-cap-w').hidden = !pic; vessel.reset(pic?.k ?? cur, still); };
+  const drawPic = () => { const it = byK[cur]; if (!it) return; [$('ib-cap-f').textContent, $('ib-cap-n').textContent] = pic?.cap ?? it.cap; $('ib-cap-w').hidden = !pic; vessel.reset(pic?.k ?? cur, still); mood(); };
+  const mood = () => api?.setMood(MOODS[pic?.k ?? ''] ?? null); // อวัยวะ 3D เปลี่ยนสีตามอาการที่กด
   sheet.addEventListener('ib-sign', (e) => { const d = (e as CustomEvent).detail; if (!d && !pic) return; pic = d; drawPic(); });
   const syncMotion = () => {
     const on = lens();
@@ -244,7 +246,8 @@ const reviews = bodyReviews;
     if (k === 'all') return wide.matches ? [0, 0] : [0, (ib.clientHeight - nav.getBoundingClientRect().top + ib.getBoundingClientRect().top + 4 - 64) / 2];
     // อวัยวะ: ตอนมีภาพซูมอยู่ขวาล่าง อวัยวะเยื้องซ้าย · ไม่มีภาพซูมอยู่กลางพื้นที่ว่าง
     const moving = lens();
-    if (wide.matches) return [(sheet.offsetWidth + 24) / 2 + (moving ? ib.clientWidth * .08 : 0), moving ? ib.clientHeight * .05 : 0];
+    // จอคอม: มีภาพซูม = อวัยวะอยู่กลางครึ่งซ้าย ภาพซูมอยู่ครึ่งขวา ไม่ทับกัน
+    if (wide.matches) { const free = ib.clientWidth - sheet.offsetWidth - 16; return [ib.clientWidth / 2 - free * (moving ? .26 : .5), 0]; }
     if (flat.matches) return [sheet.offsetWidth / 2 + (moving ? ib.clientWidth * .1 : 0), moving ? ib.clientHeight * .08 : 0];
     const free = ib.clientHeight - sheet.offsetHeight;
     return [moving ? ib.clientWidth * .16 : 26, ib.clientHeight / 2 - free * (moving ? .4 : .5)];
@@ -539,6 +542,7 @@ const reviews = bodyReviews;
     .ib { top: var(--hd, 56px); z-index: 1; --sh: calc((100svh - var(--hd, 56px)) * .56); }
     .ib-sheet { left: 0; right: 0; bottom: 0; height: var(--sh); border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px -14px rgb(80 60 20 / .4); }
     .ib-mo { top: 0; bottom: var(--sh); }
+    .ib-mo button { left: 16px; right: auto; top: 70px; bottom: auto; } /* ใต้ปุ่มกลับ ไม่บังภาพซูมกับป้ายชื่อ */
     .ib:not([data-sel="all"]) :is(.ib-ui, .ib-brand) { display: none; }
     .ib:not([data-sel="all"]) .ib-credit { display: none; }
     /* ดูอวัยวะ: ปุ่มกลับเหลือลูกศร ไม่ทับอวัยวะ */
@@ -567,11 +571,12 @@ const reviews = bodyReviews;
   @media (min-width: 900px) {
     .ib-intro { inset: 0 auto 0 6vw; width: 420px; align-content: center; justify-items: start; text-align: left; }
     .ib-ui { left: 28px; right: auto; bottom: 48px; justify-items: start; width: 500px; }
-    .ib-sheet { top: 16px; right: 16px; bottom: 16px; width: min(460px, 42vw); border-radius: 24px; }
-    .ib-rv { top: 16px; right: 16px; bottom: 16px; left: auto; width: min(460px, 42vw); max-height: none; border-radius: 24px; box-sizing: border-box; }
+    .ib-sheet { top: 16px; right: 16px; max-height: calc(100% - 32px); box-sizing: border-box; width: min(460px, 42vw); border-radius: 24px; } /* สูงเท่าเนื้อหา ไม่เหลือที่ว่างใต้ปุ่ม */
+    .ib-org { padding: 22px 26px 30px; }
+    .ib-rv { top: 16px; right: 16px; bottom: auto; left: auto; width: min(460px, 42vw); max-height: calc(100% - 32px); border-radius: 24px; box-sizing: border-box; }
     .ib-mini { right: calc(min(460px, 42vw) + 32px); top: 20px; width: 78px; }
     .ib-mo { right: calc(min(460px, 42vw) + 16px); top: 0; bottom: 96px; }
-    .ib-cap { left: auto; right: var(--lens, 400px); bottom: 26px; text-align: right; font-size: 16px; } .ib-cap b { font-size: 22px; }
+    .ib-cap { left: var(--cx, 70%); top: var(--cy, 80%); bottom: auto; translate: -50% 0; text-align: center; white-space: nowrap; font-size: 16px; } .ib-cap b { font-size: 24px; } .ib-cap b span { display: inline; } .ib-cap b span + span { margin-left: .28em; }
     .ib-mo button { right: 20px; }
     .ib:not([data-sel="all"]) .ib-nav { display: none; } /* สลับจุดที่หัวแผงข้อมูล กลับทั้งร่างที่หุ่นจิ๋ว */
     .ib:not([data-sel="all"]) .ib-credit { left: 24px; right: calc(min(460px, 42vw) + 40px); width: auto; text-align: center; }

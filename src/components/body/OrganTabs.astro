@@ -50,7 +50,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
       <ul class="rel">{arts.map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.title}</a></li>)}</ul>
     </>}
     <p class="src">ข้อมูลสุขภาพทั่วไป ไม่ใช่คำวินิจฉัยหรือคำแนะนำในการรักษา ถ้ามีอาการหรือสงสัย ควรปรึกษาแพทย์</p>
-    <button type="button" class="nx" data-go="label" hidden>เลื่อนต่อ: ผลิตภัณฑ์ <span aria-hidden="true">⌄</span></button>
+    <button type="button" class="nx" data-go="label" hidden>เลื่อนต่อ: ผลิตภัณฑ์ <span class="dn" aria-hidden="true"></span></button>
   </section>
 
   <section class="panel" id={`${pre}p-label`} role="tabpanel" aria-labelledby={`${pre}t-label`}>
@@ -75,7 +75,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
       <ul class="pd">{others.map((x) => <Row item={x} />)}</ul>
     </details>
     <p class="src">อ่านคำเตือนในฉลากก่อนบริโภค ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค ผู้มีโรคประจำตัวหรือใช้ยาเป็นประจำ ควรปรึกษาแพทย์หรือเภสัชกรก่อน</p>
-    <button type="button" class="nx" data-go="voice" hidden>เลื่อนต่อ: รีวิวจากลูกค้า <span aria-hidden="true">⌄</span></button>
+    <button type="button" class="nx" data-go="voice" hidden>เลื่อนต่อ: รีวิวจากลูกค้า <span class="dn" aria-hidden="true"></span></button>
   </section>
 
   <section class="panel" id={`${pre}p-voice`} role="tabpanel" aria-labelledby={`${pre}t-voice`}>
@@ -204,6 +204,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   /* ปุ่ม "เลื่อนต่อ" (wireframe) อยู่ท้ายเนื้อหา ไม่ลอยบังตัวหนังสือ */
   .nx { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 14px; background: #f3dda8; color: #3a1d0c; font: inherit; font-weight: 700; cursor: pointer; }
   .nx[hidden] { display: none; }
+  .dn { width: 9px; height: 9px; margin-top: -5px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
   .nx:hover { background: #ecd08d; }
   .nx:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
   .cta { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }

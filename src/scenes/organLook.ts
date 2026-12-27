@@ -16,7 +16,7 @@ function material(cols: [string, string], map: THREE.Texture | null, center: THR
   map?.updateMatrix();
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, forceSinglePass: true, defines: { ...(map ? { FOLD: 1 } : {}), ...(center ? { SMOOTH: 1 } : {}) },
-    uniforms: { cA: { value: new THREE.Color(cols[0]) }, cB: { value: new THREE.Color(cols[1]) }, op: { value: 1 }, ctr: { value: center ?? new THREE.Vector3() }, tMap: { value: map }, uvT: { value: map?.matrix ?? new THREE.Matrix3() } },
+    uniforms: { md: { value: new THREE.Vector4(1, 1, 1, 0) }, cA: { value: new THREE.Color(cols[0]) }, cB: { value: new THREE.Color(cols[1]) }, op: { value: 1 }, ctr: { value: center ?? new THREE.Vector3() }, tMap: { value: map }, uvT: { value: map?.matrix ?? new THREE.Matrix3() } },
     vertexShader: `uniform vec3 ctr; uniform mat3 uvT; varying vec3 vN, vV; varying vec2 vU;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); vec3 n = normalize(mat3(modelMatrix) * normal);
         #ifdef SMOOTH
@@ -24,10 +24,13 @@ function material(cols: [string, string], map: THREE.Texture | null, center: THR
         #endif
         vU = (uvT * vec3(uv, 1.)).xy;
         vN = mat3(viewMatrix) * n; vec4 v = viewMatrix * w; vV = -v.xyz; gl_Position = projectionMatrix * v; }`,
-    fragmentShader: `uniform vec3 cA, cB; uniform float op; uniform sampler2D tMap; varying vec3 vN, vV; varying vec2 vU;
+    fragmentShader: `uniform vec3 cA, cB; uniform vec4 md; uniform float op; uniform sampler2D tMap; varying vec3 vN, vV; varying vec2 vU;
       void main(){ vec3 n = normalize(vN), v = normalize(vV); if (dot(n, v) < 0.) n = -n;
         float d = dot(n, normalize(vec3(-.45, .7, .75))) * .5 + .5, f = 1. - max(dot(n, v), 0.);
         vec3 c = mix(cB, cA, smoothstep(.2, .8, d)); c = mix(c, vec3(1.), pow(f, 3.) * .35);
+        c = mix(c, md.rgb * (.55 + .75 * dot(c, vec3(.3, .5, .2))), md.a); // สีตามอาการ (organTags.ts)
+        c *= 1. - .2 * smoothstep(.42, .05, d); // เงาด้านล่างเข้มขึ้น ให้เห็นความกลม
+        float s = max(dot(n, normalize(normalize(vec3(-.45, .7, .75)) + v)), 0.); c += vec3(1., .96, .92) * (pow(s, 60.) * .42 + pow(s, 12.) * .1); // ผิวชุ่มมีแสงสะท้อน
         #ifdef FOLD
           // ร่องสมองจากภาพผิวของโมเดล → ลายหยักเรียบๆ
           c = mix(cB * .93, c, smoothstep(.2, .34, dot(texture2D(tMap, vU).rgb, vec3(.3, .5, .2))));

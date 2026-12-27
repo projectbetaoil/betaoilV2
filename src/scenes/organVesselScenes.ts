@@ -13,6 +13,8 @@ export interface Scene {
   keep?: (t: number, i: number) => number; // เม็ดเลือดที่เหลือเมื่ออาการชัดเต็มที่ (0-1) ตามตำแหน่งบนเส้น t และลำดับ i
   away?: boolean;           // ภาพอยู่นอกอวัยวะ 3D นี้ (เช่น เท้าบวมจากไต) ไม่ลากลำแสงโยง
   outline: (g: G) => void;  // รูปอวัยวะ ใช้เป็นกรอบ
+  ghost?: (g: G) => void;   // เส้นประรอบนอก = ขนาดปกติของอวัยวะ (ไตฝ่อ)
+  rim?: [string, string, string]; // สีขอบเนื้อ เข้ม กลาง สว่าง (ไม่ใส่ = สีเนื้อชมพู)
 }
 export const blob = (g: G, P: number[][]) => { // เส้นปิดโค้งมนผ่านจุด
   const m = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = P.length, s = m(P[n - 1], P[0]);
