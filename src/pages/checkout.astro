@@ -91,8 +91,10 @@ const provOptions = en
           <h2 id="s2"><span class="no">2</span>{t('ที่อยู่จัดส่ง', 'Delivery address')}</h2>
           <div class="f">
             <label for="f-addr">{t('บ้านเลขที่', 'House number')} <span class="opt">{t('(หมู่บ้าน ซอย ถนน ใส่ถ้ามี)', '(add village, soi and road if any)')}</span></label>
-            <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required maxlength="300" placeholder={t('เช่น 56 หรือ 56/1 หมู่ 2 ซอยสุขใจ', 'e.g. 56, or 56/1 Moo 2, Soi Sukjai')} aria-describedby="e-addr"></textarea>
+            <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required maxlength="300" placeholder={t('เช่น 56 หรือ 56/1 หมู่ 2 ซอยสุขใจ', 'e.g. 56, or 56/1 Moo 2, Soi Sukjai')} aria-describedby="e-addr h-addr"></textarea>
             <p class="err" id="e-addr"></p>
+            <p class="hint-p" id="h-addr">{t('วางที่อยู่ทั้งหมดในช่องนี้ได้ เว็บจะแยกลงแต่ละช่องให้', 'You can paste a full Thai address here and we will fill in the fields.')}</p>
+            <p class="split" data-split hidden role="status"><span data-split-t></span> <button type="button" data-split-undo>{t('ใช้ข้อความเดิม', 'Undo')}</button></p>
           </div>
           <div class="f2">
             <div class="f">
@@ -366,6 +368,10 @@ const provOptions = en
   .ps-empty { margin: 16px 0; color: var(--muted); text-align: center; }
 
   /* ---------- เลือกที่อยู่จากแผนที่: แบบเดียวกับแอปส่งของ/ช้อปปิ้งทั่วไป (หมุดแดง แผนที่สีปกติ ตัวใหญ่ อ่านง่าย) ---------- */
+  .hint-p { margin: 2px 0 0; font-size: 16px; line-height: 1.45; color: var(--muted); }
+  .split { margin: 4px 0 0; padding: 10px 14px; border-radius: 12px; background: #eef6ee; color: #1f5130; font-size: 16px; line-height: 1.5; }
+  .split button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .split button:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
   .zip-pick { margin: 0 0 14px; }
   .zip-pick p { margin: 0 0 8px; font-size: 18px; color: var(--ink); font-weight: 600; }
   .zip-pick ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }

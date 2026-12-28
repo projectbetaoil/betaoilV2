@@ -14,6 +14,7 @@ import { provinceNameEn } from '@/i18n/provinces-en';
 import { newId, save as saveOrder, update as updateOrder, find as findOrder } from '@/lib/orders';
 import { token as authToken, signedIn } from '@/lib/auth';
 import { byZip, load as loadPlaces, type Place } from '@/lib/thaiAddress';
+import { parseAddress } from '@/lib/parseAddress';
 import { thumb } from '@/lib/thumb';
 const EN = isEn();
 
@@ -211,6 +212,51 @@ function showChoices(hits: Place[], title: string) {
 }
 // ฟังที่ฟอร์ม (หลังตัวเติมจังหวัดจากรหัส) ให้จังหวัดเปลี่ยนก่อน แล้วค่อยเติมอำเภอ ไม่งั้นการล้างอำเภอเก่าตอนเปลี่ยนจังหวัดจะลบอำเภอที่เพิ่งเติม
 form.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'postcode') onZip(F('postcode').value, e.isTrusted); });
+
+// ---------- วางที่อยู่ทั้งก้อน แล้วแยกลงช่องให้ (src/lib/parseAddress.ts) ----------
+// วางได้ทั้งช่องบ้านเลขที่และช่องชื่อ · แยกเฉพาะข้อความที่รู้พื้นที่จริง ไม่งั้นปล่อยไว้ตามที่วาง · กดเอาข้อความเดิมกลับได้
+const PASTE_FIELDS = ['name', 'phone', 'address', 'postcode', 'province', 'district', 'subdistrict'];
+const splitBox = q('[data-split]');
+let splitUndo: (() => void) | null = null, addrLen = F('address').value.length;
+const splitInto = async (text: string, from: 'address' | 'name') => {
+  let all: Place[];
+  try { all = await loadPlaces(); } catch { return; }
+  const p = parseAddress(text, all);
+  // ระหว่างรอโหลดรายชื่อ ลูกค้าพิมพ์ต่อแล้ว: ไม่เขียนทับ
+  if (!p || F(from).value !== text.slice(0, F(from).value.length) || (from === 'name' && F('address').value.trim())) return;
+  const before = PASTE_FIELDS.map((n) => [n, F(n).value] as const);
+  // ช่องชื่อ/เบอร์ที่กรอกไว้แล้วและไม่ตรงกัน: ไม่ทับ เก็บข้อความนั้นไว้ในช่องบ้านเลขที่
+  const keep: string[] = [];
+  const own = (n: 'name' | 'phone') => { const v = p[n]; if (!v) return; const now = from === n ? '' : F(n).value.trim(); if (!now) { F(n).value = ''; setField(n, v); } else if ((n === 'phone' ? digits(now) : now) !== v) keep.push(v); };
+  own('name'); own('phone');
+  if (from === 'name' && !p.name) F('name').value = '';
+  F('address').value = [...keep, p.address].filter(Boolean).join(' '); addrLen = F('address').value.length; touched.add('address'); check('address');
+  // พื้นที่: ที่อยู่ที่วางเป็นตัวกำหนด ส่วนที่ไม่รู้ให้ว่างไว้แล้วให้แตะเลือก
+  F('district').value = ''; F('subdistrict').value = '';
+  setField('province', p.province); setField('district', p.district); setField('subdistrict', p.subdistrict);
+  F('postcode').value = p.postcode ?? ''; if (p.postcode) { touched.add('postcode'); check('postcode'); }
+  syncPick(); void onZip(p.postcode ?? '', false);
+  splitUndo = () => {
+    for (const [n, v] of before) { F(n).value = v; if (n === 'province') sel.dispatchEvent(new Event('change')); }
+    for (const [n, v] of before) F(n).value = v; // เปลี่ยนจังหวัดล้างอำเภอ จึงใส่ซ้ำ
+    addrLen = F('address').value.length; syncPick(); zipBox.hidden = true;
+  };
+  q('[data-split-t]').textContent = p.subdistrict && p.postcode ? tx('แยกที่อยู่ลงช่องให้แล้ว ตรวจอีกครั้งก่อนสั่งซื้อ', 'We split your address into the fields. Please check it.')
+    : tx('แยกที่อยู่ให้แล้ว เหลือช่องที่ยังว่างให้เลือกเอง', 'We split your address. Please fill in the fields that are still empty.');
+  splitBox.hidden = false;
+};
+q('[data-split-undo]').addEventListener('click', () => { splitUndo?.(); splitUndo = null; splitBox.hidden = true; F('address').focus(); });
+// ช่องบ้านเลขที่: ข้อความยาวขึ้นทีเดียวหลายตัว = วาง (แป้นพิมพ์ Android บางรุ่นวางโดยไม่มีเหตุการณ์ paste)
+F('address').addEventListener('input', () => {
+  const v = F('address').value, grew = v.length - addrLen; addrLen = v.length;
+  if (grew >= 12) void splitInto(v, 'address');
+});
+// ช่องชื่อเป็นบรรทัดเดียวและจำกัดความยาว: อ่านข้อความเต็มจากคลิปบอร์ด
+F('name').addEventListener('paste', (e) => {
+  const text = (e as ClipboardEvent).clipboardData?.getData('text/plain') ?? '';
+  if (text.length < 20 || !/\d/.test(text) || F('address').value.trim()) return;
+  setTimeout(() => { const flat = F('name').value; void loadPlaces().then((all) => { if (parseAddress(text, all) && F('name').value === flat) { F('name').value = ''; return splitInto(text, 'name'); } }).catch(() => {}); });
+});
 
 // ---------- เลือกอำเภอ/เขต แล้วตำบล/แขวง จากรายการในจังหวัดที่เลือก ----------
 // โหลดรายชื่อตำบลทั้งประเทศ (public/data/th-address.json) ตอนเครื่องว่าง แล้วเปลี่ยนช่องพิมพ์เป็นปุ่มเปิดรายการ
