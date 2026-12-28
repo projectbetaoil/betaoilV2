@@ -50,5 +50,9 @@ export function useLang(astro: { url: URL }) {
 /** ชื่อชุดสินค้าภาษาอังกฤษ (ชื่อไทยอยู่ใน src/data/site.ts → product.packs) */
 export const packLabelEn = (boxes: number) => `Trial set, ${boxes} ${boxes === 1 ? 'box' : 'boxes'}`;
 
+const UNIT_EN: Record<string, [string, string]> = { กล่อง: ['box', 'boxes'], หลอด: ['tube', 'tubes'] };
+/** จำนวนพร้อมหน่วยภาษาอังกฤษ เช่น 4 boxes */
+export const countEn = (n: number, unit: string) => { const [one, many] = UNIT_EN[unit] ?? ['pack', 'packs']; return `${n} ${n === 1 ? one : many}`; };
+
 /** ตัวเลขเงินบาท */
 export const bahtFmt = (n: number, lang: Lang) => n.toLocaleString(bcp47[lang]);

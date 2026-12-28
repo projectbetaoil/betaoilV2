@@ -1,6 +1,6 @@
 // การ์ดเลือกชุดแบบปัด (src/components/product/PackCards.astro) ใช้ร่วมกันที่หน้าแรกและหน้าสินค้าทุกตัว
 // คืน { index, qty, reset, select, flush } ให้หน้าที่เรียกใช้สั่งและอ่านชุดที่ลูกค้าเห็นอยู่ได้
-import { add } from '@/lib/cart';
+import { addToCart, cartFull } from '@/lib/cart-add';
 import { track, itemOf } from '@/lib/track';
 
 type Options = { location: string; defer?: boolean; onChange?: (i: number, card: HTMLElement) => void };
@@ -88,12 +88,12 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
     [minus, plus].forEach((x) => x.addEventListener('click', () => paint(Math.max(1, Math.min(max, Number(out.value) + Number(x.dataset.q))))));
     btn.addEventListener('click', () => {
       const qty = Number(out.value);
-      add(sku, qty);
-      track('add_to_cart', { currency: 'THB', value: price * qty, location: where, items: [itemOf(sku, price, qty)] });
-      label.textContent = isEn ? 'Added ✓' : 'ใส่แล้ว ✓';
+      const { got, short } = addToCart(sku, qty);
+      if (got) track('add_to_cart', { currency: 'THB', value: price * got, location: where, items: [itemOf(sku, price, got)] });
+      label.textContent = short ? cartFull() : isEn ? 'Added ✓' : 'ใส่แล้ว ✓';
       setTimeout(() => { label.textContent = idle; }, 1400);
       paint(1);
-      dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: sku } }));
+      dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: got ? sku : undefined, short } }));
     });
     fav.setAttribute('aria-pressed', String(favs.includes(sku)));
     fav.addEventListener('click', () => {

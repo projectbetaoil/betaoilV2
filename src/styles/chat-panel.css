@@ -42,6 +42,10 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-head .cp-on { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #15803d; }
 .cp-on::before { flex: none; content: ''; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
 
+/* AI ตอบ: บอกใต้หัวตลอด ไม่เลื่อนหายไปกับข้อความ */
+.cp-ai { flex: none; margin: 0; padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); border-bottom: 1px solid var(--c-line); font-size: 15px; line-height: 1.4; text-align: center; color: var(--c-sub); white-space: pre-line; }
+.cp-log .cp-ai { padding: 0 0 8px; }
+
 /* เมนู */
 .cp-menu { position: absolute; z-index: 2; display: grid; min-width: 220px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 8px 32px rgb(15 23 30 / .2), 0 0 0 1px rgb(15 23 30 / .07); }
 .cp-menu-top { top: calc(58px + env(safe-area-inset-top)); right: 8px; }
@@ -76,6 +80,53 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-topics button { min-height: 48px; padding: 0 16px; border: 1.5px solid var(--c-main); border-radius: 24px; background: #fff; }
 .chat-panel .cp-topics button { color: var(--c-main); font-weight: 600; }
 .cp-topics button:hover { background: var(--c-soft); }
+
+/* รอ AI นาน และรหัสแชต */
+.cp-slow { margin-left: 8px; line-height: 1.35; color: var(--c-sub); }
+.cp-wait:has(.cp-slow) { align-items: center; padding: 9px 15px; }
+p.cp-bad { margin-top: 4px; text-align: left; font-weight: 700; color: #8c1d18; }
+.cp-id { padding-top: 10px; text-align: center; }
+.cp-id span { display: block; overflow-wrap: anywhere; user-select: all; }
+
+/* การ์ดสินค้า (src/lib/chat-cards.ts) */
+.cp-card { box-sizing: border-box; width: 100%; max-width: 480px; margin: 2px 0 0; padding: 14px; border: 1.5px solid var(--c-line); border-radius: 18px; background: #fff; line-height: 1.4; }
+.cp-card *, .cp-card *::before { box-sizing: border-box; }
+.cp-card img { display: block; object-fit: contain; }
+.cp-card h3 { margin: 0; font: 700 20px/1.35 var(--font-body); }
+.cp-card p { margin: 0; text-wrap: pretty; }
+.cp-card fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.cp-card input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cp-card input:disabled { cursor: default; }
+.cp-sub { color: var(--c-sub); }
+.cp-nb { white-space: nowrap; }
+.cp-set .cp-nb { white-space: normal; } /* ราคายาวบนจอแคบขึ้นบรรทัดใหม่ ไม่ล้นกรอบ */
+.cp-card-top { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; }
+.cp-card .cp-sets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.cp-set { position: relative; display: grid; justify-items: center; align-content: center; min-height: 92px; padding: 4px 2px; border: 1.5px solid var(--c-line); border-radius: 14px; line-height: 1.35; text-align: center; }
+.cp-set:has(:checked), .cp-opt:has(:checked) { background: var(--c-soft); box-shadow: inset 0 0 0 2.5px var(--c-main); }
+.cp-set:has(:focus-visible), .cp-opt:has(:focus-visible) { outline: 3px solid var(--c-main); outline-offset: 2px; }
+.cp-more { width: 100%; min-height: 48px; margin: 0 0 8px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--c-bubble); }
+.cp-acts { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.cp-go, .cp-ask, .cp-edit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 4px 14px; border: 0; border-radius: 14px; line-height: 1.3; text-align: center; }
+.chat-panel :is(.cp-go, .cp-ask, .cp-edit, .cp-more) { font-weight: 700; }
+.chat-panel .cp-go { background: var(--c-main); color: #fff; }
+.chat-panel .cp-go:disabled { background: var(--c-bubble); color: var(--c-sub); cursor: default; }
+.chat-panel .cp-go.done { background: var(--c-soft); color: var(--c-main); }
+.chat-panel :is(.cp-ask, .cp-edit) { border: 1.5px solid var(--c-main); background: #fff; color: var(--c-main); text-decoration: none; }
+/* ผลหลังเลือก: การ์ดล่าสุดจองที่ว่างไว้ให้ (2 บรรทัด + ปุ่ม) การ์ดจึงไม่ขยับและไม่ต้องเลื่อนจอ */
+.cp-result { box-sizing: border-box; width: 100%; max-width: 480px; min-height: 118px; padding: 4px 2px 0; outline: none !important; }
+.cp-result:not(:last-child) { min-height: 0; }
+.cp-result:empty:not(:last-child) { display: none; }
+.cp-result p { margin: 0 0 8px; line-height: 1.4; text-wrap: pretty; }
+.cp-list { padding: 6px; }
+.cp-opts { display: grid; gap: 4px; }
+.cp-opt { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr) 28px; gap: 12px; align-items: center; min-height: 86px; padding: 8px 10px; border-radius: 14px; }
+.cp-opt + .cp-opt::before { content: ''; position: absolute; left: 10px; right: 10px; top: -3px; border-top: 1px solid var(--c-line); }
+.cp-opt > span { min-width: 0; }
+.cp-opt-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.cp-dot { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #7b828d; border-radius: 50%; color: transparent; }
+.cp-opt:has(:checked) .cp-dot { border-color: var(--c-main); background: var(--c-main); color: #fff; }
+.cp-list .cp-acts { padding: 10px 6px 6px; }
 
 /* แถวพิมพ์ */
 .cp-foot { flex: none; padding: 8px max(6px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); border-top: 1px solid var(--c-line); }
@@ -122,4 +173,5 @@ html.chat-open .chat-fab { visibility: hidden; }
 @media (max-width: 374px) { .cp-bot .cp-face { display: none; } .cp-bot { max-width: 96%; } .cp-topics { margin-left: 0; } }
 @media (max-height: 559px) { .cp-head { padding-top: 0; padding-bottom: 0; } .cp-head p { display: none; } .cp-bot, .cp-me { max-width: 640px; } }
 @media (prefers-reduced-motion: reduce) { .chat-panel, .cp-wait i, .cp-recbar b { animation: none; } }
+@media (max-width: 374px) { .cp-card { padding: 10px; font-size: 17px; } .cp-list { padding: 4px; } .cp-card-top { grid-template-columns: 84px 1fr; } .cp-card-top img { width: 84px; height: 64px; } .cp-opt { grid-template-columns: 64px minmax(0, 1fr) 28px; gap: 8px; } .cp-opt img { width: 64px; height: 50px; } }
 @media (max-width: 374px) { .cp-face-l { margin-right: 6px; } .cp-head h2 { font-size: 17px; } .cp-head p { font-size: 14px; } }

@@ -2,9 +2,9 @@
 // ตอนนี้ตอบจากข้อมูลที่มีบนเว็บอยู่แล้ว: คำถามที่พบบ่อย (data/faq.ts) สินค้า/ราคา (data/products.ts) ข้อมูลร้าน (data/site.ts)
 // ทำงานในเครื่องลูกค้าทั้งหมด ไม่ส่งข้อความที่พิมพ์ไปที่ไหน
 // เปลี่ยนไปใช้ AI หรือให้ทีมงานตอบ: แก้ที่ answer() ที่เดียว ให้คืนค่าเป็น Reply เหมือนเดิม หน้าแชตไม่ต้องแก้
-//   ⚠ ถ้าจะส่งข้อความออกจากเครื่องลูกค้า ต้องแก้ /privacy/ และข้อความบนหน้าแรกของแชต (NOTE ใน chat-panel.ts) ก่อน
+//   (โหมด AI ใน src/lib/chat-nuch.ts ใช้คำตอบจากไฟล์นี้เป็นคำตอบสำรอง)
 // ⚠ กฎ อย.: ห้ามตอบว่าสินค้าลด/บำรุง/ป้องกัน/รักษา ไม่รู้ให้บอกว่าไม่รู้แล้วส่งต่อทีมงาน ห้ามเดา
-import { activeProducts } from '@/data/products';
+import { activeProducts, type ShopProduct } from '@/data/products';
 import { faq as faqTh } from '@/data/faq';
 import { faqFor, siteFor } from '@/i18n/data';
 import { bahtFmt, type Lang } from '@/i18n';
@@ -30,9 +30,11 @@ const mentioned = (q: string) => { const f = fold(q); return names.find((x) => f
 
 /** สินค้าของหน้าที่เปิดอยู่ (/products/<slug>/) ไม่ใช่หน้าสินค้า = BetaOil */
 export const pageProduct = (path = location.pathname) => {
-  const s = path.match(/\/products\/([^/]+)\//)?.[1];
+  const s = pageSlug(path);
   return activeProducts.some((p) => p.slug === s) ? s! : BETA;
 };
+/** รหัสสินค้าจากที่อยู่หน้า · ไม่ใช่หน้าสินค้า = null */
+export const pageSlug = (path = location.pathname) => path.match(/\/products\/([^/]+)\//)?.[1] ?? null;
 export const productOf = (slug: string) => activeProducts.find((p) => p.slug === slug) ?? activeProducts[0];
 
 // ลำดับสำคัญ: ข้อบนชนะ
@@ -63,6 +65,14 @@ const RULES: [string, RegExp][] = [
   ['hello', /สวัสดี|หวัดดี|ดีครับ|ดีค่ะ|hello|^hi\b/],
 ];
 
+/** ชื่อสินค้าที่ลูกค้าเห็น · ข้อมูลสินค้าอื่นมีแค่ภาษาไทย: หน้าอังกฤษใช้ชื่ออังกฤษในวงเล็บ */
+export const nameOf = (p: ShopProduct, lang: Lang) => (lang === 'en' ? (p.name.match(/\(([^)]+)\)/)?.[1] ?? p.shortName) : p.shortName);
+
+/** การ์ดโทร 1669 */
+export const urgentReply = (slug: string, lang: Lang): Reply => (lang === 'en'
+  ? { text: ['If this is happening now, call 1669 (Thai emergency medical service) right away. Do not wait for this chat.'], action: { kind: 'call', tel: '1669', label: 'Call 1669, medical emergency' }, slug }
+  : { text: ['ถ้ามีอาการแบบนี้ตอนนี้ โทร 1669 ทันทีนะคะ อย่ารอคำตอบจากแชต'], action: { kind: 'call', tel: '1669', label: 'โทร 1669 เจ็บป่วยฉุกเฉิน' }, slug });
+
 /** เรื่องที่ลูกค้าถาม (ใช้ทดสอบด้วย) null = ไม่เข้าใจ */
 export function intentOf(q: string): string | null {
   const s = q.toLowerCase().normalize('NFC').replace(/ํา/g, 'ำ').replace(/’/g, "'").replace(nameRe, ' ');
@@ -75,8 +85,7 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
   const { store, fdaRecord, product } = siteFor(lang);
   const p = productOf(mentioned(q) ?? slug);
   const beta = p.slug === BETA;
-  // ข้อมูลสินค้าอื่นมีแค่ภาษาไทย: หน้าอังกฤษใช้ชื่ออังกฤษในวงเล็บ
-  const name = lang === 'en' ? (p.name.match(/\(([^)]+)\)/)?.[1] ?? p.shortName) : p.shortName;
+  const name = nameOf(p, lang);
   const path = (s: string) => (lang === 'en' ? `/en${s}` : s);
   const more: Action = { kind: 'link', label: t(`ดูหน้า ${name}`, `See ${name}`), href: beta ? path(p.url) : p.url };
   // คำตอบจาก FAQ: หาตำแหน่งจากคำถามไทย (ฉบับอังกฤษเรียงตำแหน่งเดียวกัน)
@@ -88,8 +97,7 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
   const notFor = (p.warnings ?? []).filter((w) => w.includes('ไม่ควร')).map((w) => w.replace('คำเตือน: ', ''));
 
   switch (intentOf(q)) {
-    case 'urgent':
-      return R(t('ถ้ามีอาการแบบนี้ตอนนี้ โทร 1669 ทันทีนะคะ อย่ารอคำตอบจากแชต', 'If this is happening now, call 1669 (Thai emergency medical service) right away. Do not wait for this chat.'), { action: { kind: 'call', tel: '1669', label: t('โทร 1669 เจ็บป่วยฉุกเฉิน', 'Call 1669, medical emergency') } });
+    case 'urgent': return urgentReply(p.slug, lang);
     case 'reaction':
       return R(t('ถ้าทานแล้วรู้สึกผิดปกติ ให้หยุดทานก่อน แล้วไปหาหมอหรือเภสัชกร เอากล่องไปให้ดูด้วยนะคะ ถ้าหายใจลำบาก หรือหน้าและปากบวม โทร 1669 ทันที', 'If you feel unwell after taking it, stop and see a doctor or pharmacist. Bring the box with you. If you have trouble breathing, or your face or mouth swells, call 1669 (Thai emergency medical service) right away.'));
     case 'human':

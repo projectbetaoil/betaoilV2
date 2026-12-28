@@ -203,7 +203,12 @@ export const footerGroups = [
 //       'line'   = ทุกจุดพาไป LINE และใส่คำถามที่ลูกค้าเลือก/พิมพ์ไว้ในช่องข้อความให้ (ลูกค้ากดส่งเอง)
 export const chat = {
   mode: 'web' as 'web' | 'widget' | 'line',
-  // true = ส่งคำถามและคำตอบเข้ากลุ่ม Lark ของทีมงาน (supabase/functions/chat-notify) · ปิดแล้วข้อความในแชตและ /privacy/ เปลี่ยนตามเอง
+  // ใครตอบในแชต (mode 'web'):
+  // 'canned' = คำตอบจากข้อมูลบนเว็บ (src/lib/chat-answers.ts) ไม่ส่งข้อความออกจากเครื่องลูกค้า
+  // 'trial'  = คนที่เปิดลิงก์ทดลอง /#nuch=<รหัส> ได้ AI ตอบ (src/lib/chat-nuch.ts) คนอื่นเหมือน 'canned'
+  // 'nuch'   = AI ตอบทุกคน · ⚠ ต้องแก้ /privacy/ ให้ตรงก่อน
+  brain: 'canned' as 'canned' | 'trial' | 'nuch',
+  // ปิดถาวร: เนื้อหาแชตไม่ถูกส่งเข้ากลุ่มแชตของทีมงานแล้ว ไม่มีโค้ดส่ง ค่านี้เหลือไว้ให้ /privacy/ เลือกข้อความ ห้ามเปลี่ยนเป็น true
   notify: false,
   // ปุ่มถ่ายรูป อัดเสียง แนบไฟล์ในหน้าแชต: ปิดไว้จนกว่าจะมีผู้รับจริง (deliver ใน src/lib/chat-media.ts)
   // ลองดูในเครื่อง: PUBLIC_CHAT_MEDIA=1 npm run dev

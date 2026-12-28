@@ -2,7 +2,7 @@
 // เพิ่มสินค้าใหม่ = เพิ่มใน src/data/products.ts (catalog สร้างจากที่นั่น) + เพิ่มสินค้า/ชุดราคาเดียวกันใน Supabase (products, product_packages)
 // SKU = slug ของสินค้า + ":" + จำนวนกล่องของชุด เช่น beta-oil:4 (ฐานข้อมูลใช้รูปแบบเดียวกัน)
 import { product } from './site';
-import { packLabelEn } from '@/i18n';
+import { countEn, packLabelEn } from '@/i18n';
 import { products } from './products';
 
 export type Variant = {
@@ -24,7 +24,7 @@ export const catalog: CatalogProduct[] = products.map((p) => ({
   variants: p.packs.map((k) => ({
     sku: `${p.slug}:${k.boxes}`,
     label: k.label,
-    labelEn: p.slug === product.slug ? packLabelEn(k.boxes) : k.label,
+    labelEn: p.slug === product.slug ? packLabelEn(k.boxes) : k.boxes === 1 ? countEn(1, p.unit) : `Set of ${countEn(k.boxes, p.unit)}`,
     units: k.boxes,
     price: k.price,
     compareAt: k.compareAt,
