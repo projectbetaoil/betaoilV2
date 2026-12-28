@@ -102,7 +102,7 @@ function build(withMedia: boolean) {
     h('header', { class: 'cp-head' },
       h('button', { type: 'button', class: 'cp-ib cp-back', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('chevron-left', 28)),
       face('cp-face-l'),
-      h('div', { class: 'cp-who' }, title, h('p', {}, h('span', { class: 'cp-on' }, tx('ออนไลน์', 'Online')), h('span', { text: `· ${chat.status}` }))),
+      h('div', { class: 'cp-who' }, title, h('p', { class: 'cp-on', text: chat.status })),
       moreBtn,
       h('button', { type: 'button', class: 'cp-ib cp-x', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('x', 24))),
     more.list,
@@ -150,10 +150,13 @@ function build(withMedia: boolean) {
   return { dlg, title, reset, log, input, media, fold };
 }
 
+// คำทักทายบอกว่าเป็นแชตบอต: แสดงบนสุดเสมอ รวมถึงแชตที่เปิดกลับมาดูต่อ · \u2060 = ห้ามตัดบรรทัดกลางคำว่าเบต้าออยล์
+const hello = () => fromBot(h('div', { class: 'cp-say' }, h('p', { text: chat.greet.replace('ออยล์', 'ออ\u2060ยล์') })));
+
 function welcome() {
-  return [ // \u2060 = ห้ามตัดบรรทัดกลางคำว่าเบต้าออยล์
+  return [
     h('p', { class: 'cp-note', text: NOTE }),
-    fromBot(h('div', { class: 'cp-say' }, h('p', { text: chat.greet.replace('ออยล์', 'ออ\u2060ยล์') }))),
+    hello(),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q, text: x.label }))),
   ];
 }
@@ -161,7 +164,7 @@ function welcome() {
 function draw() {
   const { log, reset } = ui!;
   reset.hidden = !turns.length;
-  log.replaceChildren(...(turns.length ? turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), replyEl(answer(x.q, x.slug, lang))]) : welcome()));
+  log.replaceChildren(...(turns.length ? [hello(), ...turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), replyEl(answer(x.q, x.slug, lang))])] : welcome()));
   toLast();
 }
 /** เลื่อนให้คำถามล่าสุดอยู่บนสุด: คำตอบยาวแค่ไหนก็อ่านจากต้นได้เลย */

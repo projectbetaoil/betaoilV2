@@ -10,7 +10,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 .chat-panel [hidden] { display: none !important; }
 .chat-panel button, .chat-panel textarea { font: inherit; color: inherit; }
 .chat-panel button { cursor: pointer; }
-.chat-panel :focus-visible { outline: 3px solid var(--c-main); outline-offset: 2px; }
+.chat-panel :focus-visible:not(h2) { outline: 3px solid var(--c-main); outline-offset: 2px; }
 .cp-i { display: inline-grid; flex: none; }
 .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -38,10 +38,9 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-face-l { width: 44px; height: 44px; margin-right: 10px; }
 .cp-who { flex: 1; min-width: 0; }
 .cp-head h2 { margin: 0; font: 700 19px/1.35 var(--font-body); letter-spacing: 0; outline: none; }
-.cp-head p { margin: 0; font-size: 15px; line-height: 1.35; color: var(--c-sub); display: flex; flex-wrap: wrap; gap: 0 5px; } /* จอแคบขึ้นบรรทัดใหม่ ไม่ตัดคำว่าผู้ช่วยอัตโนมัติ */
-.cp-on { white-space: nowrap; }
-.cp-on { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #15803d; }
-.cp-on::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
+.cp-head p { margin: 0; font-size: 15px; line-height: 1.35; color: var(--c-sub); }
+.cp-head .cp-on { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #15803d; }
+.cp-on::before { flex: none; content: ''; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
 
 /* เมนู */
 .cp-menu { position: absolute; z-index: 2; display: grid; min-width: 220px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 8px 32px rgb(15 23 30 / .2), 0 0 0 1px rgb(15 23 30 / .07); }
