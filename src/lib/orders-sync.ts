@@ -65,8 +65,9 @@ export const syncAll = (lang: 'th' | 'en' = 'th') => (busy ??= (async () => {
     const now = new Map(list().map((o) => [o.id, o]));
     const next = got.flatMap((r) => { const o = now.get(r.order_no); if (!o) return []; const n = merge(r, o, lang); return same(n, o) ? [] : [n]; });
     if (next.length) putMany(next);
-  } catch { /* เน็ตหลุด: ใช้ข้อมูลเดิมในเครื่อง */ } finally { busy = null; }
-})());
+  } catch { /* เน็ตหลุด: ใช้ข้อมูลเดิมในเครื่อง */ }
+  // .finally ทำงานหลัง busy ถูกตั้งค่าเสมอ (ถ้าล้างในฟังก์ชัน ตอนยังไม่มีออเดอร์จะล้างก่อนตั้ง แล้วค้างไม่ถามร้านอีกเลย)
+})().finally(() => { busy = null; }));
 
 const REFRESH_MS = 15000;
 /** ร้านยังเปลี่ยนอะไรได้อีก: ยังไม่จบ หรือรอคืนเงินอยู่ */
