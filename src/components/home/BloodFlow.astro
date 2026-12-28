@@ -4,10 +4,9 @@
 //   ภาพตัวอย่างที่เจ้าของงานชอบ: เม็ดไหลผ่านหลอดอาหาร แล้วตัดภาพมาที่เส้นเลือด น้ำมันสีทองเงาไหลเข้ามาจากด้านซ้าย
 // ลำดับตามการเลื่อน: เส้นเลือดที่มีไขมันเลว LDL ลอยอยู่ → น้ำมันไหลเข้ามาจากซ้ายจนสุดขวา แล้วไหลต่อเนื่อง → น้ำมัน 3 ชนิด
 //   → ไขมันเลว LDL ที่ลอยอยู่ค่อยๆ น้อยลง (คราบที่ผนังคงเดิม) → คำแนะนำการดูแลตัวเอง + คำเตือน แล้วต่อด้วยส่วนร่างกาย
-// - ภาพ (28 ธ.ค. 2569): คลิปหลอดเลือดของทีมการตลาด (เจ้าของงานยืนยันว่ามีสิทธิ์ใช้) ตัดเป็นเฟรม 12 เฟรม/วินาที 1280×720
-//   /images/design/flow/v/00–67.webp แล้ววาดลง canvas ตามการเลื่อน · ใช้แค่ 0–5.7 วินาทีแรกของคลิป (เลือด + LDL → น้ำมันไหลเข้ามา)
-//   ⚠ ไม่ใช้ช่วงหลัง 5.7 วิ ที่คราบที่ผนังหลุดออก/เส้นเลือดโล่ง (เอกสารบริษัทไม่ได้เขียน ตัด "ลดการตีบ-ตัน-แตก" ออกแล้ว)
-// - ลดการเคลื่อนไหว / ก่อนสคริปต์ทำงาน: ภาพนิ่งเฟรมสุดท้าย + ข้อความเรียงกันด้านล่าง
+// - เส้นเลือด: ภาพจากทีมดีไซน์ + ฉาก 3D (src/scenes/bloodScene.ts) เครื่องสเปกต่ำใช้ canvas 2D (bloodFlat.ts) หน้าตาเหมือนกัน
+// - สายน้ำมัน: ภาพเรียงเฟรม /images/design/flow/oil-pour.webp (วาดด้วย scripts/bake-oil-pour.mjs) วาดลง canvas ตามการเลื่อน ไม่ใช้ 3D เพิ่ม
+// - ลดการเคลื่อนไหว / เครื่องสเปกต่ำ: ภาพนิ่ง (สายน้ำมันเต็มเส้น) + ข้อความเรียงกันด้านล่าง
 // - ข้อความ: flow / bloodStory ใน src/data/design.ts · สรรพคุณ + ข้อควรระวัง: src/data/benefits.ts · ส่วนประกอบ: src/data/ingredients.ts
 // ⚠ อย.: ไม่มีภาพคราบที่ผนังหลุด / เส้นเลือดกว้างขึ้น (ลดลงแค่ LDL ที่ลอยในเลือด) · ข้อความสรรพคุณยังไม่มีเลข ฆอ. ให้ทีมตรวจก่อนเปิดเว็บจริง
 import { designFor } from '@/i18n/data';
@@ -15,6 +14,7 @@ import { useLang } from '@/i18n';
 import { benefits } from '@/data/benefits';
 import { ingredients } from '@/data/ingredients';
 import { product } from '@/data/site';
+import Pic from '@/components/ui/Pic.astro';
 const { lang, t } = useLang(Astro);
 const { flow, bloodStory } = designFor(lang) as ReturnType<typeof designFor> & { bloodStory: { key: string; tab: string; title: string; text: string }[] };
 // ขั้นสรรพคุณ: เฉพาะภาษาไทย และเฉพาะเมื่อเอกสารบริษัทมีข้อความเรื่อง LDL อยู่ใน benefits.ts (ไม่มี = LDL ในภาพไม่ลดลง)
@@ -31,8 +31,10 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   <div class="track">
   <div class="pin">
     <div class="band">
-      <img class="vessel" src="/images/design/flow/v/67.webp" width="1280" height="720" alt={t('ภาพจำลองเส้นเลือด มีคราบไขมันที่ผนัง เม็ดเลือดแดง และน้ำมันจากเบต้าออยล์ไหลผ่าน', 'Illustration of a blood vessel with plaque, red blood cells and BetaOil oil flowing through')} loading="lazy" decoding="async" />
-      <canvas class="vs" aria-hidden="true"></canvas>
+      <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt={t('ภาพจำลองเส้นเลือด', 'Illustration of a blood vessel')} class="vessel" />
+      <canvas class="c2" aria-hidden="true"></canvas>
+      <canvas class="c3" aria-hidden="true"></canvas>
+      <canvas class="melt" aria-hidden="true"></canvas>
     </div>
     <div class="caps">
       {caps.map((c) => (
@@ -59,11 +61,14 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   /* ===== ภาพนิ่ง (ค่าเริ่มต้น: ลดการเคลื่อนไหว / เครื่องสเปกต่ำ / ก่อนสคริปต์ทำงาน) ===== */
   .pin { position: relative; }
   .band { position: relative; height: clamp(300px, 46vw, 660px); overflow: hidden; }
-  .band canvas, .vessel { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .vs { opacity: 0; }
-  .band.on .vs { opacity: 1; }
-  /* ขอบบน-ล่างของภาพจางเข้ากับพื้นดำ */
-  .band::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(#000 0, #0000 10%, #0000 90%, #000 100%); }
+  .band canvas, .vessel, .vessel :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .c3 { opacity: 0; transition: opacity .8s; }
+  .c2 { transition: opacity .8s; }
+  .band.gl .c3 { opacity: 1; } .band.gl .c2 { opacity: 0; }
+  /* ขอบบน-ล่างของภาพมืดลง ให้ฉาก 3D ลอยเด่นและกลืนกับพื้นดำ */
+  .band::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
+  /* สายน้ำมัน: กว้างเต็มภาพ อยู่กลางเส้นเลือด */
+  .band .melt { z-index: 2; inset: auto; left: 0; -webkit-mask-image: linear-gradient(90deg, #000 88%, #0000); mask-image: linear-gradient(90deg, #000 88%, #0000); }
   .caps { display: grid; gap: 10px; max-width: 640px; margin: 0 auto; padding: 18px 16px 0; text-align: left; }
   .cap { padding: 14px 18px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0d, #0b0b0b); border: 1px solid #ffffff22; }
   .cap b { display: block; font-size: clamp(20px, 5vw, 28px); line-height: 1.35; color: #ffd9a0; }
@@ -83,7 +88,7 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   .anim .track { height: 520svh; }
   @media (pointer: coarse) { .anim .track { height: calc(var(--vh, 1vh) * 560); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
   .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; }
-  .anim .band { position: absolute; left: 0; right: 0; top: 50%; height: min(62%, 115vw); translate: 0 -50%; }
+  .anim .band { position: absolute; left: 0; right: 0; top: 50%; height: min(66%, 150vw); translate: 0 -50%; }
   @media (min-aspect-ratio: 1/1) and (min-width: 720px) { .anim .band { top: 0; height: 100%; translate: none; } }
   .anim .caps { position: absolute; left: 0; right: 0; top: 14px; z-index: 5; display: block; padding: 0; max-width: none; pointer-events: none; }
   .anim .cap { position: absolute; left: 0; right: 0; top: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); text-align: center; background: #000000c4; opacity: 0; transform: translateY(14px); transition: opacity .35s, transform .35s; }
@@ -99,84 +104,147 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
 </style>
 
 <script>
+  import type { Mode } from '@/scenes/bloodScene';
+  import { isLow, isHigh, guardBuild, onTier } from '@/lib/quality';
+  import { scrollIdle } from '@/lib/scroll-idle';
   import { calm, syncHeaderVar, headerH } from '@/lib/motion';
   const sec = document.querySelector<HTMLElement>('[data-flow]');
   const band = sec?.querySelector<HTMLElement>('.band');
-  if (sec && band && !calm()) {
-    syncHeaderVar();
-    sec.classList.add('anim');
+  if (sec && band) {
+    const still = calm();
     const hasClaim = sec.dataset.claim === '1';
-    const track = sec.querySelector<HTMLElement>('.track')!, pin = sec.querySelector<HTMLElement>('.pin')!;
-    const caps = [...sec.querySelectorAll<HTMLElement>('.cap')];
-    const cv = band.querySelector<HTMLCanvasElement>('.vs')!, ctx = cv.getContext('2d')!;
-    const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0);
+    type Scene = { setMode(m: Mode, idx?: number): void; story(st: { share: number; ring: boolean; clear?: number; clearH?: number }): void; start(): void; stop(): void };
+    let scene: Scene | null = null, anim: Scene | null = null, visible = false;
+    let share = 1, clear = -1, clearH = 0.2;
+    let kick = () => {}; // โหมดเลื่อนจอแทนที่ด้วยตัวที่ขยับฉาก (ภาพนิ่งไม่ต้องทำอะไร)
+    const apply = (sc: Scene) => { sc.story({ share, ring: false, clear, clearH }); sc.setMode('ldl', -1); };
+    const setShare = (v: number) => { if (Math.abs(v - share) < 0.01) return; share = v; if (scene) apply(scene); };
+    // หัวสายน้ำมัน (สัดส่วนความกว้างจอ): ไขมันเลวที่ลอยอยู่ในแนวสายน้ำมันหลังหัวน้ำมันสลายหายไป
+    const setClear = (v: number) => { if (Math.abs(v - clear) < 0.004) return; clear = v; if (scene) apply(scene); };
 
-    // ----- ภาพทีละเฟรม (1280×720) · 00–67 ตามการเลื่อน แล้วค้างเฟรมสุดท้าย -----
-    const FW = 1280, FH = 720, N = 68;
-    const imgs: HTMLImageElement[] = [], ok: boolean[] = [];
-    let loading = false, shown = -1;
-    const load = () => {
-      if (loading) return; loading = true;
-      // โหลดทีละเฟรมตามลำดับที่จะได้เห็น (เฟรมแรกก่อน)
-      let i = 0;
-      const next = () => {
-        if (i >= N) return;
-        const n = i++, im = new Image();
-        im.decoding = 'async';
-        im.onload = () => { ok[n] = true; if (n === 0) { band.classList.add('on'); kick(); } next(); };
-        im.onerror = next;
-        im.src = `/images/design/flow/v/${String(n).padStart(2, '0')}.webp`; imgs[n] = im;
-      };
-      next(); next(); next();
+    // ----- เส้นเลือด: เริ่มด้วยฉากสำรอง (canvas 2D) ทันที แล้วค่อยสลับเป็น 3D ถ้าเครื่องไหว -----
+    const mobile = innerWidth < 760;
+    const boot = async () => {
+      const { createBloodFlat } = await import('@/scenes/bloodFlat');
+      const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, strong: isHigh(), still });
+      apply(flat); scene = flat; anim = flat; band.classList.add('flat');
+      if (visible) flat.start();
+      const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+      // เครื่องระดับ low/mid / ประหยัดเน็ต / ไม่มี WebGL2 ใช้ฉากสำรองต่อ (หน้าตาเหมือนกัน ไม่ต้องโหลด three.js)
+      let gl = isHigh() && !n.connection?.saveData && (n.deviceMemory ?? 8) >= 2;
+      try { const c = gl ? document.createElement('canvas').getContext('webgl2') : null; gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { gl = false; }
+      if (!gl) return;
+      try {
+        // สร้างฉาก 3D ตอนผู้ใช้หยุดเลื่อนเท่านั้น (สร้างระหว่างเลื่อน = จอค้าง)
+        const [{ createBloodScene }] = await Promise.all([import('@/scenes/bloodScene'), scrollIdle()]);
+        if (isLow()) return;
+        const s3 = await guardBuild(async () => {
+          const s = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, strong: isHigh(), still });
+          await Promise.race([s.ready, new Promise((r) => setTimeout(r, 4000))]);
+          return s;
+        });
+        if (isLow()) { s3.dispose(); return; }
+        apply(s3); s3.adopt(flat.state()); // รับช่วงสัดส่วน LDL/สีต่อจากฉากสำรอง ไม่เริ่มใหม่
+        flat.stop(); scene = s3; anim = s3; band.classList.add('gl');
+        if (visible) s3.start();
+        onTier((q) => {
+          if (q !== 'low' || scene !== s3) return;
+          s3.dispose(); apply(flat); scene = flat; anim = flat; band.classList.remove('gl');
+          if (visible) flat.start();
+        });
+      } catch { /* ใช้ฉากสำรองต่อ */ }
     };
-    const size = () => {
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      cv.width = Math.round(band.clientWidth * dpr); cv.height = Math.round(band.clientHeight * dpr); shown = -1;
-    };
-    // วาดแบบ cover (จอแคบตัดขอบซ้าย-ขวา) · เฟรมที่ยังโหลดไม่เสร็จใช้เฟรมก่อนหน้าที่มีแทน
-    const frame = (i: number) => {
-      let j = i; while (j > 0 && !ok[j]) j--;
-      if (!ok[j] || j === shown) return;
-      shown = j;
-      const s = Math.max(cv.width / FW, cv.height / FH), w = FW * s, h = FH * s;
-      ctx.drawImage(imgs[j]!, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
-    };
-
-    // ช่วงข้อความ (สัดส่วนการเลื่อน): ไม่มีขั้นสรรพคุณ = ขั้นน้ำมัน 3 ชนิดค้างถึงท้าย
-    // คลิป: น้ำมันเริ่มโผล่ราว 4.6 วิ (เฟรม 55) → ขั้น 'oil' เริ่มตอนเลื่อนถึงเฟรมนั้น
-    const RANGE: Record<string, [number, number]> = { enter: [0, 0.44], oil: [0.46, 0.66], inside: [0.68, hasClaim ? 0.82 : 1.01], claim: [0.84, 1.01] };
-    const CLIP_END = 0.6; // เลื่อนถึงตรงนี้ = เฟรมสุดท้ายของคลิป
-    const M = { h: 1 };
-    const measure = () => { M.h = pin.clientHeight || 1; size(); };
-    const S = { p: 0 };
-    let cap = '', visible = false;
-    const draw = () => {
-      const p = S.p;
-      frame(Math.min(N - 1, Math.round((p / CLIP_END) * (N - 1))));
-      let c = '';
-      for (const k in RANGE) { const [a, b] = RANGE[k]!; if (p >= a && p < b) c = k; }
-      if (c !== cap) { caps.forEach((el) => el.classList.toggle('on', el.dataset.c === c)); cap = c; }
-    };
-    // ตำแหน่งวัดสดทุกเฟรมที่เลื่อน (เหมือน SwallowScene): ส่วนบนของหน้ายังยืดหดได้ตอนรูปทยอยโหลด
-    let raf = 0, last = 0;
-    const step = (now: number) => {
-      const hdr = headerH(), rr = track.getBoundingClientRect();
-      const p = clamp((hdr - rr.top) / Math.max(1, rr.height - M.h));
-      const k = 1 - Math.exp(-(last ? Math.min(now - last, 100) : 16) / 110);
-      last = now;
-      S.p = Math.abs(p - S.p) < 0.0004 ? p : S.p + (p - S.p) * k;
-      draw();
-      raf = S.p !== p ? requestAnimationFrame(step) : 0;
-      if (!raf) last = 0;
-    };
-    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
-    measure(); draw();
-    new ResizeObserver(() => { measure(); kick(); }).observe(pin);
-    new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; if (visible) kick(); }).observe(band);
+    let booted = false;
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !booted) { booted = true; boot(); } }, { rootMargin: '60% 0px' }).observe(sec);
     new IntersectionObserver(([e]) => {
-      removeEventListener('scroll', kick);
-      if (e?.isIntersecting) { load(); addEventListener('scroll', kick, { passive: true }); }
-      kick();
-    }, { rootMargin: '80% 0px' }).observe(sec);
+      visible = e.isIntersecting; sec.classList.toggle('live', visible);
+      if (visible) anim?.start(); else anim?.stop();
+      if (visible) kick();
+    }).observe(band);
+
+    // ----- สายน้ำมัน: ภาพเรียงเฟรม 4×11 (เฟรมละ 720×360) · 0–27 ไหลเข้ามาจากซ้าย · 28–43 ไหลวนช้าๆ -----
+    const FW = 720, FH = 360, COLS = 4, POUR = 28, LOOP = 16, LAST = POUR + LOOP - 1;
+    const mc = band.querySelector<HTMLCanvasElement>('.melt')!, ctx = mc.getContext('2d')!;
+    const sheet = new Image();
+    let sheetOk = false, shown = -1;
+    const placeOil = () => {
+      const bw = band.clientWidth, bh = band.clientHeight, ch = Math.round(bw > bh ? Math.min(bw * 0.34, bh * 0.6) : Math.min(bw * 0.75, bh * 0.9));
+      Object.assign(mc.style, { top: `${Math.round(bh / 2 - ch / 2)}px`, width: `${bw}px`, height: `${ch}px` });
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      mc.width = Math.round(bw * dpr); mc.height = Math.round(ch * dpr); shown = -1;
+      clearH = (ch / bh) * 0.24; // ครึ่งความสูงแนวสายน้ำมัน (เส้นกลางส่ายขึ้นลงในเฟรม ~±7% ของความสูง)
+    };
+    // หัวน้ำมันในเฟรม (ตรงกับ bake-oil-pour.html: x0 = -MS-.4, ยาว t×(2MS+.9), MS = 2.2) → สัดส่วนความกว้างจอ (หลังตัดขอบเฟรม)
+    const frontAt = (t: number) => {
+      const fx = (t * 5.3 - 0.4) / 4.4, k = Math.min(FW, FH * (mc.width / Math.max(1, mc.height))) / FW;
+      return (fx - (1 - k) / 2) / k;
+    };
+    // สายน้ำมันกว้างเท่าภาพ: จอแคบตัดขอบซ้าย-ขวาของเฟรมออกเท่าๆ กัน (ไม่บีบให้สายน้ำมันผอม)
+    const frame = (i: number) => {
+      if (!sheetOk || i === shown) return;
+      shown = i; ctx.clearRect(0, 0, mc.width, mc.height);
+      if (i < 0) return;
+      const sw = Math.min(FW, FH * (mc.width / mc.height));
+      ctx.drawImage(sheet, (i % COLS) * FW + (FW - sw) / 2, Math.floor(i / COLS) * FH, sw, FH, 0, 0, mc.width, mc.height);
+    };
+    const loadSheet = () => new Promise<void>((ok) => {
+      sheet.onload = () => { sheetOk = true; shown = -1; ok(); }; sheet.onerror = () => ok();
+      sheet.decoding = 'async'; sheet.src = '/images/design/flow/oil-pour.webp';
+    });
+
+    if (still) {
+      // ภาพนิ่ง: สายน้ำมันเต็มเส้น
+      new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); placeOil(); loadSheet().then(() => frame(LAST)); clear = 1.2; if (scene) apply(scene); }, { rootMargin: '60% 0px' }).observe(band);
+      new ResizeObserver(() => { placeOil(); frame(LAST); }).observe(band);
+    } else {
+      syncHeaderVar();
+      sec.classList.add('anim');
+      const track = sec.querySelector<HTMLElement>('.track')!, pin = sec.querySelector<HTMLElement>('.pin')!;
+      const caps = [...sec.querySelectorAll<HTMLElement>('.cap')];
+      const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0);
+      const span = (a: number, b: number, v: number) => clamp((v - a) / (b - a));
+      // ช่วงข้อความ (สัดส่วนการเลื่อน): ไม่มีขั้นสรรพคุณ = ขั้นน้ำมัน 3 ชนิดค้างถึงท้าย
+      const RANGE: Record<string, [number, number]> = { enter: [0, 0.18], oil: [0.16, 0.56], inside: [0.58, hasClaim ? 0.68 : 1.01], claim: [0.7, 1.01] };
+      const POUR_AT: [number, number] = [0.14, 0.56]; // ช่วงเลื่อนยาวขึ้น = น้ำมันค่อยๆ ไหล ไม่พุ่งเร็ว
+      const M = { h: 1 };
+      const measure = () => { M.h = pin.clientHeight || 1; placeOil(); };
+      const S = { p: 0 };
+      let cap = '', loopAt = 0;
+      const draw = (now: number) => {
+        const p = S.p;
+        // 1) น้ำมันไหลเข้ามาจากซ้ายตามการเลื่อน · ไหลถึงขวาแล้วไหลวนตามเวลา
+        const fp = span(POUR_AT[0], POUR_AT[1], p);
+        if (fp >= 1) { if (!loopAt) loopAt = now; frame(POUR + (Math.floor((now - loopAt) / 150) % LOOP)); }
+        else { loopAt = 0; frame(fp <= 0 ? -1 : Math.min(POUR - 1, Math.floor(fp * POUR))); }
+        setClear(fp <= 0 ? -1 : fp >= 1 ? 1.2 : frontAt(fp));
+        // 2) ไขมันเลวที่ลอยอยู่ค่อยๆ น้อยลง (เฉพาะเมื่อมีข้อความสรรพคุณ) · คราบที่ผนังคงเดิม
+        setShare(hasClaim ? 1 - 0.75 * span(0.64, 0.84, p) : 1);
+        let c = '';
+        for (const k in RANGE) { const [a, b] = RANGE[k]; if (p >= a && p < b) c = k; }
+        if (c !== cap) { caps.forEach((el) => el.classList.toggle('on', el.dataset.c === c)); cap = c; }
+      };
+      measure(); draw(performance.now());
+      new ResizeObserver(() => { measure(); kick(); }).observe(pin);
+      // ตำแหน่งวัดสดทุกเฟรมที่เลื่อน (เหมือน SwallowScene): ส่วนบนของหน้ายังยืดหดได้ตอนรูปทยอยโหลด
+      let raf = 0, last = 0;
+      const step = (now: number) => {
+        const hdr = headerH(), rr = track.getBoundingClientRect();
+        const p = clamp((hdr - rr.top) / Math.max(1, rr.height - M.h));
+        const k = 1 - Math.exp(-(last ? Math.min(now - last, 100) : 16) / 110);
+        last = now;
+        S.p = Math.abs(p - S.p) < 0.0004 ? p : S.p + (p - S.p) * k;
+        draw(now);
+        const looping = visible && S.p >= POUR_AT[1] && sheetOk;
+        raf = S.p !== p || looping ? requestAnimationFrame(step) : 0;
+        if (!raf) last = 0;
+      };
+      kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+      const near = new IntersectionObserver(([e]) => {
+        removeEventListener('scroll', kick);
+        if (e.isIntersecting) { addEventListener('scroll', kick, { passive: true }); if (!sheet.src) loadSheet().then(kick); }
+        kick();
+      }, { rootMargin: '60% 0px' });
+      near.observe(sec);
+    }
   }
 </script>

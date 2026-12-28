@@ -31,7 +31,8 @@ function rbcGeometry(seg: number) {
 
 /** ทรงกลมผิวขรุขระเล็กน้อย (หัวฟอสโฟลิพิดรอบอนุภาค) */
 function bumpySphere(detail: number, amp: number) {
-  const g = new IcosahedronGeometry(1, detail);
+  // SphereGeometry มีจุดร่วมกัน → เงาเนียน (Icosahedron เดิมเป็นเหลี่ยมๆ) · detail 2/3/4 = ความละเอียดต่ำ/กลาง/สูง
+  const g = new SphereGeometry(1, 10 + detail * 8, 6 + detail * 6);
   const p = g.attributes.position, v = new Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
@@ -58,11 +59,12 @@ function makeMats(lite = false) {
   // lite (มือถือ): ตัดชั้นเคลือบเงา / sheen ออก (คำนวณแสงต่อพิกเซลน้อยลงมาก) สีหลักและแสงเรืองเหมือนเดิม
   if (lite) {
     const std = (c: number, e: number, ei: number, rough: number, op = 1) => new MeshStandardMaterial({ color: c, roughness: rough, emissive: e, emissiveIntensity: ei, transparent: true, opacity: op });
-    return { rbcMat: std(0xb0141b, 0x2a0000, 1, 0.4), ldlMat: std(0xe39a2d, 0x6a3a00, 0.35, 0.4, 0.95), hdlMat: std(0xf3e3a6, 0x5a4a20, 0.35, 0.4, 0.95), tgMat: std(0xf5c542, 0x7a4f00, 0.45, 0.15, 0.82), bandMat: std(0x3f7fd0, 0x0a2040, 0.6, 0.5) };
+    return { rbcMat: std(0xb0141b, 0x2a0000, 1, 0.4), ldlMat: std(0xe8961e, 0xa04800, 0.6, 0.3, 0.97), hdlMat: std(0xf3e3a6, 0x5a4a20, 0.35, 0.4, 0.95), tgMat: std(0xf5c542, 0x7a4f00, 0.45, 0.15, 0.82), bandMat: std(0x3f7fd0, 0x0a2040, 0.6, 0.5) };
   }
   const rbcMat = new MeshPhysicalMaterial({ color: 0xb0141b, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 1, sheenColor: new Color(0xff7a6a), sheenRoughness: 0.45, emissive: 0x2a0000, emissiveIntensity: 1, transparent: true });
   const lipid = (c: number, e: number, rough: number) => new MeshPhysicalMaterial({ color: c, roughness: rough, clearcoat: 0.9, clearcoatRoughness: 0.15, emissive: e, emissiveIntensity: 0.35, transparent: true, opacity: 0.95 });
-  const ldlMat = lipid(0xe39a2d, 0x6a3a00, 0.45);
+  // LDL (28 ธ.ค. เจ้าของงานขอให้ดูดีขึ้น): ลูกกลมสีทองเงาเรืองแสงอ่อนๆ แบบคลิปอ้างอิง ไม่มีแถบโปรตีนสีฟ้า
+  const ldlMat = new MeshPhysicalMaterial({ color: 0xe8961e, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1, sheen: 0.6, sheenColor: new Color(0xffd070), sheenRoughness: 0.35, emissive: 0xa04800, emissiveIntensity: 0.6, transparent: true, opacity: 0.97 });
   const hdlMat = lipid(0xf3e3a6, 0x5a4a20, 0.4);
   const tgMat = new MeshPhysicalMaterial({ color: 0xf5c542, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, ior: 1.47, emissive: 0x7a4f00, emissiveIntensity: 0.45, transparent: true, opacity: 0.82 });
   const bandMat = new MeshPhysicalMaterial({ color: 0x3f7fd0, roughness: 0.5, emissive: 0x0a2040, emissiveIntensity: 0.6, transparent: true });
@@ -71,7 +73,7 @@ function makeMats(lite = false) {
 function makeGeos(hi: boolean) {
   const mobile = !hi;
   const rbcGeo = rbcGeometry(mobile ? 20 : 44);
-  const ldlGeo = bumpySphere(mobile ? 3 : 4, 0.05), hdlGeo = bumpySphere(mobile ? 2 : 3, 0.06);
+  const ldlGeo = bumpySphere(mobile ? 3 : 4, 0.035), hdlGeo = bumpySphere(mobile ? 2 : 3, 0.06);
   const tgGeo = new SphereGeometry(1, mobile ? 18 : 36, mobile ? 12 : 24);
   const bandGeo = new TorusGeometry(1.02, 0.1, 8, mobile ? 28 : 40);
   return { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo };
@@ -93,7 +95,7 @@ export function renderSprites() {
   const cam = new PerspectiveCamera(20, 1, 0.1, 50); cam.position.set(0, 0, 8.2); // รัศมี 1 หน่วย = 69% ของครึ่งช่อง (ฉากสำรองใช้ค่านี้คำนวณขนาด)
   const frames: [BufferGeometry, MeshStandardMaterial, number, boolean][] = [
     ...[0, 22, 42, 60, 75, 88].map((a) => [g.rbcGeo, m.rbcMat, a, false] as [BufferGeometry, MeshStandardMaterial, number, boolean]),
-    [g.ldlGeo, m.ldlMat, 20, true], [g.ldlGeo, m.ldlMat, 70, true], [g.hdlGeo, m.hdlMat, 35, true], [g.tgGeo, m.tgMat, 0, false],
+    [g.ldlGeo, m.ldlMat, 20, false], [g.ldlGeo, m.ldlMat, 70, false], [g.hdlGeo, m.hdlMat, 35, true], [g.tgGeo, m.tgMat, 0, false],
   ];
   frames.forEach(([geo, mat, deg, band], i) => {
     scene.clear(); setupLook(renderer, scene);
@@ -149,6 +151,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     hdl: { mesh: hdl, ps: spawn(nH, () => rnd(0.4, 0.46), 0.9), mat: hdlMat, band: hdlBand },
     tg: { mesh: tg, ps: spawn(nT, () => rnd(0.85, 1.05), 0.7), mat: tgMat },
   };
+  ldlBand.visible = false; // ไม่แสดงแถบโปรตีนรอบ LDL (28 ธ.ค.)
   // x, y ของอนุภาคเก็บเป็นสัดส่วน -1..1 แล้วค่อยแปลงเป็นหน่วยโลกตามขนาดจอ (ปรับขนาดจอแล้วไม่ต้องสุ่มใหม่)
   for (const g of Object.values(groups)) g.ps.forEach((p) => (p.x = rnd(-1, 1)));
 

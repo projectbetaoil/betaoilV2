@@ -1,0 +1,66 @@
+<!doctype html><!-- น้ำมันเบต้าออยล์ไหลเข้ามาจากซ้ายในฉากเส้นเลือด (BloodFlow.astro) วาดด้วย three.js แล้วเก็บเป็นภาพเรียงเฟรม ดู bake-oil-pour.mjs --><body style="margin:0;background:transparent"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+const q=new URLSearchParams(location.search),CW=+q.get('w')||800,CH=+q.get('h')||400,BG=q.get('bg');
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(CW,CH);R.setClearColor(0,0);if(BG)R.setClearColor(BG,1);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;document.body.append(R.domElement);
+const S=new THREE.Scene();const asp=CW/CH,VH=2.2,MS=VH*asp/2;const C=new THREE.OrthographicCamera(-MS,MS,VH/2,-VH/2,.1,50);C.position.set(0,0,10);
+S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.75;
+const L=new THREE.DirectionalLight(0xfff1dc,2.4);L.position.set(-3,4,6);S.add(L);
+const L2=new THREE.DirectionalLight(0xff9a80,.9);L2.position.set(4,-3,2);S.add(L2);
+const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+// น้ำมันใสแบบแก้ว (ตามคลิปอ้างอิง 27 ธ.ค.): ตรงกลางใสเห็นเม็ดเลือดผ่านได้ ขอบหนาเป็นสีทองเข้ม มีแสงสะท้อนขาวคมเป็นเส้น
+// และเส้นแสงสีเหลืองสว่างไหลอยู่ข้างใน · shader เขียนเอง ไม่ใช้วัสดุทึบ จะได้ไม่ดูเป็นท่อพลาสติก
+const U={T:{value:0}};
+const oilM=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,
+ vertexShader:`varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float T;varying vec3 vN;varying vec3 vP;
+ void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float f=1.-abs(n.z);
+  float rim=pow(f,1.6);
+  // แสงสะท้อน: ไฟหลักซ้ายบน + แถบแสงแนวนอน (เหมือนหน้าต่างสะท้อนบนผิวน้ำมัน)
+  vec3 l1=normalize(vec3(-.35,.75,.55)),l2=normalize(vec3(.5,-.2,.85));vec3 h1=normalize(l1+vec3(0,0,1)),h2=normalize(l2+vec3(0,0,1));
+  float sp=pow(max(dot(n,h1),0.),90.)*1.4+pow(max(dot(n,h2),0.),60.)*.5;
+  float band=smoothstep(.55,.62,n.y)*smoothstep(.85,.7,n.y)*.9;
+  // เส้นแสงข้างใน ไหลไปทางขวา
+  float w=sin(vP.x*2.2-T*2.)*.06;
+  float st=pow(.5+.5*sin((vP.y+w)*15.+sin(vP.x*1.3-T)*2.),40.)*(1.-rim)*.4;
+  // แสงทองสว่างเป็นหย่อมๆ ข้างใน (น้ำมันหนาตรงไหน สว่างตรงนั้น)
+  float g=smoothstep(.35,.95,.5+.5*sin(vP.x*1.6-T*1.5+sin(vP.y*6.+T)*1.2))*(1.-smoothstep(.2,.7,f));
+  vec3 lemon=vec3(1.,.93,.25),gold=vec3(1.,.76,.1),amber=vec3(.92,.5,.03);
+  vec3 col=mix(lemon,gold,smoothstep(.1,.6,f));col=mix(col,amber,smoothstep(.75,1.,f)*.6);
+  col=mix(col,vec3(1.,.86,.1),g*.8);col+=vec3(1.,.95,.6)*st;
+  float a=.14+.62*rim+st*.5+g*.38;
+  col=mix(col,vec3(1.),clamp(sp+band,0.,1.));a=clamp(a+sp+band*.7,0.,.96);
+  gl_FragColor=vec4(col,a);}`});
+const TUBE=new THREE.Mesh(new THREE.BufferGeometry(),oilM);TUBE.renderOrder=2;S.add(TUBE);
+const CORE={reset(){},update(){},addBall(){}};
+const toMC=(x,y,z)=>[(x/MS+1)/2,(y/MS+1)/2,(z/MS+1)/2];
+const N=x=>{const s=Math.sin(x*127.1)*43758.5453;return s-Math.floor(s)};
+const dropM=oilM;
+const drops=[];for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),dropM);d.visible=false;S.add(d);drops.push(d)}
+// เส้นกลางสายน้ำมัน: คลื่นหลายขนาดซ้อนกัน คดเคี้ยวไม่เป็นเส้นตรง (ตัวคูณ PH เป็นจำนวนเต็ม → เฟรมวนต่อกันได้)
+// เส้นกลางสายน้ำมัน: คลื่นยาวช้าๆ 2 ชั้น คดเคี้ยวนุ่มๆ (28 ธ.ค. เจ้าของงาน: "ให้ดูเป็นธรรมชาติที่สุด ไม่ใช่เส้นตรงๆ ไหลไปเร็วๆ")
+// ตัวคูณ PH เป็นจำนวนเต็ม → เฟรมวนต่อกันได้
+const mid=(x,T,PH)=>.17*Math.sin(x*.7-T*.8-PH)+.07*Math.sin(x*1.9-T*1.5-PH*2+1.3)+.02*Math.sin(x*4.3-T*2.2-PH*3+.4);
+// t: 0..1 = หัวน้ำมันไหลจากขอบซ้ายถึงขอบขวา · lp: เฟสของช่วงไหลวน (t=1)
+window.frame=(t,lp=0)=>{const PH=lp*Math.PI*2,T=t*1.4;U.T.value=T*1.3+PH;
+ // ตัวน้ำมัน = ท่อนุ่มๆ ที่รัศมีเปลี่ยนไปตามตำแหน่ง (ป่อง-คอดเป็นจังหวะ หัวกลมมน) สร้างใหม่ทุกเฟรม
+ const x0=-MS-.4,len=t*(2*MS+.9),front=x0+len,step=.03,RS=28;
+ const xs=[];for(let x=x0;x<front;x+=step)xs.push(x);xs.push(front);
+ const pos=[],idx=[];
+ xs.forEach((x,i)=>{const back=front-x;
+  // หัวมน: รัศมีตามรูปครึ่งวงกลมช่วงปลาย · หลังหัวมีก้อนป่องเล็กน้อย (น้ำมันดันมา)
+  const cap=Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,.22-back)/.22,2)));
+  const bulb=1+.35*Math.exp(-Math.pow((back-.38)/.22,2))*(1-ss(.95,1,t));
+  const sw=Math.max(0,Math.sin(x*1.5-T*1.8-PH*2)),th=.62+.6*Math.pow(sw,1.5)+.1*Math.sin(x*4.1-T*2.6-PH*3+.5);
+  const r=.23*th*bulb*cap,y=mid(x,T,PH);
+  for(let k=0;k<RS;k++){const a=k/RS*Math.PI*2;pos.push(x,y+Math.cos(a)*r,Math.sin(a)*r*.85)}
+  if(i){const o=(i-1)*RS,q=i*RS;for(let k=0;k<RS;k++){const k2=(k+1)%RS;idx.push(o+k,q+k,o+k2,o+k2,q+k,q+k2)}}});
+ TUBE.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();TUBE.geometry=g;TUBE.visible=t>0;
+ drops.forEach((d,i)=>{if(i>=10){d.visible=false;return}const ph=(t*.9+lp+N(i))%1,x=-MS+ph*2*MS;d.visible=t>.15&&x<front-.3;const off=(N(i+7)-.5)*.6,y=mid(x,T,PH)+off+.03*Math.sin(ph*12+i);const r=.012+.022*N(i+9);
+  d.position.set(x,y,.2);d.scale.set(r*1.25,r,r);d.scale.multiplyScalar((1-ss(.85,1,ph))*ss(0,.1,ph))});
+ R.render(S,C);return R.domElement.toDataURL('image/png')};
+window.ready=1;
+</script>
