@@ -3,6 +3,10 @@
 // ⚠ ห้ามฝัง <script is:inline> ที่อื่นโดยไม่ผ่านไฟล์นี้: CSP จะบล็อกสคริปต์ที่ไม่มี hash
 import { createHash } from 'node:crypto';
 
+// ลิงก์ทดลองแชต /#nuch=<รหัส>: เก็บรหัสไว้ในแท็บนี้แล้วลบออกจากที่อยู่เว็บ
+// ⚠ ต้องเป็นสคริปต์แรกของหน้า สคริปต์อื่น (เช่นระบบวัดผล) จะได้ไม่เห็นรหัส
+export const chatTrialScript = "(function(){function f(){var h=location.hash;if(h.indexOf('#nuch=')!==0)return;try{sessionStorage.setItem('betaoil-nuch-trial',decodeURIComponent(h.slice(6)))}catch(e){}history.replaceState(history.state,'',location.pathname+location.search)}f();addEventListener('hashchange',f)})()";
+
 // คำสั่ง JavaScript ที่ iOS ต่ำกว่า 15.4 / Chrome ต่ำกว่า 97 ยังไม่มี แต่ฉากเปิดหน้าแรกและแชตใช้ (ไม่มีแล้วสคริปต์ทั้งไฟล์หยุด)
 export const oldJsScript = "(function(){var A=Array.prototype;function d(P,n,f){P[n]||Object.defineProperty(P,n,{value:f,writable:true,configurable:true})}function at(i){i=Math.trunc(i)||0;return this[i<0?this.length+i:i]}d(A,'at',at);d(String.prototype,'at',at);d(A,'findLastIndex',function(f,t){for(var i=this.length-1;i>=0;i--)if(f.call(t,this[i],i,this))return i;return -1});d(A,'findLast',function(f,t){return this[this.findLastIndex(f,t)]})})()";
 
@@ -78,4 +82,4 @@ sec.addEventListener('opening:loaded',function(){off.abort();clearTimeout(timer)
 })()`;
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript, openingTapScript].map(sha);
+export const inlineScriptHashes = [chatTrialScript, oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript, openingTapScript].map(sha);

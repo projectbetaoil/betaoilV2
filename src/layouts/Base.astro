@@ -15,7 +15,7 @@ import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, localize, stripLang, hasTwin } from '@/i18n';
-import { oldJsScript, vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript } from '@/lib/inline-scripts.mjs';
+import { chatTrialScript, oldJsScript, vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
@@ -38,7 +38,7 @@ import { isPending } from '@/lib/pending';
 const { brand, store, nav, footerGroups, fdaRecord, chat } = siteFor(lang);
 const bot = chat.mode !== 'line';
 // ค่าที่ src/lib/chat.ts ใช้ (ปุ่มแชตทุกจุด) ไม่มีความลับ
-const chatCfg = JSON.stringify({ mode: chat.mode, media: chat.media, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
+const chatCfg = JSON.stringify({ mode: chat.mode, brain: chat.brain, media: chat.media, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
 // ข้อมูลบริษัทที่ยังเป็น "รอข้อมูล" ไม่ทำเป็นปุ่มโทร/อีเมล
 const phone = isPending(brand.company.phone) ? null : brand.company.phone;
 const email = isPending(brand.company.email) ? null : brand.company.email;
@@ -70,6 +70,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
 <html lang={htmlLang[lang]}>
 <head>
   <meta charset="utf-8" />
+  <script is:inline set:html={chatTrialScript} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- --vh = 1% ของความสูงจอ (px) วัดครั้งเดียว เปลี่ยนเฉพาะตอนความกว้างเปลี่ยน (หมุนจอ/ย่อหน้าต่าง)
        ฉากเลื่อนยาวๆ ใช้ค่านี้แทน vh: แอปอย่าง Lark/LINE/Facebook ซ่อน-โชว์แถบเครื่องมือตอนเลื่อน ทำให้ vh เปลี่ยน

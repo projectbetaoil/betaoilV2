@@ -3,24 +3,31 @@
 // - มือถือ (กว้าง < 720px หรือจอแนวนอนเตี้ย): เต็มจอ ขยับตามแป้นพิมพ์ · ลูกศรซ้ายบนหรือปุ่มย้อนกลับบน Android กลับไปหน้าเดิม
 // - แท็บเล็ต/คอม: หน้าต่างลอยมุมขวาล่าง ยังเลื่อนและกดหน้าเว็บข้างหลังได้
 // - ผู้สูงอายุ: ตัวอักษร 18px ขึ้นไปในข้อความ ปุ่มแตะ 48px เมนูมีคำกำกับทุกข้อ คำตอบสั้นกับปุ่มไม่เกิน 1 ปุ่ม
-// - คำตอบมาจาก src/lib/chat-answers.ts · ประวัติแชตเก็บใน sessionStorage ของแท็บนี้ ปิดแท็บแล้วหาย
+// - คำตอบมาจาก src/lib/chat-answers.ts หรือ AI (src/lib/chat-nuch.ts เปิดที่ chat.brain) · ประวัติแชตเก็บใน sessionStorage ของแท็บนี้ ปิดแท็บแล้วหาย
+// - AI ตอบ: 1 คำถามจบที่ผลเดียว จดผล (said) ก่อนวาดเสมอ จดแล้วห้ามถามซ้ำและห้ามเปลี่ยน แม้คำตอบจริงมาทีหลังหรือลูกค้ารีเฟรช
 import '@/styles/chat-panel.css';
-import { icon, type IconName } from '@/lib/icons';
-import { answer, pageProduct, type Action, type Reply } from '@/lib/chat-answers';
+import { answer, intentOf, pageProduct, pageSlug, urgentReply, type Action, type Reply } from '@/lib/chat-answers';
+import { cardEl } from '@/lib/chat-cards';
+import { h, svg } from '@/lib/chat-dom';
 import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
-import { notifyTeam } from '@/lib/chat-notify';
+import { askNuch, chatId, forgetChat, isLive, tellShown, uuid, type Ask, type Brain, type Final } from '@/lib/chat-nuch';
+import { add, count } from '@/lib/cart';
 import { siteFor } from '@/i18n/data';
 import { lineUrl } from '@/lib/line';
-import { isEn, tx } from '@/i18n/client';
+import { isEn, lp, tx } from '@/i18n/client';
 
-type Turn = { q: string; slug: string };
+/** สิ่งที่ลูกค้าเห็นจริงใต้คำถาม · web = คำตอบของเว็บ (null = ไม่ขึ้นข้อความ) · nuch = AI ตอบ, picked = ชุดที่กดใส่ตะกร้าแล้ว */
+type Said = { by: 'web'; reply: Reply | null } | ({ by: 'nuch'; picked?: string } & Pick<Extract<Final, { kind: 'reply' }>, 'text' | 'card' | 'go'>);
+/** ask = ส่งไปถาม AI แล้ว · มี ask แต่ไม่มี said = ยังรอ · tell = ยังไม่ได้บอกว่าลูกค้าเห็นอะไร · ไม่มีทั้งคู่ = แชตจากเว็บรุ่นเก่า */
+type Turn = { q: string; slug: string; ask?: Ask; said?: Said; tell?: 'reply' | 'fallback' };
 const KEY = 'betaoil-chat-v1';
 const lang = isEn() ? 'en' : 'th';
 const { chat, brand } = siteFor(lang);
+let brain: Brain = 'canned';
 // ลูกค้าต้องรู้ก่อนพิมพ์ว่าใครอ่านได้ (ตรงกับ /privacy/ หัวข้อแชต)
-const NOTE = chat.notify
-  ? tx('ทีมงานเห็นข้อความในแชตนี้ ไม่ต้องพิมพ์เบอร์โทรหรือข้อมูลส่วนตัว', 'Our team can see messages in this chat. Please leave out phone numbers and personal details.')
-  : tx('ข้อความอยู่ในเครื่องของคุณ ไม่ถูกส่งไปที่ร้าน', 'Your messages stay on this device and are not sent to the store.');
+const note = () => h('p', { class: 'cp-note', text: isLive(brain)
+  ? tx('ผู้ช่วยนี้ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้ อย่าพิมพ์ชื่อ เบอร์โทร ที่อยู่ หรือเลขบัตร', 'This assistant uses AI, and our team can read this chat. Please leave out names, phone numbers, addresses and card or ID numbers.')
+  : tx('ข้อความอยู่ในเครื่องของคุณ ไม่ถูกส่งไปที่ร้าน', 'Your messages stay on this device and are not sent to the store.') });
 
 // คำถามลัดใต้คำทักทาย: q คือคำถามที่ส่งจริง
 const TOPICS: { label: string; q: string }[] = [
@@ -29,19 +36,6 @@ const TOPICS: { label: string; q: string }[] = [
   { label: tx('เช็กของแท้', 'Is it genuine?'), q: tx('เช็กของแท้ยังไง', 'How do I spot a fake?') },
   { label: tx('ติดตามของ', 'Track order'), q: tx('ติดตามคำสั่งซื้อ', 'Track my order') },
 ];
-
-/** สร้าง element: ข้อความใส่ผ่าน textContent เสมอ (คำที่ลูกค้าพิมพ์จะไม่กลายเป็น HTML) */
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...kids: (Node | string | null | undefined | false)[]) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false) continue;
-    if (k === 'class') e.className = String(v); else if (k === 'text') e.textContent = String(v); else e.setAttribute(k, v === true ? '' : String(v));
-  }
-  e.append(...kids.filter((x): x is Node | string => !!x));
-  return e;
-}
-const svg = (name: IconName, size = 20, stroke = 2) => { const s = h('span', { class: 'cp-i', 'aria-hidden': 'true' }); s.innerHTML = icon(name, size, stroke); return s; };
-
 
 // ---------- ชิ้นส่วนในคำตอบ ----------
 function actionEl(a: Action): HTMLElement | null {
@@ -60,6 +54,53 @@ const face = (cls = '') => {
 const fromBot = (...kids: Parameters<HTMLElement['append']>) => { const d = h('div', { class: 'cp-bot' }, face()); d.append(...kids); return d; };
 const replyEl = (r: Reply) => fromBot(h('div', { class: 'cp-say' }, ...r.text.map((x) => h('p', { text: x })), r.action && actionEl(r.action)));
 
+const webReply = (t: Turn): Reply => answer(t.q, t.slug, lang);
+/** ปุ่มไปต่อที่ AI ขอ · ตะกร้าว่างพาไปเลือกสินค้าก่อน */
+const goAction = (go: 'cart' | 'line' | null, q: string): Action | undefined =>
+  go === 'line' ? { kind: 'line', q }
+    : go !== 'cart' ? undefined
+      : count() ? { kind: 'link', label: tx('ดูตะกร้า', 'View cart'), href: lp('/cart/') } : { kind: 'link', label: tx('เลือกสินค้า', 'Browse products'), href: '/products/' };
+/** ผลจาก AI → สิ่งที่จะแสดง */
+function saidOf(a: Final, t: Turn): Said {
+  if (a.kind === 'reply') return { by: 'nuch', text: a.text, card: a.card, go: a.go };
+  if (a.reason === 'quiet') return { by: 'web', reply: null };
+  if (a.reason === 'urgent') return { by: 'web', reply: urgentReply(t.slug, lang) };
+  return { by: 'web', reply: a.reason === 'held' ? { ...webReply(t), action: { kind: 'line', q: t.q } } : webReply(t) };
+}
+/** สินค้าที่คุยถึงหลังคำถามนี้ */
+function slugAfter(t: Turn): string {
+  if (t.said?.by === 'nuch') { const c = t.said.card; return (c?.layout === 'single' ? c.item : c?.items[0])?.slug ?? t.slug; }
+  return t.said ? t.said.reply?.slug ?? t.slug : t.ask ? t.slug : webReply(t).slug;
+}
+/** ทุกอย่างใต้คำถาม 1 ข้อ */
+function under(t: Turn): HTMLElement[] {
+  if (!t.said) return [t.ask ? waiting(t.ask.at) : replyEl(webReply(t))];
+  if (t.said.by === 'web') return t.said.reply ? [replyEl(t.said.reply)] : [];
+  const said = t.said;
+  const card = said.card && cardEl({ card: said.card, picked: said.picked, lang, onAsk: say, onPick: (sku) => {
+    if (said.picked) return;
+    said.picked = sku; save(); // จดก่อนใส่ตะกร้า: รีเฟรชแล้วกดซ้ำไม่ได้
+    add(sku);
+    const old = ui!.log.querySelectorAll<HTMLElement>(`[data-turn="${turns.indexOf(t)}"]`);
+    const fresh = mark(t, under(t));
+    old[0]!.before(...fresh); old.forEach((x) => x.remove());
+    fresh.at(-1)!.querySelector<HTMLElement>('.cp-edit')?.focus({ preventScroll: true });
+    fresh.at(-1)!.scrollIntoView({ block: 'nearest' });
+  } });
+  return [replyEl({ text: said.text, action: goAction(said.go, t.q), slug: t.slug }), ...(card ? [card] : [])];
+}
+const mark = (t: Turn, els: HTMLElement[]) => { els.forEach((e) => { e.dataset.turn = String(turns.indexOf(t)); }); return els; };
+
+let slow = 0;
+const dots = () => h('div', { class: 'cp-wait' }, h('i'), h('i'), h('i'), h('span', { class: 'cp-sr', text: tx('กำลังตอบ', 'Replying') }));
+/** จุด 3 จุดระหว่างรอ AI · ครบ 6 วินาทีบอกว่ายังหาคำตอบอยู่ */
+function waiting(at: number) {
+  const box = dots();
+  clearTimeout(slow);
+  slow = window.setTimeout(() => box.append(h('span', { class: 'cp-slow', text: tx('กำลังหาคำตอบให้ค่ะ', 'Finding an answer for you') })), Math.max(0, at + 6000 - Date.now()));
+  return fromBot(box);
+}
+
 // ---------- หน้าต่าง ----------
 const full = matchMedia('(max-width: 719px), (max-height: 559px)');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -69,6 +110,7 @@ let turns: Turn[] = [];
 let slug = pageProduct();
 let opener: HTMLElement | null = null;
 let busy = 0;
+let asking: AbortController | null = null; // กำลังรอ AI: ส่งข้อความใหม่ยังไม่ได้
 
 const load = (): Turn[] => {
   try {
@@ -89,6 +131,7 @@ function menu(btn: HTMLButtonElement, list: HTMLElement) {
 function build(withMedia: boolean) {
   const title = h('h2', { id: 'cp-h', tabindex: -1, text: chat.name });
   const reset = h('button', { type: 'button', 'data-reset': true }, svg('refresh-cw', 22), tx('เริ่มแชตใหม่', 'Start over'));
+  const copy = h('button', { type: 'button', 'data-copy-id': true }, svg('copy', 22), tx('คัดลอกรหัสแชต', 'Copy chat ID'));
   const log = h('div', { class: 'cp-log', role: 'log', 'aria-live': 'polite', 'aria-label': tx('ข้อความแชต', 'Chat messages'), tabindex: 0 });
   const input = h('textarea', { id: 'cp-in', rows: 1, maxlength: 300, enterkeyhint: 'send', autocomplete: 'off', placeholder: tx('พิมพ์ข้อความ', 'Type a message'), 'aria-label': tx('พิมพ์ข้อความ', 'Type a message') });
   const send = h('button', { type: 'submit', class: 'cp-send', disabled: true, 'aria-label': tx('ส่ง', 'Send') }, svg('send-horizontal', 24));
@@ -96,7 +139,7 @@ function build(withMedia: boolean) {
   const form = h('form', { class: 'cp-form' }, media?.plus, input, media?.mic, send);
   const moreBtn = h('button', { type: 'button', class: 'cp-ib', 'aria-label': tx('เมนู', 'Menu') }, svg('ellipsis-vertical', 24));
   const more = menu(moreBtn, h('div', { class: 'cp-menu cp-menu-top' },
-    h('a', { href: brand.line.url, target: '_blank', rel: 'noopener', 'data-track-line': 'chat_menu' }, svg('message-circle', 22), tx('คุยกับทีมงานทาง LINE', 'Talk to our team on LINE')), reset));
+    h('a', { href: brand.line.url, target: '_blank', rel: 'noopener', 'data-track-line': 'chat_menu' }, svg('message-circle', 22), tx('คุยกับทีมงานทาง LINE', 'Talk to our team on LINE')), copy, reset));
   const add = media && menu(media.plus, media.menu);
   const dlg = h('dialog', { class: 'chat-panel', 'aria-labelledby': 'cp-h' },
     h('header', { class: 'cp-head' },
@@ -122,7 +165,8 @@ function build(withMedia: boolean) {
     const el = e.target as Element;
     fold(el);
     if (el.closest('[data-close]')) return close();
-    if (el.closest('[data-reset]')) { turns = []; save(); slug = pageProduct(); clearTimeout(busy); busy = 0; draw(); title.focus({ preventScroll: true }); return; }
+    if (el.closest('[data-reset]')) { stopWaiting(); forgetChat(); turns = []; save(); slug = pageProduct(); draw(); size(); title.focus({ preventScroll: true }); return; }
+    if (el.closest('[data-copy-id]')) return void copyId();
     const ask = el.closest<HTMLElement>('[data-ask]');
     if (ask) say(ask.dataset.ask!);
   });
@@ -132,7 +176,7 @@ function build(withMedia: boolean) {
   // ช่องว่าง: ปุ่มไมค์ · มีข้อความหรือของแนบ: ปุ่มส่ง (ที่เดียวกัน แบบแอปแชต)
   function size() {
     const has = !!input.value.trim() || !!media?.count();
-    send.disabled = !has;
+    send.disabled = !has || !!asking;
     if (media) { form.hidden = media.recording(); media.mic.hidden = has || !media.canRecord; send.hidden = !has && media.canRecord; }
     input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight + 2, 132)}px`;
   }
@@ -141,13 +185,14 @@ function build(withMedia: boolean) {
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (asking) return; // พิมพ์รอไว้ได้ ส่งเมื่อได้คำตอบก่อนหน้าแล้ว
     const q = input.value.trim();
     if (!q && !media?.count()) return;
     const items = media?.take() ?? [];
     input.value = ''; size();
     if (items.length) void sendMedia(items, q); else say(q);
   });
-  return { dlg, title, reset, log, input, media, fold };
+  return { dlg, title, reset, copy, log, input, media, fold, size };
 }
 
 // คำทักทายบอกว่าเป็นแชตบอต: แสดงบนสุดเสมอ รวมถึงแชตที่เปิดกลับมาดูต่อ · \u2060 = ห้ามตัดบรรทัดกลางคำว่าเบต้าออยล์
@@ -155,17 +200,28 @@ const hello = () => fromBot(h('div', { class: 'cp-say' }, h('p', { text: chat.gr
 
 function welcome() {
   return [
-    h('p', { class: 'cp-note', text: NOTE }),
+    note(),
     hello(),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q, text: x.label }))),
   ];
 }
 
+const isMine = () => turns.some((t) => t.ask);
 function draw() {
-  const { log, reset } = ui!;
+  const { log, reset, copy } = ui!;
   reset.hidden = !turns.length;
-  log.replaceChildren(...(turns.length ? [hello(), ...turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), replyEl(answer(x.q, x.slug, lang))])] : welcome()));
+  copy.hidden = !isMine();
+  log.replaceChildren(...(turns.length ? [isLive(brain) && note(), hello(), ...turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), ...mark(x, under(x))])].filter((x) => x !== false) : welcome()));
   toLast();
+}
+/** รหัสแชต: ลูกค้าส่งให้ทีมงานเพื่อขอลบแชต ใช้อ่านแชตไม่ได้ · คัดลอกไม่ได้ก็ยังเห็นรหัสให้จด */
+async function copyId() {
+  const id = chatId();
+  const ok = await Promise.resolve().then(() => navigator.clipboard.writeText(id)).then(() => true, () => false);
+  const { log } = ui!;
+  log.querySelector('.cp-id')?.remove();
+  log.append(h('p', { class: 'cp-state cp-id', role: 'status' }, ok ? tx('คัดลอกรหัสแชตแล้ว ', 'Chat ID copied ') : tx('รหัสแชต ', 'Chat ID '), h('span', { text: id })));
+  log.scrollTo({ top: log.scrollHeight, behavior: 'instant' as ScrollBehavior });
 }
 /** เลื่อนให้คำถามล่าสุดอยู่บนสุด: คำตอบยาวแค่ไหนก็อ่านจากต้นได้เลย */
 function toLast(smooth = false) {
@@ -187,24 +243,75 @@ async function sendMedia(items: Media[], text: string) {
   toLast(true);
 }
 
+function stopWaiting() {
+  asking?.abort(); asking = null;
+  clearTimeout(slow);
+  clearTimeout(busy); busy = 0;
+}
+
+// บอกว่าลูกค้าเห็นอะไร: ทีละรอบ ส่งไม่ถึงเก็บไว้ส่งใหม่ตอนส่งข้อความถัดไปหรือเปิดแชต
+let telling: Promise<unknown> = Promise.resolve();
+const tellAll = () => (telling = telling.then(() => Promise.all(turns.filter((t) => isLive(brain) && t.ask && t.tell).map(async (t) => {
+  if (await tellShown(t.ask!.id, t.tell!)) { delete t.tell; save(); }
+}))));
+
+/** รอผลจาก AI แล้วแสดงครั้งเดียว · again = คำถามที่ส่งไปแล้วก่อนเปลี่ยนหน้าหรือรีเฟรช */
+async function wait(t: Turn, again: boolean) {
+  const ctl = asking = new AbortController();
+  ui!.size();
+  // คำตอบก่อนหน้าต้องถูกนับว่าลูกค้าเห็นแล้วก่อน AI จึงรู้ว่าคุยอะไรไป · รอไม่เกิน 3 วินาที
+  if (!again) await Promise.race([tellAll(), new Promise((r) => setTimeout(r, 3000))]);
+  const a = await askNuch(t.ask!, t.q, again, ctl.signal);
+  if (!a || asking !== ctl) return;
+  asking = null;
+  clearTimeout(slow);
+  settle(t, saidOf(a, t));
+}
+function settle(t: Turn, said: Said) {
+  t.said = said; t.tell = said.by === 'nuch' ? 'reply' : 'fallback'; save();
+  slug = slugAfter(t);
+  const { log, dlg, size } = ui!;
+  const old = log.querySelector<HTMLElement>(`[data-turn="${turns.indexOf(t)}"]`);
+  old?.replaceWith(...mark(t, under(t)));
+  size();
+  if (dlg.open) { toLast(true); void tellAll(); } // ปิดแชตอยู่ = ยังไม่เห็น บอกตอนเปิดกลับมา
+}
+/** คำถามที่ค้างจากหน้าก่อน */
+function resume() {
+  const t = turns[turns.length - 1];
+  if (asking || !t?.ask || t.said) return;
+  if (isLive(brain)) void wait(t, true); else settle(t, { by: 'web', reply: webReply(t) }); // ปิดโหมด AI ไปแล้ว
+}
+
 function say(raw: string) {
   const q = raw.trim().slice(0, 300);
   if (!q || !ui) return;
+  if (asking) { if (!ui.input.value) { ui.input.value = q; ui.size(); } return; } // ยังรอคำตอบก่อนหน้า: เก็บไว้ในช่องพิมพ์
   if (busy) { clearTimeout(busy); busy = 0; draw(); } // ถามซ้อนระหว่างกำลังตอบ: แสดงคำตอบเดิมทันที
-  const r = answer(q, slug, lang);
   ui.log.querySelector('.cp-topics')?.remove();
-  turns.push({ q, slug }); save();
-  if (chat.notify) notifyTeam(q, r);
-  slug = r.slug;
+  const t: Turn = { q, slug };
+  // อาการฉุกเฉินที่เว็บรู้จักอยู่แล้ว: บอกให้โทรทันที ไม่รอ AI
+  if (isLive(brain) && intentOf(q) !== 'urgent') t.ask = { id: uuid(), at: Date.now(), page: pageSlug(), lang };
+  else t.said = { by: 'web', reply: webReply(t) };
+  turns.push(t); save();
+  slug = slugAfter(t);
   ui.reset.hidden = false;
+  ui.copy.hidden = !isMine();
   // กดปุ่มหัวข้อที่กำลังจะหายไป: ย้ายโฟกัสไปที่กล่องข้อความ คนใช้แป้นพิมพ์จะไม่หลุดออกจากแชต
   if (document.activeElement !== ui.input) ui.log.focus({ preventScroll: true });
-  const wait = fromBot(h('div', { class: 'cp-wait' }, h('i'), h('i'), h('i'), h('span', { class: 'cp-sr', text: tx('กำลังตอบ', 'Replying') })));
-  ui.log.append(h('p', { class: 'cp-me', text: q }), wait);
+  const me = h('p', { class: 'cp-me', text: q });
+  if (t.ask) {
+    ui.log.append(me, ...mark(t, under(t)));
+    toLast(true);
+    void wait(t, false);
+    return;
+  }
+  const hold = fromBot(dots());
+  ui.log.append(me, hold);
   toLast(true);
   busy = window.setTimeout(() => {
     busy = 0;
-    wait.replaceWith(replyEl(r));
+    hold.replaceWith(...mark(t, under(t)));
     toLast(true);
   }, still.matches ? 0 : 450);
 }
@@ -249,15 +356,31 @@ function close(refocus = true) {
   if (refocus && opener?.isConnected) opener.focus({ preventScroll: true });
 }
 
+/** อ่านแชตที่จดไว้ในแท็บนี้ */
+function recall() {
+  turns = load();
+  const last = turns[turns.length - 1];
+  slug = last && pageProduct() === 'beta-oil' ? slugAfter(last) : pageProduct();
+}
+// ปุ่มย้อนกลับคืนหน้าเดิมจากหน่วยความจำ: หน้าอื่นอาจได้ผลของคำถามที่ค้างไปแล้ว ต้องใช้ของที่จดไว้ ไม่ถามซ้ำ
+addEventListener('pageshow', (e) => {
+  if (!e.persisted || !ui) return;
+  stopWaiting(); recall(); draw(); ui.size();
+  if (ui.dlg.open) { resume(); void tellAll(); }
+});
+
 /** เปิดหน้าแชต q = คำถามแรก (ว่างได้) */
-export function openPanel(q = '', withMedia = false) {
-  if (!ui) { ui = build(withMedia); turns = load(); const l = turns[turns.length - 1]; if (l && pageProduct() === 'beta-oil') slug = answer(l.q, l.slug, lang).slug; }
+export function openPanel(q: string, cfg: { media: boolean; brain: Brain }) {
+  brain = cfg.brain;
+  if (!ui) { ui = build(cfg.media && !isLive(brain)); recall(); }
   if (!ui.dlg.open) {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     show();
     draw();
     // มือถือ: ไม่โฟกัสช่องพิมพ์ แป้นพิมพ์จะได้ไม่เด้งบังคำถามลัด
     (full.matches || matchMedia('(pointer: coarse)').matches ? ui.title : ui.input).focus({ preventScroll: true });
+    resume();
+    void tellAll();
   }
   if (q) say(q);
 }

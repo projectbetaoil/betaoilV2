@@ -6,8 +6,9 @@
 // ⚠ ห้ามส่งข้อความที่ลูกค้าพิมพ์เข้าระบบวัดผล (อาจเป็นข้อมูลสุขภาพ) ส่งแค่ตำแหน่งปุ่ม
 import { track } from '@/lib/track';
 import { tx } from '@/i18n/client';
+import type { Brain } from '@/lib/chat-nuch';
 
-interface Cfg { mode: 'web' | 'widget' | 'line'; media: boolean; src: string | null; attrs: Record<string, string>; load: 'click' | 'interaction'; openFn: string | null; lineId: string; lineUrl: string }
+interface Cfg { mode: 'web' | 'widget' | 'line'; brain: Brain; media: boolean; src: string | null; attrs: Record<string, string>; load: 'click' | 'interaction'; openFn: string | null; lineId: string; lineUrl: string }
 
 let cfg: Cfg | null = null;
 let state: 'idle' | 'loading' | 'ready' = 'idle';
@@ -89,7 +90,7 @@ async function openWeb(q: string, resumed = false, asked = false) {
     if (!resumed && (asked || !formInUse()) && await online()) reloadToChat(q); else notice(q);
     return;
   }
-  try { m.openPanel(q, cfg!.media); } catch (e) { console.error(e); notice(q); }
+  try { m.openPanel(q, cfg!); } catch (e) { console.error(e); notice(q); }
 }
 
 /** โหลดสคริปต์วิดเจ็ตล่วงหน้า (ไม่เปิดหน้าต่าง) */
