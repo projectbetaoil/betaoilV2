@@ -498,7 +498,9 @@ function frame(now) {
    0 = รอ Action/โหลด · 1 = กำลังเล่น · 2 = พักหลังจบรอบแรก · 3 = จบ */
 let aim = null, arrived = 0, go = 1;                       // aim = จุดหยุดที่ผู้ใช้เลื่อนไป (null = เล่นเอง)
 let auto = 0, asked = false, hurry = false, ended = 0, skipped = -1e9;      // ended = เวลาที่ภาพจบขึ้นครบ
-let firstDone = false, askedAt = 0, startPoll = 0, lockTimer = 0, queuedHash = '';
+let firstDone = false, askedAt = 0, queuedHash = '';
+/** @type {ReturnType<typeof setTimeout> | 0} */ let startPoll = 0;
+/** @type {ReturnType<typeof setTimeout> | 0} */ let lockTimer = 0;
 function releaseIntro() {
   clearTimeout(lockTimer); lockTimer = 0;
   document.documentElement.classList.remove('opening-scroll-lock');
@@ -726,7 +728,7 @@ let taped = false;                               // เบราว์เซอ�
 // หนึ่งไฟล์วิดีโอ: ปกติใช้ <video> · เบราว์เซอร์ไม่ให้เล่นเองใช้ tape.js · lost = เล่นไม่ได้, primed = พร้อมให้เลื่อนไปเฟรมที่ต้องการ
 /** @returns {any} <video> หรือ canvas ที่สั่งเล่นได้เหมือนกัน */
 function open(name, primed, lost) {
-  const src = film(name), el = taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src }); el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+  const src = film(name), el = /** @type {any} */ (taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src })); el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
   el.addEventListener('error', lost);
   // Preload is allowed, but neither a native video nor the tape may play before user intent.
   let priming = false;

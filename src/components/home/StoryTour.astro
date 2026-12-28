@@ -12,12 +12,12 @@ import { blurOf } from '@/lib/blur-images.mjs';
 const paddyLq = await blurOf('/images/design/story/rice-field.webp').catch(() => 'none');      // ทุ่งนาแบบเบลอ เห็นก่อนภาพจริงโหลดเสร็จ
 import { designFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-import { brand } from '@/data/site';
+import { lineUrl } from '@/lib/line';
 const { lang, t } = useLang(Astro);
 const { tour } = designFor(lang);
 const mg = t(' มก.', ' mg');
 const { peptide, oils, who } = tour;
-const askLine = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(t('สอบถามเรื่อง BETA OIL', 'Question about BETA OIL'))}`;
+const askLine = lineUrl(t('สอบถามเรื่อง BETA OIL', 'Question about BETA OIL'));
 const chapters = [peptide, oils, who];
 // วลีท้าย “ไขมันในเลือดและความดัน” อยู่บรรทัดเดียวกัน ไม่ถูกตัดเป็น ไข|มัน (ภาษาอังกฤษไม่มีคำนี้ จึงแสดงทั้งย่อหน้า)
 const pText = peptide.text.split('ไขมัน');

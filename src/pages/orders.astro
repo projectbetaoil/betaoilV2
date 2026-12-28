@@ -127,7 +127,7 @@ const live = shop.recordOrders;
   import { list, find, update, remove, isDone, onChange, normId, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
   import { baht } from '@/lib/cart';
   import { telOk as isTel, bindTel } from '@/lib/phone';
-  import { brand } from '@/data/site';
+  import { lineUrl } from '@/lib/line';
   import { tx, isEn, lp } from '@/i18n/client';
   import { icon } from '@/lib/icons';
   import { thumb } from '@/lib/thumb';
@@ -139,7 +139,6 @@ const live = shop.recordOrders;
   const LANG = EN ? 'en' : 'th';
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const lineHref = (msg: string) => `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
   const askMsg = (id: string, tel?: string) => EN
     ? `Hello, I would like to check the status of order ${id}${tel ? ` (phone ${tel})` : ''}.`
     : `สวัสดีครับ/ค่ะ ขอสอบถามสถานะคำสั่งซื้อ ${id}${tel ? ` (เบอร์ ${tel})` : ''}`;
@@ -260,7 +259,7 @@ const live = shop.recordOrders;
     q('[data-d-total]').textContent = o.totalText;
     q('[data-d-pay]').textContent = PAY[o.pay] ?? o.pay;
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
-    q<HTMLAnchorElement>('[data-d-line]').href = lineHref(askMsg(o.id));
+    q<HTMLAnchorElement>('[data-d-line]').href = lineUrl(askMsg(o.id));
     // มีระบบหลังบ้าน: ปุ่มขึ้นเฉพาะตอนของออกจากร้านแล้ว (ก่อนหน้านั้นยังไม่มีอะไรให้รับ)
     q('[data-d-recv]').hidden = isDone(o) || (!!o.token && o.status !== 'shipped'); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
     const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
@@ -323,7 +322,7 @@ const live = shop.recordOrders;
     setErr('tel', telOk ? '' : tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai phone number, e.g. 081-234-5678'));
     if (!idOk) { fId.focus(); return; }
     if (!telOk) { fTel.focus(); return; }
-    if (!live) { open(lineHref(askMsg(id, tel)), '_blank', 'noopener'); return; }
+    if (!live) { open(lineUrl(askMsg(id, tel)), '_blank', 'noopener'); return; }
     // ระบบหลังบ้าน: ค้นจากฐานข้อมูล เจอแล้วเก็บไว้ในเครื่องนี้ (ไม่เก็บเบอร์)
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     btn.disabled = true; btn.setAttribute('aria-busy', 'true');
@@ -333,7 +332,7 @@ const live = shop.recordOrders;
         setErr('id', tx('ไม่พบคำสั่งซื้อนี้ ตรวจเลขคำสั่งซื้อและเบอร์โทรอีกครั้ง', 'Order not found. Please check the order number and phone.'));
         fId.focus();
       })
-      .catch(() => open(lineHref(askMsg(id, tel)), '_blank', 'noopener')) // ระบบไม่ตอบ: ถามทาง LINE แทน
+      .catch(() => open(lineUrl(askMsg(id, tel)), '_blank', 'noopener')) // ระบบไม่ตอบ: ถามทาง LINE แทน
       .finally(() => { btn.disabled = false; btn.removeAttribute('aria-busy'); });
   });
 
