@@ -212,6 +212,7 @@ export const products: ShopProduct[] = [
     image: '/images/products/beta-liv-pro-plus/box.webp',
     packImages: { 4: '/images/products/beta-liv-pro-plus/pack-4.webp' },
     packs: [
+      { id: '1', label: '1 กล่อง', boxes: 1, price: 690, compareAt: 1290 },
       { id: '4', label: 'ชุด 4 กล่อง', boxes: 4, price: 1790, compareAt: 5160 },
     ],
     status: 'active', tone: '#a01526', url: '/products/beta-liv-pro-plus/',

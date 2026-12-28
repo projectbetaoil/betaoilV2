@@ -190,14 +190,14 @@ const live = shop.recordOrders;
   // ---------- รายละเอียด ----------
   const STEP_TXT: Record<OrderStatus, [string, string]> = {
     placed: [live ? tx('สั่งซื้อ', 'Order placed') : tx('ส่งคำสั่งซื้อทาง LINE', 'Order sent on LINE'), ''],
-    confirmed: [tx('ร้านยืนยันยอดและแจ้งวิธีชำระเงิน', 'Store confirms the total and how to pay'), live ? tx('ร้านแจ้งทางโทรศัพท์หรือ LINE', 'By phone or LINE') : tx('ร้านจะตอบในแชต LINE', 'The store replies in the LINE chat')],
+    confirmed: [tx('รอยืนยันออเดอร์', 'Waiting for order confirmation'), live ? '' : tx('ร้านจะตอบในแชต LINE', 'The store replies in the LINE chat')],
     packed: [tx('แพ็กสินค้า', 'Packing your order'), ''],
     shipped: [tx('ส่งให้ขนส่ง', 'Handed to the courier'), live ? tx('เลขพัสดุจะขึ้นที่นี่', 'The tracking number shows here') : tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
     delivered: [tx('ได้รับสินค้า', 'Received'), ''],
     cancelled: [tx('ยกเลิกคำสั่งซื้อ', 'Order cancelled'), ''],
   };
   const ROUTE: Record<OrderStatus, [string, string]> = {
-    placed: [tx('รอร้านยืนยัน', 'Waiting for the store'), live ? tx('ร้านได้รับคำสั่งซื้อแล้ว จะยืนยันยอดและวิธีชำระเงินให้', 'The store has your order and will confirm the total and how to pay') : tx('ร้านจะตอบยอดและวิธีชำระเงินในแชต LINE', 'The store will reply with the total and how to pay on LINE')],
+    placed: [tx('รอยืนยันออเดอร์', 'Waiting for order confirmation'), live ? tx('ร้านได้รับคำสั่งซื้อแล้ว', 'The store has your order') : tx('ร้านจะตอบยอดและวิธีชำระเงินในแชต LINE', 'The store will reply with the total and how to pay on LINE')],
     confirmed: [tx('ร้านยืนยันแล้ว', 'Confirmed'), tx('กำลังเตรียมแพ็กสินค้า', 'Getting your order ready')],
     packed: [tx('แพ็กเรียบร้อย', 'Packed'), tx('รอส่งให้ขนส่ง', 'Waiting for the courier')],
     shipped: [tx('กำลังเดินทางไปหาคุณ', 'On its way to you'), live ? tx('เลขพัสดุจะขึ้นที่นี่', 'The tracking number shows here') : tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
@@ -239,7 +239,8 @@ const live = shop.recordOrders;
       // ส่งแล้ว: บอกว่าไม่ต้องกดอะไร ระบบปิดให้เองวันไหน
       const auto = s === 'delivered' && o.status === 'shipped' && o.autoDeliverAt ? new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(o.autoDeliverAt) : '';
       const sub = s === 'delivered' && o.status === 'shipped' && o.courier ? tx('ไม่ต้องกดอะไร ขนส่งส่งถึงแล้วสถานะจะเปลี่ยนเอง', 'Nothing to tap. This updates when the courier delivers it.') : auto ? tx(`ไม่ต้องกดอะไร ระบบจะปรับเป็นได้รับแล้วให้เอง ${auto}`, `Nothing to tap. This updates by itself on ${auto}.`) : base;
-      li.append(el('strong', '', h));
+      // ร้านยืนยันแล้ว: ขั้นนี้มีเครื่องหมายถูก จึงไม่ใช่ "รอ" อีกต่อไป
+      li.append(el('strong', '', s === 'confirmed' && st === 'done' ? tx('ยืนยันออเดอร์แล้ว', 'Order confirmed') : h));
       const t = o.times?.[s];
       const when = s === 'placed' ? fmt(o.at) : s === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : st === 'done' && t ? fmt(t) : '';
       if (when) li.append(el('small', '', when));

@@ -11,7 +11,7 @@ import { shopHref } from '@/data/products';
 const { t, en, locale, u } = useLang(Astro);
 // ชุดแนะนำในลิ้นชัก (ตามที่เจ้าของร้านกำหนด 28 ธ.ค. 2569):
 //   1) มี BetaOil ในตะกร้า = ชวนเปลี่ยนเป็นชุดที่ใหญ่ขึ้น (upgradeFor ใน src/lib/cart.ts) · ไม่มี = เสนอ BetaOil ชุด 4 กล่อง
-//   2) เบต้า ลีฟ 1 กล่อง: ขึ้นเองเมื่อเพิ่มชุด 1 กล่องพร้อมราคาใน src/data/products.ts และ Supabase (ตอนนี้มีขายแค่ชุด 4 กล่อง)
+//   2) เบต้า ลีฟ 1 กล่อง: เสนอเมื่อยังไม่มีเบต้า ลีฟในตะกร้า
 const extras = [`${product.slug}:4`, 'beta-liv-pro-plus:1'].flatMap((sku) => {
   const hit = findSku(sku);
   return hit && hit.variant.price != null ? [{ ...hit.variant, label: en ? hit.variant.labelEn : hit.variant.label, name: hit.product.name }] : [];
@@ -130,8 +130,8 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
       $('[data-up-go]').setAttribute('aria-label', name); $('[data-up-go]').dataset.sku = up.to.sku;
     }
     let shown = up ? 1 : 0;
-    // BetaOil อยู่ในตะกร้าแล้ว = ชวนอัปเกรดแทน ไม่ชวนเพิ่มอีกชุด
-    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = r.some((x) => x.sku === li.dataset.sku || (x.product.slug === product.slug && li.dataset.sku!.startsWith(`${product.slug}:`))); if (!li.hidden) shown++; });
+    // มีสินค้านั้นในตะกร้าแล้ว (ชุดไหนก็ตาม) = ไม่ชวนเพิ่มอีกชุด
+    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = r.some((x) => li.dataset.sku!.startsWith(`${x.product.slug}:`)); if (!li.hidden) shown++; });
     extra.hidden = r.length === 0 || shown === 0;
     $('[data-sum-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
     $('[data-sum-ship-row]').hidden = !ship;
@@ -382,6 +382,12 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     .cd-go { min-height: 48px; font-size: 18px; border-radius: 14px; }
     .cd-more { min-height: 36px; margin-top: -2px; }
     .cd-trust { display: none; }
+  }
+  /* มือถือ: ให้เห็นชุดแนะนำครบทั้ง 2 แถว ตัดตัวเลขที่ซ้ำ (ยอดสินค้า = ยอดรวม เมื่อไม่มีค่าส่ง · ยอดหลังเปลี่ยนชุดดูได้จากยอดรวม) */
+  @media (max-width: 719px) {
+    .cd-extra .x-sum { display: none; }
+    .cd-sum.sum:has([data-sum-ship-row][hidden]) div:first-child { display: none; }
+    .cd-sum.sum:has([data-sum-ship-row][hidden]) .tot { margin-top: 0; padding-top: 0; border-top: 0; }
   }
   @media (max-width: 719px) and (max-height: 560px) {
     .cd-sum.sum div:not(.tot) { display: none; }
