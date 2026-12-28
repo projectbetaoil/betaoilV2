@@ -90,7 +90,7 @@ async function openWeb(q: string, resumed = false, asked = false) {
     if (!resumed && (asked || !formInUse()) && await online()) reloadToChat(q); else notice(q);
     return;
   }
-  try { m.openPanel(q, cfg!); } catch (e) { console.error(e); notice(q); }
+  try { await m.openPanel(q, cfg!); } catch (e) { console.error(e); notice(q); }
 }
 
 /** โหลดสคริปต์วิดเจ็ตล่วงหน้า (ไม่เปิดหน้าต่าง) */

@@ -4,8 +4,9 @@
 import { createHash } from 'node:crypto';
 
 // ลิงก์ทดลองแชต /#nuch=<รหัส>: เก็บรหัสไว้ในแท็บนี้แล้วลบออกจากที่อยู่เว็บ
+// รหัสมาหลังหน้าเปิดแล้ว (hashchange): โหลดหน้าใหม่ ข้อความในแชตว่าใครอ่านได้จะได้ตรงตั้งแต่แรก
 // ⚠ ต้องเป็นสคริปต์แรกของหน้า สคริปต์อื่น (เช่นระบบวัดผล) จะได้ไม่เห็นรหัส
-export const chatTrialScript = "(function(){function f(){var h=location.hash;if(h.indexOf('#nuch=')!==0)return;try{sessionStorage.setItem('betaoil-nuch-trial',decodeURIComponent(h.slice(6)))}catch(e){}history.replaceState(history.state,'',location.pathname+location.search)}f();addEventListener('hashchange',f)})()";
+export const chatTrialScript = "(function(){function f(e){var h=location.hash;if(h.indexOf('#nuch=')!==0)return;try{sessionStorage.setItem('betaoil-nuch-trial',decodeURIComponent(h.slice(6)))}catch(e){}history.replaceState(history.state,'',location.pathname+location.search);if(e)location.reload()}f();addEventListener('hashchange',f)})()";
 
 // คำสั่ง JavaScript ที่ iOS ต่ำกว่า 15.4 / Chrome ต่ำกว่า 97 ยังไม่มี แต่ฉากเปิดหน้าแรกและแชตใช้ (ไม่มีแล้วสคริปต์ทั้งไฟล์หยุด)
 export const oldJsScript = "(function(){var A=Array.prototype;function d(P,n,f){P[n]||Object.defineProperty(P,n,{value:f,writable:true,configurable:true})}function at(i){i=Math.trunc(i)||0;return this[i<0?this.length+i:i]}d(A,'at',at);d(String.prototype,'at',at);d(A,'findLastIndex',function(f,t){for(var i=this.length-1;i>=0;i--)if(f.call(t,this[i],i,this))return i;return -1});d(A,'findLast',function(f,t){return this[this.findLastIndex(f,t)]})})()";

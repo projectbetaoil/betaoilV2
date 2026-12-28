@@ -7,27 +7,28 @@
 // - AI ตอบ: 1 คำถามจบที่ผลเดียว จดผล (said) ก่อนวาดเสมอ จดแล้วห้ามถามซ้ำและห้ามเปลี่ยน แม้คำตอบจริงมาทีหลังหรือลูกค้ารีเฟรช
 import '@/styles/chat-panel.css';
 import { answer, intentOf, pageProduct, pageSlug, urgentReply, type Action, type Reply } from '@/lib/chat-answers';
-import { cardEl } from '@/lib/chat-cards';
+import { cardEls } from '@/lib/chat-cards';
 import { h, svg } from '@/lib/chat-dom';
 import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
-import { askNuch, chatId, forgetChat, isLive, tellShown, uuid, type Ask, type Brain, type Final } from '@/lib/chat-nuch';
+import { askNuch, chatId, claimChat, forgetChat, isLive, tellShown, uuid, type Ask, type Brain, type Final } from '@/lib/chat-nuch';
 import { add, count } from '@/lib/cart';
 import { siteFor } from '@/i18n/data';
 import { lineUrl } from '@/lib/line';
 import { isEn, lp, tx } from '@/i18n/client';
 
-/** สิ่งที่ลูกค้าเห็นจริงใต้คำถาม · web = คำตอบของเว็บ (null = ไม่ขึ้นข้อความ) · nuch = AI ตอบ, picked = ชุดที่กดใส่ตะกร้าแล้ว */
-type Said = { by: 'web'; reply: Reply | null } | ({ by: 'nuch'; picked?: string } & Pick<Extract<Final, { kind: 'reply' }>, 'text' | 'card' | 'go'>);
+/** สิ่งที่ลูกค้าเห็นจริงใต้คำถาม · web = คำตอบของเว็บ (null = ไม่ขึ้นข้อความ), badLink = ลิงก์ทดลองใช้ไม่ได้ · nuch = AI ตอบ, picked = ชุดที่กดใส่ตะกร้าแล้ว */
+type Said = { by: 'web'; reply: Reply | null; badLink?: true } | ({ by: 'nuch'; picked?: string } & Pick<Extract<Final, { kind: 'reply' }>, 'text' | 'card' | 'go'>);
 /** ask = ส่งไปถาม AI แล้ว · มี ask แต่ไม่มี said = ยังรอ · tell = ยังไม่ได้บอกว่าลูกค้าเห็นอะไร · ไม่มีทั้งคู่ = แชตจากเว็บรุ่นเก่า */
 type Turn = { q: string; slug: string; ask?: Ask; said?: Said; tell?: 'reply' | 'fallback' };
 const KEY = 'betaoil-chat-v1';
 const lang = isEn() ? 'en' : 'th';
 const { chat, brand } = siteFor(lang);
 let brain: Brain = 'canned';
-// ลูกค้าต้องรู้ก่อนพิมพ์ว่าใครอ่านได้ (ตรงกับ /privacy/ หัวข้อแชต)
-const note = () => h('p', { class: 'cp-note', text: isLive(brain)
-  ? tx('ผู้ช่วยนี้ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้ อย่าพิมพ์ชื่อ เบอร์โทร ที่อยู่ หรือเลขบัตร', 'This assistant uses AI, and our team can read this chat. Please leave out names, phone numbers, addresses and card or ID numbers.')
-  : tx('ข้อความอยู่ในเครื่องของคุณ ไม่ถูกส่งไปที่ร้าน', 'Your messages stay on this device and are not sent to the store.') });
+/** แชตนี้ให้ AI ตอบไหม · เปลี่ยนใน draw() ที่เดียว พร้อมข้อความที่บอกลูกค้า สิ่งที่เห็นกับทางที่ส่งจึงตรงกันเสมอ */
+let live = false;
+// ลูกค้าต้องรู้ก่อนพิมพ์ว่าใครอ่านได้ (ตรงกับ /privacy/ หัวข้อแชต) · AI ตอบ: อยู่ใต้หัวแชตตลอด (.cp-ai) · เว็บตอบ: อยู่บนคำทักทาย
+const AI_NOTE = tx('ผู้ช่วยนี้ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้\nอย่าพิมพ์ชื่อ เบอร์โทร ที่อยู่ หรือเลขบัตร', 'An AI answers here. Our team can read this chat.\nPlease leave out names, contacts and ID numbers.');
+const note = () => h('p', { class: 'cp-note', text: tx('ข้อความอยู่ในเครื่องของคุณ ไม่ถูกส่งไปที่ร้าน', 'Your messages stay on this device and are not sent to the store.') });
 
 // คำถามลัดใต้คำทักทาย: q คือคำถามที่ส่งจริง
 const TOPICS: { label: string; q: string }[] = [
@@ -59,12 +60,13 @@ const webReply = (t: Turn): Reply => answer(t.q, t.slug, lang);
 const goAction = (go: 'cart' | 'line' | null, q: string): Action | undefined =>
   go === 'line' ? { kind: 'line', q }
     : go !== 'cart' ? undefined
-      : count() ? { kind: 'link', label: tx('ดูตะกร้า', 'View cart'), href: lp('/cart/') } : { kind: 'link', label: tx('เลือกสินค้า', 'Browse products'), href: '/products/' };
+      : count() ? { kind: 'link', label: tx('ดูตะกร้า', 'View cart'), href: lp('/cart/') } : { kind: 'link', label: tx('เลือกสินค้า', 'Browse products'), href: lp('/products/') };
 /** ผลจาก AI → สิ่งที่จะแสดง */
 function saidOf(a: Final, t: Turn): Said {
   if (a.kind === 'reply') return { by: 'nuch', text: a.text, card: a.card, go: a.go };
   if (a.reason === 'quiet') return { by: 'web', reply: null };
   if (a.reason === 'urgent') return { by: 'web', reply: urgentReply(t.slug, lang) };
+  if (a.reason === 'off' && brain === 'trial') return { by: 'web', reply: webReply(t), badLink: true };
   return { by: 'web', reply: a.reason === 'held' ? { ...webReply(t), action: { kind: 'line', q: t.q } } : webReply(t) };
 }
 /** สินค้าที่คุยถึงหลังคำถามนี้ */
@@ -75,19 +77,15 @@ function slugAfter(t: Turn): string {
 /** ทุกอย่างใต้คำถาม 1 ข้อ */
 function under(t: Turn): HTMLElement[] {
   if (!t.said) return [t.ask ? waiting(t.ask.at) : replyEl(webReply(t))];
-  if (t.said.by === 'web') return t.said.reply ? [replyEl(t.said.reply)] : [];
+  if (t.said.by === 'web') return [t.said.reply && replyEl(t.said.reply), t.said.badLink && h('p', { class: 'cp-state cp-bad', text: tx('ลิงก์ทดลองใช้ไม่ได้ ขอลิงก์ใหม่จากทีม', 'This trial link does not work. Ask the team for a new one.') })].filter((x) => !!x);
   const said = t.said;
-  const card = said.card && cardEl({ card: said.card, picked: said.picked, lang, onAsk: say, onPick: (sku) => {
-    if (said.picked) return;
+  const card = said.card ? cardEls({ card: said.card, picked: said.picked, lang, onAsk: say, onPick: (sku) => {
     said.picked = sku; save(); // จดก่อนใส่ตะกร้า: รีเฟรชแล้วกดซ้ำไม่ได้
-    add(sku);
-    const old = ui!.log.querySelectorAll<HTMLElement>(`[data-turn="${turns.indexOf(t)}"]`);
-    const fresh = mark(t, under(t));
-    old[0]!.before(...fresh); old.forEach((x) => x.remove());
-    fresh.at(-1)!.querySelector<HTMLElement>('.cp-edit')?.focus({ preventScroll: true });
-    fresh.at(-1)!.scrollIntoView({ block: 'nearest' });
-  } });
-  return [replyEl({ text: said.text, action: goAction(said.go, t.q), slug: t.slug }), ...(card ? [card] : [])];
+    const ok = add(sku);
+    if (!ok) { delete said.picked; save(); }
+    return ok;
+  } }) : [];
+  return [replyEl({ text: said.text, action: goAction(said.go, t.q), slug: t.slug }), ...card];
 }
 const mark = (t: Turn, els: HTMLElement[]) => { els.forEach((e) => { e.dataset.turn = String(turns.indexOf(t)); }); return els; };
 
@@ -132,6 +130,7 @@ function build(withMedia: boolean) {
   const title = h('h2', { id: 'cp-h', tabindex: -1, text: chat.name });
   const reset = h('button', { type: 'button', 'data-reset': true }, svg('refresh-cw', 22), tx('เริ่มแชตใหม่', 'Start over'));
   const copy = h('button', { type: 'button', 'data-copy-id': true }, svg('copy', 22), tx('คัดลอกรหัสแชต', 'Copy chat ID'));
+  const ai = h('p', { class: 'cp-ai', hidden: true, text: AI_NOTE });
   const log = h('div', { class: 'cp-log', role: 'log', 'aria-live': 'polite', 'aria-label': tx('ข้อความแชต', 'Chat messages'), tabindex: 0 });
   const input = h('textarea', { id: 'cp-in', rows: 1, maxlength: 300, enterkeyhint: 'send', autocomplete: 'off', placeholder: tx('พิมพ์ข้อความ', 'Type a message'), 'aria-label': tx('พิมพ์ข้อความ', 'Type a message') });
   const send = h('button', { type: 'submit', class: 'cp-send', disabled: true, 'aria-label': tx('ส่ง', 'Send') }, svg('send-horizontal', 24));
@@ -149,6 +148,7 @@ function build(withMedia: boolean) {
       moreBtn,
       h('button', { type: 'button', class: 'cp-ib cp-x', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('x', 24))),
     more.list,
+    ai,
     log,
     h('footer', { class: 'cp-foot' }, media?.note, media?.tray, media?.rec, form, add?.list));
   // iPhone ที่ต่ำกว่า iOS 15.4 ไม่รู้จัก <dialog>: เปิดปิดด้วยแอตทริบิวต์ open แทน (หน้าตาเหมือนกัน)
@@ -192,7 +192,7 @@ function build(withMedia: boolean) {
     input.value = ''; size();
     if (items.length) void sendMedia(items, q); else say(q);
   });
-  return { dlg, title, reset, copy, log, input, media, fold, size };
+  return { dlg, title, reset, copy, ai, log, input, media, fold, size };
 }
 
 // คำทักทายบอกว่าเป็นแชตบอต: แสดงบนสุดเสมอ รวมถึงแชตที่เปิดกลับมาดูต่อ · \u2060 = ห้ามตัดบรรทัดกลางคำว่าเบต้าออยล์
@@ -200,7 +200,7 @@ const hello = () => fromBot(h('div', { class: 'cp-say' }, h('p', { text: chat.gr
 
 function welcome() {
   return [
-    note(),
+    ...(live ? [] : [note()]),
     hello(),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q, text: x.label }))),
   ];
@@ -208,10 +208,12 @@ function welcome() {
 
 const isMine = () => turns.some((t) => t.ask);
 function draw() {
-  const { log, reset, copy } = ui!;
+  const { log, reset, copy, ai } = ui!;
+  live = isLive(brain);
+  ai.hidden = !live;
   reset.hidden = !turns.length;
   copy.hidden = !isMine();
-  log.replaceChildren(...(turns.length ? [isLive(brain) && note(), hello(), ...turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), ...mark(x, under(x))])].filter((x) => x !== false) : welcome()));
+  log.replaceChildren(...(turns.length ? [hello(), ...turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), ...mark(x, under(x))])] : welcome()));
   toLast();
 }
 /** รหัสแชต: ลูกค้าส่งให้ทีมงานเพื่อขอลบแชต ใช้อ่านแชตไม่ได้ · คัดลอกไม่ได้ก็ยังเห็นรหัสให้จด */
@@ -251,7 +253,7 @@ function stopWaiting() {
 
 // บอกว่าลูกค้าเห็นอะไร: ทีละรอบ ส่งไม่ถึงเก็บไว้ส่งใหม่ตอนส่งข้อความถัดไปหรือเปิดแชต
 let telling: Promise<unknown> = Promise.resolve();
-const tellAll = () => (telling = telling.then(() => Promise.all(turns.filter((t) => isLive(brain) && t.ask && t.tell).map(async (t) => {
+const tellAll = () => (telling = telling.then(() => Promise.all(turns.filter((t) => live && t.ask && t.tell).map(async (t) => {
   if (await tellShown(t.ask!.id, t.tell!)) { delete t.tell; save(); }
 }))));
 
@@ -280,7 +282,7 @@ function settle(t: Turn, said: Said) {
 function resume() {
   const t = turns[turns.length - 1];
   if (asking || !t?.ask || t.said) return;
-  if (isLive(brain)) void wait(t, true); else settle(t, { by: 'web', reply: webReply(t) }); // ปิดโหมด AI ไปแล้ว
+  if (live) void wait(t, true); else settle(t, { by: 'web', reply: webReply(t) }); // ปิดโหมด AI ไปแล้ว
 }
 
 function say(raw: string) {
@@ -291,7 +293,7 @@ function say(raw: string) {
   ui.log.querySelector('.cp-topics')?.remove();
   const t: Turn = { q, slug };
   // อาการฉุกเฉินที่เว็บรู้จักอยู่แล้ว: บอกให้โทรทันที ไม่รอ AI
-  if (isLive(brain) && intentOf(q) !== 'urgent') t.ask = { id: uuid(), at: Date.now(), page: pageSlug(), lang };
+  if (live && intentOf(q) !== 'urgent') t.ask = { id: uuid(), at: Date.now(), page: pageSlug(), lang };
   else t.said = { by: 'web', reply: webReply(t) };
   turns.push(t); save();
   slug = slugAfter(t);
@@ -364,13 +366,24 @@ function recall() {
 }
 // ปุ่มย้อนกลับคืนหน้าเดิมจากหน่วยความจำ: หน้าอื่นอาจได้ผลของคำถามที่ค้างไปแล้ว ต้องใช้ของที่จดไว้ ไม่ถามซ้ำ
 addEventListener('pageshow', (e) => {
-  if (!e.persisted || !ui) return;
+  if (!e.persisted) return;
+  owned = own();
+  if (!ui) return;
   stopWaiting(); recall(); draw(); ui.size();
-  if (ui.dlg.open) { resume(); void tellAll(); }
+  void owned.then(() => { if (ui!.dlg.open) { resume(); void tellAll(); } });
 });
+/** แท็บนี้เป็นสำเนา: ทิ้งประวัติที่ติดมา เริ่มแชตของตัวเอง (แท็บเดิมยังคุยต่อได้) */
+async function own() {
+  if (await claimChat()) return;
+  stopWaiting(); forgetChat();
+  turns = []; save(); slug = pageProduct();
+  if (ui) { draw(); ui.size(); }
+}
+let owned = own();
 
 /** เปิดหน้าแชต q = คำถามแรก (ว่างได้) */
-export function openPanel(q: string, cfg: { media: boolean; brain: Brain }) {
+export async function openPanel(q: string, cfg: { media: boolean; brain: Brain }) {
+  await owned; // รู้ก่อนว่าประวัติเป็นของแท็บนี้
   brain = cfg.brain;
   if (!ui) { ui = build(cfg.media && !isLive(brain)); recall(); }
   if (!ui.dlg.open) {

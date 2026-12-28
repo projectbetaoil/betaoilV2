@@ -9,6 +9,7 @@ export type Row = Line & { product: CatalogProduct; variant: Variant; lineTotal:
 const KEY = 'betaoil-cart-v2';
 const EVT = 'cart:change';
 export const MAX_QTY = shop.maxQty;
+const MAX_LINES = 10;
 const clamp = (n: number) => Math.max(1, Math.min(MAX_QTY, Math.round(Number(n) || 1)));
 
 const read = (): Line[] => {
@@ -20,7 +21,7 @@ const read = (): Line[] => {
       if (!l || typeof l.sku !== 'string' || !findSku(l.sku) || out.some((o) => o.sku === l.sku)) continue;
       out.push({ sku: l.sku, qty: clamp(l.qty) });
     }
-    return out.slice(0, 10);
+    return out.slice(0, MAX_LINES);
   } catch { return []; }
 };
 const write = (lines: Line[], detail: Record<string, unknown> = {}) => {
@@ -40,11 +41,14 @@ export const subtotal = (r = rows()) => (r.every((x) => x.lineTotal != null) ? r
 // ค่าส่ง: null = ร้านยังไม่กำหนด (แสดงว่า "ร้านแจ้งยืนยัน")
 export const shippingFor = (sub: number | null): number | null => (sub != null && shop.freeShippingMin != null && sub >= shop.freeShippingMin ? 0 : shop.shippingFee);
 
-export const add = (sku: string, qty = 1) => {
-  if (!findSku(sku)) return;
+/** false = ตะกร้าเต็ม จำนวนไม่เพิ่ม */
+export const add = (sku: string, qty = 1): boolean => {
+  if (!findSku(sku)) return false;
   const c = lines(); const hit = c.find((l) => l.sku === sku);
-  if (hit) hit.qty = clamp(hit.qty + qty); else c.push({ sku, qty: clamp(qty) });
+  const had = hit?.qty ?? 0;
+  if (hit) hit.qty = clamp(had + qty); else if (c.length < MAX_LINES) c.push({ sku, qty: clamp(qty) });
   write(c, { added: sku });
+  return (c.find((l) => l.sku === sku)?.qty ?? 0) > had;
 };
 export const setQty = (sku: string, qty: number) => write(lines().map((l) => (l.sku === sku ? { ...l, qty: clamp(qty) } : l)));
 export const remove = (sku: string) => { const c = lines(); const i = c.findIndex((l) => l.sku === sku); if (i < 0) return null; const [gone] = c.splice(i, 1); write(c, { removed: sku }); return { line: gone, index: i }; };

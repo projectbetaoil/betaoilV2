@@ -42,6 +42,9 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-head .cp-on { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #15803d; }
 .cp-on::before { flex: none; content: ''; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
 
+/* AI ตอบ: บอกใต้หัวตลอด ไม่เลื่อนหายไปกับข้อความ */
+.cp-ai { flex: none; margin: 0; padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); border-bottom: 1px solid var(--c-line); font-size: 15px; line-height: 1.4; text-align: center; color: var(--c-sub); white-space: pre-line; }
+
 /* เมนู */
 .cp-menu { position: absolute; z-index: 2; display: grid; min-width: 220px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 8px 32px rgb(15 23 30 / .2), 0 0 0 1px rgb(15 23 30 / .07); }
 .cp-menu-top { top: calc(58px + env(safe-area-inset-top)); right: 8px; }
@@ -80,6 +83,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 /* รอ AI นาน และรหัสแชต */
 .cp-slow { margin-left: 8px; line-height: 1.35; color: var(--c-sub); }
 .cp-wait:has(.cp-slow) { align-items: center; padding: 9px 15px; }
+p.cp-bad { margin-top: 4px; text-align: left; font-weight: 700; color: #8c1d18; }
 .cp-id { padding-top: 10px; text-align: center; }
 .cp-id span { display: block; overflow-wrap: anywhere; user-select: all; }
 
@@ -108,7 +112,11 @@ html.chat-open .chat-fab { visibility: hidden; }
 .chat-panel .cp-go:disabled { background: var(--c-bubble); color: var(--c-sub); cursor: default; }
 .chat-panel .cp-go.done { background: var(--c-soft); color: var(--c-main); }
 .chat-panel :is(.cp-ask, .cp-edit) { border: 1.5px solid var(--c-main); background: #fff; color: var(--c-main); text-decoration: none; }
-.cp-card .cp-added { margin: 12px 0 8px; }
+/* ผลหลังเลือก: การ์ดล่าสุดจองที่ว่างไว้ให้ (2 บรรทัด + ปุ่ม) การ์ดจึงไม่ขยับและไม่ต้องเลื่อนจอ */
+.cp-result { box-sizing: border-box; width: 100%; max-width: 480px; min-height: 118px; padding: 4px 2px 0; outline: none !important; }
+.cp-result:not(:last-child) { min-height: 0; }
+.cp-result:empty:not(:last-child) { display: none; }
+.cp-result p { margin: 0 0 8px; line-height: 1.4; text-wrap: pretty; }
 .cp-list { padding: 6px; }
 .cp-opts { display: grid; gap: 4px; }
 .cp-opt { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr) 28px; gap: 12px; align-items: center; min-height: 86px; padding: 8px 10px; border-radius: 14px; }
@@ -118,8 +126,6 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-dot { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #7b828d; border-radius: 50%; color: transparent; }
 .cp-opt:has(:checked) .cp-dot { border-color: var(--c-main); background: var(--c-main); color: #fff; }
 .cp-list .cp-acts { padding: 10px 6px 6px; }
-.cp-list :is(.cp-added, .cp-edit) { margin-left: 6px; margin-right: 6px; }
-.cp-list .cp-edit { margin-bottom: 6px; }
 
 /* แถวพิมพ์ */
 .cp-foot { flex: none; padding: 8px max(6px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); border-top: 1px solid var(--c-line); }

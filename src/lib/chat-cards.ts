@@ -13,7 +13,7 @@ import { daysOf, DOSES } from '../../supabase/functions/chat-nuch/catalog.ts';
 
 const FIRST = 3; // ชุดเล็กสุดที่เห็นทันที ที่เหลืออยู่หลังปุ่ม
 type Pack = { sku: string; name: string; count: string; price: string; days: string; dosage: string; image: string };
-export type CardProps = { card: Card; /** ชุดที่ใส่ตะกร้าไปแล้ว = การ์ดล็อก */ picked?: string; lang: Lang; onPick: (sku: string) => void; onAsk: (q: string) => void };
+export type CardProps = { card: Card; /** ชุดที่ใส่ตะกร้าไปแล้ว = การ์ดล็อก */ picked?: string; lang: Lang; /** false = ตะกร้าเต็ม */ onPick: (sku: string) => boolean; onAsk: (q: string) => void };
 
 const span = ([lo, hi]: [number, number]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
 function dosageOf(slug: string, lang: Lang) {
@@ -38,12 +38,13 @@ function packOf({ slug, boxes }: Item, lang: Lang): Pack | null {
 
 let group = 0; // ชื่อกลุ่มปุ่มเลือกต้องไม่ซ้ำกันระหว่างการ์ด
 
-/** null = ไม่มีชุดที่วาดได้ */
-export function cardEl({ card, picked, lang, onPick, onAsk }: CardProps): HTMLElement | null {
+/** การ์ดกับช่องผลใต้การ์ด · ว่าง = ไม่มีชุดที่วาดได้
+ *  เลือกแล้วแก้ในที่เดิม ห้ามวาดใหม่หรือเลื่อนจอ: นิ้วที่แตะซ้ำต้องไม่โดนลิงก์ไปตะกร้า */
+export function cardEls({ card, picked, lang, onPick, onAsk }: CardProps): HTMLElement[] {
   const t = (th: string, en: string) => (lang === 'en' ? en : th);
   const items = card.layout === 'single' ? [card.item] : card.items;
   const offers = items.flatMap((i) => packOf(i, lang) ?? []);
-  if (!offers.length) return null;
+  if (!offers.length) return [];
   const name = `cp-pack-${++group}`;
   const compare = offers.length > 1;
   const radio = (p: Pack, on: boolean) => h('input', { type: 'radio', name, value: p.sku, checked: on, disabled: !!picked });
@@ -78,15 +79,29 @@ export function cardEl({ card, picked, lang, onPick, onAsk }: CardProps): HTMLEl
 
   const el = h('section', { class: `cp-card${compare ? ' cp-list' : ''}`, 'aria-label': t('สินค้าที่แนะนำ', 'Suggested products') }, ...body, acts);
   const current = () => packs.find((p) => p.sku === el.querySelector<HTMLInputElement>('input:checked')?.value);
+  let full = false;
   const sync = () => {
     const p = current();
     if (p) show(p);
-    go.disabled = !p || !!picked;
+    go.disabled = !p || !!picked || full;
     go.classList.toggle('done', !!picked);
-    go.replaceChildren(...(picked ? [svg('check', 22), t('เลือกแล้ว', 'Added')] : [p ? t('เลือกชุดนี้', 'Choose this set') : t('แตะเลือก 1 อย่าง', 'Tap to choose one')]));
+    go.replaceChildren(...(picked ? [svg('check', 22), t('เลือกแล้ว', 'Added')] : [full ? t('ตะกร้าเต็มแล้ว', 'Cart is full') : p ? t('เลือกชุดนี้', 'Choose this set') : t('แตะเลือก 1 อย่าง', 'Tap to choose one')]));
   };
-  el.addEventListener('change', sync);
-  go.addEventListener('click', () => { const p = current(); if (p && !picked) onPick(p.sku); });
+  el.addEventListener('change', () => { full = false; result.replaceChildren(); sync(); });
+  // จองที่ไว้ตั้งแต่ก่อนเลือก (chat-panel.css) ผลจึงขึ้นโดยไม่ต้องเลื่อนจอ
+  const result = h('div', { class: 'cp-result', role: 'status', tabindex: -1 });
+  const tell = (text: string) => result.replaceChildren(h('p', { class: 'cp-added', text }), h('a', { class: 'cp-edit', href: lp('/cart/'), text: t('แก้จำนวนในตะกร้า', 'Change quantity in cart') }));
+  const added = (p: Pack) => tell(t(`ใส่ ${p.name} ${p.count} ${p.price} ในตะกร้าแล้ว`, `${p.name}, ${p.count}, ${p.price} is in your cart.`));
+  go.addEventListener('click', () => {
+    const p = current();
+    if (!p || picked) return;
+    if (onPick(p.sku)) {
+      picked = p.sku;
+      el.querySelectorAll('input').forEach((i) => { i.disabled = true; });
+      sync(); added(p);
+    } else { full = true; sync(); tell(t('ตะกร้าเต็มแล้ว ชุดนี้ใส่เพิ่มไม่ได้', 'Your cart is full. This set could not be added.')); }
+    result.focus({ preventScroll: true }); // ไม่โฟกัสลิงก์: กด Enter ซ้ำจะได้ไม่หลุดไปตะกร้า
+  });
   ask.addEventListener('click', () => {
     const p = current();
     const about = (p ? [p] : packs).map((x) => `${x.name} ${x.count}`).join(', ');
@@ -95,7 +110,6 @@ export function cardEl({ card, picked, lang, onPick, onAsk }: CardProps): HTMLEl
   sync();
 
   const done = picked && packs.find((p) => p.sku === picked);
-  if (done) el.append(h('p', { class: 'cp-added', role: 'status' }, t(`ใส่ ${done.name} ${done.count} ${done.price} ในตะกร้าแล้ว`, `${done.name}, ${done.count}, ${done.price} is in your cart.`)),
-    h('a', { class: 'cp-edit', href: lp('/cart/'), text: t('แก้จำนวนในตะกร้า', 'Change quantity in cart') }));
-  return el;
+  if (done) added(done);
+  return [el, result];
 }

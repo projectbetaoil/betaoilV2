@@ -10,6 +10,7 @@ export type Final = Exclude<Answer, { kind: 'pending' }>;
 export type Ask = { id: string; at: number; page: string | null; lang: 'th' | 'en' };
 
 const LIMIT_MS = 40_000; // นับจากส่งครั้งแรก
+const LAST_MS = 2000;    // ถามผลครั้งสุดท้ายเมื่อครบเวลา
 const EVERY_MS = 3000;
 const SHORT_MS = 10_000; // ถามผลเดิมและบอกว่าลูกค้าเห็นอะไร ไม่ต้องรอ AI
 const OWNER = 'betaoil-nuch-v1';
@@ -28,23 +29,53 @@ export function uuid() {
 
 // ---------- เจ้าของแชต: chat บอกว่าแชตไหน key พิสูจน์ว่าเป็นเจ้าของ (ห้ามแสดง key) ----------
 type Owner = { chat: string; key: string };
-let mine: Owner | null = null;
-function owner(): Owner {
-  if (mine) return mine;
+let unsaved: Owner | null = null; // ใช้เฉพาะเครื่องที่จดลง sessionStorage ไม่ได้
+/** อ่านจากที่จดไว้ทุกครั้ง: หน้าอื่นในแท็บนี้อาจเริ่มแชตใหม่ไปแล้ว */
+function saved(): Owner | null {
   try {
     const v = JSON.parse(sessionStorage.getItem(OWNER) || 'null');
-    if (typeof v?.chat === 'string' && typeof v?.key === 'string') return (mine = v);
-  } catch { /* อ่านไม่ได้ = สร้างใหม่ */ }
-  mine = { chat: uuid(), key: hex(32) };
-  try { sessionStorage.setItem(OWNER, JSON.stringify(mine)); } catch { /* โหมดส่วนตัว: ใช้เฉพาะหน้านี้ */ }
-  return mine;
+    if (typeof v?.chat === 'string' && typeof v?.key === 'string') return v;
+  } catch { /* อ่านไม่ได้ = ไม่มี */ }
+  return unsaved;
+}
+function owner(): Owner {
+  const had = saved();
+  if (had) return had;
+  const made = { chat: uuid(), key: hex(32) };
+  try { sessionStorage.setItem(OWNER, JSON.stringify(made)); } catch { unsaved = made; }
+  void hold(made.chat);
+  return made;
 }
 export const chatId = () => owner().chat;
 /** เริ่มแชตใหม่: ข้อความถัดไปได้ chat และ key ใหม่ */
 export function forgetChat() {
-  mine = null;
+  letGo();
+  unsaved = null;
   try { sessionStorage.removeItem(OWNER); } catch { /* ไม่มีอะไรให้ลบ */ }
 }
+
+// ---------- แชต 1 อันมีแท็บเดียวเป็นเจ้าของ ----------
+// ทำสำเนาแท็บแล้ว sessionStorage ถูกคัดลอกไปด้วย หน้าที่เปิดอยู่จึงถือล็อกชื่อรหัสแชตไว้ ใครขอไม่ได้ = เป็นสำเนา
+// ปล่อยตอนออกจากหน้า (pagehide): รีเฟรช เปลี่ยนหน้า และย้อนกลับในแท็บเดิมจึงขอได้ และเบราว์เซอร์ยังเก็บหน้าไว้ให้ย้อนกลับ
+const CLAIM_MS = 1000; // เผื่อหน้าก่อนในแท็บเดิมยังปล่อยไม่เสร็จ
+let letGo = () => {};
+/** false = แท็บอื่นถืออยู่ · เบราว์เซอร์ไม่มี Web Locks (iOS ต่ำกว่า 15.4) แยกสำเนาไม่ได้ ถือว่าเป็นเจ้าของ */
+const hold = (chat: string) => new Promise<boolean>((done) => {
+  letGo();
+  if (!navigator.locks) return done(true);
+  const c = new AbortController();
+  let taken = false;
+  const timer = setTimeout(() => { taken = true; c.abort(); }, CLAIM_MS);
+  letGo = () => { clearTimeout(timer); c.abort(); };
+  navigator.locks.request(`betaoil-nuch:${chat}`, { signal: c.signal }, () => new Promise<void>((free) => {
+    clearTimeout(timer);
+    letGo = free;
+    done(true);
+  })).catch(() => done(!taken));
+});
+addEventListener('pagehide', () => letGo());
+/** ตรวจว่าแชตที่จดไว้เป็นของแท็บนี้ · false = แท็บนี้เป็นสำเนา ต้องเริ่มแชตใหม่ */
+export const claimChat = async () => { const had = saved(); return !had || hold(had.chat); };
 
 // ---------- ส่ง ----------
 /** null = ต่อไม่ติด หลุด หมดเวลา หรือถูกยกเลิก */
@@ -74,25 +105,25 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((done) => {
   signal.addEventListener('abort', end);
 });
 
-/** ถามจนได้ผลสุดท้ายหรือครบ 40 วินาทีนับจากส่งครั้งแรก · again = ถามผลของรอบที่ส่งไปแล้ว (ไม่เริ่มใหม่) · null = ถูกยกเลิก
+/** ถามจนได้ผลสุดท้ายหรือครบ 40 วินาทีนับจากส่งครั้งแรก แล้วถามผลครั้งสุดท้ายอีก 1 ครั้ง (รวมไม่เกิน 42 วินาที) · again = ถามผลของรอบที่ส่งไปแล้ว (ไม่เริ่มใหม่) · null = ถูกยกเลิก
  *  เปิดหน้ากลับมาหลังครบเวลาแล้ว: ถามผลอีก 1 ครั้ง */
 export async function askNuch(ask: Ask, text: string, again: boolean, signal: AbortSignal): Promise<Final | null> {
   const left = () => Math.min(LIMIT_MS, ask.at + LIMIT_MS - Date.now()); // นาฬิกาเครื่องถูกปรับย้อน: ไม่รอเกิน 40 วินาที
   const late: Final = { kind: 'fallback', reason: 'error' };
   const { id: turn, page, lang } = ask;
   const trial = trialCode();
+  const lastMs = left() <= 0 ? SHORT_MS : LAST_MS;
   for (let repeat = again; ; repeat = true) {
-    const ms = left();
-    const res = await post({ ...owner(), turn, text, page, lang, ...(trial ? { trial } : {}), ...(repeat ? { again: true } : {}) }, ms <= 0 ? SHORT_MS : repeat ? Math.min(ms, SHORT_MS) : ms, signal);
+    const ms = left(), last = ms <= 0;
+    const res = await post({ ...owner(), turn, text, page, lang, ...(trial ? { trial } : {}), ...(repeat ? { again: true } : {}) }, last ? lastMs : repeat ? Math.min(ms, SHORT_MS) : ms, signal);
     if (signal.aborted) return null;
     if (res && res.status !== 504) {
       const answer = res.status === 200 ? readAnswer(res.body) : null;
       if (answer?.kind !== 'pending') return answer ?? late;
     }
-    if (left() <= 0) return late;
-    await sleep(Math.min(EVERY_MS, left()), signal);
+    if (last) return late;
+    await sleep(Math.max(0, Math.min(EVERY_MS, left())), signal);
     if (signal.aborted) return null;
-    if (left() <= 0) return late;
   }
 }
 

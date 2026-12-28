@@ -120,8 +120,9 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
 PGHOST=/tmp PGPORT=5432 PGUSER=postgres bash supabase/tests/run.sh
 # worker (ไม่ต่อเน็ต)
 node --test supabase/functions/order-worker/worker.test.ts
-# แชตที่ AI ตอบ (ไม่ต่อเน็ต)
+# แชตที่ AI ตอบ และตัวรับแชตเดิมที่ต้องทิ้งข้อความ (ไม่ต่อเน็ต)
 node --test supabase/functions/chat-nuch/chat-nuch.test.ts
+node --test supabase/functions/chat-notify/message.test.ts
 ```
 
 ## ความปลอดภัย / PDPA

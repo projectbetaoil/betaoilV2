@@ -44,10 +44,11 @@ const PENDING = { kind: 'pending' }, no = (reason) => ({ kind: 'fallback', reaso
 const HANG = Symbol('hang');
 
 /** answer(body, n) = คำตอบของคำถามครั้งที่ n (เริ่ม 1): object = 200, ตัวเลข = รหัสสถานะ, HANG = ค้างไว้ · told = ผลของ shown */
-async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code = 'secret-code', answer = () => say('ตอบแล้ว'), told = () => ({ ok: true }), locale = 'th-TH' } = {}) {
-  const ctx = await browser.newContext({ ...size, locale });
+async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code = 'secret-code', answer = () => say('ตอบแล้ว'), told = () => ({ ok: true }), cart: had = null, use = browser, locale = 'th-TH' } = {}) {
+  const ctx = await use.newContext({ ...size, locale });
   t.after(() => ctx.close());
   await ctx.addCookies([{ name: 'brain', value: mode, url: base }]);
+  if (had) await ctx.addInitScript((v) => { localStorage.getItem('betaoil-cart-v2') ?? localStorage.setItem('betaoil-cart-v2', v); }, JSON.stringify(had));
   const net = { asks: [], shown: [], other: [], held: [] };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   const send = (r, v) => r.fulfill(typeof v === 'number' ? { status: v, headers: cors, json: { error: 'x' } } : { status: 200, headers: cors, json: v }).catch(() => {});
@@ -76,6 +77,9 @@ const until = async (fn, what) => { for (let i = 0; i < 200; i++) { if (await fn
 const pass = async (page, sec) => { for (let i = 0; i < sec; i++) { await page.clock.runFor(1000); await new Promise((r) => setTimeout(r, 15)); } };
 const cart = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('betaoil-cart-v2') || '[]'));
 const shot = async (page, name) => { if (SHOTS) { await page.screenshot({ path: join(SHOTS, `${name}.png`), animations: 'disabled' }); } };
+/** ทำสำเนาแท็บ: เบราว์เซอร์คัดลอก sessionStorage ไปด้วย */
+const copyTab = async (page) => { const [tab] = await Promise.all([page.context().waitForEvent('page'), page.evaluate(() => { window.open(location.href); })]); await tab.waitForLoadState(); return tab; };
+const notice = (page) => page.textContent('.cp-ai');
 const Q = 'ราคาแต่ละชุดเท่าไร', CANNED = /ราคาตามนี้ค่ะ/;
 
 describe('แชตที่ AI ตอบ', { concurrency: 4 }, () => {
@@ -83,6 +87,7 @@ for (const [name, mode, code] of [['canned แม้มีรหัส', 'canned
   test(`ลูกค้าทั่วไปได้แชตเดิม ไม่ส่งข้อความออก: ${name}`, async (t) => {
     const { page, net } = await open(t, { mode, code });
     assert.match(await text(page), /ไม่ถูกส่งไปที่ร้าน/);
+    assert.equal(await page.isVisible('.cp-ai'), false);
     await ask(page, Q);
     await page.clock.runFor(500);
     await until(async () => CANNED.test(await text(page)), 'คำตอบของเว็บ');
@@ -95,7 +100,7 @@ test('ลิงก์ทดลอง: รหัสหายจากที่อ
   assert.match(html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/)[1], /#nuch=/, 'ต้องเป็นสคริปต์แรกของหน้า');
   const { page, net } = await open(t, { path: '/products/memora/' });
   assert.equal(page.url(), `${base}/products/memora/`);
-  assert.match(await text(page), /ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้/);
+  assert.match(await notice(page), /ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้/);
   await ask(page, 'สวัสดี');
   await until(async () => /ตอบแล้ว/.test(await text(page)), 'คำตอบ');
   const { trial, page: slug, lang, text: q, again } = net.asks[0];
@@ -183,7 +188,7 @@ test('ครบ 40 วินาที: คำตอบสำรองเป็�
   await until(() => net.asks.length === 1, 'คำถาม');
   await pass(page, 34);
   assert.doesNotMatch(await text(page), CANNED);
-  await pass(page, 7);
+  await pass(page, 9);
   await until(async () => CANNED.test(await text(page)), 'คำตอบสำรอง');
   await until(() => net.shown.length === 1, 'shown');
   assert.equal(net.shown[0].shown, 'fallback');
@@ -193,7 +198,7 @@ test('ครบ 40 วินาที: คำตอบสำรองเป็�
   await pass(page, 10);
   assert.doesNotMatch(await text(page), /มาช้า/);
   assert.match(await text(page), CANNED);
-  assert.deepEqual([net.asks.length, net.shown.length], [1, 1]);
+  assert.deepEqual([net.asks.map((a) => a.again), net.shown.length], [[undefined, true], 1]);
 });
 
 test('504 ตลอด: หยุดถามเมื่อครบ 40 วินาที · shown ไม่ถึงเก็บไว้ส่งใหม่ แต่ไม่ถามคำถามเดิมอีก', async (t) => {
@@ -202,7 +207,7 @@ test('504 ตลอด: หยุดถามเมื่อครบ 40 วิ�
   await pass(page, 42);
   await until(async () => CANNED.test(await text(page)), 'คำตอบสำรอง');
   const asked = net.asks.length;
-  assert.ok(asked >= 10 && asked <= 14, `ถาม ${asked} ครั้ง`);
+  assert.ok(asked >= 10 && asked <= 15, `ถาม ${asked} ครั้ง`);
   await until(() => net.shown.length === 1, 'shown ครั้งแรก');
   await page.reload(); await show(page);
   await until(() => net.shown.length === 2, 'shown ส่งใหม่');
@@ -244,6 +249,7 @@ test('ปุ่มย้อนกลับคืนหน้าเดิมจ�
     dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   });
   await net.held[0](say('มาช้า'));
+  await page.waitForTimeout(100); // นาฬิกาปลอมเดินเร็วกว่าการขอล็อกจริง
   await pass(page, 45);
   assert.match(await text(page), /สำรองจากหน้าอื่น/);
   assert.doesNotMatch(await text(page), /มาช้า/);
@@ -324,5 +330,177 @@ test('หน้าอังกฤษ: การ์ดไม่มีภาษา
   await page.waitForSelector('.cp-list');
   for (const c of await page.locator('.cp-card').allTextContents()) assert.doesNotMatch(c, /[\u0E00-\u0E7F]/, c);
   assert.equal(net.asks[0].lang, 'en');
+});
+
+test('504 ช่วงท้าย: ถามผลครั้งสุดท้ายเมื่อครบเวลา ก่อนใช้คำตอบสำรอง', async (t) => {
+  const { page, net } = await open(t, { answer: (b) => (b.again ? say('มาทันพอดี') : HANG) });
+  await ask(page, Q);
+  await until(() => net.asks.length === 1, 'คำถาม');
+  await pass(page, 38);
+  await net.held[0](504);
+  await pass(page, 4);
+  await until(async () => /มาทันพอดี/.test(await text(page)), 'คำตอบจริง');
+  assert.deepEqual(net.asks.map((a) => a.again), [undefined, true]);
+});
+
+test('ถามครั้งสุดท้ายแล้วค้าง: ได้คำตอบสำรองภายใน 43 วินาที', async (t) => {
+  const { page, net } = await open(t, { answer: () => HANG });
+  await ask(page, Q);
+  await until(() => net.asks.length === 1, 'คำถาม');
+  await pass(page, 43);
+  assert.match(await text(page), CANNED);
+  assert.equal(net.asks.length, 2);
+});
+
+test('ย้อนกลับจริง (bfcache) หลังเริ่มแชตใหม่ที่หน้าอื่น: ส่งและคัดลอกรหัสของแชตใหม่', async (t) => {
+  // headless shell ไม่มี bfcache และ Playwright ปิดไว้ ต้องเปิด Chromium ตัวเต็ม
+  const use = await chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  t.after(() => use.close());
+  const { page, net } = await open(t, { use });
+  await page.evaluate(() => { window.sameDocument = true; addEventListener('pageshow', (e) => { window.restored = e.persisted; }); });
+  await ask(page, 'แชตเก่า');
+  await until(() => net.shown.length === 1, 'คำตอบแรก');
+  await page.goto(`${base}/products/memora/`); await show(page);
+  assert.match(await text(page), /แชตเก่า/, 'เปลี่ยนหน้าในแท็บเดิมไม่ใช่สำเนา');
+  await page.click('.cp-head [aria-label="เมนู"]'); await page.click('[data-reset]');
+  await ask(page, 'แชตใหม่');
+  await until(() => net.shown.length === 2, 'คำตอบที่ 2');
+  await page.goBack({ waitUntil: 'commit' });
+  await until(() => page.evaluate(() => window.sameDocument && window.restored), 'หน้าเดิมจากหน่วยความจำ');
+  await until(async () => /แชตใหม่/.test(await text(page)), 'ประวัติของแชตใหม่');
+  await ask(page, 'หลังย้อน');
+  await until(() => net.asks.length === 3, 'คำถามที่ 3');
+  const [first, second, third] = net.asks;
+  assert.notEqual(second.chat, first.chat);
+  assert.deepEqual([third.chat, third.key], [second.chat, second.key]);
+  await page.click('.cp-head [aria-label="เมนู"]'); await page.click('[data-copy-id]');
+  assert.equal(await page.textContent('.cp-id span'), second.chat);
+});
+
+test('ทำสำเนาแท็บระหว่างรอ: แท็บสำเนาเริ่มแชตของตัวเอง ไม่ถามผลของแท็บเดิม', async (t) => {
+  const { page, net } = await open(t, { answer: (b) => (b.text === 'ค้าง' ? HANG : say('ของแท็บสำเนา')) });
+  await ask(page, 'ค้าง');
+  await until(() => net.asks.length === 1, 'คำถาม');
+  const tab = await copyTab(page); await show(tab);
+  await tab.waitForSelector('.cp-topics');
+  assert.doesNotMatch(await text(tab), /ค้าง/);
+  assert.match(await notice(tab), /ใช้ AI/);
+  await ask(tab, 'ถามใหม่');
+  await until(async () => /ของแท็บสำเนา/.test(await text(tab)), 'คำตอบ');
+  assert.equal(net.asks.length, 2);
+  assert.notEqual(net.asks[1].chat, net.asks[0].chat);
+  await net.held[0](say('ของแท็บเดิม'));
+  await until(async () => /ของแท็บเดิม/.test(await text(page)), 'แท็บเดิมยังได้คำตอบ');
+  // แต่ละแท็บรีเฟรชแล้วยังเป็นแชตของตัวเอง
+  for (const [p, mine] of [[page, /ของแท็บเดิม/], [tab, /ของแท็บสำเนา/]]) { await p.reload(); await show(p); await until(async () => mine.test(await text(p)), 'แชตเดิมหลังรีเฟรช'); }
+});
+
+test('ทำสำเนาแท็บที่มีการ์ดยังไม่เลือก: แท็บสำเนาไม่มีการ์ดให้กดซ้ำ', async (t) => {
+  const { page } = await open(t, { answer: () => say('แนะนำตัวนี้ค่ะ', single('beta-oil', 4)) });
+  await ask(page, 'ขอลอง');
+  await page.waitForSelector('.cp-card');
+  const tab = await copyTab(page); await show(tab);
+  await tab.waitForSelector('.cp-topics');
+  assert.equal(await tab.locator('.cp-card').count(), 0);
+  await page.click('.cp-go');
+  assert.deepEqual(await cart(tab), [{ sku: 'beta-oil:4', qty: 1 }]);
+});
+
+test('รหัสทดลองมาหลังหน้าเปิดแล้ว: ข้อความว่าใช้ AI ขึ้นก่อนส่งข้อความแรก', async (t) => {
+  const { page, net } = await open(t, { code: '' });
+  assert.match(await text(page), /ไม่ถูกส่งไปที่ร้าน/);
+  await page.evaluate(() => { window.sameDocument = true; location.hash = '#nuch=secret-code'; });
+  await until(() => page.evaluate(() => !window.sameDocument && document.readyState === 'complete').catch(() => false), 'โหลดหน้าใหม่');
+  assert.equal(page.url(), `${base}/products/`);
+  await show(page);
+  assert.match(await notice(page), /ใช้ AI/);
+  assert.doesNotMatch(await text(page), /ไม่ถูกส่งไปที่ร้าน/);
+  await ask(page, 'หวัดดี');
+  await until(() => net.asks.length === 1, 'คำถาม');
+});
+
+test('ข้อความบนจอกับทางที่ส่งต้องตรงกัน แม้รหัสเข้ามาในแท็บระหว่างแชตเปิดอยู่', async (t) => {
+  const { page, net } = await open(t, { code: '' });
+  await page.evaluate(() => sessionStorage.setItem('betaoil-nuch-trial', 'secret-code'));
+  await ask(page, Q);
+  await page.clock.runFor(500);
+  await until(async () => CANNED.test(await text(page)), 'คำตอบของเว็บ');
+  assert.equal(net.asks.length, 0, 'หน้าจอยังบอกว่าข้อความอยู่ในเครื่อง');
+});
+
+test('ตะกร้ามีชุดนี้ครบ 20 แล้ว: บอกว่าใส่เพิ่มไม่ได้ ไม่ขึ้นว่าเลือกแล้ว', async (t) => {
+  const { page } = await open(t, { cart: [{ sku: 'beta-oil:4', qty: 20 }], answer: () => say('ค่ะ', single('beta-oil', 4)) });
+  await ask(page, 'ขออีก');
+  await page.click('.cp-go');
+  await until(async () => /ใส่เพิ่มไม่ได้/.test(await text(page)), 'บอกว่าเต็ม');
+  assert.doesNotMatch(await text(page), /เลือกแล้ว|ในตะกร้าแล้ว/);
+  assert.equal(await page.textContent('.cp-go'), 'ตะกร้าเต็มแล้ว');
+  assert.deepEqual(await cart(page), [{ sku: 'beta-oil:4', qty: 20 }]);
+  await page.check('.cp-card input[value="beta-oil:1"]'); await page.click('.cp-go');
+  assert.deepEqual((await cart(page))[1], { sku: 'beta-oil:1', qty: 1 }, 'ชุดอื่นยังใส่ได้');
+});
+
+for (const [name, size] of [['390', PHONE], ['1440', DESK]]) for (const [kind, card] of [['single', single('beta-oil', 4)], ['compare', compare(['beta-oil', 4], ['memora', 4], ['beta-care', 4])]])
+  test(`แตะเลือกชุดที่จุดเดิม 2 ครั้ง: การ์ดไม่ขยับ ยังอยู่ในแชต (${kind} ${name})`, async (t) => {
+    const { page } = await open(t, { size, answer: () => say('แนะนำค่ะ', card) });
+    const tap = (x, y) => (size === PHONE ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    for (const gap of [80, 250, 500]) {
+      await ask(page, `ขอดู ${gap}`);
+      await until(async () => await page.locator('.cp-card').count() === [80, 250, 500].indexOf(gap) + 1, 'การ์ด');
+      const last = page.locator('.cp-card').last(), go = last.locator('.cp-go');
+      await page.waitForTimeout(700); // เลื่อนจอจบก่อน
+      if (kind === 'compare') await last.locator('input').first().check();
+      await go.scrollIntoViewIfNeeded(); await page.waitForTimeout(100);
+      if (gap === 80) await shot(page, `tap-${kind}-1-before-${name}`);
+      const before = await last.boundingBox(), b = await go.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const path = page.url();
+      await tap(x, y); await page.waitForTimeout(gap); await tap(x, y); await page.waitForTimeout(300);
+      assert.equal(page.url(), path);
+      assert.deepEqual(await last.boundingBox(), before);
+      assert.equal(await go.isDisabled(), true);
+      const link = await page.locator('.cp-edit').last().boundingBox(), log = await page.locator('.cp-log').boundingBox();
+      assert.ok(link.y >= b.y + b.height, 'ลิงก์อยู่ใต้ปุ่ม');
+      if (size === PHONE) assert.ok(link.y + link.height <= log.y + log.height, 'เห็นลิงก์โดยไม่ต้องเลื่อน');
+      if (gap === 80) await shot(page, `tap-${kind}-2-after-${name}`);
+    }
+    assert.equal((await cart(page)).reduce((n, l) => n + l.qty, 0), 3);
+  });
+
+test('หน้าอังกฤษ ตะกร้าว่าง: ปุ่มไปหน้าสินค้าภาษาอังกฤษ', async (t) => {
+  const { page } = await open(t, { path: '/en/', answer: () => say('ok', { go: 'cart' }) });
+  await ask(page, 'buy');
+  assert.equal(await page.getAttribute('.cp-say .cp-link', 'href'), '/en/products/');
+});
+
+for (const [name, size] of [['390', PHONE], ['1440', DESK]]) {
+  test(`รหัสทดลองใช้ไม่ได้: บอกให้ขอลิงก์ใหม่ รวมหลังรีเฟรช (${name})`, async (t) => {
+    const { page } = await open(t, { size, answer: () => no('off') });
+    await ask(page, Q);
+    await until(async () => /ลิงก์ทดลองใช้ไม่ได้ ขอลิงก์ใหม่จากทีม/.test(await text(page)), 'บอกว่าลิงก์ใช้ไม่ได้');
+    assert.match(await text(page), CANNED);
+    await page.waitForTimeout(500);
+    await shot(page, `bad-link-${name}`);
+    await page.reload(); await show(page);
+    assert.match(await text(page), /ลิงก์ทดลองใช้ไม่ได้/);
+  });
+  test(`ข้อความว่าใช้ AI อยู่ใต้หัวแชตตลอด ไม่เกิน 2 บรรทัด (${name})`, async (t) => {
+    for (const path of ['/products/', '/en/']) {
+      const { page, net } = await open(t, { path, size, answer: () => say('ยาว\n'.repeat(40)) });
+      for (let i = 1; i <= 3; i++) { await ask(page, `ข้อ ${i}`); await until(() => net.shown.length === i, 'คำตอบ'); }
+      await page.waitForTimeout(500);
+      const at = () => page.evaluate(() => { const e = document.querySelector('.cp-ai'), b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); return { gap: b.top - document.querySelector('.cp-head').getBoundingClientRect().bottom, lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, top: document.querySelector('.cp-log').scrollTop }; });
+      const end = await at();
+      assert.ok(end.top > 100, 'ต้องเลื่อนลงมาแล้ว');
+      assert.equal(Math.round(end.gap), 0);
+      assert.ok(end.lines <= 2, `${end.lines} บรรทัด`);
+      if (path === '/products/') await shot(page, `ai-notice-${name}`);
+    }
+  });
+}
+
+test('เน็ตหลุดหรือรหัสถูก แต่ AI ไม่ตอบ: ไม่บอกว่าลิงก์เสีย', async (t) => {
+  const { page, net } = await open(t, { answer: (b) => (b.text === 'หนึ่ง' ? no('cap') : 403) });
+  for (const q of ['หนึ่ง', 'สอง']) { const n = net.shown.length; await ask(page, q); await until(() => net.shown.length === n + 1, q); }
+  assert.doesNotMatch(await text(page), /ลิงก์ทดลอง/);
 });
 });
