@@ -205,7 +205,7 @@ function place() {
   if (full.matches) {
     const kbd = !!vv && innerHeight - vv.height > 140;
     s.setProperty('--cp-t', kbd ? `${vv!.offsetTop}px` : '0px');
-    s.setProperty('--cp-h', kbd ? `${vv!.height}px` : '100dvh');
+    if (kbd) s.setProperty('--cp-h', `${vv!.height}px`); else s.removeProperty('--cp-h'); // ไม่มีแป้นพิมพ์: เต็มจอตาม CSS (100dvh)
     if (ui.dlg.classList.toggle('kbd', kbd) !== hadKbd) { hadKbd = kbd; toLast(); } // แป้นพิมพ์เปิด/ปิด: คำตอบล่าสุดยังอยู่ในจอ
   } else {
     const bar = [...document.querySelectorAll<HTMLElement>('.buybar, .ph-bar')].map((b) => ({ r: b.getBoundingClientRect(), v: getComputedStyle(b) })).find((b) => b.v.display !== 'none' && b.v.visibility !== 'hidden' && b.r.height > 0 && b.r.top < innerHeight - 20);

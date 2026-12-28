@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** แยก CSS เป็นข้อระดับบนสุด (กฎหนึ่งข้อ หรือ @media ทั้งก้อน) */
-function statements(css) {
+export function statements(css) {
   const out = []; let depth = 0, at = 0, quote = '';
   for (let i = 0; i < css.length; i++) {
     const c = css[i];
