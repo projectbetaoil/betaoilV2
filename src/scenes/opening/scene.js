@@ -357,7 +357,7 @@ function render(t) {
   });
   const sk = $('skip').classList, over = t >= END - .05; sk.toggle('on', auto === 1 && t < END - .5); $('price').classList.toggle('on', auto === 1 && t < END - .5);
   if (over !== more) { more = over; $('fwd').title = $('fwd').ariaLabel = NEXT[+over]; }                 // จบเรื่องแล้วปุ่มลง = เลื่อนลงดูต่อ
-  $('steps').classList.toggle('on', auto > 0 && !(hurry && playing) && !calm.matches); $('prev').disabled = t < .6; 
+  $('steps').classList.toggle('on', firstDone && auto > 0 && !(hurry && playing) && !calm.matches); $('prev').disabled = t < .6; 
   $('cue').classList.toggle('on', !playing && Math.abs(vel) < .05 && t < T.morph[0]);
   cv.classList.toggle('grab', t >= T.morph[1]);
   if (lite && !(clip && (clip.on || !auto))) flip(t);                                            // รอวิดีโออยู่: ไม่โหลดภาพนิ่งมาแย่งเน็ต
@@ -432,7 +432,7 @@ const track = $('track'), root = document.scrollingElement, calm = matchMedia('(
 let t = 0, playing = false, last = 0, raf = 0, slow = 0, late = false, fences = [], sent = 0, pos = 0, vel = 0, idle = 0, rested = false, bad = 0, half = false, beat = false;
 const top0 = () => track.getBoundingClientRect().top + root.scrollTop - (parseFloat(getComputedStyle(stage).top) || 0);      // ฉากเริ่มค้างจอที่ระยะเลื่อนนี้ (หักหัวเว็บที่ค้างด้านบน)
 let start = 0, held = false, dirty = false;           // dirty = เพิ่งวาดล่วงหน้าทับผ้าใบ เฟรมถัดไปต้องวาดคืน ห้ามข้าม
-// เปิดหน้ามาเล่นเองรวดเดียวจนจบ ระหว่างเล่นหน้าไม่เลื่อน จบแล้วเลื่อนต่อได้ตามปกติ (ผู้ใช้ตั้งลดการเคลื่อนไหวไว้: ขึ้นภาพจบเลย)
+// แตะหรือเลื่อนก่อนเล่นรวดเดียวจนจบ ระหว่างเล่นหน้าไม่เลื่อน จบแล้วเลื่อนต่อได้ตามปกติ (ผู้ใช้ตั้งลดการเคลื่อนไหวไว้: ขึ้นภาพจบเลย)
 // จำความละเอียดที่เครื่องนี้วาดทันไว้ใช้ครั้งหน้า เริ่มสูงกว่าที่จำไว้เล็กน้อย เผื่อครั้งก่อนเครื่องแค่ยุ่ง
 const FITS = 'bo-opening-fit', remember = () => { try { localStorage.setItem(FITS, scale.toFixed(2)); } catch { /* โหมดส่วนตัว */ } };
 function frame(now) {
@@ -455,7 +455,8 @@ function frame(now) {
   }
   late = false;
   // กำลังเล่นเอง: หน้าไม่ขยับ · เครื่องหน่วงจนเบราว์เซอร์เลื่อนหน้าไปเองก่อนถามเรา (ล้อ นิ้ว คีย์บอร์ด) ดึงกลับ · กดลิงก์ไปหัวข้ออื่นไม่ถูกดึง
-  if (movie()) { pinned = atTop() || pinned && now - pushed < 900; if (pinned && root.scrollTop !== start) root.scrollTop = start; } else pinned = false;
+  if (firstLock()) { pinned = true; if (root.scrollTop !== start) root.scrollTop = start; }
+  else if (movie()) { pinned = atTop() || pinned && now - pushed < 900; if (pinned && root.scrollTop !== start) root.scrollTop = start; } else pinned = false;
   if (root.scrollTop > start + track.offsetHeight) { last = now; return; }        // เลื่อนพ้นฉากแล้ว ไม่ต้องวาด
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   const reeled = clip && lite && reel(dt);
@@ -466,7 +467,7 @@ function frame(now) {
     } else if (hurry) pos += dt * 32; else { pace += ((lite || upto >= END ? 1 : clamp((upto - pos) / 2.6, .1, 1)) - pace) * (1 - Math.exp(-4 * dt)); pos += dt * SPEED * pace * rate(pos); }                                          // hurry = กดข้าม: กรอผ่านแบบเร็วให้เห็นต่อเนื่อง ไม่ตัดภาพ
     pos = Math.min(pos, END); if (!lite && upto < END) pos = Math.min(pos, upto + .02);      // ชิ้นถัดไปยังไม่พร้อม: หยุดรอ ไม่กระโดดข้าม
     if (pos >= END && t > END - .04 && !(aim < END && aim !== null)) {      // ภาพถึงฉากจบจริงแล้วจึงปลดล็อกการเลื่อน
-      playing = false; auto = 3; aim = null; if (!lite) try { localStorage.removeItem(SLOW); } catch { /* โหมดส่วนตัว */ } }
+      playing = false; auto = 3; aim = null; finishIntro(); if (!lite) try { localStorage.removeItem(SLOW); } catch { /* โหมดส่วนตัว */ } }
     else if (pos === aim && Math.abs(t - pos) < .02) { playing = false; auto = 2; aim = null; arrived = now; $('next').classList.remove('wait'); }
   }
   let goal = pos; if (reeled) { t = pos; vel = 0; }
@@ -491,30 +492,76 @@ function frame(now) {
   const g = !ready || lite ? null : cv.style.visibility !== 'hidden' ? gl : un && cu.style.visibility !== 'hidden' ? un.renderer.getContext() : null;
   sent = g ? now : 0; if (g) { fences.push([g, g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0)]); g.flush(); }
 }
-/* ---------- เล่นเองเมื่อเปิดหน้า ----------
-   เล่นรวดเดียวทั้งเรื่องราว 9 วินาที ไม่ต้องแตะหรือเลื่อน มีปุ่มข้ามตลอด แตะที่ภาพ = พัก แตะอีกที = เล่นต่อจนจบ
-   0 = รอ 3D พร้อม · 1 = กำลังเล่น · 2 = พัก · 3 = จบ */
+/* ---------- รอ Action ก่อนเล่นฉากเปิด ----------
+   แสดงภาพแรกจนกว่าผู้ชมแตะ กดเริ่ม หรือเลื่อนลงครั้งแรก
+   การเล่นรอบแรกล็อกการเลื่อนจนถึงภาพจบ (ปุ่มข้ามยังเป็นทางออกที่พาไปภาพจบ)
+   0 = รอ Action/โหลด · 1 = กำลังเล่น · 2 = พักหลังจบรอบแรก · 3 = จบ */
 let aim = null, arrived = 0, go = 1;                       // aim = จุดหยุดที่ผู้ใช้เลื่อนไป (null = เล่นเอง)
 let auto = 0, asked = false, hurry = false, ended = 0, skipped = -1e9;      // ended = เวลาที่ภาพจบขึ้นครบ
+let firstDone = false, askedAt = 0, startPoll = 0, lockTimer = 0, queuedHash = '';
+function releaseIntro() {
+  clearTimeout(lockTimer); lockTimer = 0;
+  document.documentElement.classList.remove('opening-scroll-lock');
+  pinned = false;
+}
+function finishIntro() {
+  clearInterval(startPoll); startPoll = 0;
+  firstDone = true; stage.classList.remove('await-start'); $('next').classList.remove('wait'); releaseIntro();
+  // An intentional in-page CTA is honored only after the opening has ended.
+  if (queuedHash) { const hash = queuedHash; queuedHash = ''; requestAnimationFrame(() => { location.hash = hash; }); }
+}
+function lockIntro() {
+  if (firstDone) return;
+  pinned = true; document.documentElement.classList.add('opening-scroll-lock');
+  clearTimeout(lockTimer);
+  // Recover if media/3D cannot finish (never trap a shopper on a stalled page).
+  lockTimer = setTimeout(() => {
+    if (firstDone) return;
+    // Do not ask unfinished 3D assets to render the final frame.
+    if (clip) drop();
+    if (!lite && !whole3()) toStill();
+    t = pos = END; vel = 0; aim = null; playing = false; hurry = false; auto = 3; ended = performance.now();
+    finishIntro(); render(END);
+  }, 45000);
+}
+const firstLock = () => asked && !firstDone && auto < 3 && (atTop() || pinned);
 const whole3 = () => locked || ready && upto >= END;
-function show() { if (auto === 3) return; if (lite && ready && t <= upto) to3D(); auto = 1; playing = true; aim = null; hurry = false; if (!vel) pace = .15; }
-function resume() { if (auto === 2) return show(); if (auto === 0) asked = true; }      // กดก่อนพร้อม: จำไว้ พร้อมเมื่อไรเล่นทันที
-function autoplay() {
-  const from = performance.now(), id = setInterval(() => {
-    if (auto) return clearInterval(id);
-    const s = (performance.now() - from) / 1000; if (clip && !clip.on && s < 6) { if (clip.ready(s)) clip.show(); else return; } const box = ready && (upto > T.near[0] || upto > T.lid[0] && s > 1.8);
-    // เปิดหน้ามา ภาพพี่บินกับหัวเรื่องเคลื่อนเข้าก่อน (CSS) แล้วเริ่มเล่นทันทีที่กล่อง 3D พร้อม ช่วงหลังเตรียมต่อระหว่างเล่น
-    // ถ้าทั้งเรื่องใกล้เสร็จแล้ว รอให้ครบได้ถึง 1.4 วินาทีหลังเปิดหน้า จะได้ไม่มีงานเตรียมแทรกตอนเล่น · เน็ตช้าจนกล่องยังไม่มา 12 วินาที เล่นด้วยภาพนิ่งไปก่อน
-    if (document.hidden || root.scrollTop > start + stage.offsetHeight * .6 || !(s > (clip?.on ? .3 : .8) && (whole3() || box && performance.now() > 1400) || s > (asked ? 5 : 12))) return;
-    clearInterval(id); show();
+function show() {
+  if (auto === 3) return;
+  stage.classList.remove('await-start'); $('next').classList.remove('wait');
+  if (lite && ready && t <= upto) to3D(); auto = 1; playing = true; aim = null; hurry = false; if (!vel) pace = .15;
+}
+function resume() {
+  if (auto === 2 && firstDone) return show();
+  if (auto !== 0 || asked) return;
+  asked = true; askedAt = performance.now(); $('next').classList.add('wait');
+  lockIntro(); clip?.fore?.prime?.(); awaitAction();
+}
+function awaitAction() {
+  if (!asked || auto || startPoll) return;
+  startPoll = setInterval(() => {
+    if (auto) { clearInterval(startPoll); startPoll = 0; return; }
+    const s = (performance.now() - askedAt) / 1000;
+    if (clip && !clip.on && s < 6) { if (clip.ready(s)) clip.show(); else return; }
+    const box = ready && (upto > T.near[0] || upto > T.lid[0] && s > 1.8);
+    // Wait only after an actual action; retain the existing light-mode fallback if loading is slow.
+    if (document.hidden || !(s > (clip?.on ? .15 : .25) && (whole3() || box && performance.now() > 1400) || s > 6)) return;
+    clearInterval(startPoll); startPoll = 0; show();
   }, 50);
 }
 function skip() {
   if (performance.now() - skipped < 900) return;      // ดับเบิลคลิกปุ่มข้าม: ครั้งที่สองไม่นับ ไม่เลื่อนหน้าหนีไปเอง
   if (t >= END - .05) { document.querySelector('.opening-info,#after')?.scrollIntoView({ behavior: 'smooth' }); return; }
-  skipped = performance.now(); if (lite && ready && t <= upto) to3D(); auto = 1; aim = null; hurry = playing = true;
+  skipped = performance.now(); if (!firstDone && !asked) resume();
+  stage.classList.remove('await-start'); $('next').classList.remove('wait');
+  if (lite && ready && t <= upto) to3D(); auto = 1; aim = null; hurry = playing = true;
 }
 $('skip').onclick = skip; $('next').onclick = resume; $('prev').onclick = () => step(-1); $('fwd').onclick = () => t >= END - .05 ? skip() : step(1);
+for (const id of ['buy', 'price']) $(id).addEventListener('click', e => {
+  if (firstDone || calm.matches || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const hash = $(id).getAttribute('href'); if (!hash?.startsWith('#')) return;
+  e.preventDefault(); queuedHash = hash; resume();
+});
 
 /* ---------- เลื่อนดูทีละฉาก ----------
    ระหว่างเล่นเองรอบแรก เลื่อนไม่ได้ (กะพริบปุ่มข้ามให้รู้ว่าข้ามได้) · เล่นจบ พัก หรือกดปุ่มลูกศรแล้ว จึงเลื่อนได้
@@ -524,8 +571,8 @@ const STOPS = [0, 4.12, 6.3, 8, 10.6, 13.15, END], REST = 900;
 let stepped = 0, pinned = false, pushed = -1e9;           // pinned = หน้าถูกตรึงอยู่ที่ฉาก, pushed = ผู้ใช้พยายามเลื่อนล่าสุดเมื่อไร
 const atTop = () => Math.abs(root.scrollTop - start) < 24;
 const movie = () => auto === 1 && aim === null;                                                     // กำลังเล่นเองอยู่
-// ยังไม่เริ่มเล่น: ล็อกแค่ 4 วินาทีแรก เน็ตช้ามากลูกค้าเลื่อนไปดูส่วนอื่นได้ ไม่ติดอยู่หน้านี้
-const holding = () => (atTop() || pinned) && (auto === 0 ? performance.now() < 4000 : auto < 3 || !hurry && performance.now() - ended < REST);
+// ก่อนรอบแรกจบ การเลื่อนครั้งแรกจะเริ่มฉาก ไม่เลื่อนหน้าออกจากฉาก
+const holding = () => (atTop() || pinned) && (!firstDone || auto < 3 || !hurry && performance.now() - ended < REST);
 /** @type {ReturnType<typeof setTimeout>} */
 let nudge;
 function hint() { clearTimeout(nudge); $('skip').classList.add('hey'); nudge = setTimeout(() => $('skip').classList.remove('hey'), 700); }
@@ -533,6 +580,7 @@ function hint() { clearTimeout(nudge); $('skip').classList.add('hey'); nudge = s
 const inner = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return !!document.querySelector('dialog:modal'); };
 function step(dir) {
   if (auto === 0) { if (dir > 0) resume(); return; }
+  if (!firstDone) { hint(); return; }
   const from = aim ?? t, to = dir > 0 ? STOPS.find(v => v > from + .4) : STOPS.findLast(v => v < from - .6);
   if (to === undefined) return;
   if (lite && ready && t <= upto) to3D();
@@ -543,6 +591,10 @@ let spin = 0, sum = 0, size = 0, used = false;
 function wheel(e) {
   if (e.ctrlKey || !e.deltaY || atTop() && inner(e.target)) return;
   pushed = performance.now();
+  if (!firstDone && (atTop() || pinned)) {
+    if (auto === 0 && e.deltaY > 0) { if (e.cancelable) e.preventDefault(); resume(); return; }
+   if (firstLock()) { if (e.cancelable) e.preventDefault(); hint(); return; }
+  }
   if (e.deltaY > 0 && e.cancelable && holding()) e.preventDefault();                              // เรื่องยังไม่จบ หน้าเว็บไม่ไหลพ้นฉาก
   const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? H : 1), big = Math.abs(d), fresh = now - spin > (big < size ? 450 : 180);      // แรงเฉื่อยเบาลงเรื่อยๆ จึงไม่นับเป็นการปัดครั้งใหม่แม้เครื่องหน่วง
   if (fresh || d * sum < 0) { sum = 0; used = false; }
@@ -553,15 +605,23 @@ function wheel(e) {
 }
 if (!calm.matches) {
   addEventListener('wheel', wheel, { passive: false, capture: true });                             // capture: ต้องได้สิทธิ์ก่อนตัวเลื่อนช้าของเว็บ (src/lib/slow-wheel.ts)
-  addEventListener('keydown', e => { if (/^( |Page|Arrow|End)/.test(e.key)) pushed = performance.now(); if ((movie() || auto === 3) && holding() && [' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !/** @type {any} */(e.target).closest?.('a,button,input,textarea,select,dialog,[role=dialog]')) { e.preventDefault(); hint(); } });
+  addEventListener('keydown', e => {
+    if (/^( |Page|Arrow|End|Home)/.test(e.key)) pushed = performance.now();
+    if (/** @type {any} */(e.target).closest?.('a,button,input,textarea,select,dialog,[role=dialog]') || inner(e.target)) return;
+    const down = [' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key);
+    if (!firstDone && auto === 0 && atTop() && down) { e.preventDefault(); resume(); return; }
+    if (firstLock() && (down || ['PageUp','ArrowUp','Home'].includes(e.key))) { e.preventDefault(); hint(); return; }
+    if ((movie() || auto === 3) && holding() && down) { e.preventDefault(); hint(); }
+  });
   let p0 = null;
   stage.addEventListener('touchstart', e => { p0 = e.touches.length > 1 || !atTop() ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, did: false }; }, { passive: true });
   stage.addEventListener('touchmove', e => {
     if (!p0 || e.touches.length > 1) { p0 = null; return; }
     const dx = e.touches[0].clientX - p0.x, dy = p0.y - e.touches[0].clientY;
+    if (firstLock() && Math.abs(dy) >= Math.abs(dx)) { if (e.cancelable) e.preventDefault(); p0.did = true; return; }
     if (Math.abs(dx) > Math.abs(dy) || !(dy > 0 ? p0.did || holding() : t > .6)) return;           // ปัดข้างหมุนกล่อง · จบแล้วปัดขึ้น = เลื่อนหน้า · ฉากแรกปัดลง = ดึงเพื่อโหลดใหม่ตามปกติ
     pushed = performance.now(); if (e.cancelable) e.preventDefault();
-    if (!p0.did && Math.abs(dy) > 32 && !(dy > 0 && auto === 3)) { p0.did = true; if (movie()) hint(); else step(Math.sign(dy)); }
+    if (!p0.did && Math.abs(dy) > (auto === 0 ? 12 : 32) && !(dy > 0 && auto === 3)) { p0.did = true; if (movie()) hint(); else step(Math.sign(dy)); }
   }, { passive: false });
 }
 let press0 = null;
@@ -570,6 +630,7 @@ stage.addEventListener('pointercancel', () => { press0 = null; });
 stage.addEventListener('pointerup', e => {
   const p = press0; press0 = null; if (!p || calm.matches || !raf || auto === 3 || hurry) return;
   if (Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 10 || performance.now() - p[2] > 400) return;
+  if (auto === 1 && !firstDone) { hint(); return; }
   if (auto === 1) { $('next').classList.remove('wait'); auto = 2; playing = false; aim = null; } else resume();
 });
 cv.onpointerdown = e => { if (t < T.morph[1]) return; drag = [e.clientX, e.clientY]; vy = 0; cv.setPointerCapture(e.pointerId); };
@@ -667,8 +728,13 @@ let taped = false;                               // เบราว์เซอ�
 function open(name, primed, lost) {
   const src = film(name), el = taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src }); el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
   el.addEventListener('error', lost);
-  // iPhone ไม่ดึงวิดีโอจนกว่าจะสั่งเล่น: สั่งเล่นแล้วหยุดไว้เฟรมแรก
-  el.play().then(primed, e => { if (e.name === 'NotAllowedError') lost(e); else primed(); });
+  // Preload is allowed, but neither a native video nor the tape may play before user intent.
+  let priming = false;
+  el.prime = () => {
+    if (priming) return; priming = true;
+    el.play().then(primed, e => { if (e.name === 'NotAllowedError') lost(e); else primed(); });
+  };
+  if (asked || auto > 0) el.prime();
   return el;
 }
 const shut = (el, lost) => { el.removeEventListener('error', lost); el.pause(); el.removeAttribute('src'); el.load(); el.remove(); };
@@ -734,13 +800,14 @@ function reel(dt) {
     c.wait = Math.abs(pos - was) > 1e-4 ? 0 : c.wait + dt; if (c.wait > 6) { drop(); return false; }   // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
   }
   if ((stop - pos) * to <= .02) {
-    pos = stop; v.pause(); playing = false; hurry = false; aim = null; if (stop < END) { auto = 2; arrived = performance.now(); $('next').classList.remove('wait'); } else { auto = 3; setTimeout(() => { if (clip === c) c.rewind(); }, 500); }
+    pos = stop; v.pause(); playing = false; hurry = false; aim = null; if (stop < END) { auto = 2; arrived = performance.now(); $('next').classList.remove('wait'); } else { auto = 3; finishIntro(); setTimeout(() => { if (clip === c) c.rewind(); }, 500); }
     const rest = v === c.back ? c.fore : c.back; if (rest && (rest !== c.back || rest.primed)) seek(c, rest, stop);          // เตรียมอีกทิศไว้ที่เฟรมเดียวกัน กลับทิศได้ทันที
   }
   return true;
 }
 for (const c of [cv, cu]) c.addEventListener('webglcontextlost', e => { e.preventDefault(); toLite('การ์ดจอหลุด'); });
-addEventListener('pagehide', () => flag(false));
+addEventListener('pagehide', () => { flag(false); releaseIntro(); });
+addEventListener('pageshow', () => { if (asked && !firstDone && atTop()) lockIntro(); });
 
 const ro = new ResizeObserver(() => { start = top0(); idle = 0; layout(); render(t); }); ro.observe(stage);
 addEventListener('load', () => { start = top0(); });
@@ -837,7 +904,9 @@ const later = () => {
 await new Promise(r => setTimeout(r));                       // แบ่งงานตอนเปิดหน้าเป็นสองก้อน
 start = top0(); layout(); stage.classList.add('lite');
 why = weak() || ''; locked = !!why; info(); if (locked) film0(); if (!clip || !OPEN.matches) pieces(); if (calm.matches || locked && !clip) later();
-if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = pos = END; auto = 3; layout(); render(END); }
+const openingRoot = stage.closest('[data-opening]');
+if (openingRoot) openingRoot.dataset.openingReady = '1';
+if (calm.matches) { track.classList.add('still'); $('cue').hidden = true; t = pos = END; auto = 3; finishIntro(); layout(); render(END); }
 else {
   render(t); const run = () => { raf = requestAnimationFrame(n => { last = n; sent = 0; frame(n); }); }; run();
   // บอกหน้าเว็บว่าเรื่องหยุดเล่นแล้ว: งานจัดวางส่วนใต้จอรออันนี้ ไม่แทรกระหว่างเล่น (src/lib/lay-later.ts)
@@ -845,7 +914,11 @@ else {
   // เลื่อนพ้นฉากแล้วหยุดลูปทั้งหมด ส่วนอื่นของหน้าได้ใช้เครื่องเต็มที่ · เผื่อระยะไว้เล็กน้อย กลับมาถึงฉากก็วาดต่อทันที
   let seen = true; new IntersectionObserver(es => { const on = es.at(-1).isIntersecting; away.on = !on; if (on === seen || held) return; seen = on; cancelAnimationFrame(raf); if (on) run(); }, { rootMargin: '25% 0px' }).observe(track);
   addEventListener('scroll', () => { away.at = performance.now(); }, { passive: true });
-  $(split ? 'm1' : 'm0').decode().catch(() => {}).then(autoplay);
+  // Honor an action captured while this module was still loading.
+  if (openingRoot?.dataset.openingIntent === '1' && atTop()) resume();
+  else if (!asked) releaseIntro();
+  if (openingRoot) delete openingRoot.dataset.openingIntent;
+  $(split ? 'm1' : 'm0').decode().catch(() => {}).then(awaitAction);
   // รอภาพแรกขึ้นก่อน แล้วค่อยเริ่มโหลด 3D
   if (!locked) for (const f of [() => import('./unbox.js')]) f().catch(() => {});      // ดึงโค้ด 3D ไว้ก่อน
   if (!locked) $('m1').decode().catch(() => {}).then(() => { flag(true); return build(); }).catch(e => { toLite(e.message); renew(); });
