@@ -3,6 +3,7 @@
 // ความสูงฉาก สีพื้น และสีตัวหนังสือจึงหายไป · กฎสำรองอยู่ใน @supports not (…) เครื่องรุ่นใหม่ข้ามไป หน้าตาจึงเหมือนเดิมทุกจุด
 // (เขียนค่าสำรองไว้บรรทัดก่อนหน้าไม่ได้ผล เพราะบรรทัดที่มี var() จะถูกทิ้งตอนคำนวณค่า ไม่ย้อนไปใช้บรรทัดก่อน)
 // - svh / dvh / lvh ใช้ --vh (1% ของความสูงจอจริง ดู vhScript) · color-mix ใช้สีที่มีสัดส่วนมากกว่าในสองสี
+// - @container ใช้ความกว้างจอแทนความกว้างกล่องแม่ (หน้าสินค้ากล่องแม่กว้างเต็มจออยู่แล้ว)
 // - cqw / cqh เติมให้เองไม่ได้ เพราะขึ้นกับกล่องแม่ เขียน @supports not (width: 1cqw) ไว้ในคอมโพเนนต์นั้น
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -52,9 +53,14 @@ const KINDS = [
 export function addFallbacks(css) {
   return statements(css).map((s) => {
     const at = s.indexOf('{');
-    if (at < 0 || !/[sdl]vh\b|color-mix\(/.test(s)) return s;
+    if (at < 0 || !/[sdl]vh\b|color-mix\(|@container/.test(s)) return s;
     const head = s.slice(0, at), body = s.slice(at + 1, -1);
-    if (/^\s*@(media|supports|container|layer)\b/.test(head)) return `${head}{${addFallbacks(body)}}`;
+    if (/^\s*@(media|supports|container|layer)\b/.test(head)) {
+      const inner = addFallbacks(body);
+      // (width<=959px) เป็นแบบที่เครื่องเก่าอ่านไม่ออก ต้องเขียนเป็น (max-width:959px)
+      const size = /^\s*@container\s*(\(.*)$/s.exec(head)?.[1].replace(/\((width|height)\s*(<|>)=\s*/g, (_, side, c) => `(${c === '<' ? 'max' : 'min'}-${side}:`);
+      return `${head}{${inner}}` + (size ? `@supports not (width:1cqw){@media ${size}{${inner}}}` : '');
+    }
     if (/^\s*@/.test(head)) return s; // @keyframes / @font-face: ใส่ @supports ข้างในไม่ได้
     const decls = split(body, ';');
     return s + KINDS.map(([test, old]) => {
