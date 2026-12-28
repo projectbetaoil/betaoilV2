@@ -27,7 +27,8 @@ for (const [dir, re] of [['./public/models', /\.glb$/], ['./public/images', /^po
 }
 const ASSET_V = assetHash.digest('hex').slice(0, 8);
 
-const LEGACY = ['ios15', 'safari15', 'chrome87'];
+// ห้ามตั้งต่ำกว่า chrome88: รุ่นต่ำกว่านั้นไม่รู้จัก :is() ตัว build จะแปลงเป็น :-webkit-any() ซึ่งน้ำหนักของกฎไม่เท่าเดิม กฎทั้งเว็บจึงทับกันผิดลำดับ (วิดีโอฉากเปิดเคยหายเพราะข้อนี้)
+const LEGACY = ['ios15', 'safari15', 'chrome88'];
 
 // output 'static' = ทุกหน้า render เป็น HTML ตอน build (เนื้อหาอยู่ใน HTML ครบ ดีที่สุดสำหรับ SEO)
 // ตะกร้า/ชำระเงินจะเปลี่ยนเป็น render บน server (prerender = false) เมื่อเลือกโฮสติ้งและใส่ adapter
