@@ -6,7 +6,7 @@
 // เพิ่มแอดมิน: ดู docs/BACK-OFFICE.md หัวข้อ "เพิ่มแอดมิน"
 // ภาษาไทยอย่างเดียว ไม่ขึ้น Google (noindex + robots.txt + X-Robots-Tag)
 import '@/styles/global.css';
-import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
+import { fontCss, fontPreloads } from '@/lib/site-font';
 import { icon } from '@/lib/icons';
 const NAV = [
   { id: 'overview', label: 'ภาพรวม', icon: 'layout-dashboard' },
@@ -23,7 +23,8 @@ const NAV = [
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>หลังบ้าน BetaOil · Relife Solution</title>
-  <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+  <style is:inline data-site-font set:html={fontCss()}></style>
+  {fontPreloads('th').map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#f7f3ea" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />

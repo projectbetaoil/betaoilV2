@@ -1,8 +1,4 @@
-/* ฟอนต์ชุดเดียวกับ V1: LINE Seed Sans TH (SIL OFL 1.1 ใช้เชิงพาณิชย์ได้) ไฟล์เดียวมีทั้งไทยและอังกฤษ · ไม่มีน้ำหนัก 600 เบราว์เซอร์ใช้ 700 แทน */
-@import '@fontsource/line-seed-sans-th/thai-400.css';
-@import '@fontsource/line-seed-sans-th/thai-700.css';
-@import '@fontsource/line-seed-sans-th/thai-800.css';
-
+/* ฟอนต์ของเว็บ: src/lib/site-font.ts */
 @import './tokens.css';
 
 /* ชื่อตัวแปรเดิมที่คอมโพเนนต์ใช้อยู่ ชี้ไปที่ token (เปลี่ยนค่าที่ design/tokens.json ที่เดียว) */

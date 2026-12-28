@@ -6,16 +6,14 @@ import { img } from '@/scenes/opening/assets.js';
 import fats from '@/scenes/opening/three-good-fats.svg?raw';      // หัวข้อ "3 ไขมันดี จากธรรมชาติ" ตามต้นฉบับทีมดีไซน์ (DB Helvethaica X แปลงเป็นเส้นแล้ว เว็บไม่ต้องโหลดฟอนต์)
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-import text400 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
-import text700 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
+import { fontCss } from '@/lib/site-font';
 import mark from '@fontsource/jost/files/jost-latin-600-normal.woff2?url';
 const { t, lang, locale, u } = useLang(Astro);
 const { product, store } = siteFor(lang);
 const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
-// ข้อความในฉาก = LINE Seed Sans TH ฟอนต์เดียวกับทั้งเว็บ ย่อเหลือ 78% ให้พอดีกับที่ว่างในฉาก (ไฟล์ 400/700 โหลดล่วงหน้าจาก Base.astro แล้ว) · Jost ตัวหนา = ชื่อ BETA OIL ทรงเดียวกับบนกล่องแต่หนากว่า ให้เห็นชัดแต่ไกล
-const face = (family: string, weight: string, url: string, extra: string) => `@font-face{font-family:${family};src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;${extra}}`;
-const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening', '500 700', text700, 'size-adjust:78%') + face('OpeningMark', '600', mark, 'unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122');
+// ข้อความในฉาก = ฟอนต์เดียวกับทั้งเว็บ (src/lib/site-font.ts) ย่อเหลือ 78% ให้พอดีกับที่ว่างในฉาก · Jost ตัวหนา = ชื่อ BETA OIL ทรงเดียวกับบนกล่องแต่หนากว่า ให้เห็นชัดแต่ไกล
+const fonts = `${fontCss('Opening', 78, 500)}@font-face{font-family:OpeningMark;src:url(${mark}) format('woff2');font-weight:600;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122}`;
 ---
 <link rel="preload" href={mark} as="font" type="font/woff2" crossorigin />
 <style is:inline set:html={fonts}></style>
@@ -259,5 +257,6 @@ html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;point
 .opening #m1{aspect-ratio:1000/1461;--p:calc(100cqh/4.4);width:calc(3.35*var(--p));transform:translate(calc(50cqw - 1.777175*var(--p)),calc(50cqh - 1.98*var(--p)))}
 .tall .opening #m1{--p:min(100cqh/4.4,100cqw/3.1);width:calc(3.05*var(--p));transform:translate(calc(50cqw - 1.618025*var(--p)),calc(50cqh - min(11cqh + 1.5*var(--p),47cqh - 38px - 18.5cqw)))}
 /* จอแคบ: ปุ่มเลือกสินค้าขยับซ้าย ไม่ให้ปุ่มขึ้น/ลงทับ */
+@media (max-width:379px){.opening-info .ctas .btn{font-size:16px;padding:0 6px}}
 @media (max-width:349px){.tall .opening #copy .cta{margin-right:60px}.opening .go{padding-inline:26px;font-size:25px}}
 </style>

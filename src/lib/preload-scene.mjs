@@ -24,11 +24,10 @@ export function preloadScene() {
         for (const f of ['index.html', 'en/index.html']) {
           const file = join(root, f), html = await readFile(file, 'utf8'), at = html.split(' data-opening');
           if (at.length !== 2) throw new Error(`${f}: ไม่พบฉากเปิดตัว`);
-          // ภาพแรกของฉากต้องมาก่อนใคร · ฟอนต์หัวข้อ (ตัวหนา 800) ใช้ใต้จอแรกเท่านั้น ไม่ต้องจองคิวเน็ตไว้ก่อน เบราว์เซอร์โหลดเองเมื่อถึงคิว
+          // ภาพแรกของฉากต้องมาก่อนใคร
           const poster = /id="m0"[^>]*src="([^"]+)"/.exec(html)?.[1] ?? /src="([^"]*\/open-p\.[^"]+)"/.exec(html)?.[1];
           if (!poster) throw new Error(`${f}: ไม่พบภาพแรกของฉากเปิดตัว`);
           await writeFile(file, at.join(` data-code="${list}" data-opening`)
-            .replace(/<link rel="preload" href="[^"]*line-seed-sans-th-thai-800[^"]*"[^>]*>/g, '')
             .replace(/(<meta charset[^>]*>)/i, `$1<link rel="preload" as="image" href="${poster}" media="(max-aspect-ratio:66/100)" fetchpriority="high">`)
             .replace('</head>', `${eager}</head>`));
         }
