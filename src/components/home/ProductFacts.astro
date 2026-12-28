@@ -41,7 +41,7 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
 
     <dl class="lb-certs">
       <div><dt>{t('เลข อย.', 'Thai FDA no.')}</dt><dd>{product.fdaNumber}</dd></div>
-      {product.certifications.map((c) => <div><dt>{c.name}</dt><dd>{c.detail}</dd></div>)}
+      {product.certifications.map((c) => <div class:list={{ 'lb-plant': c.plant }}><dt>{c.name}</dt><dd>{c.detail}</dd></div>)}
     </dl>
     <p class="lb-more"><a href={u('/certifications/')}>{t('ดูใบรับรองและผลตรวจ', 'See certificates and lab results')}<Icon name="arrow-right" size={18} /></a></p>
   </div>
@@ -72,10 +72,17 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
   .lb-use :global(.lb-keep) { white-space: nowrap; }
   .lb-warn small { display: block; font-size: 16px; color: #75591c; }
 
-  .lb-certs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin: 28px 0 0; }
-  .lb-certs > div:first-child { grid-column: 1 / -1; }
-  .lb-certs dt { font-size: 18px; font-weight: 700; color: #6b4f12; }
-  .lb-certs dd { margin: 0; font-size: 16px; line-height: 1.45; color: #5e4b22; }
+  /* เลข อย. กับเลขฮาลาล: แถวละเลข ตัวใหญ่ ไม่ตัดขึ้นบรรทัดใหม่กลางเลข · มาตรฐานโรงงานอยู่ด้านล่าง ชื่อซ้าย คำอธิบายขวา */
+  .lb-certs { margin: 28px 0 0; }
+  .lb-certs > div { padding: 12px 0; border-bottom: 1px solid rgb(176 132 31 / .3); }
+  .lb-certs > div:first-child { padding-top: 0; }
+  .lb-certs dt { font-size: 18px; font-weight: 700; line-height: 1.4; color: #75591c; }
+  .lb-certs dd { margin: 0; font-size: clamp(17px, 5.4vw, 24px); font-weight: 700; line-height: 1.4; color: #4a3a17; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lb-certs > .lb-plant { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; }
+  .lb-certs > .lb-plant:last-child { border-bottom: 0; }
+  .lb-certs .lb-plant dt { color: #6b4f12; }
+  .lb-certs .lb-plant dd { font-size: 16px; font-weight: 400; color: #5e4b22; }
+
   .lb-more { text-align: center; }
   .lb-more a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin-top: 12px; font-size: 18px; font-weight: 600; color: #8a5f0e; }
 
@@ -96,11 +103,12 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
     .lb-warn li:first-child { grid-area: 1 / 1 / 4 / 2; margin: 40px 0 0; padding: 0 16px 0 0; font-size: clamp(20px, 1.9vw, 24px); }
     .lb-warn li + li:nth-child(2) { padding-top: 0; border-top: 0; }
     .lb-warn li:last-child { padding-bottom: 0; }
-    .lb-certs { grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 0 var(--pad); }
-  }
-  @media (min-width: 900px) {
-    .lb-certs { grid-template-columns: repeat(5, auto); margin-top: 32px; }
-    .lb-certs > div:first-child { grid-column: auto; }
+    /* 3 ช่องตรงกันทั้งสองแถว: เลข อย. 1 ช่อง เลขฮาลาล 2 ช่อง แล้วมาตรฐานโรงงานช่องละอย่าง */
+    .lb-certs { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 32px; padding: 0 var(--pad); }
+    .lb-certs > div, .lb-certs > div:first-child { padding: 0 0 18px; }
+    .lb-certs > div:nth-child(2) { grid-column: span 2; }
+    .lb-certs > .lb-plant { display: block; padding: 18px 0 0; border-bottom: 0; }
+    .lb-certs dd { font-size: clamp(20px, 2.4vw, 28px); }
   }
   @media (min-width: 1100px) {
     .lb-in { --pad: 40px; }
