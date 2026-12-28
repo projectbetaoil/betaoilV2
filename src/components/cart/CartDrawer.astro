@@ -3,20 +3,18 @@
 // เปิดเมื่อ: กดปุ่มตะกร้าบนหัวเว็บ / กดใส่ตะกร้า / ส่ง event 'cart:open' จากที่ไหนก็ได้
 // ถ้า JavaScript ไม่ทำงาน ปุ่มตะกร้ายังพาไปหน้า /cart/ ได้ตามปกติ
 import Icon from '@/components/ui/Icon.astro';
-import PromoField from '@/components/cart/PromoField.astro';
-import { catalog } from '@/data/catalog';
+import { findSku } from '@/data/catalog';
 import { product } from '@/data/site';
 import { thumb } from '@/lib/thumb';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 const { t, en, locale, u } = useLang(Astro);
-// ชุดอื่นที่แนะนำในลิ้นชัก: บอกส่วนที่ประหยัดเทียบกับซื้อทีละ 1 กล่อง (ไม่บอกราคาเฉลี่ยต่อกล่อง ร้านห้ามเขียน)
-const extras = catalog.flatMap((p) => {
-  const one = p.variants.find((v) => v.units === 1)?.price ?? null;
-  return p.variants.filter((v) => v.price != null).map((v) => ({
-    ...v, label: en ? v.labelEn : v.label, name: p.name,
-    save: one != null && v.units > 1 ? one * v.units - (v.price ?? 0) : 0,
-  }));
+// ชุดแนะนำในลิ้นชัก (ตามที่เจ้าของร้านกำหนด 28 ธ.ค. 2569):
+//   1) มี BetaOil ในตะกร้า = ชวนเปลี่ยนเป็นชุดที่ใหญ่ขึ้น (upgradeFor ใน src/lib/cart.ts) · ไม่มี = เสนอ BetaOil ชุด 4 กล่อง
+//   2) เบต้า ลีฟ 1 กล่อง: ขึ้นเองเมื่อเพิ่มชุด 1 กล่องพร้อมราคาใน src/data/products.ts และ Supabase (ตอนนี้มีขายแค่ชุด 4 กล่อง)
+const extras = [`${product.slug}:4`, 'beta-liv-pro-plus:1'].flatMap((sku) => {
+  const hit = findSku(sku);
+  return hit && hit.variant.price != null ? [{ ...hit.variant, label: en ? hit.variant.labelEn : hit.variant.label, name: hit.product.name }] : [];
 });
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 ---
@@ -39,10 +37,17 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
       <section class="cd-extra" data-cd-extra aria-labelledby="cd-x-h" hidden>
         <div class="cd-extra-h">
-          <h3 id="cd-x-h">{t('เพิ่มชุดอื่น', 'Add another set')}</h3>
+          <h3 id="cd-x-h">{t('แนะนำเพิ่มเติม', 'Recommended')}</h3>
           <span>{t('ยิ่งซื้อชุดใหญ่ ยิ่งคุ้ม', 'Bigger sets save more')}</span>
         </div>
         <ul>
+          <li class="up" data-up hidden>
+            <img alt="" width="56" height="56" decoding="async" />
+            <span class="x-name"><small>{product.shortName}</small><span data-up-name></span></span>
+            <span class="x-meta"><b class="x-price" data-up-pay></b><span class="x-sum" data-up-sum></span></span>
+            <span class="x-save" data-up-save></span>
+            <button type="button" class="x-add" data-up-go>{t('เปลี่ยน', 'Switch')}</button>
+          </li>
           {extras.map((v) => (
             <li data-sku={v.sku}>
               <img src={thumb(v.image)} alt="" width="56" height="56" loading="lazy" decoding="async" />
@@ -50,7 +55,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
               <span class="x-meta">
                 <b class="x-price">{baht(v.price!)}</b>
               </span>
-              {v.save > 0 && <span class="x-save">{t(`ประหยัด ${baht(v.save)}`, `Save ${baht(v.save)}`)}</span>}
               <button type="button" class="x-add" data-cd-add={v.sku} aria-label={t(`ใส่ตะกร้า ${v.name} ${v.label}`, `Add ${v.name} ${v.label} to cart`)}><Icon name="plus" size={16} stroke={2.4} /><span aria-hidden="true">{t('เพิ่ม', 'Add')}</span></button>
             </li>
           ))}
@@ -59,7 +63,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     </div>
 
     <footer class="cd-foot" data-cd-foot hidden>
-      <PromoField compact />
       <dl class="sum cd-sum">
         <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-sum-sub></dd></div>
         <!-- ค่าจัดส่ง: แสดงเมื่อมีค่าส่งที่ต้องจ่ายเท่านั้น (ส่งฟรี = ไม่มีแถวนี้) เพราะยอดรวมจะบวกค่านี้ด้วย -->
@@ -75,7 +78,10 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 </dialog>
 
 <script>
-  import { rows, count, add, onChange, baht } from '@/lib/cart';
+  import { rows, count, add, onChange, baht, upgradeFor, swapTo } from '@/lib/cart';
+  import { findSku } from '@/data/catalog';
+  import { product } from '@/data/site';
+  import { thumb } from '@/lib/thumb';
   import { totals, restore as restorePromo } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
   import { tx } from '@/i18n/client';
@@ -110,8 +116,22 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     $('[data-cd-empty]').hidden = r.length > 0;
     $('[data-cd-foot]').hidden = r.length === 0;
     const extra = $('[data-cd-extra]');
-    let shown = 0;
-    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = shown >= (innerWidth >= 720 ? 3 : innerHeight < 760 ? 1 : 2) || r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; }); // แนะนำไม่เกิน 3 ชุด (มือถือ 2, มือถือจอเตี้ย 1) ไม่ให้ดันรายการสินค้าออกจากจอ
+    const up = upgradeFor(product.slug, r); const upLi = $('[data-up]');
+    upLi.hidden = !up;
+    if (up) {
+      const one = findSku(`${product.slug}:1`)?.variant.price; const save = one ? one * up.to.units - up.to.price! : 0;
+      const name = up.from === up.to.units ? tx(`รวมเป็นชุด ${up.to.units} กล่อง`, `Switch to one ${up.to.units}-box set`) : tx(`เปลี่ยนจาก ${up.from} เป็น ${up.to.units} กล่อง`, `Switch from ${up.from} to ${up.to.units} boxes`);
+      const src = thumb(up.to.image); const img = upLi.querySelector('img')!;
+      if (img.getAttribute('src') !== src) img.src = src;
+      $('[data-up-name]').textContent = up.from === up.to.units ? name : tx(`เปลี่ยนเป็น ${up.to.units} กล่อง`, `Switch to ${up.to.units} boxes`);
+      $('[data-up-pay]').textContent = up.pay > 0 ? tx(`จ่ายเพิ่ม ${baht(up.pay)}`, `Pay ${baht(up.pay)} more`) : tx(`ถูกลง ${baht(-up.pay)}`, `Pay ${baht(-up.pay)} less`);
+      $('[data-up-sum]').textContent = tx(`รวม ${baht(up.to.price!)}`, `${baht(up.to.price!)} total`);
+      $('[data-up-save]').textContent = tx(`ประหยัด ${baht(save)}`, `Save ${baht(save)}`); $('[data-up-save]').hidden = save <= 0;
+      $('[data-up-go]').setAttribute('aria-label', name); $('[data-up-go]').dataset.sku = up.to.sku;
+    }
+    let shown = up ? 1 : 0;
+    // BetaOil อยู่ในตะกร้าแล้ว = ชวนอัปเกรดแทน ไม่ชวนเพิ่มอีกชุด
+    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = r.some((x) => x.sku === li.dataset.sku || (x.product.slug === product.slug && li.dataset.sku!.startsWith(`${product.slug}:`))); if (!li.hidden) shown++; });
     extra.hidden = r.length === 0 || shown === 0;
     $('[data-sum-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
     $('[data-sum-ship-row]').hidden = !ship;
@@ -168,6 +188,12 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     if (t === dlg || t.closest('[data-cd-close]')) close(); // แตะพื้นหลังมืดเพื่อปิด
     const addBtn = t.closest<HTMLElement>('[data-cd-add]');
     if (addBtn) { add(addBtn.dataset.cdAdd!, 1); toast(tx('เพิ่มลงตะกร้าแล้ว', 'Added to cart')); }
+    const upBtn = t.closest<HTMLElement>('[data-up-go]');
+    if (upBtn) {
+      const undo = swapTo(product.slug, upBtn.dataset.sku!);
+      toast(tx(`เปลี่ยนเป็น ${findSku(upBtn.dataset.sku!)!.variant.units} กล่องแล้ว`, `Switched to ${findSku(upBtn.dataset.sku!)!.variant.units} boxes`), undo);
+      if ($('[data-up]').hidden) $('.cd-go').focus({ preventScroll: true });
+    }
     if (t.closest('[data-cd-shop]') && /\/products\/?$/.test(location.pathname)) close(); // อยู่หน้ารวมสินค้าอยู่แล้ว แค่ปิดลิ้นชัก
   });
 
@@ -234,7 +260,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .cd-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; transition: background .15s ease, transform .15s ease; }
   .cd-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 14px 16px; }
   .cd-foot { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px rgb(60 36 12 / .07); display: grid; gap: 10px; }
-  .cd .cd-foot .promo { margin: 0; }
   .cd-sum { padding: 2px 0 0; }
   .cd-sum.sum .tot { margin-top: 6px; padding-top: 10px; }
   .cd-sum.sum .tot dd { font-size: 24px; letter-spacing: -.01em; }
@@ -279,6 +304,8 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .cd-extra .x-name small { display: block; font-size: 15px; color: var(--oil); }
   .cd-extra .x-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; line-height: 1.4; }
   .cd-extra .x-price { font-size: 18px; color: var(--color-price); }
+  .cd-extra .x-sum { font-size: 16px; color: var(--muted); }
+  .cd-extra .up .x-add { height: 44px; padding: 0 16px; }
   .cd-extra .x-save { grid-area: save; justify-self: start; margin-top: 3px; padding: 1px 8px; border-radius: 99px; background: #eaf7ef; color: #1f7a45; font-size: 15px; font-weight: 700; }
   .cd-extra .x-add { grid-area: add; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 14px 0 10px; border: 1.5px solid var(--color-cart); border-radius: 99px; background: #fff; color: #c8640b; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: background .15s ease, color .15s ease; }
   .cd-extra .x-add:active { background: var(--color-cart); color: #fff; }
@@ -347,7 +374,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     .cd-extra { margin-top: 14px; }
     .cd-extra-h { margin-bottom: 8px; }
     .cd-foot { gap: 6px; padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); }
-    .cd .cd-foot .promo .pr-tog { min-height: 30px; font-size: 16px; }
     .cd-sum.sum { gap: 0; }
     .cd-sum.sum div:not(.tot) { font-size: 16px; line-height: 1.5; }
     .cd-sum.sum .tot { margin-top: 4px; padding-top: 6px; font-size: 18px; align-items: baseline; }
@@ -357,7 +383,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     .cd-trust { display: none; }
   }
   @media (max-width: 719px) and (max-height: 560px) {
-    .cd .cd-foot .promo, .cd-sum.sum div:not(.tot) { display: none; }
+    .cd-sum.sum div:not(.tot) { display: none; }
   }
 
   @media (min-width: 720px) {

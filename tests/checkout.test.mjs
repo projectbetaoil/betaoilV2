@@ -259,3 +259,37 @@ test('แนบสลิป: ส่งรูปเข้าโฟลเดอร
   assert.match(sent[0].path, new RegExp(`^${token}/[0-9a-f-]{36}\\.jpg$`)); assert.equal(sent[0].type, 'image/jpeg');
   assert.deepEqual(sent[1], { p_token: token, p_path: sent[0].path });
 });
+
+test('ชุดแนะนำในตะกร้า: เปลี่ยน BetaOil เป็นชุดใหญ่ขึ้น ไม่ใช่เพิ่มอีกชุด และเลิกทำได้', async (t) => {
+  const show = async (cart) => {
+    const { page } = await open(t, '/products/beta-oil/', (r) => json(r, {}), cart);
+    await page.evaluate(() => document.querySelector('[data-cart-open]').click());
+    await page.locator('.cd.in').waitFor();
+    return page;
+  };
+  const page = await show([{ sku: 'beta-oil:1', qty: 1 }]);
+  assert.equal(await page.locator('.cd [data-promo]').count(), 0);
+  const seen = [];
+  for (const [name, pay] of [['เปลี่ยนเป็น 4 กล่อง', '1,100'], ['เปลี่ยนเป็น 8 กล่อง', '1,500'], ['เปลี่ยนเป็น 15 กล่อง', '2,400'], ['เปลี่ยนเป็น 24 กล่อง', '2,600']]) {
+    assert.equal(await text(page, '[data-up-name]'), name);
+    assert.equal(await text(page, '[data-up-pay]'), `จ่ายเพิ่ม ฿${pay}`);
+    assert.equal(await page.locator('[data-cd-add="beta-oil:4"]').isVisible(), false);
+    await page.locator('[data-up-go]').click();
+    seen.push(await cartOf(page));
+  }
+  assert.deepEqual(seen, [4, 8, 15, 24].map((n) => [{ sku: `beta-oil:${n}`, qty: 1 }]));
+  assert.equal(await page.locator('[data-up]').isVisible(), false);
+  await page.getByRole('button', { name: 'เลิกทำ' }).click();
+  assert.deepEqual(await cartOf(page), [{ sku: 'beta-oil:15', qty: 1 }]);
+
+  // หลายแถว/หลายชิ้น: รวมเป็นชุดเดียว บอกส่วนที่ถูกลงให้ตรง และไม่แตะสินค้าอื่น
+  const three = await show([{ sku: 'beta-life:1', qty: 2 }, { sku: 'beta-oil:1', qty: 3 }]);
+  assert.equal(await text(three, '[data-up-pay]'), 'ถูกลง ฿280');
+  await three.locator('[data-up-go]').click();
+  assert.deepEqual(await cartOf(three), [{ sku: 'beta-life:1', qty: 2 }, { sku: 'beta-oil:4', qty: 1 }]);
+
+  const other = await show([{ sku: 'beta-life:1', qty: 1 }]);
+  assert.equal(await other.locator('[data-up]').isVisible(), false);
+  await other.locator('[data-cd-add="beta-oil:4"]').click();
+  assert.deepEqual((await cartOf(other)).map((l) => l.sku), ['beta-life:1', 'beta-oil:4']);
+});
