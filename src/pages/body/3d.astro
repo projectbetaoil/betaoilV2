@@ -185,7 +185,7 @@ const reviews = bodyReviews;
   let initial = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
   // ---------- ภาพเคลื่อนไหวเส้นเลือด (แท็บ 1 และเมื่อเลือกอาการแล้วในแท็บ 2) ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const moB = $('ib-mo-b'), vessel = createOrganVessel($('ib-mo').querySelector('canvas')!);
+  const moB = $('ib-mo-b'), vessel = createOrganVessel($('ib-mo').querySelector('canvas')!, [mini, moB, document.querySelector('.ib-back')!, document.querySelector('.ib-cap')!]);
   // pic = ภาพของอาการที่กด ไม่มี = ภาพหลักของอวัยวะ
   let tab = 'learn', moOn = !still, pic: { k: string; cap: string[] } | null = null;
   const lens = () => cur !== 'all' && (tab === 'learn' || (tab === 'label' && !!pic));

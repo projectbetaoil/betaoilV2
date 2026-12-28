@@ -40,7 +40,8 @@ const redCell = sprite((g) => {
   g.beginPath(); g.ellipse(.06, .1, .36, .24, 0, 0, 7); g.fillStyle = '#cb2434'; g.fill();
 });
 
-export function createOrganVessel(canvas: HTMLCanvasElement) {
+// avoid = ปุ่มและข้อความที่ลอยอยู่บนภาพ ป้ายชื่อจะเลื่อนไปที่ว่างใกล้ที่สุด ไม่ให้โดนบัง
+export function createOrganVessel(canvas: HTMLCanvasElement, avoid: Element[] = []) {
   const c = canvas.getContext('2d')!;
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   let W = 0, H = 0, L = { x: 0, y: 0, r: 0 }, spot: XY | null = null, base: HTMLCanvasElement | null = null, over: HTMLCanvasElement | null = null, rim = .05, grow = 0, clock = 0, raf = 0, last = 0, playing = false;
@@ -99,12 +100,25 @@ export function createOrganVessel(canvas: HTMLCanvasElement) {
     else for (const [w, col] of [[1, tone('#c65f56', '#a83f3c', '#7c2529')], [.78, tone('#f2a296', '#d5746b', '#a8464a')], [.46, tone('#ffd0c4', '#eb9a8d', '#c4645f')], [.16, tone('#fff3ec', '#f9c3b6', '#dd8a80')]] as const) { g.lineWidth = rim * 1.5 * w; g.strokeStyle = col; g.stroke(); }
     tags(g, d, wide);
   }
+  // ที่ว่างใกล้จุดเดิมที่สุดสำหรับป้ายกว้าง w สูง h (ห่างของอื่นอย่างน้อย 4px) หาไม่ได้ = ที่เดิม
+  function free(x: number, y: number, w: number, h: number, busy: number[][]): [number, number] {
+    let best: [number, number] = [x, y], far = Infinity;
+    for (let dy = -160; dy <= 160; dy += 4) for (let dx = -200; dx <= 200; dx += 4) {
+      const p = x + dx, q = y + dy, k = dx * dx + dy * dy;
+      if (k >= far || (k && (p - w / 2 < 6 || p + w / 2 > W - 6 || q - h / 2 < 4 || q + h / 2 > H - 4))) continue;
+      if (busy.every(([l, t, r, m]) => p + w / 2 + 4 <= l || p - w / 2 - 4 >= r || q + h / 2 + 4 <= t || q - h / 2 - 4 >= m)) { best = [p, q]; far = k; }
+    }
+    return best;
+  }
   // ป้ายชื่อ: จุดชี้ เส้นโยง และคำบนพื้นขาว ขนาดตัวหนังสือคงที่ไม่ย่อตามภาพ
   function tags(g: CanvasRenderingContext2D, d: number, wide: boolean) {
     const size = wide ? 18 : 15, X = (x: number) => L.x + x * L.r, Y = (y: number) => L.y + y * L.r;
     g.setTransform(d, 0, 0, d, 0, 0); g.font = `600 ${size}px ${getComputedStyle(canvas).fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = 'round';
+    const o = canvas.getBoundingClientRect(), busy = avoid.map((el) => el.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]);
     for (const [text, ax, ay, tx, ty] of TAGS[key] ?? []) {
-      const w = g.measureText(text).width + size * 1.1, h = size * 1.75, x = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, X(tx))), y = Math.min(H - h / 2 - 4, Math.max(h / 2 + 4, Y(ty))), a = X(ax), b = Y(ay);
+      const w = g.measureText(text).width + size * 1.1, h = size * 1.75, a = X(ax), b = Y(ay);
+      const [x, y] = free(Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, X(tx))), Math.min(H - h / 2 - 4, Math.max(h / 2 + 4, Y(ty))), w, h, busy);
+      busy.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]);
       const dotted = ax !== tx || ay !== ty; if (dotted) for (const [q, col] of [[4.5, '#fff'], [2, '#3a1d0c']] as const) { g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.lineWidth = q; g.strokeStyle = col; g.stroke(); }
       if (dotted) { g.beginPath(); g.arc(a, b, 5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(a, b, 3, 0, 7); g.fillStyle = '#3a1d0c'; g.fill(); }
       g.save(); g.shadowColor = 'rgb(80 40 20 / .3)'; g.shadowBlur = 8 * d; g.shadowOffsetY = 2 * d; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fillStyle = '#fffdf8'; g.fill(); g.restore();
