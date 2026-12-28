@@ -21,9 +21,11 @@ const news = [
 ];
 ---
 <div class="ann">
-  <div class="who"><Pic dir="design/fake" name="presenter" w={560} h={695} sizes="(max-width: 719px) 62vw, 400px" alt={t('ผู้แทนแบรนด์ถือกล่อง BETA OIL', 'Brand presenter holding a BETA OIL box')} /></div>
+  <div class="who"><Pic dir="design/fake" name="presenter" w={560} h={695} sizes="400px" alt={t('ผู้แทนแบรนด์ถือกล่อง BETA OIL', 'Brand presenter holding a BETA OIL box')} /></div>
   <div class="msg">
-    <h3><small>{t('ประกาศด่วน!', 'Urgent notice!')}</small> <strong>{t('ยกเลิก', 'Cancelled')}</strong> <span>{t('การจำหน่ายทาง', 'Sales on')}</span></h3>
+    {/* มือถือ: ตัวหนังสือล้วน ไม่มีรูปคน (เจ้าของขอ 28 ธ.ค. 2569) จอกว้าง: ข้อความตามโปสเตอร์คู่กับรูป */}
+    <h3 class="m"><small>{t('ประกาศด่วน!', 'Urgent notice!')}</small> <b>BetaOil</b> <strong>{t('ไม่มีจำหน่าย', 'is not sold')}</strong> <span>{t('ในช่องทางเหล่านี้', 'on these channels')}</span></h3>
+    <h3 class="d"><small>{t('ประกาศด่วน!', 'Urgent notice!')}</small> <strong>{t('ยกเลิก', 'Cancelled')}</strong> <span>{t('การจำหน่ายทาง', 'Sales on')}</span></h3>
     <ul class="apps">
         <li><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#ee4d2d" d="M15.9414 17.9633c.229-1.879-.981-3.077-4.1758-4.0969-1.548-.528-2.277-1.22-2.26-2.1719.065-1.056 1.048-1.825 2.352-1.85a5.2898 5.2898 0 0 1 2.8838.89c.116.072.197.06.263-.039.09-.145.315-.494.39-.62.051-.081.061-.187-.068-.281-.185-.1369-.704-.4149-.983-.5319a6.4697 6.4697 0 0 0-2.5118-.514c-1.909.008-3.4129 1.215-3.5389 2.826-.082 1.1629.494 2.1078 1.73 2.8278.262.152 1.6799.716 2.2438.892 1.774.552 2.695 1.5419 2.478 2.6969-.197 1.047-1.299 1.7239-2.818 1.7439-1.2039-.046-2.2878-.537-3.1278-1.19l-.141-.11c-.104-.08-.218-.075-.287.03-.05.077-.376.547-.458.67-.077.108-.035.168.045.234.35.293.817.613 1.134.775a6.7097 6.7097 0 0 0 2.8289.727 4.9048 4.9048 0 0 0 2.0759-.354c1.095-.465 1.8029-1.394 1.9449-2.554zM11.9986 1.4009c-2.068 0-3.7539 1.95-3.8329 4.3899h7.6657c-.08-2.44-1.765-4.3899-3.8328-4.3899zm7.8516 22.5981-.08.001-15.7843-.002c-1.074-.04-1.863-.91-1.971-1.991l-.01-.195L1.298 6.2858a.459.459 0 0 1 .45-.494h4.9748C6.8448 2.568 9.1607 0 11.9996 0c2.8388 0 5.1537 2.5689 5.2757 5.7898h4.9678a.459.459 0 0 1 .458.483l-.773 15.5883-.007.131c-.094 1.094-.979 1.9769-2.0709 2.0059z"/></svg>Shopee</li>
         <li><svg viewBox="4 5 40 37.5" width="28" height="26" aria-hidden="true"><defs><linearGradient id="lzd-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb000"/><stop offset=".5" stop-color="#ff5a1f"/><stop offset="1" stop-color="#f0047f"/></linearGradient><linearGradient id="lzd-b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3d8b"/><stop offset="1" stop-color="#d6006c"/></linearGradient></defs><path fill="url(#lzd-a)" d="M4.5 11.473 13.56 6.242l6.468 3.734c2.196 1.268 5.746 1.274 7.928.014l6.426-3.71 9.118 5.264-19.44 11.223V41.75a1.81 1.81 0 0 1-.905-.233L4.5 30.745z"/><path fill="url(#lzd-b)" d="M43.5 11.544v19.27L24.966 41.517a1.81 1.81 0 0 1-.905.24V22.767z"/></svg>Lazada</li>
@@ -110,15 +112,24 @@ const news = [
   h3, p { margin: 0; }
   .ann, .evi { position: relative; overflow: hidden; border-radius: 24px; }
 
-  /* 1) ประกาศ: คนถือกล่องยืนชิดขอบล่าง ข้อความอยู่อีกฝั่ง */
+  /* 1) ประกาศ: จอกว้างมีคนถือกล่องยืนชิดขอบล่าง ข้อความอยู่อีกฝั่ง มือถือเหลือแต่ข้อความ */
   .ann { display: grid; background: radial-gradient(120% 90% at 20% 30%, #fff 0%, #fff6dc 45%, #f6d98f 100%); box-shadow: 0 0 0 1px #ecd08a inset, 0 18px 40px -26px rgb(90 62 10 / .6); }
-  .who { align-self: end; justify-self: center; width: min(62%, 260px); padding-top: 18px; }
+  .who { align-self: end; justify-self: center; }
   .who :global(img) { display: block; width: 100%; height: auto; }
   .msg { position: relative; display: grid; justify-items: center; gap: 12px; padding: 20px 18px 18px; text-align: center; background: #fffdf8; }
   .msg h3 { display: grid; justify-items: center; font-weight: 700; line-height: 1.3; }
   .msg h3 small { font-size: clamp(22px, 2.6vw, 30px); color: #3a0d08; }
   .msg h3 strong { font-size: clamp(52px, 7vw, 84px); line-height: 1.25; color: #d4140a; }
   .msg h3 span { padding: 3px 26px; border-radius: 8px; background: linear-gradient(90deg, #a87716, #8a5f0c); color: #fff; font-size: clamp(22px, 2.6vw, 30px); }
+  .msg h3.m b { margin-top: 14px; font-size: 32px; line-height: 1.3; color: #3a0d08; }
+  .msg h3.m strong { font-size: clamp(44px, 14.5vw, 76px); }
+  @media (max-width: 719px) {
+    .who, .msg h3.d, .dcard :global(picture), .dcard :global(img) { display: none; }
+    .msg { padding-top: 0; }
+    .msg h3.m { justify-self: stretch; }
+    .msg h3.m small { justify-self: stretch; margin-inline: -18px; padding: 10px 18px; background: linear-gradient(100deg, #a81a1f, #e0120a); color: #fff; font-size: 26px; }
+    .msg .dcard { grid-template-columns: minmax(0, 1fr); padding: 14px 18px; text-align: center; }
+  }
   .apps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 400px); margin: 4px 0 0; padding: 0; }
   .apps li { display: grid; justify-items: center; gap: 4px; padding: 12px 4px 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #e8dcc0 inset; font-size: 17px; font-weight: 700; line-height: 1.4; }
   .apps svg { width: 38px; height: 38px; }
@@ -189,9 +200,9 @@ const news = [
   .stamp b { padding: 0 .28em; border: .07em solid; border-radius: .16em; font-size: 88px; font-size: 27cqw; line-height: 1.45; color: #d4140a; opacity: .86; transform: rotate(-20deg); white-space: nowrap; }
   figcaption { text-align: center; }
 
-  @media (max-width: 359px) { .dcard { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; } }
   @media (min-width: 720px) {
     .ann { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
+    .msg h3.m { display: none; }
     .who { width: 112%; max-width: 460px; margin-left: -4%; padding-top: 28px; }
     .msg { align-content: center; gap: 14px; padding: 36px 40px 36px 12px; background: none; }
     .dcard { grid-template-columns: 150px minmax(0, 1fr); }
