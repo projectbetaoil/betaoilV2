@@ -6,7 +6,7 @@
 // skill ที่ใช้: threejs-fundamentals, threejs-performance
 import {
   WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
-  Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
+  Object3D, Color, HemisphereLight, DirectionalLight, PointLight, TorusGeometry, SphereGeometry,
   PMREMGenerator, Fog, Mesh, DoubleSide, MeshBasicMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, BufferGeometry, BufferAttribute, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace, MathUtils,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
