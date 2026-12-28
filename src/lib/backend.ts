@@ -88,6 +88,18 @@ export const cancelOrder = (no: string, token: string, reason: string, detail: s
 export const requestRefund = (no: string, token: string, reason: string, detail: string | null, account: string) =>
   rpc<PublicOrder>('customer_request_refund', { p_order_no: no, p_token: token, p_reason: reason, p_detail: detail, p_refund_account: account });
 
+/** แนบสลิปโอนเงิน: รูปเข้าโฟลเดอร์ของออเดอร์ใน bucket ส่วนตัว แล้วผูกกับออเดอร์ · error: invalid_slip, network, timeout */
+export const uploadSlip = async (token: string, img: Blob) => {
+  const path = `${token}/${crypto.randomUUID()}.jpg`;
+  let res: Response;
+  try {
+    res = await fetch(`${backend.url}/storage/v1/object/payment-slips/${path}`, { method: 'POST', headers: { apikey: backend.key, 'Content-Type': 'image/jpeg' }, body: img, signal: AbortSignal.timeout(60000) });
+  } catch (e) { throw new RpcError((e as Error).name === 'TimeoutError' ? 'timeout' : 'network', 0); }
+  // storage ตอบ 4xx = กฎไม่ให้แนบ (จ่ายแล้ว ยกเลิก เกิน 7 วัน หรือครบ 5 รูป)
+  if (!res.ok) throw new RpcError(res.status < 500 ? 'invalid_slip' : `http_${res.status}`, res.status);
+  await rpc('attach_slip', { p_token: token, p_path: path });
+};
+
 /** ลิงก์ติดตามพัสดุตามบริษัทขนส่ง (ไม่รู้จัก = null) ⚠ ลองกดจริงก่อนเปิดใช้ เว็บขนส่งเปลี่ยนรูปแบบลิงก์ได้ */
 export const trackingUrl = (carrier: string | null, no: string | null): string | null => {
   if (!carrier || !no) return null;

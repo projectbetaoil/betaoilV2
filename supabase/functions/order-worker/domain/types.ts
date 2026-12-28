@@ -8,7 +8,13 @@ export type OrderSnapshot = {
   lang: string;
   customer_name: string;
   phone: string;
+  address_line: string;
+  subdistrict: string;
+  district: string;
   province: string;
+  postcode: string;
+  created_at: string;
+  slip_path: string | null;
   payment_method: string;
   payment_status: string;
   promo_code: string | null;
@@ -25,10 +31,10 @@ export type Job = { id: number; handler: string; attempts: number; event: Domain
 /** done = สำเร็จ · skipped = ยังไม่ได้ตั้งค่าช่องทางนี้ (ไม่ลองซ้ำ) · retry = ล้มชั่วคราว ลองใหม่ทีหลัง */
 export type JobResult = { result: 'done' | 'skipped' | 'retry'; error?: string };
 
-/** ช่องทางแจ้งแอดมิน (LINE, webhook ฯลฯ) */
+/** ช่องทางแจ้งแอดมิน (LINE, webhook ฯลฯ) · imageUrl = รูปสลิป (ลิงก์ชั่วคราว) */
 export interface Notifier {
   readonly name: string;
-  send(text: string, dedupeKey: string): Promise<void>;
+  send(text: string, dedupeKey: string, imageUrl?: string): Promise<void>;
 }
 
 export type CourierStatus = 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered';

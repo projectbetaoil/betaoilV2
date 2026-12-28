@@ -8,6 +8,7 @@ import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
 import OrderHelp from '@/components/orders/OrderHelp.astro';
+import SlipUpload from '@/components/orders/SlipUpload.astro';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 import { shop } from '@/data/site';
@@ -100,6 +101,7 @@ const live = shop.recordOrders;
         </dl>
       </div>
 
+      {live && <SlipUpload />}
       {live && <OrderHelp />}
 
       <a class="btn line big" href="#" rel="noopener" target="_blank" data-d-line data-track-line="orders">
@@ -336,7 +338,8 @@ const live = shop.recordOrders;
       .finally(() => { btn.disabled = false; btn.removeAttribute('aria-busy'); });
   });
 
-  onChange(() => (cur ? (find(cur.id) ? show(cur.id) : show(null)) : drawList()));
+  // เปิดรายละเอียดอยู่: วาดใหม่ที่เดิม ไม่เลื่อนกลับขึ้นบน
+  onChange(() => { const o = cur && find(cur.id); if (o) drawDetail(o); else if (cur) show(null); else drawList(); });
   fromUrl();
   // ดึงสถานะจริงจากร้าน: ตอนเปิดหน้า และตอนกลับมาที่แท็บนี้ (เช่น หลังคุยใน LINE)
   if (live) {
