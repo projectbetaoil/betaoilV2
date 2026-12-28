@@ -254,7 +254,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
     }
     // ปุ่มทุกปุ่มที่ไป LINE (ไม่ใช่การสั่งซื้อสำเร็จ)
     document.addEventListener('click', (e) => {
-      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="line.me/"]');
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="line.me/"], a[href*="lin.ee/"]');
       if (a) track('click_line', { location: a.dataset.trackLine || (a.classList.contains('chat-btn') ? 'chat_button' : 'link') });
     });
   </script>

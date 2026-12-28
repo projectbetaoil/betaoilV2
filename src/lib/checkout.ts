@@ -4,7 +4,8 @@ import { rows, onChange, baht, clear as clearCart } from '@/lib/cart';
 import { fmtTel, telOk, bindTel } from '@/lib/phone';
 import { totals as promoTotals, get as promo, onPromoChange } from '@/lib/promo';
 import { provinceFromZip } from '@/data/provinces';
-import { brand, shop } from '@/data/site';
+import { shop } from '@/data/site';
+import { lineUrl } from '@/lib/line';
 import { tx, isEn, lp } from '@/i18n/client';
 import { placeOrder, rpc, RpcError, type Receipt } from '@/lib/backend';
 import { depotButtons } from '@/lib/depotButton';
@@ -450,7 +451,7 @@ const showReview = (placed?: Receipt, edit = false) => {
     `ที่อยู่: ${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`,
     ...(d.note ? [`หมายเหตุ: ${d.note}`] : []),
   ].join('\n');
-  q<HTMLAnchorElement>('[data-line-go]').href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
+  q<HTMLAnchorElement>('[data-line-go]').href = lineUrl(msg);
   q('[data-done-h]').textContent = edit ? tx('ส่งข้อมูลใหม่ให้ร้านทาง LINE', 'Send your changes on LINE') : tx('อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE', 'One more step: send your order on LINE');
   q('[data-line-txt]').textContent = edit ? tx('ส่งข้อมูลใหม่ทาง LINE', 'Send changes on LINE') : tx('ส่งคำสั่งซื้อทาง LINE', 'Send order on LINE');
   if (placed) donePlaced(placed, d.pay);
@@ -478,7 +479,7 @@ const donePlaced = (rc: Receipt, pay: string) => {
   q('[data-done-lead]').textContent = NEXT[pay] ?? NEXT.promptpay;
   q('[data-done-note]').textContent = tx('ยังไม่มีการตัดเงิน ดูสถานะล่าสุดได้ตลอดที่ "คำสั่งซื้อของฉัน" มีคำถามทักร้านทาง LINE ได้ ไม่ต้องส่งคำสั่งซื้อซ้ำ', 'Nothing has been charged. Follow the latest status on "My orders". Questions? Message the store on LINE. No need to send the order again.');
   const line = q<HTMLAnchorElement>('[data-line-go]');
-  line.href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(tx(`สอบถามคำสั่งซื้อ ${rc.order_no}`, `Question about order ${rc.order_no}`))}`;
+  line.href = lineUrl(tx(`สอบถามคำสั่งซื้อ ${rc.order_no}`, `Question about order ${rc.order_no}`));
   line.classList.add('soft'); q('[data-line-txt]').textContent = tx('มีคำถาม? ทักร้านทาง LINE', 'Questions? Message us on LINE');
   const mine = q<HTMLAnchorElement>('[data-r-orders]'); mine.href = lp(`/orders/?id=${rc.order_no}`); mine.hidden = false; mine.classList.add('first');
   // จอแรกต้องเห็นปุ่มหลักทันที: พับรายละเอียด (ยอด ที่อยู่) ไว้ แตะเพื่อดู

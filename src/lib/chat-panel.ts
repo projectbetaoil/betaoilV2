@@ -10,6 +10,7 @@ import { answer, pageProduct, productOf, type Action, type Reply } from '@/lib/c
 import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
 import { notifyTeam } from '@/lib/chat-notify';
 import { siteFor } from '@/i18n/data';
+import { lineUrl } from '@/lib/line';
 import { isEn, tx } from '@/i18n/client';
 
 type Turn = { q: string; slug: string };
@@ -41,11 +42,10 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
 }
 const svg = (name: IconName, size = 20, stroke = 2) => { const s = h('span', { class: 'cp-i', 'aria-hidden': 'true' }); s.innerHTML = icon(name, size, stroke); return s; };
 
-const lineHref = (q?: string) => (q && brand.line.id.startsWith('@') ? `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(q)}` : brand.line.url);
 
 // ---------- ชิ้นส่วนในคำตอบ ----------
 function actionEl(a: Action): HTMLElement | null {
-  if (a.kind === 'line') return h('a', { class: 'cp-line', href: lineHref(a.q), target: '_blank', rel: 'noopener', 'data-track-line': 'chat_answer' }, svg('message-circle', 20), tx('ถามทีมงานทาง LINE', 'Ask our team on LINE'));
+  if (a.kind === 'line') return h('a', { class: 'cp-line', href: lineUrl(a.q), target: '_blank', rel: 'noopener', 'data-track-line': 'chat_answer' }, svg('message-circle', 20), tx('ถามทีมงานทาง LINE', 'Ask our team on LINE'));
   if (a.kind === 'call') return h('a', { class: 'cp-call', href: `tel:${a.tel}` }, svg('phone', 20), a.label);
   if (a.href === location.pathname) return null; // อยู่หน้านั้นแล้ว
   return h('a', { class: 'cp-link', href: a.href, ...(a.external ? { target: '_blank', rel: 'noopener' } : {}) }, a.label);

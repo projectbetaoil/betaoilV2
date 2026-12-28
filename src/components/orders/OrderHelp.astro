@@ -40,7 +40,8 @@ const { t } = useLang(Astro);
 </dialog>
 
 <script>
-  import { shop, brand } from '@/data/site';
+  import { shop } from '@/data/site';
+  import { lineUrl } from '@/lib/line';
   import { tx, isEn, lp } from '@/i18n/client';
   import { icon } from '@/lib/icons';
   import { cancel, askRefund } from '@/lib/orders-sync';
@@ -55,7 +56,6 @@ const { t } = useLang(Astro);
     const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e;
   };
   const fmtDay = (ms: number) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(ms);
-  const lineHref = (msg: string) => `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
   const within = EN ? shop.refundWithin.en : shop.refundWithin.th;
 
   const CANCEL_REASONS: [string, string][] = [
@@ -140,7 +140,7 @@ const { t } = useLang(Astro);
     if (r.note) { const n = el('blockquote', 'note'); n.append(el('small', '', tx('ข้อความจากร้าน', 'From the store')), el('span', '', r.note)); parts.push(n); }
     if (r.status !== 'refunded') {
       const a = el('a', 'ask', tx('สอบถามเรื่องคืนเงินทาง LINE', 'Ask about the refund on LINE')) as HTMLAnchorElement;
-      a.href = lineHref(tx(`สอบถามเรื่องคืนเงิน คำสั่งซื้อ ${o.id}`, `Question about the refund for order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
+      a.href = lineUrl(tx(`สอบถามเรื่องคืนเงิน คำสั่งซื้อ ${o.id}`, `Question about the refund for order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
       parts.push(a);
     }
     card.replaceChildren(...parts);
@@ -263,7 +263,7 @@ const { t } = useLang(Astro);
       const picked = (e.target as HTMLElement).closest('label'); if (picked) picked.after(save);
       if (msg) {
         const a = el('a', 'btn line sm', tx('ทักร้านทาง LINE', 'Message the store on LINE')) as HTMLAnchorElement;
-        a.href = lineHref(tx(`ขอแก้ไขคำสั่งซื้อ ${o.id}`, `I would like to change order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
+        a.href = lineUrl(tx(`ขอแก้ไขคำสั่งซื้อ ${o.id}`, `I would like to change order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
         a.addEventListener('click', () => track('cancel_saved', { reason: v }));
         save.replaceChildren(el('p', 'h', tx('ไม่ต้องยกเลิกก็ได้', 'You may not need to cancel')), el('p', '', msg), a);
         save.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -288,7 +288,7 @@ const { t } = useLang(Astro);
       parts.push(rs, field(tx('เล่ารายละเอียด', 'Details'), textarea('detail', tx('เช่น กล่องบุบ แคปซูลแตก 3 เม็ด', 'e.g. box dented, 3 capsules broken'), 500)));
       const photo = el('div', 'photo');
       const a = el('a', 'btn line sm', tx('ส่งรูปทาง LINE', 'Send photos on LINE')) as HTMLAnchorElement;
-      a.href = lineHref(tx(`ส่งรูปประกอบการแจ้งปัญหา คำสั่งซื้อ ${o.id}`, `Photos for my problem report, order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
+      a.href = lineUrl(tx(`ส่งรูปประกอบการแจ้งปัญหา คำสั่งซื้อ ${o.id}`, `Photos for my problem report, order ${o.id}`)); a.target = '_blank'; a.rel = 'noopener';
       photo.append(el('p', '', tx('มีรูปสินค้าหรือกล่องไหม ส่งทาง LINE ช่วยให้ร้านตรวจได้เร็วขึ้น', 'Have photos of the item or box? Sending them on LINE helps the store check faster.')), a);
       parts.push(photo);
     }
