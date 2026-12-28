@@ -12,7 +12,7 @@ const FR = { rbc: [0, 1, 2, 3, 4, 5], ldl: [6, 7], hdl: [8], tg: [9] };
 const VH = 2 * 20 * Math.tan((15 * Math.PI) / 180), CAMZ = 20;
 
 type G = 'rbc' | 'ldl' | 'hdl' | 'tg';
-type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number; sx?: number; sy?: number; sr?: number };
+type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number; sx?: number; sy?: number; sr?: number; gone?: number };
 
 export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolean; strong: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
@@ -47,6 +47,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   let pin: P | null = null; // อนุภาคที่ผู้ใช้แตะ (วงแหวนเกาะตัวนี้)
   // เรื่องเล่าสินค้า: เหมือน bloodScene.ts (LDL ลอยอย่างเดียว ไม่มีคราบ · share = สัดส่วนที่ยังลอยอยู่)
   let story = false, share = 1, shareT = 1, ringOn = true;
+  let clearX = -1, clearH = 0.2; // หัวสายน้ำมัน: เหมือน bloodScene.ts
   const setMode = (m: Mode, idx = -1) => {
     pin = idx >= 0 ? ps.find((p) => p.g === m && p.i === idx) ?? null : null;
     if (m === mode) { if (still) draw(0); return; }
@@ -166,7 +167,12 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
       if (!stuck && pqE > 0) { const L = lumen(p.x, pqE, sites()); yn = L.lo + ((yn / 1.1 + 1) / 2) * (L.hi - L.lo); } // บีบเข้าช่องที่เหลือ
       const yw = yn * (stuck ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
       const x = W / 2 + p.x * span() * ppw * f, y = H / 2 - yw * ppw * f;
-      const r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f * (p.g === 'ldl' && !stuck ? Math.min(1, Math.max(0, share * n.ldl - p.i)) : 1);
+      let r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f * (p.g === 'ldl' && !stuck ? Math.min(1, Math.max(0, share * n.ldl - p.i)) : 1);
+      if (p.g === 'ldl' && !stuck) {
+        const sx = x / W, sy = y / H, d = clearX <= 0 ? -1.4 : sx < clearX && Math.abs(sy - 0.5) < clearH ? 1.2 : sx > clearX + 0.04 ? -1.4 : 0;
+        p.gone = Math.min(1, Math.max(0, (p.gone ?? 0) + d * (still ? 9 : dt)));
+        r *= 1 - p.gone * p.gone * (3 - 2 * p.gone);
+      }
       p.sx = x; p.sy = y; p.sr = r;
       if (r < 0.5) { p.sx = undefined; continue; }
       if (!ready || x < -r * 2 || x > W + r * 2) continue;
@@ -219,7 +225,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   draw(0);
   return {
     setMode, pick,
-    story(st: { share: number; ring: boolean }) { story = true; shareT = st.share; ringOn = st.ring; if (still) { share = shareT; draw(0); } },
+    story(st: { share: number; ring: boolean; clear?: number; clearH?: number }) { story = true; shareT = st.share; ringOn = st.ring; clearX = st.clear ?? -1; clearH = st.clearH ?? 0.2; if (still) { share = shareT; draw(0); } },
     /** สถานะตอนนี้ (ความหนาคราบ + ความสว่างแต่ละชนิด) ให้ฉาก 3D รับช่วงต่อได้โดยไม่เริ่มใหม่ */
     state: () => ({ pq, level: { ...level }, share }),
     points: () => ps.filter((p) => p.sx !== undefined).map((p) => ({ mode: p.g as Mode, idx: p.i, x: p.sx!, y: p.sy!, r: p.sr! })),

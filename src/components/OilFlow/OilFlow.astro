@@ -1,0 +1,83 @@
+---
+import vessel from './vessel.webp';
+
+interface Props {
+  title?: string;
+  subtitle?: string;
+  eyebrow?: string;
+  scrollHeight?: number;
+  enable3D?: boolean;
+  showHint?: boolean;
+  class?: string;
+}
+const {
+  title = 'น้ำมันมะกอก',
+  subtitle = '',
+  eyebrow = 'BETA OIL',
+  scrollHeight = 300,
+  enable3D = true,
+  showHint = true,
+  class: className,
+} = Astro.props;
+const length = Math.max(150, Number.isFinite(scrollHeight) ? scrollHeight : 300);
+---
+<beta-oil-flow class={className} data-mode={enable3D ? 'auto' : 'canvas'}
+  style={`--oil-length:${length}svh`}>
+  <section aria-label={title || 'ภาพจำลองการไหลของน้ำมันมะกอก'}>
+    <figure style={`background-image:url("${vessel.src}")`} aria-hidden="true">
+      <canvas data-flat></canvas>
+      <canvas data-gl></canvas>
+      <canvas data-liquid></canvas>
+    </figure>
+    <div class="caption">
+      {eyebrow && <strong>{eyebrow}</strong>}
+      {title && <h2>{title}</h2>}
+      {subtitle && <p>{subtitle}</p>}
+    </div>
+    <div class="bottom">
+      {showHint && <div data-hint>↓ เลื่อนลงเพื่อดูน้ำมันมะกอกไหลผ่าน</div>}
+      <small>ภาพสมมติสำหรับตรวจงานออกแบบ<br/>ไม่ได้แสดงกลไกจริงหรือยืนยันผลการรักษา</small>
+    </div>
+  </section>
+</beta-oil-flow>
+<script>
+  import { mountOilFlow } from './mount.js';
+  if (!customElements.get('beta-oil-flow')) {
+    customElements.define('beta-oil-flow', class extends HTMLElement {
+      cleanup?: () => void;
+      connectedCallback() {
+        requestAnimationFrame(() => {
+          if (this.isConnected && !this.cleanup) this.cleanup = mountOilFlow(this);
+        });
+      }
+      disconnectedCallback() {
+        this.cleanup?.();
+        this.cleanup = undefined;
+      }
+    });
+  }
+</script>
+<style>
+  beta-oil-flow { display:block; height:var(--oil-length); background:#100406; color:#fff3dd; }
+  /* betaoil V2: เว้นที่ให้หัวเว็บ (--hdr ตั้งโดย syncHeaderVar) */
+  section { position:sticky; top:var(--hdr,0px); height:calc(100svh - var(--hdr,0px)); margin:0; padding:0; overflow:hidden;
+    isolation:isolate; text-align:center; font:16px/1.5 "Noto Sans Thai",sans-serif; }
+  figure, canvas { position:absolute; inset:0; width:100%; height:100%; margin:auto; pointer-events:none; }
+  figure { background:center/cover no-repeat; mask-image:linear-gradient(transparent,#000 30% 70%,transparent); }
+  canvas { transition:opacity .45s; }
+  [data-liquid] { height:50%; }
+  [data-gl],figure.ready [data-flat] { opacity:0; }
+  figure.ready [data-gl] { opacity:1; }
+  .caption,.bottom { position:absolute; width:100%; padding:0 14px; box-sizing:border-box; }
+  .caption { top:5%; }
+  .bottom { bottom:4%; }
+  strong { font:600 12px Arial; letter-spacing:3px; color:#efc682; }
+  h2 { font-size:clamp(31px,5vw,60px); margin:1vh 0 0; line-height:1.25; color:inherit; }
+  p { margin:4px 0; font-size:clamp(17px,2vw,24px); }
+  small { display:block; color:#d6c2bc; margin:6px auto 0; font-size:13px; }
+  [data-hint] { font-size:15px; color:#ffdf98; }
+  @media(max-aspect-ratio:1) { figure {height:min(66%,150vw)} .caption{top:10%} .bottom{bottom:7%} }
+  @media(max-height:540px) { .caption{top:2%} h2{font-size:23px;margin:0} .bottom{bottom:1%}
+    strong,[data-hint]{display:none} small{margin:0} }
+  @media(prefers-reduced-motion:reduce) { canvas {transition:none} }
+</style>

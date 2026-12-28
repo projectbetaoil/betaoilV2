@@ -343,9 +343,9 @@ export function designFor(lang: Lang) {
     },
     // ภาษาอังกฤษไม่มีขั้นสรรพคุณ (กฎ อย. ด้านบนของไฟล์) · BloodFlow ตัดขั้น claim ออกเองเมื่อเป็นภาษาอังกฤษ
     bloodStory: design.bloodStory.map((b) => ({ ...b, ...({
-      ldl: { tab: 'LDL', title: 'LDL “bad cholesterol” in the blood', text: 'Too much LDL in the blood lets cholesterol build up in artery walls. Have your blood fats checked as your doctor advises.' },
-      take: { tab: '1 a day', title: 'Take 1 BetaOil softgel a day', text: 'A golden softgel filled with plant oils, easy to take with water.' },
-      inside: { tab: 'Inside', title: 'What is inside', text: '3 plant oils with rice extract, phytosterol, vitamin C and vitamin E.' },
+      enter: { tab: 'In the blood', title: 'Into the bloodstream', text: 'LDL “bad cholesterol” floats in the blood · Illustration' },
+      oil: { tab: 'Oil', title: 'BetaOil’s oil flows with the blood', text: 'Illustration' },
+      inside: { tab: 'Inside', title: '3 plant oils', text: 'With rice extract, phytosterol, vitamin C and vitamin E.' },
       claim: {},
       care: { tab: 'Daily care', title: 'Take it alongside healthy habits', text: 'Watch your diet, exercise and keep your check-ups. If your doctor prescribed cholesterol medicine, keep taking it as prescribed.' },
     } as Record<string, object>)[b.key] })),
