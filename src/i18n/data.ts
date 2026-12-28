@@ -131,8 +131,9 @@ const footerEn = [
 const chatEn = {
   ...site.chat,
   name: 'Nong Nuch',
-  label: 'Ask Nong Nuch',
-  barLabel: 'Ask Nong Nuch',
+  label: 'Ask an expert',
+  labelLines: ['Ask an', 'expert'],
+  barLabel: 'Ask an expert',
   status: 'Automated assistant, 24/7',
   greet: 'Hi, I am Nong Nuch! Questions about BetaOil? Ask away, we reply instantly.',
   statusLine: 'Our team replies on LINE',

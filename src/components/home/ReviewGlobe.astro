@@ -457,11 +457,11 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-card { bottom: 10px; max-height: min(calc(100% - 20px), calc(100svh - 250px)); }
     .rg :global(.rg-hl) { font-size: 18px; }
     .rg-card :global(.rg-ph img) { max-height: 34svh; }
-    .rg-card :global(.rg-cnote) { padding-right: 92px; } /* เว้นที่ให้ปุ่มถามน้องนุช ไม่บังข้อความ */
+    .rg-card :global(.rg-cnote) { padding-right: 100px; } /* เว้นที่ให้ปุ่มแชต ไม่บังข้อความ */
   }
   @media (prefers-reduced-motion: reduce) { .rg-story[open] { animation: none; } }
   /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
-  @media (max-width: 379px) { .rg-key .rg-kl { left: 8px; padding: 7px 8px; } .rg-kl::before { margin-right: 5px; } .rg-kl::after { margin-left: 5px; } .rg-kl i { width: 8px; } } /* แถบสีไม่ชนปุ่มถามน้องนุช */
+  @media (max-width: 379px) { .rg-key .rg-kl { left: 8px; padding: 7px 8px; } .rg-kl::before { margin-right: 5px; } .rg-kl::after { margin-left: 5px; } .rg-kl i { width: 8px; } } /* แถบสีไม่ชนปุ่มแชต */
   @media (max-width: 379px) { .rg-ddb { padding: 0 12px; gap: 6px; } .rg-ddb .k { display: none; } .rg-ddb .v { white-space: nowrap; } }
   @media (max-width: 339px) { .rg-ctrl { gap: 6px; } .rg-dd { flex: 1 0 auto; } .rg-ddb { padding: 0 10px; } .rg-listbtn { padding: 0 9px; gap: 4px; font-size: 15px; } }
 </style>
