@@ -16,11 +16,16 @@ const fakes = [
   { img: 'listing-2', name: t('12.12 ซื้อ 1 แถม 1 Beta Oil 10 แคปซูล', '12.12 Buy 1 get 1 Beta Oil 10 capsules'), price: '฿683' },
 ];
 // ข่าวที่ระบุ BETA OIL ในรายการของกลาง (อ่านต้นข่าวซ้ำ 28 ธ.ค. 2569) กดแล้วเปิดป๊อปอัปอ่านในหน้าเดิม ไม่พาออกนอกเว็บ (เจ้าของขอ 28 ธ.ค. 2569)
-// ⚠ เป็นสรุปด้วยคำของเราเอง ไม่คัดลอกเนื้อข่าวหรือรูปของสำนักข่าว ไม่ใส่เรื่องตัวผู้ต้องหา และคงลิงก์ต้นฉบับไว้ให้ตรวจสอบ
+// ⚠ เป็นสรุปด้วยคำของเราเอง ไม่คัดลอกเนื้อข่าว ไม่ใส่เรื่องตัวผู้ต้องหา และคงลิงก์ต้นฉบับไว้ให้ตรวจสอบ
+// ⚠ img = ภาพหน้าปกของข่าวนั้นเอง (มีโลโก้สำนักข่าว) เบลอหน้าคนในไฟล์แล้ว เป็นลิขสิทธิ์ของสำนักข่าว ต้องบอกที่มาทุกครั้ง ห้ามใช้ภาพสร้างหรือภาพจากข่าวอื่นแทน
+// head = พาดหัวจริงตามต้นฉบับ ห้ามแต่งคำ
 const news = [
   {
     when: t('ต.ค. 2569', 'Oct 2026'), what: t('โกดังย่านหนองแขม ยึดของปลอมหลายยี่ห้อ รวม 26,117 ชิ้น', 'Nong Khaem warehouse: 26,117 fakes of several brands seized'),
     title: t('ตำรวจตรวจโกดังย่านหนองแขม', 'Police search a Nong Khaem warehouse'), src: t('เดลินิวส์', 'Daily News'), url: 'https://www.dailynews.co.th/news/6319984/',
+    img: 'news-dailynews', w: 640, h: 360, head: 'ทลายโกดังทุนจีนลอบขายผลิตภัณฑ์เสริมอาหาร-เครื่องสำอางปลอม ยึดอื้อ 2 หมื่นชิ้น ค่ากว่า 5 ล้าน',
+    alt: t('ภาพหน้าปกข่าวเดลินิวส์: เจ้าหน้าที่ตรวจเวย์โปรตีนปลอมในโกดัง มีคำว่า ปลอมแบรนด์ดัง', 'Daily News cover image: officers checking fake whey protein in a warehouse'),
+    note: t('ของในภาพเป็นยี่ห้ออื่นที่ยึดได้ในงานเดียวกัน เบลอหน้าคนไว้', 'The goods shown are other brands seized in the same raid. Faces are blurred.'),
     rows: [
       [t('วันที่ลงข่าว', 'Published'), t('31 ต.ค. 2569', '31 Oct 2026')],
       [t('สถานที่', 'Place'), t('โกดังเก็บและส่งสินค้า เขต\u2060หนองแขม กรุงเทพฯ', 'A storage and shipping warehouse in Nong Khaem, Bangkok')],
@@ -33,6 +38,10 @@ const news = [
   {
     when: t('พ.ค. 2568', 'May 2025'), what: t('โกดังสมุทรสาคร ยึดของปลอมหลายยี่ห้อ รวม 78,223 ชิ้น', 'Samut Sakhon warehouse: 78,223 fakes of several brands seized'),
     title: t('ตำรวจยึดของปลอมที่สมุทรสาคร', 'Police seize fakes in Samut Sakhon'), src: t('แนวหน้า', 'Naewna'), url: 'https://www.naewna.com/local/885190',
+    img: 'news-naewna', w: 640, h: 360, head: 'ทลายโกดังลับ! บุกจับสินค้าปลอม พบซ่อนสินค้าแบรนด์ดัง มูลค่ากว่า 50 ล้านบาท',
+    alt: t('ภาพหน้าปกข่าวแนวหน้า: ลังสินค้าปลอมในโกดัง มีคำว่า ทลายโกดังลับ', 'Naewna cover image: boxes of counterfeit goods in a warehouse'),
+    note: t('ของในภาพเป็นยี่ห้ออื่นที่ยึดได้ในงานเดียวกัน', 'The goods shown are other brands seized in the same raid.'),
+    gov: 'https://chainat.moc.go.th/th/content/category/detail/id/112/iid/105531',
     rows: [
       [t('วันที่ลงข่าว', 'Published'), t('19 พ.ค. 2568', '19 May 2025')],
       [t('สถานที่', 'Place'), t('บ้านและโกดังใน ต.พันท้ายนรสิงห์ อ.เมือง จ.สมุทรสาคร', 'A house and a warehouse in Phan Thai Norasing, Mueang district, Samut Sakhon')],
@@ -137,10 +146,14 @@ const news = [
       <div class="nh"><small>{t('สรุปข่าว', 'News summary')}</small><button type="button" class="nx" data-news-close><Icon name="x" size={22} stroke={2.6} />{t('ปิด', 'Close')}</button></div>
       <div class="ntx">
         <h3 id={`nws-${i}`} tabindex="-1">{n.title}</h3>
+        <figure class="clip">
+          <Pic dir="design/fake" name={n.img} w={n.w} h={n.h} sizes="(max-width: 719px) 92vw, 560px" alt={n.alt} />
+          <figcaption><small>{t('พาดหัวข่าวจริงจาก', 'Actual headline from')} {n.src}</small><b lang="th">{n.head}</b><span>{t('ภาพจากข่าว', 'Photo from')} {n.src} · {n.note}</span></figcaption>
+        </figure>
         <dl>{n.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <p class="hit"><b>{t('เกี่ยวกับ BETA OIL', 'About BETA OIL')}</b>{n.beta} {t('จำนวนข้างบนเป็นยอดรวมทุกยี่ห้อ ไม่ใช่ BETA OIL อย่างเดียว', 'The figure above is the total for all brands, not BETA OIL alone.')}</p>
         <p>{n.more}</p>
-        <p class="ref">{t('สรุปจากข่าว', 'Summarised from')} {n.src} · <a href={n.url} target="_blank" rel="noopener">{t('ดูข่าวต้นฉบับ', 'See the original report')} ↗</a></p>
+        <p class="ref">{t('สรุปจากข่าว', 'Summarised from')} {n.src} · <a href={n.url} target="_blank" rel="noopener">{t('ดูข่าวต้นฉบับ', 'See the original report')} ↗</a>{n.gov && <span>{t('กระทรวงพาณิชย์แจ้งยอดตรงกัน', 'The Ministry of Commerce gives the same figures')} <a href={n.gov} target="_blank" rel="noopener">{t('ดูประกาศ', 'See the notice')} ↗</a></span>}</p>
       </div>
       <div class="nf"><button type="button" class="btn" data-news-close>{t('ปิด', 'Close')}</button></div>
     </div>
@@ -255,6 +268,12 @@ const news = [
   .nx { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px 0 12px; border: 0; border-radius: 999px; background: #fff; color: #7d1210; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
   .ntx { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 6px; font-size: 18px; line-height: 1.55; }
   .ntx h3 { font-size: clamp(24px, 3vw, 30px); font-weight: 700; line-height: 1.35; outline: none; text-wrap: balance; }
+  .clip { overflow: hidden; margin: 14px 0 4px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #e3d8c2; }
+  .clip :global(img) { display: block; width: 100%; height: auto; }
+  .clip figcaption { display: grid; gap: 4px; margin: 0; padding: 12px 16px 14px; border-left: 5px solid #c4150b; color: var(--color-ink); line-height: 1.45; text-align: left; }
+  .clip small { font-size: 16px; font-weight: 700; color: #b3170c; }
+  .clip b { font-size: 18px; text-wrap: balance; }
+  .clip span { font-size: 16px; color: #5a4f3d; }
   .ntx dl { margin: 8px 0 0; }
   .ntx dl div { padding: 9px 0; border-bottom: 1px solid #ece4d2; }
   .ntx dt { font-size: 16px; color: #6b5d45; }
@@ -263,6 +282,7 @@ const news = [
   .hit { padding: 12px 16px; border-radius: 14px; background: #fdecea; }
   .hit b { display: block; color: #b3170c; }
   .ntx .ref { font-size: 16px; color: #5a4f3d; }
+  .ref span { display: block; }
   .ref a { display: inline-block; padding: 12px 0; color: inherit; text-underline-offset: 4px; }
   .nf { padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 #ece4d2; }
   .nf .btn { width: 100%; background: #efe3c8; color: var(--color-ink); min-height: 54px; font-size: 20px; font-weight: 700; }
