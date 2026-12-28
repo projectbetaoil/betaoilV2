@@ -331,6 +331,7 @@ test('หน้าคำสั่งซื้อที่เปิดค้า�
   await page.locator('[data-r-h]', { hasText: 'กำลังเดินทางไปหาคุณ' }).waitFor();
   assert.equal(await text(page, '[data-d-pay]'), 'พร้อมเพย์ / โอนเงิน · ชำระแล้ว');
   assert.equal(await text(page, '[data-r-s]'), 'Flash Express TH123');
+  assert.equal(await text(page, '[data-d-tl] li:last-child'), 'ได้รับสินค้า');
 
   // จบแล้ว: เลิกถามร้าน
   row.status = 'delivered';
@@ -338,6 +339,21 @@ test('หน้าคำสั่งซื้อที่เปิดค้า�
   await page.locator('[data-r-h]', { hasText: 'ได้รับสินค้าแล้ว' }).waitFor();
   const n = asked; await page.clock.runFor(60000);
   assert.equal(asked, n);
+});
+
+test('ค้นด้วยเลขกับเบอร์จากเครื่องอื่น แล้วสถานะยังตามร้านเอง', async (t) => {
+  const { page } = await open(t, '/orders/', (r) => json(r, {}), null);
+  const row = { order_no: 'BO-24A7K9', token: '00000000-0000-4000-8000-000000000001', status: 'new', payment_method: 'cod', payment_status: 'unpaid', total: 690, province: 'กรุงเทพมหานคร', created_at: '2026-12-28T08:00:00Z', items: [] };
+  await page.route('**/rpc/track_order', (r) => json(r, row));
+  await page.route('**/rpc/track_orders', (r) => json(r, [row]));
+  await page.clock.install();
+  await page.reload();
+  await page.fill('#lk-id', row.order_no); await page.fill('#lk-tel', '0812345678');
+  await page.locator('[data-look] button[type=submit]').click();
+  await page.locator('[data-r-h]', { hasText: 'รอ' }).waitFor();
+  row.status = 'packing';
+  await page.clock.runFor(15000);
+  await page.locator('[data-r-h]', { hasText: 'แพ็กเรียบร้อย' }).waitFor({ timeout: 5000 });
 });
 
 test('ชุดแนะนำในตะกร้า: เปลี่ยน BetaOil เป็นชุดใหญ่ขึ้น ไม่ใช่เพิ่มอีกชุด และเลิกทำได้', async (t) => {

@@ -41,7 +41,6 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
     canRefund: !!r.can_refund,
     refundUntil: ms(r.refund_until),
     courier: r.courier_status ?? undefined,
-    autoDeliverAt: ms(r.auto_deliver_at),
     cancelledBy: r.cancelled_by ?? undefined,
     refund: r.refund_status
       ? { status: r.refund_status, reason: r.refund_reason ?? undefined, note: r.refund_note ?? undefined, at: ms(r.refund_requested_at), updatedAt: ms(r.refund_updated_at) }
@@ -65,8 +64,9 @@ export const syncAll = (lang: 'th' | 'en' = 'th') => (busy ??= (async () => {
     const now = new Map(list().map((o) => [o.id, o]));
     const next = got.flatMap((r) => { const o = now.get(r.order_no); if (!o) return []; const n = merge(r, o, lang); return same(n, o) ? [] : [n]; });
     if (next.length) putMany(next);
-  } catch { /* เน็ตหลุด: ใช้ข้อมูลเดิมในเครื่อง */ } finally { busy = null; }
-})());
+  } catch { /* เน็ตหลุด: ใช้ข้อมูลเดิมในเครื่อง */ }
+  // .finally ทำงานหลัง busy ถูกตั้งค่าเสมอ (ถ้าล้างในฟังก์ชัน ตอนยังไม่มีออเดอร์จะล้างก่อนตั้ง แล้วค้างไม่ถามร้านอีกเลย)
+})().finally(() => { busy = null; }));
 
 const REFRESH_MS = 15000;
 /** ร้านยังเปลี่ยนอะไรได้อีก: ยังไม่จบ หรือรอคืนเงินอยู่ */

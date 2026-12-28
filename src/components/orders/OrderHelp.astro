@@ -20,7 +20,6 @@ const { t } = useLang(Astro);
       <span class="tx"><strong data-oh-refund-h></strong><small data-oh-refund-s></small></span>
       <Icon name="chevron-right" size={18} />
     </button>
-    <p class="oh-locked" data-oh-locked hidden><Icon name="info" size={16} /><span></span></p>
   </div>
 </div>
 
@@ -88,7 +87,6 @@ const { t } = useLang(Astro);
   const card = q('[data-oh-card]');
   const bCancel = q<HTMLButtonElement>('[data-oh-open="cancel"]');
   const bRefund = q<HTMLButtonElement>('[data-oh-open="refund"]');
-  const locked = q('[data-oh-locked]');
   const sheet = q<HTMLDialogElement>('[data-oh-sheet]');
   const form = q<HTMLFormElement>('[data-oh-form]');
   const body = q('[data-oh-body]');
@@ -159,13 +157,7 @@ const { t } = useLang(Astro);
         ? tx('คุณชำระเงินแล้ว แจ้งบัญชีรับเงินคืน', 'You already paid. Tell us where to send it.')
         : o.refundUntil ? tx(`แจ้งได้ถึง ${fmtDay(o.refundUntil)}`, `Available until ${fmtDay(o.refundUntil)}`) : '';
     }
-    // ยกเลิกไม่ได้แล้ว (แพ็ก/ส่งแล้ว): บอกเหตุผล + ทางออก แทนที่จะซ่อนเงียบๆ
-    const lockMsg = (o.status === 'packed' || o.status === 'shipped') && !o.refund
-      ? tx('ร้านเริ่มแพ็กหรือส่งสินค้าแล้ว จึงยกเลิกเองไม่ได้ ถ้าจำเป็นทักร้านทาง LINE ได้ หลังได้รับสินค้าแจ้งปัญหาหรือขอคืนเงินได้ที่หน้านี้',
-        'The store has started packing or shipping, so you can no longer cancel here. Message the store on LINE if needed. After delivery you can report a problem here.')
-      : '';
-    locked.hidden = !lockMsg; q('span', locked).textContent = lockMsg;
-    root.querySelector('.oh-acts')!.toggleAttribute('hidden', bCancel.hidden && bRefund.hidden && locked.hidden);
+    root.querySelector('.oh-acts')!.toggleAttribute('hidden', bCancel.hidden && bRefund.hidden);
   };
   addEventListener('order:show', (e) => draw((e as CustomEvent<Order | null>).detail));
 
@@ -387,8 +379,6 @@ const { t } = useLang(Astro);
   .oh-btn strong { font-size: 18px; }
   .oh-btn small { font-size: 16px; color: var(--muted); }
   .oh-btn > :global(svg:last-child) { flex: none; color: #9b958a; }
-  .oh-locked { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--color-cream); font-size: 16px; color: var(--muted); }
-  .oh-locked :global(svg) { flex: none; margin-top: 3px; }
 
   .oh-card { padding: 16px; border-radius: var(--radius-lg, 20px); background: #fdf6e7; border: 1px solid #efdcb4; }
   .oh-card.muted { background: #f6f4ef; border-color: var(--line); }
