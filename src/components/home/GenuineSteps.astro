@@ -57,7 +57,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
         </ol>
       </div>
       <div class="side">
-        <div class="rhead"><small>HOPEFUL | RELIFE · {t(`เช็กของแท้ ${n} จุด`, `${n} checks for a genuine box`)}</small><h2 id="real-h">{t('ระวังสินค้าปลอม!', 'Beware of fakes!')}</h2><p class="still">{t('พลิกดูทีละจุด ก่อนทานทุกกล่อง', 'Check each point before you open every box')}</p><p class="tip">{t(<><strong>กดเลขไหนก็ได้</strong><span class="sw"> หรือปัดรูป</span> ดูได้ทันที</>, <><strong>Tap any number</strong><span class="sw"> or swipe the photo</span></>)}</p></div>
+        <div class="rhead"><small>HOPEFUL | RELIFE · {t(`เช็กของแท้ ${n} จุด`, `${n} checks for a genuine box`)}</small><h2 id="real-h">{t('ระวังสินค้าปลอม!', 'Beware of fakes!')}</h2><p class="still">{t('พลิกดูทีละจุด ก่อนทานทุกกล่อง', 'Check each point before you open every box')}</p><div class="tip"><span>{t(<>กดเลข<span class="sw">หรือปัดรูป</span>ได้เลย</>, <>Tap a number<span class="sw"> or swipe</span></>)}</span><button type="button" class="skip" data-skip><span class="fw">{t(`ข้ามไปเลข ${n}`, `Skip to ${n}`)} »</span><span class="bk">« {t('กลับไปเลข 1', 'Back to 1')}</span></button></div></div>
         <nav class="rnav" aria-label={t('จุดเช็กของแท้', 'Genuine checks')}>
           {genuineSteps.map((s, i) => <button type="button" data-go={i}><b>{i + 1}</b><span>{s.short}</span></button>)}
         </nav>
@@ -272,6 +272,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
       slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('out', k === prev); s.classList.toggle('back', k < i); s.inert = k !== i; });
       capEls.forEach((c, k) => { c.classList.toggle('on', k === i); c.inert = k !== i; });
       navs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k !== i && seen.has(k)); b.classList.toggle('next', k === next); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      sec.classList.toggle('last', i === n - 1);
       pager[0].disabled = i === 0; pager[1].disabled = i === n - 1;
       slack();
     };
@@ -279,6 +280,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     new ResizeObserver(slack).observe(caps);
     new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(nav);
     nav.addEventListener('click', (ev) => { const b = (ev.target as Element).closest<HTMLElement>('[data-go]'); if (b) set(+b.dataset.go!); });
+    sec.querySelector('[data-skip]')!.addEventListener('click', () => set(cur === n - 1 ? 0 : n - 1));
     nav.addEventListener('keydown', (ev) => {
       const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
       if (d && navs[cur + d]) { ev.preventDefault(); set(cur + d); navs[cur].focus(); }
@@ -332,8 +334,13 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   .cap em, .caps em { display: inline-block; }
   /* บอกว่าเลขกดได้: บรรทัดใต้หัวข้อ (เมื่อมีแถบเลข) + แสงเหลืองกระเพื่อมที่เลขถัดไปที่ยังไม่ได้ดู */
   .rhead .tip, .anim .rhead .still { display: none; }
-  .anim .rhead .tip { display: block; }
-  .rhead strong { font-weight: 700; }
+  .anim .rhead .tip { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; font-size: clamp(17px, 1.6vw, 20px); }
+  /* ปุ่มข้ามไปจุดสุดท้าย · อยู่จุดสุดท้ายแล้วเปลี่ยนเป็นปุ่มกลับไปจุดแรก */
+  .skip { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .skip:active { transform: scale(.97); }
+  .skip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .skip .bk, .last .skip .fw { display: none; }
+  .last .skip .bk { display: inline; }
   .rnav b { position: relative; box-shadow: 0 3px 8px -2px rgb(90 62 10 / .4); }
   .rnav button::after { content: ''; position: absolute; inset: -10px 0; } /* พื้นที่กดสูงขึ้น นิ้วกดง่าย */
   .live .rnav .next b::before { content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: 50%; background: #ffbf00; animation: tapme 1.8s ease-out infinite; }
@@ -387,13 +394,14 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     .anim .cap.many > i { display: none; } /* ปุ่มสลับแทนบรรทัดชื่อจุด รูปจะได้ไม่เล็กลง */
   }
   @media (max-height: 700px) and (orientation: portrait) { .anim .rhead small { display: none; } }
-  @media (max-height: 600px) and (orientation: portrait) { .anim .rhead .tip, .anim .rnav span { display: none; } }
+  @media (max-height: 600px) and (orientation: portrait) { .anim .rnav span { display: none; } .anim .pin { height: calc(100svh - var(--hdr, 0px) + 48px); } }
 
   /* จอกว้าง/แนวนอน: รูปใหญ่ด้านซ้าย ข้อความด้านขวา */
   @media (min-width: 720px) and (min-aspect-ratio: 5/4) {
     .anim .pin { grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'stage side'; column-gap: clamp(16px, 3vw, 56px); padding: 0 max(4vw, calc((100vw - 1320px) / 2)); }
     .anim .side { display: flex; flex-direction: column; justify-content: center; grid-area: side; min-height: 0; }
     .anim .rhead { text-align: left; padding: 0; }
+    .anim .rhead .tip { justify-content: flex-start; }
     .anim .rhead h2 { font-size: var(--size-h2); }
     .anim .rnav { margin: clamp(14px, 4svh, 36px) 0 0; padding: 0; width: 100%; }
     .anim .rnav::before { left: calc(100% / (var(--n) * 2)); }
@@ -412,7 +420,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   /* มือถือแนวนอน: ซ่อนรายละเอียดรอง */
   @media (orientation: landscape) and (max-height: 520px) {
     .anim .pin { height: 330px; } .anim .card { width: min(100cqw - 24px, (100cqh - 32px) * var(--ar)); }
-    .anim .rhead small, .anim .rhead .tip, .anim .rnav span, .anim .cap span, .anim .cap.many > i { display: none; }
+    .anim .rhead small, .anim .rhead .tip > span, .anim .rnav span, .anim .cap span, .anim .cap.many > i { display: none; }
     .anim .rhead h2 { font-size: 24px; } .anim .cap b { font-size: 18px; } .anim .cap { padding: 10px 14px; } .anim .pager { display: none; }
     .anim .rnav, .anim .caps { margin-top: 8px; padding-top: 0; }
     .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before { top: 11px; }
