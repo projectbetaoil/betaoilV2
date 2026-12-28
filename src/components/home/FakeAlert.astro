@@ -153,7 +153,7 @@ const news = [
         <dl>{n.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <p class="hit"><b>{t('เกี่ยวกับ BETA OIL', 'About BETA OIL')}</b>{n.beta} {t('จำนวนข้างบนเป็นยอดรวมทุกยี่ห้อ ไม่ใช่ BETA OIL อย่างเดียว', 'The figure above is the total for all brands, not BETA OIL alone.')}</p>
         <p>{n.more}</p>
-        <p class="ref">{t('สรุปจากข่าว', 'Summarised from')} {n.src} · <a href={n.url} target="_blank" rel="noopener">{t('ดูข่าวต้นฉบับ', 'See the original report')} ↗</a>{n.gov && <span>{t('กระทรวงพาณิชย์แจ้งจำนวนและมูลค่าตรงกัน', 'The Ministry of Commerce gives the same figures')} <a href={n.gov} target="_blank" rel="noopener">{t('ดูประกาศ', 'See the notice')} ↗</a></span>}</p>
+        <p class="ref">{t('สรุปจากข่าว', 'Summarised from')} {n.src} · <a href={n.url} target="_blank" rel="noopener">{t('ดูข่าวต้นฉบับ', 'See the original report')} ↗</a>{n.gov && <span>{t('กระทรวงพาณิชย์แจ้งยอดตรงกัน', 'The Ministry of Commerce gives the same figures')} <a href={n.gov} target="_blank" rel="noopener">{t('ดูประกาศ', 'See the notice')} ↗</a></span>}</p>
       </div>
       <div class="nf"><button type="button" class="btn" data-news-close>{t('ปิด', 'Close')}</button></div>
     </div>
