@@ -2,7 +2,7 @@
 import { shop } from '@/data/site';
 import { findSku } from '@/data/catalog';
 import { list, putMany, isDone, type Order, type OrderStatus } from '@/lib/orders';
-import { trackOrders, trackByPhone, cancelOrder, requestRefund, type PublicOrder, type DbStatus } from '@/lib/backend';
+import { trackOrders, trackByPhone, cancelOrder, requestRefund, confirmReceived, type PublicOrder, type DbStatus } from '@/lib/backend';
 import { baht } from '@/lib/cart';
 
 export const enabled = shop.recordOrders;
@@ -10,7 +10,7 @@ export const enabled = shop.recordOrders;
 const MAP: Record<DbStatus, OrderStatus> = { new: 'placed', confirmed: 'confirmed', packing: 'packed', shipped: 'shipped', delivered: 'delivered', cancelled: 'cancelled' };
 const ms = (s: string | null | undefined) => (s ? Date.parse(s) : undefined);
 
-/** รวมข้อมูลจากร้านเข้ากับของในเครื่อง: สถานะจากร้านชนะ ยกเว้นลูกค้ากด "ได้รับแล้ว" เองระหว่างที่ร้านยังไม่อัปเดต */
+/** รวมข้อมูลจากร้านเข้ากับของในเครื่อง: สถานะจากร้านชนะ ยกเว้นออเดอร์ที่ลูกค้าเคยกด "ได้รับแล้ว" ตอนปุ่มยังเปลี่ยนแค่ในเครื่อง (ก่อน 28 ธ.ค. 2569) */
 export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = 'th'): Order => {
   const remote = MAP[r.status];
   const keepReceived = local?.receivedAt && local.status === 'delivered' && remote !== 'cancelled' && remote !== 'delivered';
@@ -31,7 +31,6 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
     pay: r.payment_method,
     province: r.province,
     status: keepReceived ? 'delivered' : remote,
-    prev: keepReceived ? remote : local?.prev,
     tracking: r.tracking_no ?? undefined,
     carrier: r.carrier ?? undefined,
     token: r.token,
@@ -60,7 +59,7 @@ export const syncAll = (lang: 'th' | 'en' = 'th') => (busy ??= (async () => {
     const mine = list().filter((o) => o.token);
     if (!mine.length) return;
     const got = await trackOrders(mine.map((o) => ({ no: o.id, token: o.token! })));
-    // อ่านในเครื่องใหม่หลังได้คำตอบ: ระหว่างรอ ลูกค้าอาจลบหรือกดได้รับแล้ว · เขียนเฉพาะออเดอร์ที่เปลี่ยน หน้าจอไม่วาดซ้ำทุกรอบ
+    // อ่านในเครื่องใหม่หลังได้คำตอบ: ระหว่างรอ ลูกค้าอาจสั่งเพิ่มหรือกดได้รับแล้ว · เขียนเฉพาะออเดอร์ที่เปลี่ยน หน้าจอไม่วาดซ้ำทุกรอบ
     const now = new Map(list().map((o) => [o.id, o]));
     const next = got.flatMap((r) => { const o = now.get(r.order_no); if (!o) return []; const n = merge(r, o, lang); return same(n, o) ? [] : [n]; });
     if (next.length) putMany(next);
@@ -88,6 +87,11 @@ export const lookupPhone = async (phone: string) => (await trackByPhone(phone)).
 /** ยกเลิกเอง: สำเร็จแล้วอัปเดตในเครื่องทันที (หน้าแสดงสถานะใหม่จาก onChange) */
 export const cancel = async (o: Order, reason: string, detail: string | null, account: string | null, lang: 'th' | 'en' = 'th') => {
   const r = await cancelOrder(o.id, o.token!, reason, detail, account);
+  const n = merge(r, o, lang); putMany([n]); return n;
+};
+/** ได้รับสินค้าแล้ว: ร้านเห็นทันที และเปิดให้แจ้งปัญหา/ขอคืนเงินได้ */
+export const received = async (o: Order, lang: 'th' | 'en' = 'th') => {
+  const r = await confirmReceived(o.id, o.token!);
   const n = merge(r, o, lang); putMany([n]); return n;
 };
 /** ขอคืนเงิน / แจ้งปัญหาสินค้า */

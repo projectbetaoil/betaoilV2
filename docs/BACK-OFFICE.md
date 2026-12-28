@@ -83,6 +83,7 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
 - **ขอคืนเงิน / แจ้งปัญหา:** ออเดอร์ที่ยกเลิกหลังจ่ายเงิน หรือได้รับสินค้าแล้วไม่เกิน `shop_settings.refund_days` วัน (ค่าเริ่มต้น 7) ขอได้ครั้งเดียวต่อออเดอร์
 - **แอดมิน:** แท็บ "คำขอคืนเงิน" ใน /admin/ → อนุมัติ / โอนคืนแล้ว / ไม่อนุมัติ (ต้องใส่เหตุผล) ข้อความถึงลูกค้าขึ้นในหน้าติดตาม
   แอดมินยกเลิกออเดอร์ที่จ่ายแล้ว = เปิดคำขอคืนเงินให้เอง (กันลืมคืน)
+- **ลูกค้ากด "ได้รับสินค้าแล้ว":** ได้เมื่อร้านส่งของแล้ว มีกล่องถามยืนยัน ย้อนกลับไม่ได้ ออเดอร์ในหน้าแอดมินเป็น "ได้รับแล้ว" ทันที และเริ่มนับวันขอคืนเงิน (`customer_confirm_received`) ถ้าลูกค้าไม่กด ระบบปิดให้เองตามหัวข้อก่อนหน้า
 - **PDPA:** เลขบัญชีลูกค้าเห็นเฉพาะแอดมิน และถูกลบทิ้งเมื่อคืนเงินแล้วหรือไม่อนุมัติ
 - ระยะเวลาโอนคืนที่บอกลูกค้า: `shop.refundWithin` ใน `src/data/site.ts` (TODO: ร้านยืนยัน)
 
@@ -99,13 +100,13 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
    และปิดการสมัครเอง: Authentication > Sign In / Providers > ปิด "Allow new users to sign up"
 3. **ตั้งค่าร้าน**: Table editor > `shop_settings` (ค่าส่ง, ยอดส่งฟรี, ค่าเก็บปลายทาง) ให้ตรงกับ `shop` ใน `src/data/site.ts` · ตั้งสต็อกได้ที่ `/admin/` แท็บสต็อก (ว่าง = ไม่นับ)
 4. **เปิดฝั่งเว็บ**: `shop.recordOrders = true` ใน `src/data/site.ts` แล้ว deploy
-5. **แจ้งเตือนเข้ากลุ่ม Lark** (เปิดแล้ว 24 ธ.ค. 2569 กลุ่ม "Project Beta Oil")
-   - Edge Function `order-worker` ถูกเรียกทุก 1 นาทีโดย pg_cron · ลิงก์ webhook เก็บใน Supabase Vault ชื่อ `lark_webhook_url` (แชตน้องนุชใช้ตัวเดียวกัน) ห้ามใส่ใน repo
+5. **แจ้งเตือนเข้ากลุ่ม Lark** (ตั้งแต่ 28 ธ.ค. 2569 เข้ากลุ่ม "Order - betaoil.com" ผ่านบอทน้องแนน เดิมเข้ากลุ่ม "Project Beta Oil")
+   - Edge Function `order-worker` ถูกเรียกทุก 1 นาทีโดย pg_cron · ลิงก์ webhook ของกลุ่มออเดอร์เก็บใน Supabase Vault ชื่อ `lark_order_webhook_url` (ไม่ตั้ง = ใช้ `lark_webhook_url` ซึ่งเป็นของแชตหน้าเว็บ) ห้ามใส่ใน repo
    - ออเดอร์ใหม่ใช้แบบข้อความที่ร้านกำหนด (`domain/messages.ts`) มีชื่อ เบอร์ ที่อยู่ลูกค้า: **คนในกลุ่มต้องเป็นทีมงานเท่านั้น** ข้อความอื่นไม่มีข้อมูลลูกค้า
    - สลิป: ลูกค้าแนบในหน้า `/orders/` หลังโอน แล้วกลุ่มได้ข้อความออเดอร์เดิมอีกครั้งพร้อมสลิป · ปกติเป็นลิงก์เปิดรูป (ใช้ได้ 30 วัน)
    - ให้รูปสลิปขึ้นในกลุ่มเลย: สร้างแอปใน Lark Developer Console (องค์กรเดียวกับกลุ่ม) เปิดสิทธิ์อัปโหลดรูป (`im:resource`) แล้วเก็บ `lark_app_id` และ `lark_app_secret` ใน Vault
    - ลำดับขึ้นระบบ: migration `order_alert_format_slip` ก่อน แล้ว deploy `order-worker` แล้วจึงขึ้นหน้าเว็บ
-   - เปลี่ยนกลุ่ม: `select vault.update_secret((select id from vault.secrets where name = 'lark_webhook_url'), '<ลิงก์ใหม่>');`
+   - เปลี่ยนกลุ่ม: `select vault.update_secret((select id from vault.secrets where name = 'lark_order_webhook_url'), '<ลิงก์ใหม่>');`
    - แก้โค้ดแล้ว deploy ใหม่: `supabase functions deploy order-worker --no-verify-jwt` (ฟังก์ชันตรวจรหัส `order_worker_secret` เอง)
    - ตั้งบนโปรเจกต์ใหม่: `supabase/drafts/order_worker_cron.sql`
    - เพิ่มช่องทาง LINE หรือ webhook อื่น: ใส่ secrets ของ Edge Function ตามรายการบนหัว `order-worker/index.ts`

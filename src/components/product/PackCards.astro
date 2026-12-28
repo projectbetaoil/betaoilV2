@@ -1,0 +1,163 @@
+---
+// การ์ดเลือกชุดแบบปัด ใช้ร่วมกันที่หน้าแรก (Shop.astro) และหน้าสินค้าทุกตัว (ProductHero.astro) · แก้ที่นี่ที่เดียวเปลี่ยนทั้งสองหน้า
+// - ใบกลางใหญ่ มีลูกศรและจุด ปัดซ้ายขวาได้ · wide = จอคอมเห็นครบทุกใบเรียงกัน (หน้าแรก) ไม่ใส่ = ปัดทุกขนาดจอ (หน้าสินค้า อยู่ในคอลัมน์แคบ)
+// - แต่ละการ์ดเลือกจำนวนชุดและใส่ตะกร้าได้ในใบเดียว: ตัวเลขข้างปุ่ม − + คือจำนวน "ชุด" และมีบรรทัดบอกว่ารวมกี่กล่อง (ทีมเคยแจ้งว่าแยกชุดกับกล่องไม่ออก)
+// - ราคาและจำนวนชุดมาจาก src/data/site.ts (BetaOil) และ src/data/products.ts (สินค้าอื่น) ไม่พิมพ์ราคาซ้ำในไฟล์นี้
+//   ⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง (คำสั่งร้าน ธ.ค. 2569) · ราคาเต็มของชุดใหญ่ = ราคา 1 กล่อง × จำนวนกล่อง
+// - ป้าย: badge ที่ร้านตั้ง = ป้ายเด่น · BetaOil ชุดอื่นใช้ LABEL (ร้านแจ้ง 27 ธ.ค. 2569) · สินค้าอื่นชุดที่ราคาต่อหน่วยต่ำสุดได้ "คุ้มที่สุด"
+// - ภาพ BetaOil: set-N-* จากต้นแบบของร้าน จำนวนกล่องในภาพตรงกับชุดที่ขาย · สินค้าอื่นใช้ packImages
+// การทำงานอยู่ที่ src/lib/pack-cards.ts (หน้าที่ใช้ต้องเรียก initPackCards เอง)
+import { skuOf } from '@/data/catalog';
+import type { ShopProduct } from '@/data/products';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+interface Props { item?: ShopProduct; start?: number; wide?: boolean } // ไม่ส่ง item = BetaOil
+const { item, start = 0, wide = false } = Astro.props;
+const { lang, t, locale } = useLang(Astro);
+const { product, shop } = siteFor(lang);
+const isBeta = !item || item.slug === product.slug;
+const slug = isBeta ? product.slug : item!.slug;
+const name = isBeta ? t('เบต้า ออยล์', 'BetaOil') : item!.shortName;
+const unit = isBeta ? 'กล่อง' : item!.unit;
+const packs = (isBeta ? product.packs : item!.packs).filter((p) => p.price != null);
+type Pack = (typeof packs)[number];
+const base = packs.find((p) => p.boxes === 1)?.price ?? null;
+const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 เม็ด วันละ 1 เม็ด (จำนวนเม็ด = จำนวนวัน) · ร้านให้เรียก "ซอฟต์เจล" ไม่ใช่ "แคปซูล"
+const money = (n: number) => `฿${Math.round(n).toLocaleString(locale)}`;
+const full = (p: Pack) => { const w = p.boxes === 1 ? p.compareAt : base ? base * p.boxes : null; return w && w > p.price! ? w : null; };
+const boxes = (n: number) => t(`${n} ${unit}`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
+const LABEL: Record<number, string> = { 1: t('ชุดทดลอง', 'Trial set'), 8: t('ชุดแนะนำ', 'Recommended'), 15: t('ชุดสุดคุ้ม', 'Great value') };
+const best = packs.length > 2 ? packs.reduce((a, b) => (b.price! * a.boxes < a.price! * b.boxes ? b : a)) : null; // ใช้เลือกป้ายเท่านั้น ไม่แสดงตัวเลข
+const tag = (p: Pack) => (isBeta ? LABEL[p.boxes] : p === best ? t('คุ้มที่สุด', 'Best value') : undefined);
+// ปริมาณรวมของชุด: สินค้าอื่นคูณจากฉลาก (contents เช่น '10 แคปซูล × 500 มก.') อ่านไม่ออกหรือไม่ได้ใส่ไว้ = ไม่แสดง
+const each = isBeta ? null : item!.contents.match(/^(\d+) ([ก-๙]+)/);
+const gel = (n: number) => (isBeta
+  ? [t(`${n * CAPS_PER_BOX} ซอฟต์เจล`, `${n * CAPS_PER_BOX} softgels`), t(`กินได้ ${n * CAPS_PER_BOX} วัน`, `for ${n * CAPS_PER_BOX} days`)]
+  : each ? [`${(n * Number(each[1])).toLocaleString(locale)} ${each[2]}`] : []);
+const SET: Record<number, [number, number]> = { 1: [475, 351], 4: [516, 382], 8: [660, 300], 15: [646, 435], 24: [671, 360] }; // ขนาดจริงของภาพ set-N-full
+const img = (n: number) => `/images/product/set-${n}-full`;
+---
+<div class="sets" data-pack-cards data-max={shop.maxQty} data-start={start} data-unit={unit} data-wide={wide ? '' : undefined}>
+  <slot />
+  <div class="car">
+    <ul class="row" data-row>
+      {packs.map((p, i) => (
+        <li class:list={['cd', { on: i === start }]} data-card data-sku={skuOf(slug, p.boxes)} data-price={p.price} data-boxes={p.boxes} data-full={full(p) ?? undefined} data-label={p.label}>
+          {p.badge ? <em class="tag">{p.badge}</em> : tag(p) && <em class="tag alt">{tag(p)}</em>}
+          <button type="button" class="fav" data-fav aria-pressed="false" aria-label={t(`ถูกใจชุด ${boxes(p.boxes)}`, `Like the set of ${boxes(p.boxes)}`)}>
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-6.9 4.8 4.8 0 0 1 6.8 0l.6.6.6-.6a4.8 4.8 0 0 1 6.8 0 4.9 4.9 0 0 1 0 6.9Z" /></svg>
+          </button>
+          <picture class="im">
+            {isBeta && <source type="image/avif" srcset={`${img(p.boxes)}.avif`} />}
+            <img src={isBeta ? `${img(p.boxes)}.webp` : item!.packImages?.[p.boxes] ?? item!.image} width={isBeta ? SET[p.boxes]?.[0] : 800} height={isBeta ? SET[p.boxes]?.[1] : 800} alt="" loading="lazy" decoding="async" />
+          </picture>
+          <h3><span>{name}</span> {t(`ชุด ${boxes(p.boxes)}`, `Set of ${boxes(p.boxes)}`)}</h3>
+          {gel(p.boxes).length > 0 && <p class="gel">{gel(p.boxes).map((x, k) => <>{k > 0 && ' '}<span class="nb">{x}</span></>)}</p>}
+          <div class="buy">
+            <div class="qty" role="group" aria-label={t(`จำนวนชุด (ชุดละ ${boxes(p.boxes)})`, `Number of sets (${boxes(p.boxes)} each)`)}>
+              <button type="button" data-q="-1" disabled aria-label={t('ลดจำนวนชุด', 'Fewer sets')}>−</button>
+              <span class="qn"><output>1</output> <span data-unit>{t('ชุด', 'set')}</span></span>
+              <button type="button" data-q="1" aria-label={t('เพิ่มจำนวนชุด', 'More sets')}>+</button>
+            </div>
+            <p class="sum" aria-live="polite" data-sum>{t(`รวม ${boxes(p.boxes)}`, `${boxes(p.boxes)} total`)}</p>
+            <p class="fu">{full(p) != null && <><span>{p.boxes === 1 ? t(`ราคาพิมพ์บน${unit}`, 'Printed box price') : t('ราคาเต็ม', 'Full price')}</span> <s data-ft>{money(full(p)!)}</s></>}</p>
+            <div class="act">
+            <p class="pr"><b data-total>{money(p.price!)}</b></p>
+            <button type="button" class="add" data-add>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.2l2-8H6.2" /><circle cx="9" cy="19" r="1.4" /><circle cx="16.5" cy="19" r="1.4" /></svg>
+              <span data-add-label>{t('ใส่ตะกร้า', 'Add to cart')}</span>
+            </button>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <button type="button" class="ar pv" data-go="-1" aria-label={t('ชุดก่อนหน้า', 'Previous set')}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg></button>
+    <button type="button" class="ar nx" data-go="1" aria-label={t('ชุดถัดไป', 'Next set')}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
+  </div>
+  {packs.length > 1 && (
+    <div class="dots">
+      {packs.map((p, i) => <button type="button" data-dot aria-current={i === start ? 'true' : undefined} aria-label={t(`ดูชุด ${boxes(p.boxes)}`, `Show the set of ${boxes(p.boxes)}`)}></button>)}
+    </div>
+  )}
+</div>
+
+<style>
+  .sets { --cw: 252px; }
+  .nb { display: inline-block; }
+  /* แถวการ์ด: ปัดได้ หยุดตรงกลางทีละใบ */
+  .car { position: relative; }
+  .row { list-style: none; margin: 0; display: flex; align-items: center; gap: 4px; padding: 14px calc(50% - var(--cw) / 2) 22px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; position: relative; }
+  .row::-webkit-scrollbar { display: none; }
+  .cd { position: relative; box-sizing: border-box; flex: 0 0 var(--cw); scroll-snap-align: center; display: flex; flex-direction: column; padding: 14px 14px 16px; border-radius: 22px; background: linear-gradient(#fff 60%, #fffaf0); box-shadow: 0 16px 34px -18px rgb(90 62 10 / .45); text-align: center; transform: scale(.86); transition: transform .25s ease; }
+  .cd.on { transform: none; }
+  .tag { position: absolute; left: 14px; top: 14px; z-index: 1; padding: 0 12px; border-radius: 999px; background: #b4490b; color: #fff; font-style: normal; font-size: 15px; font-weight: 700; line-height: 28px; }
+  .tag.alt { background: #6b4a12; }
+  .fav { position: absolute; right: 6px; top: 6px; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .fav { color: #1d1d1d; }
+  .fav[aria-pressed='true'] { color: #c4161c; }
+  .fav[aria-pressed='true'] svg { fill: currentColor; }
+  .im { display: block; margin: 34px -6px 8px; }
+  .im img { display: block; width: 100%; height: 168px; object-fit: contain; }
+  h3 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; color: #1d1d1d; }
+  h3 span { display: block; font-size: 17px; font-weight: 600; }
+  .gel { margin: 2px 0 0; font-size: 16px; line-height: 1.4; color: #4a463f; }
+  .buy { margin-top: 10px; padding-top: 10px; border-top: 1px solid #ece3cf; }
+  .buy p { margin: 0; }
+  /* ราคาซ้าย ปุ่มขวา ตามต้นแบบ · ยอดหลักแสนปุ่มตกลงบรรทัดใหม่เอง */
+  .act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
+  .pr b { font-size: 30px; line-height: 1.15; color: #c4161c; font-variant-numeric: tabular-nums; }
+  .fu { min-height: 1.4em; text-align: left; font-size: 16px; line-height: 1.4; color: #4a463f; }
+  .fu span, .fu s { white-space: nowrap; }
+  .qty { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 2px; border: 1.5px solid #e6dfd1; border-radius: 999px; background: #fff; }
+  .qty button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f3eee3; color: #1d1d1d; font-size: 20px; line-height: 1; cursor: pointer; }
+  .qty button:disabled { opacity: .4; cursor: default; }
+  .qn { font-size: 17px; white-space: nowrap; }
+  .qn output { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .buy .sum { margin: 4px 0 8px; font-size: 16px; line-height: 1.4; color: #4a463f; }
+  .add { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; min-height: 48px; padding: 0 10px; border: 0; border-radius: 14px; background: linear-gradient(100deg, #8a6018, #a8782a 50%, #7d5614); color: #fff; font: inherit; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .sets button:focus-visible { outline: 3px solid #1d1d1d; outline-offset: 2px; }
+  /* อยู่ระดับภาพกล่อง ไม่ทับตัวอักษรบนจอแคบ */
+  .ar { position: absolute; top: 112px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); color: #1d1d1d; box-shadow: 0 4px 14px -4px rgb(60 40 5 / .5); cursor: pointer; }
+  .ar:disabled { display: none; }
+  .pv { left: 8px; }
+  .nx { right: 8px; }
+  .dots { display: flex; justify-content: center; padding-bottom: 20px; }
+  .dots button { width: 36px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+  .dots button::before { content: ''; box-sizing: border-box; width: 13px; height: 13px; border: 2px solid #7a5c22; border-radius: 50%; }
+  .dots button[aria-current]::before { width: 16px; height: 16px; background: #a8782a; }
+  @media (max-width: 339px) { .sets { --cw: 228px; } }
+  @media (min-width: 720px) {
+    .sets { --cw: 260px; }
+    .row { gap: 12px; }
+    .cd { transform: scale(.92); }
+    .im img { height: 180px; }
+    .pv { left: 20px; }
+    .nx { right: 20px; }
+  }
+  /* คอม: เห็นครบ 5 ชุดพร้อมกัน ไม่ต้องเลื่อน · กรอบทอง = ใบที่เลือก (เริ่มที่ชุดขายดีสุด) */
+  @media (min-width: 1100px) {
+    .sets[data-wide] { max-width: 1240px; margin-inline: auto; }
+    .sets[data-wide] .row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; padding: 12px 24px 40px; overflow: visible; }
+    .sets[data-wide] .cd, .sets[data-wide] .cd.on { transform: none; }
+    .sets[data-wide] .cd { cursor: pointer; transition: box-shadow .2s ease; }
+    .sets[data-wide] .cd.on { box-shadow: 0 0 0 2px #c5a059, 0 24px 44px -18px rgb(90 62 10 / .55); }
+    .sets[data-wide] .buy { margin-top: auto; }
+    .sets[data-wide] .gel { margin-bottom: 10px; }
+    .sets[data-wide] .add { flex-basis: 100%; }
+    .sets[data-wide] .ar, .sets[data-wide] .dots { display: none; }
+  }
+  /* กว้างพอ: ราคาซ้าย ปุ่มขวา เหมือนบนมือถือ */
+  @media (min-width: 1280px) {
+    .sets[data-wide] .pr b { font-size: 26px; }
+    .sets[data-wide] .add { flex-basis: auto; padding: 0 6px; font-size: 16px; }
+  }
+  /* จอกว้าง: พี่บินอยู่ซ้ายของการ์ด (จัดคอลัมน์ที่ Shop.astro) */
+  @media (min-width: 1500px) { .sets[data-wide] { width: 100%; margin: 0; } }
+  /* ช่วงที่การ์ดแคบ: ปุ่มลงบรรทัดใหม่เหมือนกันทุกใบ ไม่ให้แถวเหลื่อม */
+  @media (min-width: 1500px) and (max-width: 1599px) { .sets[data-wide] .add { flex-basis: 100%; } }
+  @media (hover: hover) { .add:hover { filter: brightness(1.08); } }
+  @media (hover: hover) and (min-width: 1100px) { .sets[data-wide] .cd:not(.on):hover { box-shadow: 0 0 0 1px #d9bd84, 0 20px 38px -18px rgb(90 62 10 / .5); } }
+  @media (prefers-reduced-motion: reduce) { .cd { transition: none; } }
+</style>
