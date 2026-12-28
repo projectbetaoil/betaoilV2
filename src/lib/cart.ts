@@ -41,14 +41,19 @@ export const subtotal = (r = rows()) => (r.every((x) => x.lineTotal != null) ? r
 // ค่าส่ง: null = ร้านยังไม่กำหนด (แสดงว่า "ร้านแจ้งยืนยัน")
 export const shippingFor = (sub: number | null): number | null => (sub != null && shop.freeShippingMin != null && sub >= shop.freeShippingMin ? 0 : shop.shippingFee);
 
-/** false = ตะกร้าเต็ม จำนวนไม่เพิ่ม */
-export const add = (sku: string, qty = 1): boolean => {
-  if (!findSku(sku)) return false;
+/** ใส่ชุดนี้เพิ่มได้อีกกี่ชุด */
+export const room = (sku: string): number => {
   const c = lines(); const hit = c.find((l) => l.sku === sku);
-  const had = hit?.qty ?? 0;
-  if (hit) hit.qty = clamp(had + qty); else if (c.length < MAX_LINES) c.push({ sku, qty: clamp(qty) });
+  return hit ? MAX_QTY - hit.qty : c.length < MAX_LINES ? MAX_QTY : 0;
+};
+/** คืนจำนวนที่เข้าจริง · 0 = ตะกร้าเต็ม · ปุ่มนอกแชตใช้ addToCart (src/lib/cart-add.ts) ที่มีข้อความให้ */
+export const add = (sku: string, qty = 1): number => {
+  const got = findSku(sku) ? Math.min(clamp(qty), room(sku)) : 0;
+  if (!got) return 0;
+  const c = lines(); const hit = c.find((l) => l.sku === sku);
+  if (hit) hit.qty += got; else c.push({ sku, qty: got });
   write(c, { added: sku });
-  return (c.find((l) => l.sku === sku)?.qty ?? 0) > had;
+  return got;
 };
 export const setQty = (sku: string, qty: number) => write(lines().map((l) => (l.sku === sku ? { ...l, qty: clamp(qty) } : l)));
 export const remove = (sku: string) => { const c = lines(); const i = c.findIndex((l) => l.sku === sku); if (i < 0) return null; const [gone] = c.splice(i, 1); write(c, { removed: sku }); return { line: gone, index: i }; };

@@ -440,6 +440,51 @@ test('ตะกร้ามีชุดนี้ครบ 20 แล้ว: บ�
   assert.deepEqual((await cart(page))[1], { sku: 'beta-oil:1', qty: 1 }, 'ชุดอื่นยังใส่ได้');
 });
 
+test('การ์ดที่ขึ้นว่าเต็ม: ลบของแล้วกดได้อีก · ตะกร้าเปลี่ยนแต่ยังเต็ม = ยังบอกว่าเต็ม', async (t) => {
+  const had = ['beta-oil:1', 'beta-oil:8', 'beta-oil:15', 'beta-oil:24', 'memora:1', 'memora:4', 'beta-care:1', 'beta-care:4', 'beta-life:1', 'beta-life:4'].map((sku) => ({ sku, qty: 2 }));
+  const { page } = await open(t, { size: DESK, cart: had, answer: () => say('ค่ะ', single('beta-oil', 4)) });
+  await ask(page, 'ขอลอง');
+  await page.click('.cp-go');
+  await until(async () => /ใส่เพิ่มไม่ได้/.test(await text(page)), 'บอกว่าเต็ม');
+  await page.evaluate(() => dispatchEvent(new CustomEvent('cart:open')));
+  await page.evaluate(() => document.querySelector('.cl [data-act=dec]').click());
+  assert.equal(await page.isDisabled('.cp-go'), true, 'ยังครบ 10 รายการ');
+  await page.evaluate(() => document.querySelector('.cl [data-act=del]').click());
+  await page.clock.runFor(300);
+  await until(async () => !(await page.isDisabled('.cp-go')), 'กดได้อีก');
+  assert.equal(await page.textContent('.cp-go'), 'เลือกชุดนี้');
+  assert.doesNotMatch(await text(page), /ใส่เพิ่มไม่ได้/);
+  await page.evaluate(() => document.querySelector('.cp-go').click());
+  assert.deepEqual((await cart(page)).at(-1), { sku: 'beta-oil:4', qty: 1 });
+});
+
+test('แถบ AI ไม่เกิน 2 บรรทัด ทั้งไทยและอังกฤษ จอ 320 360 375', async (t) => {
+  for (const width of [320, 360, 375]) for (const path of ['/products/', '/en/']) {
+    const { page } = await open(t, { path, size: { ...PHONE, viewport: { width, height: 740 } } });
+    const lines = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.cp-ai')); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
+    assert.ok(lines <= 2, `${width} ${path}: ${lines} บรรทัด`);
+    if (path === '/en/') await shot(page, `ai-notice-en-${width}`);
+  }
+});
+
+test('แนวนอนเตี้ยมาก (แป้นพิมพ์เปิด): แถบ AI เลื่อนไปกับแชต ปิดแป้นพิมพ์แล้วกลับมาอยู่ใต้หัว', async (t) => {
+  const { page, net } = await open(t, { size: { ...PHONE, viewport: { width: 844, height: 390 } } });
+  const kbd = (h) => page.evaluate((v) => { Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => v }); visualViewport.dispatchEvent(new Event('resize')); }, h);
+  const seat = () => page.evaluate(() => { const l = document.querySelector('.cp-log'); return { inside: l.contains(document.querySelector('.cp-ai')), room: l.clientHeight, n: document.querySelectorAll('.cp-ai').length }; });
+  assert.equal((await seat()).inside, false);
+  await kbd(190);
+  let s = await seat();
+  assert.ok(s.inside && s.room >= 70, JSON.stringify(s));
+  assert.equal(await page.evaluate(() => document.querySelector('.cp-log').scrollTop), 0, 'ยังไม่พิมพ์: เห็นแถบ AI ก่อน');
+  await shot(page, 'ai-notice-landscape-kbd');
+  await ask(page, 'หนึ่ง'); await until(() => net.shown.length === 1, 'คำตอบ');
+  await page.evaluate(() => document.querySelector('[data-reset]').click());
+  assert.deepEqual([(await seat()).inside, (await seat()).n], [true, 1], 'เริ่มแชตใหม่แล้วแถบยังอยู่');
+  await kbd(390);
+  s = await seat();
+  assert.deepEqual([s.inside, s.n], [false, 1]);
+});
+
 for (const [name, size] of [['390', PHONE], ['1440', DESK]]) for (const [kind, card] of [['single', single('beta-oil', 4)], ['compare', compare(['beta-oil', 4], ['memora', 4], ['beta-care', 4])]])
   test(`แตะเลือกชุดที่จุดเดิม 2 ครั้ง: การ์ดไม่ขยับ ยังอยู่ในแชต (${kind} ${name})`, async (t) => {
     const { page } = await open(t, { size, answer: () => say('แนะนำค่ะ', card) });
@@ -473,15 +518,15 @@ test('หน้าอังกฤษ ตะกร้าว่าง: ปุ่�
 });
 
 for (const [name, size] of [['390', PHONE], ['1440', DESK]]) {
-  test(`รหัสทดลองใช้ไม่ได้: บอกให้ขอลิงก์ใหม่ รวมหลังรีเฟรช (${name})`, async (t) => {
+  test(`ลิงก์ทดลองยังใช้ไม่ได้: บอกให้ติดต่อทีมงาน รวมหลังรีเฟรช (${name})`, async (t) => {
     const { page } = await open(t, { size, answer: () => no('off') });
     await ask(page, Q);
-    await until(async () => /ลิงก์ทดลองใช้ไม่ได้ ขอลิงก์ใหม่จากทีม/.test(await text(page)), 'บอกว่าลิงก์ใช้ไม่ได้');
+    await until(async () => /ตอนนี้ลิงก์ทดลองยังใช้ไม่ได้ ติดต่อทีมงาน/.test(await text(page)), 'บอกว่าลิงก์ใช้ไม่ได้');
     assert.match(await text(page), CANNED);
     await page.waitForTimeout(500);
     await shot(page, `bad-link-${name}`);
     await page.reload(); await show(page);
-    assert.match(await text(page), /ลิงก์ทดลองใช้ไม่ได้/);
+    assert.match(await text(page), /ลิงก์ทดลองยังใช้ไม่ได้/);
   });
   test(`ข้อความว่าใช้ AI อยู่ใต้หัวแชตตลอด ไม่เกิน 2 บรรทัด (${name})`, async (t) => {
     for (const path of ['/products/', '/en/']) {

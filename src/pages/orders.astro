@@ -133,7 +133,8 @@ const live = shop.recordOrders;
 
 <script>
   import { list, find, update, isDone, onChange, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
-  import { baht, add } from '@/lib/cart';
+  import { baht } from '@/lib/cart';
+  import { addAllToCart } from '@/lib/cart-add';
   import { findSku } from '@/data/catalog';
   import { telOk as isTel, bindTel } from '@/lib/phone';
   import { lineUrl } from '@/lib/line';
@@ -165,8 +166,8 @@ const live = shop.recordOrders;
   const canAgain = (o: Order) => isDone(o) && onSale(o).length > 0;
   const again = (o: Order) => {
     const got = onSale(o);
-    got.forEach((x) => add(x.sku, x.qty));
-    dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: got[0]?.sku } }));
+    const short = addAllToCart(got, o.items.length);
+    dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: got[0]?.sku, short } }));
   };
 
   // ---------- รายการ ----------

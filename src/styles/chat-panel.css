@@ -44,6 +44,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 
 /* AI ตอบ: บอกใต้หัวตลอด ไม่เลื่อนหายไปกับข้อความ */
 .cp-ai { flex: none; margin: 0; padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); border-bottom: 1px solid var(--c-line); font-size: 15px; line-height: 1.4; text-align: center; color: var(--c-sub); white-space: pre-line; }
+.cp-log .cp-ai { padding: 0 0 8px; }
 
 /* เมนู */
 .cp-menu { position: absolute; z-index: 2; display: grid; min-width: 220px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 8px 32px rgb(15 23 30 / .2), 0 0 0 1px rgb(15 23 30 / .07); }

@@ -11,12 +11,12 @@ import { cardEls } from '@/lib/chat-cards';
 import { h, svg } from '@/lib/chat-dom';
 import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
 import { askNuch, chatId, claimChat, forgetChat, isLive, tellShown, uuid, type Ask, type Brain, type Final } from '@/lib/chat-nuch';
-import { add, count } from '@/lib/cart';
+import { add, count, onChange } from '@/lib/cart';
 import { siteFor } from '@/i18n/data';
 import { lineUrl } from '@/lib/line';
 import { isEn, lp, tx } from '@/i18n/client';
 
-/** สิ่งที่ลูกค้าเห็นจริงใต้คำถาม · web = คำตอบของเว็บ (null = ไม่ขึ้นข้อความ), badLink = ลิงก์ทดลองใช้ไม่ได้ · nuch = AI ตอบ, picked = ชุดที่กดใส่ตะกร้าแล้ว */
+/** สิ่งที่ลูกค้าเห็นจริงใต้คำถาม · web = คำตอบของเว็บ (null = ไม่ขึ้นข้อความ), badLink = ลิงก์ทดลองยังใช้ไม่ได้ (รหัสผิดหรือระบบปิด แยกไม่ได้) · nuch = AI ตอบ, picked = ชุดที่กดใส่ตะกร้าแล้ว */
 type Said = { by: 'web'; reply: Reply | null; badLink?: true } | ({ by: 'nuch'; picked?: string } & Pick<Extract<Final, { kind: 'reply' }>, 'text' | 'card' | 'go'>);
 /** ask = ส่งไปถาม AI แล้ว · มี ask แต่ไม่มี said = ยังรอ · tell = ยังไม่ได้บอกว่าลูกค้าเห็นอะไร · ไม่มีทั้งคู่ = แชตจากเว็บรุ่นเก่า */
 type Turn = { q: string; slug: string; ask?: Ask; said?: Said; tell?: 'reply' | 'fallback' };
@@ -27,7 +27,7 @@ let brain: Brain = 'canned';
 /** แชตนี้ให้ AI ตอบไหม · เปลี่ยนใน draw() ที่เดียว พร้อมข้อความที่บอกลูกค้า สิ่งที่เห็นกับทางที่ส่งจึงตรงกันเสมอ */
 let live = false;
 // ลูกค้าต้องรู้ก่อนพิมพ์ว่าใครอ่านได้ (ตรงกับ /privacy/ หัวข้อแชต) · AI ตอบ: อยู่ใต้หัวแชตตลอด (.cp-ai) · เว็บตอบ: อยู่บนคำทักทาย
-const AI_NOTE = tx('ผู้ช่วยนี้ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้\nอย่าพิมพ์ชื่อ เบอร์โทร ที่อยู่ หรือเลขบัตร', 'An AI answers here. Our team can read this chat.\nPlease leave out names, contacts and ID numbers.');
+const AI_NOTE = tx('ผู้ช่วยนี้ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้\nอย่าพิมพ์ชื่อ เบอร์โทร ที่อยู่ หรือเลขบัตร', 'AI replies. Our team can read this chat.\nPlease don’t share personal details.');
 const note = () => h('p', { class: 'cp-note', text: tx('ข้อความอยู่ในเครื่องของคุณ ไม่ถูกส่งไปที่ร้าน', 'Your messages stay on this device and are not sent to the store.') });
 
 // คำถามลัดใต้คำทักทาย: q คือคำถามที่ส่งจริง
@@ -77,11 +77,11 @@ function slugAfter(t: Turn): string {
 /** ทุกอย่างใต้คำถาม 1 ข้อ */
 function under(t: Turn): HTMLElement[] {
   if (!t.said) return [t.ask ? waiting(t.ask.at) : replyEl(webReply(t))];
-  if (t.said.by === 'web') return [t.said.reply && replyEl(t.said.reply), t.said.badLink && h('p', { class: 'cp-state cp-bad', text: tx('ลิงก์ทดลองใช้ไม่ได้ ขอลิงก์ใหม่จากทีม', 'This trial link does not work. Ask the team for a new one.') })].filter((x) => !!x);
+  if (t.said.by === 'web') return [t.said.reply && replyEl(t.said.reply), t.said.badLink && h('p', { class: 'cp-state cp-bad', text: tx('ตอนนี้ลิงก์ทดลองยังใช้ไม่ได้ ติดต่อทีมงาน', 'This trial link is not working right now. Please contact our team.') })].filter((x) => !!x);
   const said = t.said;
   const card = said.card ? cardEls({ card: said.card, picked: said.picked, lang, onAsk: say, onPick: (sku) => {
     said.picked = sku; save(); // จดก่อนใส่ตะกร้า: รีเฟรชแล้วกดซ้ำไม่ได้
-    const ok = add(sku);
+    const ok = add(sku) > 0;
     if (!ok) { delete said.picked; save(); }
     return ok;
   } }) : [];
@@ -214,6 +214,7 @@ function draw() {
   reset.hidden = !turns.length;
   copy.hidden = !isMine();
   log.replaceChildren(...(turns.length ? [hello(), ...turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), ...mark(x, under(x))])] : welcome()));
+  seatNotice();
   toLast();
 }
 /** รหัสแชต: ลูกค้าส่งให้ทีมงานเพื่อขอลบแชต ใช้อ่านแชตไม่ได้ · คัดลอกไม่ได้ก็ยังเห็นรหัสให้จด */
@@ -321,6 +322,12 @@ function say(raw: string) {
 // ---------- ขนาดและตำแหน่ง ----------
 /** มือถือ: เต็มพื้นที่เหนือแป้นพิมพ์ · จอใหญ่: ลอยเหนือแถบซื้อถ้ามี */
 let hadKbd = false;
+/** แถบ AI อยู่ใต้หัวเสมอ · จอเตี้ยมาก (มือถือแนวนอนตอนแป้นพิมพ์เปิด) อยู่บนสุดของแชตแทน เลื่อนไปด้วยกัน เหลือที่อ่าน */
+function seatNotice() {
+  const { ai, log } = ui!;
+  if (full.matches && (visualViewport?.height ?? innerHeight) < 300) { if (log.firstChild !== ai) log.prepend(ai); }
+  else if (ai.nextSibling !== log) log.before(ai);
+}
 function place() {
   if (!ui?.dlg.open) return;
   const s = ui.dlg.style, vv = visualViewport;
@@ -328,6 +335,7 @@ function place() {
     const kbd = !!vv && innerHeight - vv.height > 140;
     s.setProperty('--cp-t', kbd ? `${vv!.offsetTop}px` : '0px');
     if (kbd) s.setProperty('--cp-h', `${vv!.height}px`); else s.removeProperty('--cp-h'); // ไม่มีแป้นพิมพ์: เต็มจอตาม CSS (100dvh)
+    seatNotice();
     if (ui.dlg.classList.toggle('kbd', kbd) !== hadKbd) { hadKbd = kbd; toLast(); } // แป้นพิมพ์เปิด/ปิด: คำตอบล่าสุดยังอยู่ในจอ
   } else {
     const bar = [...document.querySelectorAll<HTMLElement>('.buybar, .ph-bar')].map((b) => ({ r: b.getBoundingClientRect(), v: getComputedStyle(b) })).find((b) => b.v.display !== 'none' && b.v.visibility !== 'hidden' && b.r.height > 0 && b.r.top < innerHeight - 20);
@@ -380,6 +388,7 @@ async function own() {
   if (ui) { draw(); ui.size(); }
 }
 let owned = own();
+onChange(() => ui?.log.querySelectorAll('.cp-card').forEach((c) => c.dispatchEvent(new Event('cart'))));
 
 /** เปิดหน้าแชต q = คำถามแรก (ว่างได้) */
 export async function openPanel(q: string, cfg: { media: boolean; brain: Brain }) {

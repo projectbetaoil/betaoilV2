@@ -6,6 +6,7 @@ import { siteFor } from '@/i18n/data';
 import { bahtFmt, countEn, type Lang } from '@/i18n';
 import { lp } from '@/i18n/client';
 import { nameOf } from '@/lib/chat-answers';
+import { room } from '@/lib/cart';
 import { h, svg } from '@/lib/chat-dom';
 import { thumb } from '@/lib/thumb';
 import type { Card, Item } from '../../supabase/functions/chat-nuch/contract.ts';
@@ -87,7 +88,10 @@ export function cardEls({ card, picked, lang, onPick, onAsk }: CardProps): HTMLE
     go.classList.toggle('done', !!picked);
     go.replaceChildren(...(picked ? [svg('check', 22), t('เลือกแล้ว', 'Added')] : [full ? t('ตะกร้าเต็มแล้ว', 'Cart is full') : p ? t('เลือกชุดนี้', 'Choose this set') : t('แตะเลือก 1 อย่าง', 'Tap to choose one')]));
   };
-  el.addEventListener('change', () => { full = false; result.replaceChildren(); sync(); });
+  const retry = () => { full = false; result.replaceChildren(); sync(); };
+  el.addEventListener('change', retry);
+  // ตะกร้าเปลี่ยน (chat-panel.ts): ลบของจนมีที่ว่างแล้ว กดได้อีก
+  el.addEventListener('cart', () => { const p = current(); if (full && p && room(p.sku)) retry(); });
   // จองที่ไว้ตั้งแต่ก่อนเลือก (chat-panel.css) ผลจึงขึ้นโดยไม่ต้องเลื่อนจอ
   const result = h('div', { class: 'cp-result', role: 'status', tabindex: -1 });
   const tell = (text: string) => result.replaceChildren(h('p', { class: 'cp-added', text }), h('a', { class: 'cp-edit', href: lp('/cart/'), text: t('แก้จำนวนในตะกร้า', 'Change quantity in cart') }));
