@@ -38,7 +38,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-face-l { width: 44px; height: 44px; margin-right: 10px; }
 .cp-who { flex: 1; min-width: 0; }
 .cp-head h2 { margin: 0; font: 700 19px/1.35 var(--font-body); letter-spacing: 0; outline: none; }
-.cp-head p { margin: 0; font-size: 15px; line-height: 1.35; color: var(--c-sub); display: flex; flex-wrap: wrap; gap: 0 8px; } /* จอแคบขึ้นบรรทัดใหม่ ไม่ตัดคำว่าผู้ช่วยอัตโนมัติ */
+.cp-head p { margin: 0; font-size: 15px; line-height: 1.35; color: var(--c-sub); display: flex; flex-wrap: wrap; gap: 0 5px; } /* จอแคบขึ้นบรรทัดใหม่ ไม่ตัดคำว่าผู้ช่วยอัตโนมัติ */
 .cp-on { white-space: nowrap; }
 .cp-on { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #15803d; }
 .cp-on::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
@@ -123,3 +123,4 @@ html.chat-open .chat-fab { visibility: hidden; }
 @media (max-width: 374px) { .cp-bot .cp-face { display: none; } .cp-bot { max-width: 96%; } .cp-topics { margin-left: 0; } }
 @media (max-height: 559px) { .cp-head { padding-top: 0; padding-bottom: 0; } .cp-head p { display: none; } .cp-bot, .cp-me { max-width: 640px; } }
 @media (prefers-reduced-motion: reduce) { .chat-panel, .cp-wait i, .cp-recbar b { animation: none; } }
+@media (max-width: 374px) { .cp-face-l { margin-right: 6px; } .cp-head h2 { font-size: 17px; } .cp-head p { font-size: 14px; } }

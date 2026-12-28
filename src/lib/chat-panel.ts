@@ -6,7 +6,7 @@
 // - คำตอบมาจาก src/lib/chat-answers.ts · ประวัติแชตเก็บใน sessionStorage ของแท็บนี้ ปิดแท็บแล้วหาย
 import '@/styles/chat-panel.css';
 import { icon, type IconName } from '@/lib/icons';
-import { answer, pageProduct, productOf, type Action, type Reply } from '@/lib/chat-answers';
+import { answer, pageProduct, type Action, type Reply } from '@/lib/chat-answers';
 import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
 import { notifyTeam } from '@/lib/chat-notify';
 import { siteFor } from '@/i18n/data';
@@ -102,7 +102,7 @@ function build(withMedia: boolean) {
     h('header', { class: 'cp-head' },
       h('button', { type: 'button', class: 'cp-ib cp-back', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('chevron-left', 28)),
       face('cp-face-l'),
-      h('div', { class: 'cp-who' }, title, h('p', {}, h('span', { class: 'cp-on' }, tx('ออนไลน์', 'Online')), ' ', h('span', { text: chat.status }))),
+      h('div', { class: 'cp-who' }, title, h('p', {}, h('span', { class: 'cp-on' }, tx('ออนไลน์', 'Online')), h('span', { text: `· ${chat.status}` }))),
       moreBtn,
       h('button', { type: 'button', class: 'cp-ib cp-x', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('x', 24))),
     more.list,
@@ -151,10 +151,9 @@ function build(withMedia: boolean) {
 }
 
 function welcome() {
-  const p = productOf(pageProduct());
-  return [
+  return [ // \u2060 = ห้ามตัดบรรทัดกลางคำว่าเบต้าออยล์
     h('p', { class: 'cp-note', text: NOTE }),
-    fromBot(h('div', { class: 'cp-say' }, h('p', { text: isEn() ? 'Hello, I am Nong Nuch. What would you like to know?' : `สวัสดีค่ะ น้องนุชค่ะ อยากรู้เรื่องไหนของ ${p.shortName} ถามได้เลยค่ะ` }))),
+    fromBot(h('div', { class: 'cp-say' }, h('p', { text: chat.greet.replace('ออยล์', 'ออ\u2060ยล์') }))),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q, text: x.label }))),
   ];
 }
