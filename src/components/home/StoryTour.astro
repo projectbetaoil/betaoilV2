@@ -1,4 +1,5 @@
 ---
+import { iv } from '@/lib/image-version';
 // เรื่องเล่า 3 บทแบบค้างจอ (บทงานวิจัย+เหรียญ ย้ายไปเป็นส่วน AwardsHall แยก 18 ธ.ค. 2569)
 // เดิม 4 บท จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.tour)
 // 1 เปปไทด์จากข้าวหอมมะลิและข้าวหอมนิล (ทุ่งนา + ประกายลอยขึ้น) · 2 งานวิจัย วว. + เหรียญรางวัล 3 เวที · 3 น้ำมัน 3 ชนิด (เม็ดกับสายน้ำมันและวัตถุดิบด้านข้าง + ตัวนับ 509 มก.) · 4 เหมาะกับใคร
@@ -66,8 +67,8 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     </div>
     <div class="ch ink oil" data-bg={oils.bg}>
       <div class="obj"><div class="set">{oilSet.map(([name, w, h, l, tp, s, dy, dl], i) => <picture class={name === 'gel' ? 'gel' : name === 'ring' ? `ring ${i < 3 ? 'back' : 'front'}` : 'bit'} style={`left:${l}%;top:${tp}%;width:${s}%;--dy:${dy}px;--dl:${dl}s;--f:${(5 + (i * 1.7) % 3).toFixed(1)}s`}>
-        {!name.startsWith('drop') && <source type="image/avif" srcset={`/images/design/oilset/${name}.avif`} />}
-        <img src={`/images/design/oilset/${name}.webp`} width={w} height={h} loading="lazy" decoding="async" alt={name === 'gel' ? t('ซอฟต์เจล BETA OIL กับสายน้ำมัน มะกอก ดอกคาโนลา และรวงข้าว', 'BETA OIL softgel with flowing oil, olives, canola flowers and rice') : ''} />
+        {!name.startsWith('drop') && <source type="image/avif" srcset={iv(`/images/design/oilset/${name}.avif`)} />}
+        <img src={iv(`/images/design/oilset/${name}.webp`)} width={w} height={h} loading="lazy" decoding="async" alt={name === 'gel' ? t('ซอฟต์เจล BETA OIL กับสายน้ำมัน มะกอก ดอกคาโนลา และรวงข้าว', 'BETA OIL softgel with flowing oil, olives, canola flowers and rice') : ''} />
       </picture>)}</div></div>
       <div class="txt">
         <small class="rv">{oils.kicker}</small>

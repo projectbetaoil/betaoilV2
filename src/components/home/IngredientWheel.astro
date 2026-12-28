@@ -6,6 +6,7 @@
 import { wheelColors } from '@/data/design';
 import { designFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
+import { iv } from '@/lib/image-version';
 const { lang, t } = useLang(Astro);
 const { wheel, wheelGroups } = designFor(lang);
 const mgU = t('มก.', 'mg');
@@ -28,6 +29,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 // ปั้นด้วยโค้ด three.js แล้วเรนเดอร์ (design-reference/props-3d)
 // เปลี่ยนสาร = ชุดเดิมยุบกลับเข้าวงล้อ ชุดใหม่เด้งออกมาทีละชิ้น (ครั้งเดียวต่อการกด ไม่วนซ้ำ)
 // [ชิ้น, x%, y%, ขนาด% (เทียบความกว้างวงล้อ), องศา] · ซ้าย-ขวาสมมาตร และแต่ละสารใช้โมเดลของตัวเองไม่ซ้ำกัน
+// URL รูปของแต่ละชิ้น (จอปกติ|จอคมและวงล้อใหญ่) มีเลขเวอร์ชันต่อท้าย เปลี่ยนรูปแล้วทุกเครื่องเห็นรูปใหม่ทันที
+const srcOf = (n: string) => ['', '@3x'].map((x) => iv(`/images/design/ingredients/${n}${x}.webp`)).join('|');
 type Prop = [string, number, number, number, number];
 const PROPS: Record<string, Prop[]> = {
   'wheel-canola-oil': [['flower', 1, 22, 34, -8], ['bottle', 99, 22, 28, 8], ['canolabloom', 3, 84, 22, 0], ['canolaseed', 97, 84, 20, 0]],
@@ -42,7 +45,7 @@ const PROPS: Record<string, Prop[]> = {
 };
 ---
 <section class="nine" data-wheel aria-labelledby="nine-h">
-  <div class="nbg" aria-hidden="true" data-srcs={segs.map((s) => s.img).join(' ')}><div class="nrot"><i></i><i></i></div></div>
+  <div class="nbg" aria-hidden="true" data-srcs={segs.map((s) => srcOf(s.img)).join(' ')}><div class="nrot"><i></i><i></i></div></div>
   <div class="nwrap">
     <div class="nh"><small>BETA OIL</small><h2 id="nine-h">{t(<>คัดสรรสารสกัดพรีเมี่ยม<br /><i>มารวมในเม็ดนี้!</i></>, <>Premium ingredients,<br /><i>together in one softgel!</i></>)}</h2><p class="nhint" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg>{t('แตะรูปในวงล้อ เพื่อดูทีละชนิด', 'Tap the wheel to see each one')}</p></div>
     <div class="ngrid">
@@ -52,7 +55,7 @@ const PROPS: Record<string, Prop[]> = {
             {segs.map((s) => (
               <div class="nset" data-i={s.i}>
                 {(PROPS[s.img] ?? []).map(([k, x, y, w, rot], j) => (
-                  <img data-src={`/images/design/props/${k}.webp`} width="320" height="320" alt="" decoding="async" style={`--x:${x}%;--y:${y}%;--w:${w}%;--r:${rot}deg;--fx:${((50 - x) * 0.55 / (w * 1.35) * 100).toFixed(0)}%;--fy:${((50 - y) * 0.55 / (w * 1.35) * 100).toFixed(0)}%;--d:${(j * 0.06).toFixed(2)}s`} />
+                  <img data-src={iv(`/images/design/props/${k}.webp`)} width="320" height="320" alt="" decoding="async" style={`--x:${x}%;--y:${y}%;--w:${w}%;--r:${rot}deg;--fx:${((50 - x) * 0.55 / (w * 1.35) * 100).toFixed(0)}%;--fy:${((50 - y) * 0.55 / (w * 1.35) * 100).toFixed(0)}%;--d:${(j * 0.06).toFixed(2)}s`} />
                 ))}
               </div>
             ))}
@@ -66,7 +69,7 @@ const PROPS: Record<string, Prop[]> = {
               <g class="seg" data-i={s.i} aria-hidden="true" style={`transform-origin:${s.cx.toFixed(1)}px ${s.cy.toFixed(1)}px`}>
                 <g clip-path={`url(#nc${s.i})`}>
                   <rect x={s.cx - 60} y={s.cy - 60} width="120" height="120" fill={s.color} opacity=".35" />
-                  <image data-src={s.img} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" transform={`rotate(${s.i * STEP} ${s.cx.toFixed(1)} ${s.cy.toFixed(1)})`} />
+                  <image data-src={srcOf(s.img)} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" transform={`rotate(${s.i * STEP} ${s.cx.toFixed(1)} ${s.cy.toFixed(1)})`} />
                 </g>
                 <path class="edge" d={s.path} />
               </g>
@@ -119,13 +122,14 @@ const PROPS: Record<string, Prop[]> = {
     const sets = [...sec.querySelectorAll<HTMLElement>('.nset')], wheelSvg = sec.querySelector<SVGElement>('.nw')!;
     const coreDisc = wheelSvg.querySelector(':scope > circle'), badgeRing = sec.querySelector<HTMLElement>('.nbadges')!, badges = [...badgeRing.children] as HTMLElement[];
     const N = cards.length, STEP = 360 / N;
-    let cur = -1, turn = 0, front = 0, imgSuffix = '';
+    let cur = -1, turn = 0, front = 0, big = 0;
+    const pick = (s: string) => s.split('|')[big];
     // พื้นหลังมีแค่ 2 ชั้นสลับกัน: ใส่รูปใหม่ในชั้นที่ซ่อนอยู่ แล้วจางเข้า (ชั้นเดิมจางออก)
     const swapBg = (i: number) => {
-      if (!imgSuffix && !loaded) { pendingBg = i; return; }
+      if (!loaded) { pendingBg = i; return; }
       front ^= 1;
       const a = bgs[front], b = bgs[front ^ 1];
-      a.style.backgroundImage = `url(/images/design/ingredients/${bgSrcs[i]}${imgSuffix}.webp)`;
+      a.style.backgroundImage = `url(${pick(bgSrcs[i])})`;
       a.classList.remove('pre'); a.classList.add('on'); b.classList.remove('on');
     };
     let loaded = false, pendingBg = -1;
@@ -194,13 +198,13 @@ const PROPS: Record<string, Prop[]> = {
     // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง · ใช้รูปใหญ่ (@3x) เฉพาะจอคมและวงล้อใหญ่
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return; io.disconnect();
-      const big = Math.min(devicePixelRatio, 3) * box.clientWidth > 900 ? '@3x' : '';
-      sec.querySelectorAll<SVGImageElement>('image[data-src]').forEach((im) => im.setAttribute('href', `/images/design/ingredients/${im.dataset.src}${big}.webp`));
+      big = Math.min(devicePixelRatio, 3) * box.clientWidth > 900 ? 1 : 0;
+      sec.querySelectorAll<SVGImageElement>('image[data-src]').forEach((im) => im.setAttribute('href', pick(im.dataset.src!)));
       // พื้นหลังใช้รูปชุดเดียวกับวงล้อ (ได้จากแคช ไม่โหลดไฟล์เพิ่ม)
-      imgSuffix = big; loaded = true; loadProps(Math.max(cur, 0));
-      bgSrcs.forEach((n) => { const im = new Image(); im.src = `/images/design/ingredients/${n}${big}.webp`; im.decode?.().catch(() => {}); });
+      loaded = true; loadProps(Math.max(cur, 0));
+      bgSrcs.forEach((n) => { const im = new Image(); im.src = pick(n); im.decode?.().catch(() => {}); });
       if (pendingBg >= 0) swapBg(pendingBg); else swapBg(cur);
-      { const nx = bgs[front ^ 1]; nx.style.backgroundImage = `url(/images/design/ingredients/${bgSrcs[(Math.max(cur, 0) + 1) % N]}${big}.webp)`; nx.classList.add('pre'); }
+      { const nx = bgs[front ^ 1]; nx.style.backgroundImage = `url(${pick(bgSrcs[(Math.max(cur, 0) + 1) % N])})`; nx.classList.add('pre'); }
     }, { rootMargin: '100% 0px' });
     io.observe(sec);
   }
