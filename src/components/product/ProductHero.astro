@@ -3,7 +3,7 @@
 //  - แกลเลอรีปัดซ้าย/ขวา: ชุดที่เลือก (ภาพจัดองค์ประกอบกับส่วนผสมจริง) · ซอง · แผง · เม็ด มีจุดบอกตำแหน่ง และปุ่ม "หมุนดู 3D"
 //    ภาพสร้างด้วย scripts/product-shots/compose.py (ใช้ภาพเรนเดอร์จาก render.cjs + ภาพส่วนผสมของทีมดีไซน์)
 //    ตัวแสดง 3D โหลดล่วงหน้าตอนเครื่องว่าง จึงเปิดได้ทันทีเมื่อกด (ไม่หมุนในแกลเลอรีเพราะจะชนกับการปัดภาพ)
-//  - เลือกชุดเป็นการ์ดตัวใหญ่ บอกราคาและส่วนที่ประหยัดชัดๆ (⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง ทั้งบนจอและใน aria-label)
+//  - เลือกชุดด้วยการ์ดแบบปัดเหมือนหน้าแรก (PackCards.astro ใช้ร่วมกัน) ราคา ภาพหลัก และปุ่มล่างจอเปลี่ยนตามใบที่เห็น (⚠ ห้ามเขียนราคาเฉลี่ยต่อกล่อง ทั้งบนจอและใน aria-label)
 //  - ป้ายความน่าเชื่อถือ: เลข อย. · สินค้าแท้จากตัวแทน · เก็บเงินปลายทางได้ · ปรึกษาทาง LINE
 //  - มือถือ: แถบซื้อติดล่างจอตลอด (ชุด ราคา จำนวน ใส่ตะกร้า) · คอม: 2 คอลัมน์ ภาพติดอยู่ด้านซ้ายขณะเลื่อน
 // ⚠ กฎ อย.: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/รักษา ในข้อความส่วนนี้ · ไม่แสดงดาวรีวิว/ยอดขายจนกว่าจะมีข้อมูลจริง
@@ -11,7 +11,7 @@ import Icon from '@/components/ui/Icon.astro';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 import { models } from '@/data/models';
-import { skuOf } from '@/data/catalog';
+import PackCards from '@/components/product/PackCards.astro';
 import Product3D from '@/components/product/Product3D.astro';
 import { HERO_SIZES as SIZES, trim, trimAvif, trimWebp } from '@/lib/product-shot';
 import { findProduct, shopHref, type ShopProduct } from '@/data/products';
@@ -34,19 +34,12 @@ const first = packs[0];
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 const boxesT = (n: number) => (isBeta ? t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`) : `${n} ${unit}`);
 const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 0);
-const rate = (p: (typeof packs)[number]) => p.price! / p.boxes;
-const best = packs.reduce((a, b) => (rate(b) < rate(a) ? b : a)); // ใช้เลือกป้าย "คุ้มที่สุด" เท่านั้น ไม่แสดงตัวเลข
 // ราคาเทียบ (ขีดฆ่า): ชุด 1 กล่องใช้ราคาเต็มตามฉลาก · ชุดใหญ่ใช้ราคา 1 กล่อง × จำนวนกล่อง (ส่วนต่าง = ที่ประหยัด)
 const was = (p: (typeof packs)[number]) => (p.boxes === 1 ? p.compareAt ?? null : base ? base * p.boxes : null);
-// ป้ายบนปุ่มชุด: ตั้งเองใน site.ts (badge) · ไม่ตั้ง = ชุดที่ราคาต่อกล่องต่ำสุดได้ "คุ้มที่สุด"
-const off = (p: (typeof packs)[number]) => { const w = was(p); return w && w > p.price! ? Math.round((1 - p.price! / w) * 100) : 0; };
+const off = (p: (typeof packs)[number]) => { const w = was(p); return w && w > p.price! ? Math.round(100 - (100 * p.price!) / w) : 0; };
 // ข้อความตอนไม่มีส่วนประหยัด: BetaOil = "ราคาทดลอง" · สินค้าอื่นบอกเฉพาะเมื่อมีราคาเต็มตามฉลาก (ไม่มี = ว่าง)
-const unitT = unit;
-const oneNote = isBeta ? t('ราคาทดลอง ลดจากราคาปกติตามฉลาก', 'Trial price, down from the label price') : packs.some((k) => k.boxes === 1 && k.compareAt) ? t('ลดจากราคาปกติตามฉลาก', 'Down from the label price') : '';
 const oneDeal = isBeta ? t('ราคาทดลอง', 'Trial price') : '';
-const note = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))} เทียบกับซื้อทีละ${unitT}`, `Save ${baht(save(p))} vs. buying one at a time`) : oneNote);
 const dealNote = (p: (typeof packs)[number]) => (save(p) > 0 ? t(`ประหยัด ${baht(save(p))}`, `Save ${baht(save(p))}`) : oneDeal);
-const tagOf = (p: (typeof packs)[number]) => p.badge ?? (p === best && packs.length > 2 ? t('คุ้มที่สุด', 'Best value') : null);
 // ภาพตัดขอบโปร่งใสแล้ว (scripts/product-shots/trim.py): แสดงแบบ contain เห็นครบทุกกล่อง อยู่กลางกรอบเสมอ
 // (ภาพ hero เดิมวางของไม่ตรงกลาง ต้องครอปด้วย CSS ทำให้กล่องโดนตัดบนมือถือ)
 const TRIM: Record<string, [number, number]> = { // ขนาดภาพ trim-800 (กว้าง × สูง)
@@ -70,8 +63,6 @@ const packShot = (n: number): Shot => (isBeta ? betaShot(boxShot(n)) : fileShot(
 // สินค้าอื่นที่ไม่มีภาพชุด: เรียงภาพกล่องจริงตามจำนวนให้นับได้ (แบบเดียวกับภาพชุดของ BetaOil)
 const GRID: Record<number, number> = { 2: 2, 3: 3, 4: 2, 6: 3, 8: 4, 9: 3, 15: 5, 24: 6, 25: 5 };
 const grid = (n: number) => (isBeta || n < 2 || item.packImages?.[n] ? 0 : GRID[n] ?? Math.ceil(Math.sqrt(n)));
-// ภาพบนปุ่มเลือกชุดแสดง 44px ใช้ไฟล์ 132px (คมบนจอ 3 เท่า) ไฟล์ใหญ่กว่านี้แย่งเน็ตกับภาพหลัก
-const packThumb = (n: number) => (isBeta ? trim(boxShot(n), 132, 'webp') : item.packImages?.[n] ?? item.image);
 const betaViews = [
   { id: 'pouch', label: t('ซอง', 'pouch'), alt: en ? 'BetaOil pouch of 10 capsules' : models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
   { id: 'blister', label: t('แผง', 'blister'), alt: en ? 'BetaOil blister of 10 softgels' : models.find((m) => m.id === 'blister')?.alt ?? 'แผง BetaOil' },
@@ -141,10 +132,10 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
       <!-- แถบราคา (แบบแถบดีลบน Lazada/Shopee): ไม่มีนับถอยหลังหรือยอดขายปลอม บอกแค่ราคาและส่วนที่ประหยัดจริง -->
       <div class="ph-deal" aria-live="polite">
         <p class="ph-price"><span data-o-price>{baht(first.price!)}</span><s data-was hidden={!was(first)}>{was(first) ? baht(was(first)!) : ''}</s><b class="ph-off" data-o-off hidden={!off(first)}>-{off(first)}%</b></p>
-        <p class="ph-deal-r"><b>{t('ราคาจากตัวแทน', 'Dealer price')}</b><small data-o-save2 data-one={oneDeal}>{dealNote(first)}</small></p>
+        <p class="ph-deal-r"><small data-o-save2 data-one={oneDeal}>{dealNote(first)}</small></p>
       </div>
       <div class="ph-head">
-        <h1 id="ph-title" class="ph-title"><span class="ph-mall">{t('ตัวแทนแท้', 'Authorized')}</span>{product.name.split(' ').map((w, i) => <>{i > 0 && ' '}<span class="nw">{w}</span></>)}</h1>
+        <h1 id="ph-title" class="ph-title"><span class="ph-mall">{t('ของแท้', 'Genuine')}</span>{product.name.split(' ').map((w, i) => <>{i > 0 && ' '}<span class="nw">{w}</span></>)}</h1>
         <p class="ph-sub">{isBeta ? t('ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', 'Softgels with 3 plant oils and rice extract') : item.tagline}</p>
         {pts.length > 0 && <ul class="ph-pts" style={`--pt:${item.tone ?? '#7a5010'}`} aria-label={t('จุดเด่น', 'Highlights')}>{pts.map((x) => <li>{x}</li>)}</ul>}
         <ul class="ph-perks">
@@ -154,39 +145,15 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
         </ul>
       </div>
 
-      <form id="buy" class="ph-buy" data-ph-buy>
-        <div class="ph-label"><span id="ph-packs">{t('ตัวเลือก', 'Options')}</span><small>{t('เลือกแล้ว:', 'Selected:')} <b data-o-sel>{boxesT(first.boxes)}</b></small></div>
-        <div class="ph-packs" role="radiogroup" aria-labelledby="ph-packs">
-          {packs.map((p, i) => (
-            <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
-              data-i={i} data-boxes={p.boxes} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-save={save(p)} data-was={was(p) ?? ''} data-off={off(p)}
-              aria-label={t(`${p.boxes} กล่อง ราคา ${baht(p.price!)}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}${tagOf(p) ? ` ${tagOf(p)}` : ''}`, `${boxesT(p.boxes)}, ${baht(p.price!)}${save(p) > 0 ? `, save ${baht(save(p))}` : ''}${tagOf(p) ? `, ${tagOf(p)}` : ''}`)}>
-              <img class="pk-img" src={packThumb(p.boxes)} alt="" width="132" height="132" loading="lazy" decoding="async" />
-              <span class="pk-t"><b>{boxesT(p.boxes)}</b><small>{baht(p.price!)}</small>{save(p) > 0 && <i class="pk-sv">{t('ลด', 'Save')} {baht(save(p))}</i>}</span>
-              {tagOf(p) && <em class="pk-tag">{tagOf(p)}</em>}
-            </button>
-          ))}
-        </div>
-        <p class="ph-note" data-o-note data-one={oneNote} data-unit={unitT}>{note(first)}</p>
-
-        <div class="ph-qrow">
-          <span>{t('จำนวน', 'Quantity')}</span>
-          <div class="ph-qty" role="group" aria-label={t('จำนวนชุด', 'Number of sets')}>
-            <button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')} disabled><Icon name="minus" size={16} stroke={2.2} /></button>
-            <output data-qty aria-live="polite">1</output>
-            <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}><Icon name="plus" size={16} stroke={2.2} /></button>
-          </div>
-        </div>
-
+      <!-- เลือกชุด: การ์ดแบบเดียวกับหน้าแรก -->
+      <div id="buy" class:list={['ph-buy', !isBeta && item.tone && 'ph-buy--tone']} style={!isBeta && item.tone ? `--t:${item.tone}` : undefined} data-ph-buy>
+        <PackCards item={item}>
+          <h2 class="ph-label">{t(`เลือกจำนวน${unit}`, 'Choose how many boxes')}</h2>
+        </PackCards>
         <div class="ph-actions" data-main-cta>
-          <button type="submit" class="ph-cta" data-cta data-state="idle">
-            <span class="c-idle"><Icon name="shopping-bag" size={20} />{t('ใส่ตะกร้า', 'Add to cart')}</span>
-            <span class="c-busy" aria-hidden="true"><i></i></span>
-            <span class="c-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{t('เพิ่มแล้ว', 'Added')}</span>
-          </button>
           <button type="button" class="ph-now" data-buy-now>{t('ซื้อเลย', 'Buy now')}</button>
         </div>
-      </form>
+      </div>
 
       <!-- ข้อมูลที่ลูกค้าถามบ่อยก่อนซื้อ: แถวแบบ Shopee (ไอคอน หัวข้อ รายละเอียด) -->
       <ul class="ph-rows">
@@ -219,6 +186,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
 
 <script>
   import { add } from '@/lib/cart';
+  import { initPackCards } from '@/lib/pack-cards';
   import { tx, isEn } from '@/i18n/client';
 
   const root = document.querySelector<HTMLElement>('[data-ph]');
@@ -227,12 +195,9 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     const $$ = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const baht = (n: number) => `฿${Math.round(n).toLocaleString(isEn() ? 'en-US' : 'th-TH')}`;
-    const packs = $$<HTMLButtonElement>('.ph-pack');
+    const packs = $$('[data-card]'); // การ์ดชุดใน PackCards.astro
     const stacks = $$('[data-stack]');
-    const qtyOuts = $$<HTMLOutputElement>('[data-qty]');
-    const qDecs = $$<HTMLButtonElement>('[data-q="-1"]'); const qIncs = $$<HTMLButtonElement>('[data-q="1"]');
     let cur = 0;
-    let qty = 1;
     const show = (el: HTMLElement, on: boolean) => { el.style.opacity = on ? '1' : '0'; el.style.visibility = on ? 'visible' : 'hidden'; };
     // ภาพชุดที่ยังไม่ได้โหลด: ย้ายที่อยู่จาก data-* ไปใส่จริง (ดูหมายเหตุที่ markup)
     const wakeIn = (el?: Element) => el?.querySelectorAll<HTMLImageElement | HTMLSourceElement>('[data-srcset],[data-src]').forEach((e) => {
@@ -249,7 +214,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     // ---------- แกลเลอรี: ปัด (scroll-snap) · จุด/รูปย่อ · ลูกศร (คอม) ----------
     const track = $('[data-track]');
     const slides = $$('[data-slide]');
-    const dots = $$<HTMLButtonElement>('[data-dot]');
+    const dots = $$<HTMLButtonElement>('.ph-dots [data-dot]');
     let slide = 0;
     const go = (i: number, smooth = true) => {
       i = Math.max(0, Math.min(slides.length - 1, i));
@@ -264,7 +229,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     };
     // เริ่มปัด/กดดูภาพถัดไปก่อนหน้าโหลดเสร็จ: โหลดภาพแกลเลอรีทันที
     track.addEventListener('scroll', wakeAll, { once: true, passive: true });
-    root.querySelectorAll('[data-dot], [data-nav]').forEach((b) => b.addEventListener('pointerdown', wakeAll, { once: true, passive: true }));
+    root.querySelectorAll('.ph-dots [data-dot], [data-nav]').forEach((b) => b.addEventListener('pointerdown', wakeAll, { once: true, passive: true }));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(slides.indexOf(e.target as HTMLElement)); }), { root: track, threshold: 0.6 });
     slides.forEach((s) => io.observe(s));
     root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!.disabled = true;
@@ -290,20 +255,11 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     };
 
     // ---------- เลือกชุด ----------
-    const pick = (next: number, focus = false) => {
+    const pick = (next: number) => {
       if (next === cur) return;
       wake(next);
       const prev = cur; cur = next;
       const a = packs[prev], b = packs[next];
-      packs.forEach((p, i) => { p.setAttribute('aria-checked', String(i === next)); p.tabIndex = i === next ? 0 : -1; });
-      if (focus) b.focus();
-      // การ์ดชุดแบบปัด (มือถือ): เลื่อนให้การ์ดที่เลือกอยู่ในแถวเต็มใบ (เลื่อนเฉพาะในแถว ไม่เลื่อนหน้า)
-      const row = b.parentElement!;
-      if (row.scrollWidth > row.clientWidth) {
-        const l = b.offsetLeft - row.offsetLeft, r = l + b.offsetWidth;
-        if (l < row.scrollLeft + 20) row.scrollTo({ left: l - 20, behavior: reduce ? 'auto' : 'smooth' });
-        else if (r > row.scrollLeft + row.clientWidth - 20) row.scrollTo({ left: r - row.clientWidth + 20, behavior: reduce ? 'auto' : 'smooth' });
-      }
       // กลับไปภาพแรก (ชุดที่เลือก) ถ้ากำลังดูภาพอื่น (เลื่อนเฉพาะในแกลเลอรี ไม่เลื่อนหน้า) ภาพอยู่นอกจอก็เปลี่ยนทันทีไม่ต้องเลื่อนนุ่ม
       if (slide !== 0) { const r = track.getBoundingClientRect(); go(0, r.bottom > 60 && r.top < innerHeight); }
       stacks.forEach((s, i) => { if (i !== prev && i !== next) { s.getAnimations().forEach((x) => x.cancel()); show(s, false); } });
@@ -318,16 +274,12 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
       }
       // ราคา
       roll($('[data-o-price]'), Number(a.dataset.price), Number(b.dataset.price), baht);
-      const w = Number(b.dataset.was || 0);
+      // ราคาเต็ม ส่วนลด และส่วนที่ประหยัด (ชุด 1 กล่อง = เทียบราคาตามฉลาก จึงไม่เรียกว่าประหยัด)
+      const now = Number(b.dataset.price), w = Number(b.dataset.full || 0);
       const was = $('[data-was]'); was.hidden = !w; was.textContent = w ? baht(w) : '';
-      const sv = Number(b.dataset.save);
-      const nEl = $('[data-o-note]'); const u = nEl.dataset.unit ?? '';
-      nEl.textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)} เทียบกับซื้อทีละ${u}`, `Save ${baht(sv)} vs. buying one at a time`) : nEl.dataset.one ?? '';
+      const s2 = $('[data-o-save2]'); s2.textContent = w && b.dataset.boxes !== '1' ? tx(`ประหยัด ${baht(w - now)}`, `Save ${baht(w - now)}`) : s2.dataset.one ?? '';
+      const of = w ? Math.round((1 - now / w) * 100) : 0; const offEl = $('[data-o-off]'); offEl.hidden = !of; offEl.textContent = `-${of}%`;
       remember(b);
-      $('[data-o-sel]').textContent = b.dataset.short!;
-      const s2 = $('[data-o-save2]'); s2.textContent = sv > 0 ? tx(`ประหยัด ${baht(sv)}`, `Save ${baht(sv)}`) : s2.dataset.one ?? '';
-      const of = Number(b.dataset.off || 0); const offEl = $('[data-o-off]'); offEl.hidden = !of; offEl.textContent = `-${of}%`;
-      setQty(1);
     };
     // ปุ่มย้อนกลับ: จำชุดที่เลือกไว้ในลิงก์ (?pack=8) ด้วย replaceState จึงไม่เพิ่มประวัติทุกครั้งที่แตะชุด
     // กดย้อนกลับครั้งเดียวออกจากหน้าสินค้าเลย และกลับมาจากตะกร้า/หน้าชำระเงิน/รีเฟรช ก็ยังเป็นชุดเดิม
@@ -339,30 +291,12 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     const restorePack = () => {
       const want = new URLSearchParams(location.search).get('pack');
       const i = want ? packs.findIndex((p) => p.dataset.boxes === want) : 0;
-      if (i >= 0 && i !== cur) pick(i);
+      if (i >= 0 && i !== cards.index()) cards.select(i, false);
     };
-    packs.forEach((p, i) => {
-      p.addEventListener('click', () => pick(i));
-      p.addEventListener('pointerdown', () => wake(i), { passive: true }); // เริ่มโหลดตั้งแต่นิ้วแตะ ก่อนปล่อยนิ้ว
-    });
-    // ลูกศรขึ้น/ลง/ซ้าย/ขวา เลือกชุด (radiogroup)
-    $('.ph-packs').addEventListener('keydown', (e) => {
-      const k = (e as KeyboardEvent).key;
-      const d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0;
-      if (d) { e.preventDefault(); pick((cur + d + packs.length) % packs.length, true); }
-    });
-
-    // ---------- จำนวน ----------
+    // ปัดการ์ด = เลือกชุด: ราคา ภาพหลัก และปุ่มล่างจอใช้ใบที่อยู่ตรงกลาง
+    const cards = initPackCards($('[data-pack-cards]'), { location: 'product_page', defer: true, onChange: pick });
     queueMicrotask(restorePack);
     addEventListener('pageshow', (e) => { if (e.persisted) restorePack(); });
-    const setQty = (n: number) => {
-      qty = Math.max(1, Math.min(20, n)); qtyOuts.forEach((o) => (o.value = String(qty)));
-      qDecs.forEach((b) => (b.disabled = qty <= 1)); qIncs.forEach((b) => (b.disabled = qty >= 20));
-      // ราคารวมในแถบล่าง = ราคาชุด × จำนวน
-      $$('[data-bar-price]').forEach((el) => (el.textContent = baht(Number(packs[cur].dataset.price) * qty)));
-    };
-    qDecs.forEach((b) => b.addEventListener('click', () => setQty(qty - 1)));
-    qIncs.forEach((b) => b.addEventListener('click', () => setQty(qty + 1)));
 
     // ---------- 3D: โหลดตัวแสดงล่วงหน้าตอนเครื่องว่าง (ไม่โหลดถ้าเปิดโหมดประหยัดเน็ต) ----------
     const dlg = root.querySelector<HTMLDialogElement>('[data-3d-dlg]');
@@ -389,36 +323,34 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     }
 
     // ---------- ใส่ตะกร้า: หมุน → ✓ เพิ่มแล้ว → แจ้งเตือน ----------
-    const cta = $<HTMLButtonElement>('[data-cta]');
     const barCta = $<HTMLButtonElement>('[data-bar-cta]');
     const toast = $('[data-ph-toast]');
     let tt = 0;
     let pendingSave: (() => void) | null = null;
     addEventListener('pagehide', () => pendingSave?.());
     const addNow = () => {
-      if (cta.dataset.state !== 'idle') return;
-      const b = packs[cur]; const n = qty;
-      cta.dataset.state = reduce ? 'done' : 'busy'; barCta.dataset.state = 'busy';
+      if (barCta.dataset.state !== 'idle') return;
+      const at = cards.index(), b = packs[at], n = cards.qty();
+      barCta.dataset.state = 'busy';
       // บันทึกลงตะกร้าตอนจบแอนิเมชันหมุน (550ms) แต่ถ้าลูกค้าเปลี่ยนหน้าก่อนนั้น (เช่น รีบกดไอคอนตะกร้า) บันทึกทันทีตอน pagehide สินค้าจะไม่หาย
       let saved = false;
       const save = () => { if (saved) return; saved = true; pendingSave = null; add(b.dataset.sku!, n); };
       pendingSave = save;
       setTimeout(() => {
         save();
-        cta.dataset.state = 'done'; barCta.dataset.state = 'done';
+        barCta.dataset.state = 'done';
         $('[data-toast-text]').innerHTML = '';
         $('[data-toast-text]').append(tx('อัปเดตตะกร้าแล้ว ', 'Cart updated '), Object.assign(document.createElement('small'), { textContent: `${b.dataset.label} × ${n}` }));
         clearTimeout(tt); toast.classList.add('on');
         tt = window.setTimeout(() => toast.classList.remove('on'), 3800);
-        setQty(1);
+        cards.reset(at);
       }, reduce ? 0 : 550);
-      setTimeout(() => { cta.dataset.state = 'idle'; barCta.dataset.state = 'idle'; }, reduce ? 1400 : 1900);
+      setTimeout(() => { barCta.dataset.state = 'idle'; }, reduce ? 1400 : 1900);
     };
-    $('[data-ph-buy]').addEventListener('submit', (e) => { e.preventDefault(); addNow(); });
     barCta.addEventListener('click', addNow);
     // ซื้อเลย: ใส่ตะกร้าแล้วไปหน้าชำระเงินทันที (แบบ Shopee/Lazada)
     $$<HTMLButtonElement>('[data-buy-now]').forEach((b) => b.addEventListener('click', () => {
-      add(packs[cur].dataset.sku!, qty);
+      add(packs[cards.index()].dataset.sku!, cards.qty());
       location.href = isEn() ? '/en/checkout/' : '/checkout/';
     }));
     toast.querySelector('button')!.addEventListener('click', () => toast.classList.remove('on'));
@@ -428,9 +360,9 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
       e.preventDefault();
       // data-goto-buy="2" = เลือกชุดลำดับที่ 2 ให้ก่อน (เช่น จากตาราง "แต่ละชุดทานได้กี่วัน")
       const want = a.dataset.gotoBuy ? Number(a.dataset.gotoBuy) : NaN;
-      if (Number.isInteger(want) && packs[want] && want !== cur) packs[want].click();
+      if (Number.isInteger(want)) cards.select(want, false);
       $('.ph-label').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-      setTimeout(() => packs[cur].focus({ preventScroll: true }), reduce ? 0 : 500);
+      setTimeout(() => packs[cards.index()].querySelector<HTMLElement>('[data-add]')!.focus({ preventScroll: true }), reduce ? 0 : 500);
     }));
   }
 </script>
@@ -469,8 +401,8 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-dots img, .ph-dots span { display: none; }
 
   /* ----- ราคา ชื่อ (แบบหน้าสินค้า Shopee/Lazada: ราคาเด่นบนสุด ป้ายร้านทางการหน้าชื่อ) ----- */
-  .ph-side { min-width: 0; display: grid; background: #fff; }
-  .ph-head, .ph-buy, .ph-rows { padding: 14px 16px; }
+  .ph-side { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); background: #fff; }
+  .ph-head, .ph-rows { padding: 14px 16px; }
   .ph-deal { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: linear-gradient(100deg, #d9302f 0%, #ee5a2c 62%, #f5873a 100%); color: #fff; position: relative; overflow: hidden; }
   /* ลายวงกลมจางๆ มุมขวา ให้แถบมีมิติแบบแถบดีลของแอปช้อปปิ้ง */
   .ph-deal::after { content: ''; position: absolute; right: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / .22), rgb(255 255 255 / 0) 70%); pointer-events: none; }
@@ -485,7 +417,6 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-perks li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 16px; font-weight: 700; }
   .ph-perks li { background: var(--cream); color: #3b352b; border: 1px solid #ede4cf; }
   .ph-perks :global(svg) { color: var(--gold-d); }
-  .pk-sv { justify-self: start; width: fit-content; margin-top: 2px; padding: 0 5px; border-radius: 3px; background: #f6ecd4; color: var(--gold-d); font-style: normal; font-size: 15px; font-weight: 700; line-height: 16px; }
   .ph-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
   .ph-mall { display: inline-block; vertical-align: 2px; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: #1d1d1d; color: #e3c88e; font-size: 15px; line-height: 1.5; }
   .ph-title .nw { white-space: nowrap; } /* ไม่ตัดกลางคำ เช่น เบต้าออยล์ (ตัวตัดคำไทยของเบราว์เซอร์ไม่รู้จักชื่อแบรนด์) */
@@ -495,33 +426,11 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-pts li { position: relative; padding-left: 15px; }
   .ph-pts li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
-  /* ----- ตัวเลือก: ช่องมีรูปกล่องจริง + ราคา (แบบตัวเลือกสินค้าบน Shopee) ----- */
-  .ph-label { scroll-margin-top: 130px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .ph-label > span { font-size: 18px; font-weight: 700; }
-  .ph-label small { font-size: 16px; color: var(--muted); }
-  .ph-label small b { color: var(--ink); }
-  .ph-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-  .ph-pack { position: relative; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px 6px 6px; border: 1px solid #e2ded5; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
-  .ph-pack[aria-checked='true'] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: #fffbf1; }
-  /* มุมขวาล่างมีเครื่องหมายถูกเมื่อเลือก (แบบ Shopee) */
-  .ph-pack[aria-checked='true']::after { content: ''; position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") 9px 8px / 8px no-repeat; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-  .ph-pack:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .pk-img { flex: none; width: 44px; height: 44px; object-fit: contain; border-radius: 4px; background: #f6f4ef; }
-  .pk-t { display: grid; line-height: 1.3; }
-  .pk-t b { font-size: 16px; }
-  .pk-t small { font-size: 16px; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .pk-tag { position: absolute; top: 0; right: 0; padding: 0 6px; border-radius: 0 0 0 6px; background: #1d1d1d; color: #e3c88e; font-style: normal; font-size: 15px; font-weight: 700; line-height: 20px; }
-  .ph-pack:has(.pk-tag) { padding-top: 24px; }
-  .ph-note { margin: 10px 0 0; font-size: 16px; color: var(--gold-d); font-weight: 700; }
-  .ph-note:empty { display: none; }
-  .ph-qrow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 18px; }
-  .ph-qty { display: inline-flex; align-items: center; border: 1px solid #d9d4c9; border-radius: 4px; }
-  .ph-qty button { display: grid; place-items: center; width: 48px; height: 46px; border: 0; background: none; color: var(--ink); cursor: pointer; }
-  .ph-qty button:disabled { color: #cfc9bd; cursor: default; }
-  .ph-qty output { min-width: 40px; height: 46px; line-height: 46px; text-align: center; border-inline: 1px solid #d9d4c9; font-size: 18px; font-variant-numeric: tabular-nums; }
-  .ph-actions { display: none; gap: 10px; margin-top: 18px; }
-  .ph-actions .ph-cta { min-height: 48px; border: 1px solid var(--gold); border-radius: 6px; background: var(--cream); color: #1d1d1d; font-size: 18px; box-shadow: none; }
-  .ph-actions .ph-cta[data-state='done'] { color: #fff; border-color: #1f8a4c; }
+  /* ----- เลือกชุด: การ์ดปัดแบบหน้าแรก (PackCards.astro) พื้นไล่สีทองอ่อน สินค้าอื่นใช้สีอ่อนของสินค้านั้น ----- */
+  .ph-side > .ph-buy { padding: 16px 0 0; overflow: hidden; background: linear-gradient(#fff, #fdf0d3 26%, #ffe6b3 55%, #fff3d9 84%, #fff); }
+  .ph-side > .ph-buy--tone { background: linear-gradient(#fff, color-mix(in srgb, var(--t) 14%, #fff) 30%, color-mix(in srgb, var(--t) 24%, #fff) 56%, color-mix(in srgb, var(--t) 12%, #fff) 84%, #fff); }
+  .ph-label { scroll-margin-top: 130px; margin: 0; text-align: center; font-size: 20px; font-weight: 700; line-height: 1.4; }
+  .ph-actions { display: none; padding: 0 20px 20px; }
   .ph-now { flex: 1; min-height: 48px; border: 0; border-radius: 6px; background: #1d1d1d; color: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 
   /* ----- แถวข้อมูล: ของแท้ เลข อย. การจัดส่ง ----- */
@@ -536,7 +445,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   /* ----- มือถือ: คั่นแต่ละส่วนด้วยแถบเทาแบบแอปช้อปปิ้ง ----- */
   @container (max-width: 959px) {
     .ph-side { background: var(--cream); gap: 8px; }
-    .ph-side > :not(.ph-deal) { background: #fff; }
+    .ph-side > :not(.ph-deal, .ph-buy) { background: #fff; }
   }
 
   /* แถบซื้อติดล่างจอ (มือถือ): แชท | ใส่ตะกร้า | ซื้อเลย */
@@ -569,19 +478,6 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   @media (max-width: 959px) { .ph-3d { top: auto; bottom: 8px; left: 8px; } }
   .ph-num { display: none; padding: 2px 10px; border-radius: 999px; background: rgb(0 0 0 / .45); color: #fff; font-size: 15px; font-variant-numeric: tabular-nums; }
 
-  /* ปุ่มใส่ตะกร้า 3 สถานะ */
-  .ph-cta { position: relative; flex: 1; display: grid; place-items: center; min-height: 58px; border: 0; border-radius: 999px; overflow: hidden; background: var(--color-cart); color: #fff; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgb(0 0 0 / .18); transition: transform .15s ease, background .35s ease; }
-  .ph-cta:active { transform: scale(.97); }
-  .ph-cta > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; transition: opacity .25s ease, transform .4s cubic-bezier(.2, .8, .2, 1); }
-  .c-busy, .c-done { opacity: 0; transform: translateY(70%); }
-  .ph-cta[data-state='busy'] .c-idle, .ph-cta[data-state='done'] .c-idle { opacity: 0; transform: translateY(-70%); }
-  .ph-cta[data-state='busy'] .c-busy, .ph-cta[data-state='done'] .c-done { opacity: 1; transform: none; }
-  .ph-cta[data-state='done'] { background: #1f8a4c; box-shadow: 0 8px 20px rgb(31 138 76 / .3); }
-  .c-busy i { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: ph-spin .7s linear infinite; }
-  @keyframes ph-spin { to { transform: rotate(360deg); } }
-  .c-done svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .45s .12s ease; }
-  .ph-cta[data-state='done'] .c-done svg { stroke-dashoffset: 0; }
-
   /* แจ้งเตือน */
   .ph-toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 25; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #fff; font-size: 18px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 30px rgb(40 24 8 / .2); transform: translate(-50%, -160%); opacity: 0; visibility: hidden; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, visibility 0s .45s; }
   .ph-toast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease; }
@@ -597,7 +493,6 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .d-x { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; }
 
   @media (hover: hover) {
-    .ph-pack:not([aria-checked='true']):hover { border-color: #9a948a; }
     .ph-3d:hover, .ph-nav:hover { transform: translateY(-1px); }
   }
 
@@ -628,22 +523,17 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     .ph-side > .ph-head { border-top: 0; }
     .ph-title { font-size: 24px; }
     .ph-price span { font-size: 34px; }
-    .ph-buy { padding: 18px 0; }
-    .ph-packs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ph-side > .ph-buy { margin: 0 0 14px; border: 0; border-radius: 20px; }
     .ph-actions { display: flex; }
     .ph-rows { padding: 0; }
     .ph-side > * + * { border-top: 1px solid #ebe7de; }
     .ph-bar { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ph-cta > span, .c-done svg, .ph-toast, .ph-dots button::before { transition: none; } .ph-bar { animation: none; }
-    .c-busy i { animation: none; }
+    .ph-toast, .ph-dots button::before { transition: none; } .ph-bar { animation: none; }
   }
   /* จอแคบ: มือถือรุ่นเล็ก จอนอกของรุ่นพับ และเครื่องที่ตั้งขยายหน้าจอ (กว้างราว 280-360px) */
-  .pk-sv, .pk-t b { white-space: nowrap; }
-  @media (max-width: 379px) { .ph-pack { gap: 6px; padding-right: 6px; } .pk-img { width: 38px; height: 38px; } }
   @media (max-width: 339px) {
-    .ph-pack { padding-left: 10px; } .pk-img { display: none; }
     .ph-deal { flex-wrap: wrap; gap: 6px 12px; } .ph-deal-r { flex: none; }
     .b-cta, .b-now { font-size: 16px; padding: 0 4px; } .b-l { gap: 4px; white-space: nowrap; }
   }
