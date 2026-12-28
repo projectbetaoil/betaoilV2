@@ -8,7 +8,7 @@ export interface Concern { id: string; name: string; nameEn: string; slugs: stri
 export const concerns: Concern[] = [
   { id: 'heart', name: 'ลดไขมัน ปรับความดัน', nameEn: 'Cholesterol and blood pressure', slugs: ['beta-oil', 'beta-liv-pro-plus'] },
   { id: 'bone', name: 'กระดูก และไขข้อ', nameEn: 'Bones and joints', slugs: ['beta-cal-pro-plus'] },
-  { id: 'skin', name: 'ดูแลผิว', nameEn: 'Skin care', slugs: ['beta-care'] },
+  { id: 'skin', name: 'ดูแลผิว', nameEn: 'Skin care', slugs: ['beta-care', 'beta-care-cream'] },
   { id: 'brain', name: 'ดูแลสมอง ความจำ', nameEn: 'Brain and memory', slugs: ['memora'] },
   // มีโปรตีน ผู้ป่วยไตที่ยังไม่ฟอกไตมักต้องจำกัดโปรตีน: beta-life-balance ต้องอยู่คู่กับ note เสมอ
   { id: 'kidney', name: 'ดูแลไต', nameEn: 'Kidney care', slugs: ['beta-life', 'beta-life-balance'],
