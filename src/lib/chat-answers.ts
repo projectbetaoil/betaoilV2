@@ -97,7 +97,7 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
     case 'refund':
       return R(t('ยกเลิกหรือขอคืนเงินได้ที่หน้าคำสั่งซื้อค่ะ', 'You can cancel or ask for a refund on the orders page.'), { action: { kind: 'link', label: t('ไปหน้าคำสั่งซื้อ', 'Go to my orders'), href: path('/orders/') } });
     case 'track':
-      return R(t('ดูสถานะและเลขพัสดุได้ที่หน้าคำสั่งซื้อค่ะ ใช้เลขที่ขึ้นต้นด้วย BO- กับเบอร์โทรที่ใช้สั่ง', 'See the status and tracking number on the orders page. You need your order number (starts with BO-) and the phone number you ordered with.'), { action: { kind: 'link', label: t('ติดตามคำสั่งซื้อ', 'Track my order'), href: path('/orders/') } });
+      return R(t('ดูสถานะได้ที่หน้าคำสั่งซื้อค่ะ ใช้เบอร์โทรที่ใช้สั่ง ส่วนเลขพัสดุดูได้จากเครื่องที่ใช้สั่ง', 'See the status on the orders page with the phone number you ordered with. The tracking number shows on the device you ordered on.'), { action: { kind: 'link', label: t('ติดตามคำสั่งซื้อ', 'Track my order'), href: path('/orders/') } });
     case 'shops': // เจ้าของร้านยืนยันเฉพาะ BetaOil สินค้าอื่นให้ถามทีมงาน
       return beta
         ? R([fromFaq('BetaOil มีขายใน')], { action: { ...more, label: t('ดูและสั่งซื้อ', 'View and order') } })

@@ -56,12 +56,6 @@ export const newId = () => {
   const b = new Uint8Array(6); crypto.getRandomValues(b);
   return 'BO-' + Array.from(b, (x) => ABC[x % ABC.length]).join('');
 };
-/** รับที่ลูกค้าพิมพ์ เช่น "bo 24a7k9" แล้วจัดรูปเป็น BO-24A7K9 */
-export const normId = (s: string) => {
-  const c = s.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^BO/, '');
-  return `BO-${c}`;
-};
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ข้อมูลจาก localStorage เป็นอะไรก็ได้ ตรวจทีละช่องตรงนี้
 const ok = (o: any): o is Order => o && typeof o.id === 'string' && ID_RE.test(o.id) && typeof o.at === 'number'
   && Array.isArray(o.items) && (STEPS.includes(o.status) || o.status === 'cancelled');

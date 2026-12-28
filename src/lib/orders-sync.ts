@@ -2,7 +2,7 @@
 import { shop } from '@/data/site';
 import { findSku } from '@/data/catalog';
 import { list, putMany, isDone, type Order, type OrderStatus } from '@/lib/orders';
-import { trackOrders, trackOrder, cancelOrder, requestRefund, type PublicOrder, type DbStatus } from '@/lib/backend';
+import { trackOrders, trackByPhone, cancelOrder, requestRefund, type PublicOrder, type DbStatus } from '@/lib/backend';
 import { baht } from '@/lib/cart';
 
 export const enabled = shop.recordOrders;
@@ -80,14 +80,10 @@ export const keepFresh = (lang: 'th' | 'en' = 'th') => {
   setInterval(() => { if (seen() && list().some(active)) syncAll(lang); }, REFRESH_MS);
 };
 
-/** ค้นออเดอร์ด้วยเลข + เบอร์ (สั่งจากเครื่องอื่น) เจอแล้วเก็บไว้ในเครื่องนี้ด้วย token */
-export const lookup = async (id: string, phone: string, lang: 'th' | 'en' = 'th'): Promise<Order | null> => {
-  const r = await trackOrder(id, phone);
-  if (!r) return null;
-  const o = merge(r, list().find((x) => x.id === r.order_no) ?? null, lang);
-  putMany([o]);
-  return o;
-};
+/** ค้นด้วยเบอร์ที่ใช้สั่ง: ได้แค่สถานะ ไม่เก็บลงเครื่อง (ไม่มี token จึงเปิดรายละเอียดหรือยกเลิกไม่ได้) */
+export const lookupPhone = async (phone: string) => (await trackByPhone(phone)).map((r) => ({
+  hint: r.hint, status: MAP[r.status], courier: r.courier_status ?? undefined, at: ms(r.created_at)!, updatedAt: ms(r.updated_at),
+}));
 
 /** ยกเลิกเอง: สำเร็จแล้วอัปเดตในเครื่องทันที (หน้าแสดงสถานะใหม่จาก onChange) */
 export const cancel = async (o: Order, reason: string, detail: string | null, account: string | null, lang: 'th' | 'en' = 'th') => {
