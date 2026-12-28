@@ -263,6 +263,19 @@ test('ปุ่มเลือกซื้อต่อในตะกร้า�
   }
 });
 
+test('หน้าสถานะ: รอยืนยันออเดอร์ แล้วเปลี่ยนเป็นยืนยันออเดอร์แล้ว ทั้งไทยและอังกฤษ', async (t) => {
+  const { page } = await open(t, '/orders/', (r) => json(r, {}));
+  const id = 'BO-24A7K9', step = '[data-d-tl] li:nth-child(2)';
+  for (const [path, wait, done] of [['/orders/', 'รอยืนยันออเดอร์', 'ยืนยันออเดอร์แล้ว'], ['/en/orders/', 'Waiting for order confirmation', 'Order confirmed']]) {
+    for (const status of ['placed', 'confirmed', 'packed', 'shipped', 'delivered']) {
+      await page.evaluate((o) => localStorage.setItem('betaoil-orders-v1', JSON.stringify([o])), { id, at: Date.now(), status, pay: 'promptpay', province: 'กรุงเทพมหานคร', total: 690, totalText: '฿690', items: [] });
+      await page.goto(`${base}${path}?id=${id}`); await page.locator(step).waitFor();
+      assert.equal(await text(page, step), status === 'placed' ? wait : done);
+      if (status === 'placed') assert.equal(await text(page, '[data-r-h]'), wait);
+    }
+  }
+});
+
 test('แนบสลิป: ส่งรูปเข้าโฟลเดอร์ของออเดอร์แล้วผูกกับออเดอร์ · ล้มแล้วลองใหม่ได้', async (t) => {
   const token = '00000000-0000-4000-8000-000000000001', id = 'BO-24A7K9';
   const { page } = await open(t, '/orders/', (r) => json(r, {}));
@@ -375,4 +388,13 @@ test('ชุดแนะนำในตะกร้า: เปลี่ยน Be
   assert.equal(await other.locator('[data-up]').isVisible(), false);
   await other.locator('[data-cd-add="beta-oil:4"]').click();
   assert.deepEqual((await cartOf(other)).map((l) => l.sku), ['beta-life:1', 'beta-oil:4']);
+
+  // เบต้า ลีฟ 1 กล่อง: เพิ่มเป็นสินค้าใหม่ ไม่แทน BetaOil และไม่ชวนซ้ำเมื่อมีแล้ว
+  const leaf = other.locator('[data-sku="beta-liv-pro-plus:1"]:has([data-cd-add])');
+  assert.match(await leaf.textContent(), /฿690/);
+  await leaf.locator('[data-cd-add]').click();
+  assert.deepEqual((await cartOf(other)).map((l) => l.sku), ['beta-life:1', 'beta-oil:4', 'beta-liv-pro-plus:1']);
+  assert.equal(await leaf.isVisible(), false);
+  const four = await show([{ sku: 'beta-liv-pro-plus:4', qty: 1 }]);
+  assert.equal(await four.locator('[data-cd-add="beta-liv-pro-plus:1"]').isVisible(), false);
 });

@@ -9,7 +9,7 @@ export type OrderStatus = 'placed' | 'confirmed' | 'packed' | 'shipped' | 'deliv
 export const STEPS: OrderStatus[] = ['placed', 'confirmed', 'packed', 'shipped', 'delivered'];
 /** ป้ายสถานะฝั่งลูกค้า [ไทย, อังกฤษ] ใช้ร่วมกันทั้งหน้า /orders/ และ /account/ (ฝั่งแอดมินใช้ src/lib/admin/ui.ts) */
 export const STATUS_TEXT: Record<OrderStatus, [string, string]> = {
-  placed: ['รอร้านยืนยัน', 'Awaiting confirmation'],
+  placed: ['รอยืนยันออเดอร์', 'Awaiting confirmation'],
   confirmed: ['ยืนยันแล้ว', 'Confirmed'],
   packed: ['กำลังแพ็ก', 'Packing'],
   shipped: ['กำลังจัดส่ง', 'On the way'],
