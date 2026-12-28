@@ -285,7 +285,7 @@ const wheelEn: Record<string, { name: string; note: string; benefit: string }> =
   'วิตามินอี': { name: 'Vitamin E', note: 'A fat-soluble vitamin, found in plant oils, nuts and seeds.', benefit: 'In the body, vitamin E works as an antioxidant that helps protect cells from damage.' },
   'แอล-อาร์จีนีน': { name: 'L-arginine', note: 'An amino acid used to build protein, found in protein foods such as meat, fish and dairy.', benefit: 'The body uses it to make nitric oxide, which helps blood vessels relax so blood flows well.' },
   'แอล-ออร์นิทีน': { name: 'L-ornithine', note: 'An amino acid not used to build protein. The body makes it from arginine.', benefit: 'Helps the body clear ammonia and excess nitrogen through the urea cycle.' },
-  'ไฟโตสเตอรอล': { name: 'Phytosterol', note: 'A compound found naturally in plants, richest in plant oils, nuts, seeds and whole grains.', benefit: 'Helps reduce cholesterol absorption from food, with at least 0.8 g a day from the whole diet, taken regularly.' },
+  'ไฟโตสเตอรอล': { name: 'Phytosterol', note: 'A compound found naturally in plants, richest in plant oils, nuts, seeds and whole grains.', benefit: 'A plant compound found in plant oils and grains.' },
 };
 const bloodEn: Record<string, { tab: string; title: string; text: string; goal: string; legend: string; link?: string }> = {
   rbc: { tab: 'Red blood cells', title: 'Red blood cells', text: 'They carry oxygen from the lungs to the whole body and bring carbon dioxide back to the lungs. Blood gets its red colour from a protein called haemoglobin.', goal: 'Red blood cells make up about 40% of blood volume.', legend: 'Left: front view · Right: side view. The centre is thinner than the rim, so the cells can bend through tiny vessels.' },
