@@ -3,7 +3,7 @@ import type { JobStore } from '../app/process-jobs.ts';
 import type { ShipmentStore } from '../app/check-shipments.ts';
 
 /** ความลับที่เก็บใน Vault (worker_settings) ไม่มี = undefined */
-export type Settings = { lark_webhook_url?: string; order_worker_secret?: string; lark_app_id?: string; lark_app_secret?: string };
+export type Settings = { lark_order_webhook_url?: string; lark_webhook_url?: string; order_worker_secret?: string; lark_app_id?: string; lark_app_secret?: string };
 
 /** ลิงก์รูปสลิปในกลุ่มใช้ได้ 30 วัน */
 const SLIP_URL_SECONDS = 30 * 24 * 3600;

@@ -318,7 +318,7 @@ const ext = { target: '_blank', rel: 'noopener' };
   .co-txt .ln { display: block; }
   .co-txt p { margin: 0 auto; max-width: 36ch; font-size: 16px; line-height: 1.6; color: #3a3530; }
 
-  /* ลูกเล่นตอนเลื่อนจอ (เบราว์เซอร์ที่รองรับ scroll-driven animation): ภาพบริษัทค่อยๆ ซูมออก ข้อความเลื่อนเข้า
+  /* ลูกเล่นตอนเลื่อนจอ (เบราว์เซอร์ที่รองรับ scroll-driven animation): ข้อความเลื่อนเข้า
      กล่องสินค้าลอยขึ้นมาหมุนเข้าที่ · ไม่ใช้ JS · ปิดเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว */
   /* แสงวาบพาดผ่านภาพบริษัทหนึ่งครั้งตอนเลื่อนผ่าน · ซอฟต์เจลลอยรอบภาพ (เพิ่ม 21 ธ.ค. 2569 ลูกค้าขอให้ส่วนนี้มีความเคลื่อนไหว) */
   .co-art { position: relative; }
@@ -330,8 +330,8 @@ const ext = { target: '_blank', rel: 'noopener' };
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       .co-art { overflow: hidden; }
-      /* ภาพซูมออกตอนเข้าจอ แล้วเลื่อนช้ากว่าหน้าเว็บต่อจนพ้นจอ (parallax) ภาพจึงขยับตลอดช่วงที่เห็น */
-      .co-stage { animation: co-zoom linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+      /* ⚠ อย่าซูมหรือเลื่อน .co-stage: โลโก้อยู่ในภาพฉากหลังชิดขอบบน ซูมแล้วโดน overflow ของ .co-art ตัด
+         (เคยมี co-zoom ซึ่ง view() ไปจับ .co-art แทนหน้าเว็บ จึงค้างที่ซูม 108% เลื่อนขึ้น 3.5%) */
       .co-art::after { animation: co-sheen linear both; animation-timeline: view(); animation-range: entry 60% cover 70%; }
       .co-gel { animation: co-gel-float linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
       .g2 { --gy: 90%; }
@@ -368,7 +368,6 @@ const ext = { target: '_blank', rel: 'noopener' };
     :root:not([data-q="low"]) .co-stage.in .fr :global(img) { animation: fd-sway 6.5s ease-in-out 1.9s infinite reverse; }
   }
   @keyframes fd-sway { 0%, 100% { transform: none; } 30% { transform: translateY(-1.6%) rotate(.8deg); } 65% { transform: translateY(.4%) rotate(-.6deg); } }
-  @keyframes co-zoom { from { scale: 1.18; translate: 0 4%; } 45% { scale: 1.08; translate: 0 0; } to { scale: 1.08; translate: 0 -3.5%; } }
   @keyframes co-sheen { 0% { opacity: 0; background-position: 100% 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
   @keyframes co-gel-float { from { translate: 0 var(--gy, 180%); } to { translate: 0 calc(var(--gy, 180%) * -1.2); } }
   @keyframes co-in { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }

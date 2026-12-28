@@ -3,7 +3,8 @@
 // ถูกเรียกทุก 1 นาทีโดย pg_cron (ดู docs/BACK-OFFICE.md) ต้องแนบ header x-worker-secret
 //
 // ความลับใน Vault (อ่านผ่าน worker_settings ดู migration order_alerts_lark):
-//   lark_webhook_url           webhook ของกลุ่ม Lark (ไม่ตั้ง = ข้าม)
+//   lark_order_webhook_url     webhook ของกลุ่มที่รับออเดอร์กับสลิป (ไม่ตั้ง = ใช้ lark_webhook_url)
+//   lark_webhook_url           webhook ของกลุ่มทีม ใช้กับคำถามจากแชตหน้าเว็บด้วย (ไม่ตั้งทั้งคู่ = ข้าม)
 //   order_worker_secret        รหัสที่ cron ส่งมา
 //   lark_app_id + lark_app_secret  (ไม่บังคับ) แอป Lark ที่มีสิทธิ์อัปโหลดรูป: รูปสลิปขึ้นในกลุ่มเลย (ไม่ตั้ง = ส่งเป็นลิงก์)
 // Secrets ที่ไม่บังคับ (Supabase > Edge Functions > Secrets):
@@ -38,9 +39,10 @@ Deno.serve(async (req) => {
   if (!safeEqual(given, cfg.order_worker_secret ?? '')) return new Response('forbidden', { status: 403 });
 
   const notifiers: Notifier[] = [];
-  if (cfg.lark_webhook_url) {
+  const lark = cfg.lark_order_webhook_url || cfg.lark_webhook_url;
+  if (lark) {
     const app = cfg.lark_app_id && cfg.lark_app_secret ? { id: cfg.lark_app_id, secret: cfg.lark_app_secret } : undefined;
-    notifiers.push(larkNotifier(cfg.lark_webhook_url, app));
+    notifiers.push(larkNotifier(lark, app));
   }
   if (env('LINE_CHANNEL_ACCESS_TOKEN') && env('LINE_ADMIN_TO')) notifiers.push(lineNotifier(env('LINE_CHANNEL_ACCESS_TOKEN'), env('LINE_ADMIN_TO')));
   if (env('ADMIN_WEBHOOK_URL')) notifiers.push(webhookNotifier(env('ADMIN_WEBHOOK_URL')));

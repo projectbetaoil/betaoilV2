@@ -27,8 +27,7 @@ export type Order = {
   pay: string;               // promptpay | cod | card
   province: string;
   status: OrderStatus;
-  receivedAt?: number;       // ลูกค้ากด "ได้รับสินค้าแล้ว" เอง
-  prev?: OrderStatus;        // สถานะก่อนกดได้รับ (ไว้ย้ายกลับ)
+  receivedAt?: number;       // ลูกค้ากด "ได้รับสินค้าแล้ว" ในเครื่อง (ออเดอร์ที่ไม่มี token)
   tracking?: string;         // เลขพัสดุ (จากระบบหลังบ้าน)
   carrier?: string;
   token?: string;            // กุญแจของออเดอร์ในฐานข้อมูล (มี = ดึงสถานะจริงได้)
