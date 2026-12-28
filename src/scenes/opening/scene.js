@@ -345,8 +345,6 @@ function render(t) {
   $('fat').style.opacity = ti * (1 - to); $('fat').style.visibility = ti > 0 && to < 1 ? '' : 'hidden';
   $('fat').style.setProperty('--y', `${(1 - ti) * 26 - to * 60}px`);
 
-  $('copy').classList.toggle('off', t < T.copy);
-  [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + 1.2 + i * .14)).toFixed(3), '--o'));
   HD.forEach((el, i) => { const a = ACTS[i][0], b = ACTS[i][1] - (i === 2 ? L.wide ? .35 : .55 : 0), d = ACTS[i][2] ?? 1.1, o = io(ramp(t, a, a + d)) * (1 - io(ramp(t, b, b + d))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
   const float = ramp(t, T.move[0], T.move[1]);   // เม็ดลอยเฉพาะฉากจบ ฉากอื่นให้แสงกับเงาใบไม้เป็นพื้นหลังพอ
   put($('beans'), float.toFixed(3)); put($('beans'), float > 0 ? 'visible' : 'hidden', 'visibility');
@@ -510,6 +508,7 @@ function releaseIntro() {
 }
 function finishIntro() {
   clearInterval(startPoll); startPoll = 0;
+  document.documentElement.classList.add('opening-done'); dispatchEvent(new Event('opening:done'));      // แถบซื้อล่างจอขึ้นตั้งแต่ตอนนี้ (Base.astro)
   firstDone = true; stage.classList.remove('await-start'); $('next').classList.remove('wait'); releaseIntro();
   // An intentional in-page CTA is honored only after the opening has ended.
   if (queuedHash) { const hash = queuedHash; queuedHash = ''; requestAnimationFrame(() => { location.hash = hash; }); }
