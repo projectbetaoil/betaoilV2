@@ -25,7 +25,8 @@ export const brand = {
     phone: 'รอข้อมูล',
     email: 'รอข้อมูล',
   },
-  line: { id: '@betaoil', url: 'https://line.me/R/ti/p/@betaoil' }, // TODO: LINE OA จริง
+  // LINE ของร้าน: เจ้าของร้านส่งลิงก์ให้ 28 ธ.ค. 2569 เปิดแล้วไปที่ไอดีนี้ · เปลี่ยนบัญชีต้องแก้ทั้ง id และ url ให้ตรงกัน
+  line: { id: '@083jives', url: 'https://lin.ee/n5xzbK8' },
   sameAs: [] as string[], // TODO: Facebook, LINE OA
 };
 
@@ -46,10 +47,10 @@ export const store = {
   // (โฮปฟูลไม่มี API สาธารณะ จึงยังดึงผลมาแสดงในเว็บเราไม่ได้ ถ้าได้ API ค่อยเปลี่ยนเป็นดึงสด)
   hopeful: { agentUrl: 'https://hopeful.co.th/verify-agent/', pageUrl: 'https://hopeful.co.th/verify-page?q=' },
   // ช่องทางทางการของร้านเรา ใช้ตรวจ "ลิงก์เพจที่กำลังคุยอยู่" ในช่องเช็กตัวแทน (match = ลิงก์/ไอดีที่นับว่าตรง ไม่สนตัวพิมพ์ https:// www.)
-  // TODO: ใส่ Facebook ของร้านเมื่อได้ลิงก์จริง และยืนยัน LINE OA
+  // TODO: ใส่ Facebook ของร้านเมื่อได้ลิงก์จริง
   channels: [
     { kind: 'website', label: 'เว็บไซต์', name: new URL(SITE_URL).host, url: SITE_URL, match: [new URL(SITE_URL).host] },
-    { kind: 'line', label: 'LINE OA', name: brand.line.id, url: brand.line.url, match: [brand.line.id, brand.line.url] },
+    { kind: 'line', label: 'LINE OA', name: brand.line.id, url: brand.line.url, match: [brand.line.id, brand.line.url, `line.me/R/ti/p/${brand.line.id}`] },
   ] as { kind: string; label: string; name: string; url: string; match: string[] }[],
   // แพลตฟอร์มที่ BetaOil ไม่มีจำหน่าย (เจ้าของร้านยืนยัน 27 ธ.ค. 2569) ใช้ในการ์ด "ซื้อของแท้" คำถามที่พบบ่อย แชต และ llms.txt
   // ต่อท้ายด้วย "หากพบ คือของปลอม 100%" (เจ้าของร้านสั่ง 27 ธ.ค. 2569) · ถ้าวันหนึ่งเปิดร้านบนแพลตฟอร์มไหน ให้ลบชื่อออกจากที่นี่
@@ -253,7 +254,7 @@ export const shop = {
   freeShippingMin: null as number | null,
   codFee: 0,
   // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)
-  pdpaVersion: '2026-12-28.1',
+  pdpaVersion: '2026-12-28.2',
   maxQty: 20,
   // ยกเลิก/คืนเงิน (หน้า /orders/): ระยะเวลาโอนคืนที่บอกลูกค้า TODO: ร้านยืนยันระยะเวลาจริง
   // วันที่ขอคืนได้หลังได้รับสินค้า ตั้งใน Supabase > shop_settings.refund_days (ค่าเริ่มต้น 7 วัน)

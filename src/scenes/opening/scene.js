@@ -345,8 +345,6 @@ function render(t) {
   $('fat').style.opacity = ti * (1 - to); $('fat').style.visibility = ti > 0 && to < 1 ? '' : 'hidden';
   $('fat').style.setProperty('--y', `${(1 - ti) * 26 - to * 60}px`);
 
-  $('copy').classList.toggle('off', t < T.copy);
-  [...$('copy').children].forEach((el, i) => put(el, out(ramp(t, T.copy + i * .14, T.copy + 1.2 + i * .14)).toFixed(3), '--o'));
   HD.forEach((el, i) => { const a = ACTS[i][0], b = ACTS[i][1] - (i === 2 ? L.wide ? .35 : .55 : 0), d = ACTS[i][2] ?? 1.1, o = io(ramp(t, a, a + d)) * (1 - io(ramp(t, b, b + d))); put(el, o.toFixed(3)); put(el, o > 0 ? 'visible' : 'hidden', 'visibility'); put(el, `0 ${((1 - o) * 34).toFixed(1)}px`, 'translate'); });
   const float = ramp(t, T.move[0], T.move[1]);   // เม็ดลอยเฉพาะฉากจบ ฉากอื่นให้แสงกับเงาใบไม้เป็นพื้นหลังพอ
   put($('beans'), float.toFixed(3)); put($('beans'), float > 0 ? 'visible' : 'hidden', 'visibility');
@@ -498,7 +496,11 @@ function frame(now) {
    0 = รอ Action/โหลด · 1 = กำลังเล่น · 2 = พักหลังจบรอบแรก · 3 = จบ */
 let aim = null, arrived = 0, go = 1;                       // aim = จุดหยุดที่ผู้ใช้เลื่อนไป (null = เล่นเอง)
 let auto = 0, asked = false, hurry = false, ended = 0, skipped = -1e9;      // ended = เวลาที่ภาพจบขึ้นครบ
-let firstDone = false, askedAt = 0, startPoll = 0, lockTimer = 0, queuedHash = '';
+let firstDone = false, askedAt = 0, queuedHash = '';
+/** @type {number | ReturnType<typeof setTimeout>} */
+let startPoll = 0;
+/** @type {number | ReturnType<typeof setTimeout>} */
+let lockTimer = 0;
 function releaseIntro() {
   clearTimeout(lockTimer); lockTimer = 0;
   document.documentElement.classList.remove('opening-scroll-lock');
@@ -506,6 +508,7 @@ function releaseIntro() {
 }
 function finishIntro() {
   clearInterval(startPoll); startPoll = 0;
+  document.documentElement.classList.add('opening-done'); dispatchEvent(new Event('opening:done'));      // แถบซื้อล่างจอขึ้นตั้งแต่ตอนนี้ (Base.astro)
   firstDone = true; stage.classList.remove('await-start'); $('next').classList.remove('wait'); releaseIntro();
   // An intentional in-page CTA is honored only after the opening has ended.
   if (queuedHash) { const hash = queuedHash; queuedHash = ''; requestAnimationFrame(() => { location.hash = hash; }); }
@@ -726,15 +729,15 @@ let taped = false;                               // เบราว์เซอ�
 // หนึ่งไฟล์วิดีโอ: ปกติใช้ <video> · เบราว์เซอร์ไม่ให้เล่นเองใช้ tape.js · lost = เล่นไม่ได้, primed = พร้อมให้เลื่อนไปเฟรมที่ต้องการ
 /** @returns {any} <video> หรือ canvas ที่สั่งเล่นได้เหมือนกัน */
 function open(name, primed, lost) {
-  const src = film(name), el = taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src }); el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+  const src = film(name), el = /** @type {any} */ (taped ? createTape(src) : Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', disablePictureInPicture: true, src })); el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
   el.addEventListener('error', lost);
   // Preload is allowed, but neither a native video nor the tape may play before user intent.
   let priming = false;
-  el.prime = () => {
+  /** @type {any} */(el).prime = () => {
     if (priming) return; priming = true;
     el.play().then(primed, e => { if (e.name === 'NotAllowedError') lost(e); else primed(); });
   };
-  if (asked || auto > 0) el.prime();
+  if (asked || auto > 0) /** @type {any} */(el).prime();
   return el;
 }
 const shut = (el, lost) => { el.removeEventListener('error', lost); el.pause(); el.removeAttribute('src'); el.load(); el.remove(); };

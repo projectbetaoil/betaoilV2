@@ -44,10 +44,6 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
     <ul>{([['rice', t('น้ำมันรำข้าว', 'Rice bran')], ['canola', t('น้ำมันคาโนลา', 'Canola')], ['olive', t('น้ำมันมะกอก', 'Olive')]] as const).map(([k, name]) => <li><img data-src={img(`oil-${k}.webp`)} alt="" width="210" height="210"><b>{name}</b></li>)}</ul>
   </div>
 
-  <section id="copy">
-    <div class="cta"><a class="go" href={u('/products/')}>{t('เลือกสินค้า', 'Shop')}</a></div>
-  </section>
-
   <a id="price" href="#order" data-hero-cta="opening-price">{from != null ? <>{t('ดูราคา', 'Prices')} <b>฿{from.toLocaleString(locale)}</b></> : t('ดูราคา', 'Prices')}</a>
   <button id="skip" type="button">{t('ข้าม', 'Skip')}</button>
   <div id="steps">
@@ -141,7 +137,7 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 /* ฉากสูงหนึ่งจอ เล่นจนจบ แล้วเลื่อนต่อได้ */
 .opening #track{position:relative;height:auto}
 /* มือถือ: ความสูงฉากคงที่แม้แถบที่อยู่เว็บหดหรือโผล่ ภาพจึงไม่ขยับ · --b = ส่วนล่างที่แถบเว็บบังได้ */
-@supports (height:100lvh){.opening{--b:calc(100lvh - 100svh)}}
+@supports (height:100lvh){.opening{--b:calc(100lvh - 100svh + var(--bar,0px))}}      /* --bar = แถบซื้อล่างจอที่ขึ้นมาเมื่อฉากเล่นจบ ปุ่มในฉากขยับขึ้นไปอยู่เหนือแถบ */
 .opening #stage{position:sticky;top:var(--hdr,57px);height:calc(100vh - var(--hdr,57px));height:calc(100lvh - var(--hdr,57px));min-height:440px;overflow:hidden;overflow:clip;isolation:isolate;contain:layout paint style}
 /* พื้นหลังไล่ต่อกันสามช่วง: ทองตอนแกะกล่อง ครีมตอนเกลียวน้ำมัน เขียวอ่อนตอนจบ */
 .opening .bg{position:absolute;inset:0;z-index:-3}
@@ -165,7 +161,7 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 .opening #still .cut{transition:none}
 .opening #still canvas:not([data-tape]){z-index:10000;transition:opacity .36s}.opening #still canvas:not([data-tape]).on{opacity:1;transition:none}
 .opening .reel .hd{z-index:0!important}
-.opening .hop :is(.hd,#fat,#list,#copy,.bub,#beans){transition:opacity .36s!important}
+.opening .hop :is(.hd,#fat,#list,.bub,#beans){transition:opacity .36s!important}
 .opening .lite #un,.opening .lite #gl{opacity:0;display:none;transition:opacity .3s .4s,display 0s .7s allow-discrete}.opening .cut #still{transition:none}.opening .lite .bub{display:none}
 .opening .man{will-change:transform,opacity;position:absolute;left:0;top:0;z-index:-2;height:auto;max-width:none;transform-origin:54% 40%;pointer-events:none;user-select:none}
 /* เปิดหน้ามาเคลื่อนไหวทันทีระหว่างที่ 3D กำลังเตรียม: พี่บินยื่นกล่องเข้ามา หัวเรื่องตามขึ้นมา จบก่อนฉากเริ่มเล่น */
@@ -181,7 +177,7 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 .opening #gl.grab{cursor:grab}.opening #gl.grab:active{cursor:grabbing}
 
 /* ช่วงเกลียว: เลข 3 ตัวหนาสูงเท่าข้อความสองบรรทัด ใต้ลงมาเป็นภาพกับชื่อน้ำมันสามชนิด · จอตั้ง: ชื่อน้ำมันเรียงลงมาชิดซ้าย สายน้ำมันไหลอยู่ครึ่งขวา ไม่มีอะไรบัง */
-.opening #fat{position:absolute;left:var(--x);bottom:calc(var(--k)*58 + 58px + max(20px,var(--k)*34));color:#33230A;pointer-events:none;translate:0 var(--y,0px)}
+.opening #fat{position:absolute;left:var(--x);bottom:calc(max(var(--k)*58,var(--low)) + 58px + max(20px,var(--k)*34));color:#33230A;pointer-events:none;translate:0 var(--y,0px)}
 .opening #fat :is(p,ul){margin:0;padding:0;list-style:none}
 .opening #fat p{--f:calc(var(--k)*100);display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:.12em;font-size:var(--f);font-weight:700;line-height:1;white-space:nowrap}
 .opening #fat p b{grid-row:span 2;font-size:2.7em;line-height:.8;letter-spacing:-.03em;margin-left:-.05em;background:linear-gradient(160deg,#6B4710,#2B1B05 62%);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -201,20 +197,11 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 .tall .opening #fat ul{position:absolute;left:14px;top:calc(20px + 28vw);bottom:calc(88px + var(--b,0px));margin:0;display:grid;align-content:space-evenly;justify-items:center}
 .tall .opening #fat li{gap:2px}.tall .opening #fat li img{width:min(20vw,10.5vh)}.tall .opening #fat li b{font-size:clamp(18px,min(5.1vw,3.6vh),38px)}
 
-/* ฉากจบ: ชื่ออยู่บน กล่องอยู่กลาง ปุ่มอยู่ล่าง */
-.opening #copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(58px,8.5vh,92px) 20px 20px;pointer-events:none}
-.opening #copy>*{margin:0;opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*22px))}
-.opening #copy .cta{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;pointer-events:auto}
-.opening .go{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:6px 36px 0;border-radius:99px;font-weight:700;font-size:28px;text-decoration:none;cursor:pointer}
-.opening .go{background:var(--ink);color:#FFE9A6;border:0}.opening .go:hover{background:#463515}
-.opening #copy span{display:inline-block}
 @keyframes nod{50%{transform:translateY(6px)}}
-.opening #copy.off{visibility:hidden}
 
 
 
 /* มือถือ: ใช้ได้โดยไม่ต้องเลื่อน แถบแบ่งช่วงแบบสตอรี่ และปุ่มเลือกสินค้าอยู่บนจอตลอด */
-.tall .opening #copy{padding:20px 16px calc(22px + var(--b,0px))}
 /* ปุ่มกดดำเนินเรื่อง */
 .opening #next:active{transform:scale(.96)}
 /* ระหว่างรอ 3D: บอกว่ากำลังเริ่มเอง ไม่ใช่ปุ่มให้กด · พักอยู่: ปุ่มเล่นต่อ */
@@ -228,10 +215,10 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 /* หัวเรื่อง: ชื่อ BETA OIL ใช้ตัวหนาทรงเดียวกับบนกล่อง (BETA เล็ก OIL ใหญ่สีทอง) ข้อความไทยใช้ตัวเดียวกันทุกฉาก
    จอกว้าง: ทุกฉากวางเป็นคอลัมน์เดียวชิดซ้าย ตรงแนวโลโก้หัวเว็บ ข้อความนั่งบนแถวปุ่มเสมอ · จอตั้ง: ข้อความอยู่บน ปุ่มอยู่ล่าง
    --k = หนึ่งหน่วยของแบบ (วาดไว้ที่ฉาก 1520 x 622) ย่อขยายตามจอทั้งชุด · --x = ขอบซ้ายของคอลัมน์ (จอกว้างมากไม่เกิน 10% ของจอ ข้อความจึงไม่ชนแผงยากับเกลียวน้ำมัน) */
-.opening #stage{--k:min(100vw/1520,(100vh - var(--hdr,115px))/622);--x:clamp(24px,(100vw - 1200px)/2,10vw)}
+.opening #stage{--low:0px;--k:min(100vw/1520,(100vh - var(--hdr,115px))/622);--x:clamp(24px,(100vw - 1200px)/2,10vw)}
 .opening .mark{font-family:OpeningMark,Jost,'Century Gothic',sans-serif;font-weight:600}
 .opening .gilt{background:linear-gradient(115deg,#8A5208,#C98A1C 34%,#A86B0E 60%,#6E4106);-webkit-background-clip:text;background-clip:text;color:transparent}
-.opening .hd{position:absolute;z-index:-3;left:var(--x);bottom:calc(var(--k)*58 + 58px + max(20px,var(--k)*34));color:#33230A;opacity:0;pointer-events:none;will-change:opacity,translate}
+.opening .hd{position:absolute;z-index:-3;left:var(--x);bottom:calc(max(var(--k)*58,var(--low)) + 58px + max(20px,var(--k)*34));color:#33230A;opacity:0;pointer-events:none;will-change:opacity,translate}
 .opening .hd b,.opening .hd i,.opening .hd span{display:block;font-style:normal;white-space:nowrap}
 .opening .hd b{font-weight:600;font-size:calc(var(--k)*112);line-height:1.18}
 .opening .hd span{font-weight:500;font-size:max(24px,var(--k)*36);line-height:1.4}
@@ -257,7 +244,7 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 .opening #beans{position:absolute;inset:0;z-index:-3;pointer-events:none}.opening .bean{position:absolute;left:0;top:0;width:110px;height:auto;will-change:transform}
 .opening .lite #m1{transition:opacity .4s}
 /* แถวล่าง: ปุ่มใหญ่บอกตรงๆ ว่าต้องทำอะไร ขึ้นเฉพาะตอนฉากหยุดนิ่ง · ลูกศรขยับไม่กี่ครั้งแล้วหยุด */
-.opening #cue{position:absolute;left:var(--x);bottom:calc(var(--k)*58);display:flex;gap:12px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.opening #cue{position:absolute;left:var(--x);bottom:max(var(--k)*58,var(--low));display:flex;gap:12px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .opening #cue.on{opacity:1;visibility:visible;transition:opacity .5s .25s}
 .opening #cue>*{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:58px;padding:5px 22px 0;border-radius:99px;font-weight:700;font-size:25px;line-height:1.2;white-space:nowrap;text-decoration:none;cursor:pointer}
 /* จอตั้ง: ปุ่มกลางล่าง พื้นไล่สีรองไว้ ไม่ทับกางเกงพี่บิน */
@@ -282,8 +269,10 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 .opening #steps button:focus-visible{outline:3px solid #2B2114;outline-offset:-5px;border-radius:26px}
 @media (max-width:379px){.opening #price,.opening #skip{padding-inline:14px;font-size:18px}.opening #price b{font-size:20px}}
 .opening #steps svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-/* จอตั้ง: ฉากจบไม่มีปุ่มเลือกสินค้า (ปุ่มดูราคาอยู่ใต้ฉากแล้ว) · ปุ่มขึ้นลงเล็กลง แต่พื้นที่แตะเลยขอบออกไปรอบด้าน ยังกดง่าย */
-.tall .opening #copy .cta{display:none}
+/* แถบซื้อล่างจอขึ้นแล้ว (ย้อนดูฉาก): ปุ่มกับข้อความอยู่เหนือแถบ · ปุ่มดูราคาในฉากซ้ำกับปุ่มซื้อเลยบนแถบ */
+body.bar-on .opening #stage{--low:calc(var(--bar) + 14px)}body.bar-on .opening :is(#price,#buy){display:none}
+body.bar-on.page-home .opening #fat li img{max-width:9vh}
+/* ฉากจบไม่มีปุ่มเลือกสินค้า (มีปุ่มซื้อเลยบนแถบล่างจอแล้ว) · จอตั้ง: ปุ่มขึ้นลงเล็กลง แต่พื้นที่แตะเลยขอบออกไปรอบด้าน ยังกดง่าย */
 .tall .opening #steps{width:40px;border-radius:20px;overflow:visible}.tall .opening #skip{right:66px}
 .tall .opening #steps button{position:relative;height:39px;border-radius:19px 19px 0 0}.tall .opening #steps #fwd{border-radius:0 0 19px 19px}
 .tall .opening #steps button::after{content:'';position:absolute;inset:-10px -9px 0}.tall .opening #steps #fwd::after{inset:0 -9px -12px}
