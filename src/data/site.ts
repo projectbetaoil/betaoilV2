@@ -40,8 +40,8 @@ export const store = {
   logo: '/images/d/relife-logo.webp',
   // ลิงก์ตรวจรหัสตัวแทนบนเว็บผู้จัดจำหน่าย (ปุ่ม "ตรวจรหัสกับโฮปฟูล" ในดีไซน์) TODO: ขอลิงก์จริง
   dealerCheckUrl: null as string | null,
-  // คลิปยืนยันตัวแทน (การ์ดวิดีโอข้างบัตรตัวแทนบนหน้าแรก) ใส่ลิงก์ YouTube/TikTok เมื่อได้ไฟล์ แล้วรูปจะกดเล่นได้ TODO: รอคลิป
-  dealerVideoUrl: null as string | null,
+  // คลิปยืนยันตัวแทน ช่อง HOPEFUL RELIFE (การ์ดคลิปข้างบัตรตัวแทนบนหน้าแรก) ใช้ลิงก์แบบ https://youtu.be/<รหัส> · เปลี่ยนคลิปต้องเปลี่ยนภาพปก public/images/d/dealer-clip ด้วย
+  dealerVideoUrl: 'https://youtu.be/IIztghqkgW4',
   // ทะเบียนตัวแทนของโฮปฟูล (เจ้าของแบรนด์): ช่องเช็กบนหน้าแรกมีปุ่มเปิดหน้าทะเบียนตามรหัส/ลิงก์ที่ลูกค้าพิมพ์
   // (โฮปฟูลไม่มี API สาธารณะ จึงยังดึงผลมาแสดงในเว็บเราไม่ได้ ถ้าได้ API ค่อยเปลี่ยนเป็นดึงสด)
   hopeful: { agentUrl: 'https://hopeful.co.th/verify-agent/', pageUrl: 'https://hopeful.co.th/verify-page?q=' },
@@ -253,7 +253,7 @@ export const shop = {
   freeShippingMin: null as number | null,
   codFee: 0,
   // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)
-  pdpaVersion: '2026-12-24.2',
+  pdpaVersion: '2026-12-28.1',
   maxQty: 20,
   // ยกเลิก/คืนเงิน (หน้า /orders/): ระยะเวลาโอนคืนที่บอกลูกค้า TODO: ร้านยืนยันระยะเวลาจริง
   // วันที่ขอคืนได้หลังได้รับสินค้า ตั้งใน Supabase > shop_settings.refund_days (ค่าเริ่มต้น 7 วัน)

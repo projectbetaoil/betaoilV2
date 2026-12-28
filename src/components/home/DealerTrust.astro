@@ -3,7 +3,7 @@
 // ข้อมูลทั้งหมดดึงจาก src/data/site.ts (store.dealerId, store.appointment, store.dealerCheckUrl, store.dealerVideoUrl, product.fdaNumber, fdaRecord)
 // ⚠ ดีไซน์เขียนว่า "ร้านนี้ดูแลโดยบริษัท โฮปฟูล เวลเนส จำกัด" แต่ผู้ขายคือ รีไลฟ์ โซลูชั่นส์ จึงใช้ชื่อเรา (ดู docs/DESIGN-HANDOFF.md)
 // ⚠ ชื่อผู้ถือบัตรยังไม่ยืนยัน (ในดีไซน์ไม่ตรงกับรูปบัตร): แสดงเมื่อใส่ store.appointment.holder แล้วเท่านั้น
-// ⚠ ปุ่ม "ตรวจรหัสกับโฮปฟูล" แสดงเมื่อใส่ store.dealerCheckUrl แล้ว · การ์ดวิดีโอกดเล่นได้เมื่อใส่ store.dealerVideoUrl
+// ⚠ ปุ่ม "ตรวจรหัสกับโฮปฟูล" แสดงเมื่อใส่ store.dealerCheckUrl แล้ว · การ์ดคลิปเล่น YouTube ในการ์ดเลย (store.dealerVideoUrl)
 // ⚠ กฎ อย.: ส่วนนี้พูดแค่ตัวแทน บริษัท และเลข อย. ไม่มีคำอ้างสรรพคุณ
 import Pic from '@/components/ui/Pic.astro';
 import DocViewer from '@/components/ui/DocViewer.astro';
@@ -16,6 +16,8 @@ const { store, product, fdaRecord, brand } = siteFor(lang);
 const ap = store.appointment;
 const { fdaVerify } = designFor(lang);
 const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
+// รหัสคลิปจากลิงก์ youtu.be/<รหัส>
+const clipId = new URL(store.dealerVideoUrl).pathname.slice(1);
 const ext = { target: '_blank', rel: 'noopener' };
 ---
 <section class="trust" id="dealer" aria-labelledby="co-h" data-trust>
@@ -102,8 +104,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     </div>
 
     {/* หลักฐานตัวแทน: 2 แผ่นขนาดเท่ากัน วางคู่กัน (มือถือเรียงลงมา) · ซ้าย = บัตรตัวแทน + หนังสือแต่งตั้ง · ขวา = คลิปจากทีมรีไลฟ์
-        คลิปยังไม่มา (ขอ 21 ธ.ค. 2569): ใช้ภาพปกคลิปจากดีไซน์ไปก่อน มีป้าย "เร็วๆ นี้" ปิดปุ่มเล่นในภาพ และลิงก์ทัก LINE ระหว่างรอ
-        ใส่ลิงก์คลิปที่ store.dealerVideoUrl แล้วแผ่นขวาจะกลายเป็นปุ่มเปิดคลิปเอง */}
+        คลิป (store.dealerVideoUrl): กดแล้วเล่นในการ์ด ไม่โหลดอะไรจาก YouTube จนกว่าจะกด · ไม่มี JS = ลิงก์เปิด YouTube ตามปกติ */}
     <div class="proof" id="dealer-proof">
       <p class="proof-h" data-rv="up">{t('เอกสารยืนยันตัวแทน', 'Proof that we are an authorized dealer')}</p>
       <figure class="card" data-rv="card">
@@ -121,15 +122,15 @@ const ext = { target: '_blank', rel: 'noopener' };
         </figcaption>
       </figure>
       <figure class="card clip" data-rv="card" style="--d:.12s">
-        {store.dealerVideoUrl
-          ? <a class="vimg" href={store.dealerVideoUrl} {...ext} aria-label={t('ดูคลิปจากทีมรีไลฟ์ (เปิดแท็บใหม่)', 'Watch the clip from the Relife team (opens a new tab)')}><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 92vw, 500px" alt="" /></a>
-          : <span class="vimg soon"><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 92vw, 500px" alt="" /><span class="chip"><i aria-hidden="true"></i>{t('คลิปเร็วๆ นี้', 'Clip coming soon')}</span></span>}
+        <a class="vimg" href={store.dealerVideoUrl} {...ext} data-clip={clipId} data-clip-title={t('คลิปจากทีมรีไลฟ์', 'A clip from the Relife team')}>
+          <Pic name="dealer-clip" w={800} h={460} sizes="(max-width: 719px) 92vw, 500px" alt="" />
+          <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32"><path d="M8 5.2v13.6L19 12z" fill="currentColor" /></svg></span>
+          <span class="sr">{t('เล่นคลิปจากทีมรีไลฟ์', 'Play the clip from the Relife team')}</span>
+        </a>
         <figcaption>
           <b class="ct">{t('คลิปจากทีมรีไลฟ์', 'A clip from the Relife team')}</b>
-          <span class="cs">{store.dealerVideoUrl
-            ? t('ฟังจากทีมงานเองว่าเราเป็นใคร และสั่งกับเราอย่างไรให้มั่นใจ', 'Hear from the team who we are and how to order with confidence')
-            : t('กำลังเตรียมคลิปให้ดู ระหว่างนี้สงสัยอะไร ทักถามทีมงานได้เลย', 'We are preparing the clip. In the meantime, ask the team anything.')}</span>
-          {!store.dealerVideoUrl && <a class="vlink" href={brand.line.url} rel="noopener">{t(`ทัก LINE ${brand.line.id}`, `Message us on LINE ${brand.line.id}`)}</a>}
+          <span class="cs">{t('คุณอิทธิพร จันทร์มา CEO รีไลฟ์ โซลูชั่นส์ พาเช็กตัวแทนบนเว็บโฮปฟูล บัตรตัวแทน และบริษัทจริง ใน\u00a01\u00a0นาทีครึ่ง', 'Relife Solutions CEO Itthiporn Chanma shows how to check our dealer listing, dealer card and real office in 90 seconds.')}</span>
+          <a class="vlink" href={store.dealerVideoUrl} {...ext}>{t('เปิดใน YouTube ↗', 'Open on YouTube ↗')}</a>
         </figcaption>
       </figure>
     </div>
@@ -219,6 +220,22 @@ const ext = { target: '_blank', rel: 'noopener' };
       ci.addEventListener('pointerleave', () => { ci.style.removeProperty('--rx'); ci.style.removeProperty('--ry'); });
     }
   }
+  // คลิปจากทีมรีไลฟ์: กดแล้วเล่นในการ์ด (Ctrl/Shift/คลิกกลาง = เปิด YouTube แท็บใหม่ตามปกติ) · โดเมนอยู่ใน frame-src ของ astro.config.mjs
+  document.querySelector<HTMLAnchorElement>('[data-clip]')?.addEventListener('click', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    const a = ev.currentTarget as HTMLAnchorElement;
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.clip}?autoplay=1&playsinline=1&rel=0`;
+    f.title = a.dataset.clipTitle!;
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    const box = document.createElement('div');
+    box.className = a.className;
+    for (const at of a.attributes) if (at.name.startsWith('data-astro-cid')) box.setAttribute(at.name, '');
+    box.append(f); a.replaceWith(box); f.focus();
+  });
   // เช็กรหัสตัวแทน: ไม่สนตัวพิมพ์เล็ก-ใหญ่ ช่องว่าง ขีด (vip 0083, VIP-0083 = VIP0083)
   const vf = document.querySelector<HTMLFormElement>('[data-verify]');
   if (vf) {
@@ -458,19 +475,14 @@ const ext = { target: '_blank', rel: 'noopener' };
   .letter > span { display: grid; font-size: 16px; color: #6b665d; line-height: 1.35; }
   .letter b { color: var(--red); font-size: 16px; }
   .note { margin-top: auto; padding-top: 8px; border-top: 1px solid #eee7da; font-size: 15px; line-height: 1.45; color: #6b665d; }
-  /* แผ่นคลิป: ภาพปกคลิปจากดีไซน์ · ยังไม่มีคลิป = ภาพหม่นลงนิดหนึ่ง + ป้าย "คลิปเร็วๆ นี้" ทับปุ่มเล่นที่อยู่ในภาพ */
+  /* แผ่นคลิป: ภาพปกของคลิป + ปุ่มเล่น · กดแล้ว iframe มาแทนภาพในกรอบเดิม */
   .vimg { position: relative; display: block; overflow: hidden; border-radius: 10px; background: #2b2622; }
   a.vimg:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
   a.vimg :global(img) { transition: scale .4s ease; }
   a.vimg:hover :global(img) { scale: 1.03; }
-  .soon :global(img) { filter: blur(2px) brightness(.78) saturate(.9); scale: 1.06; }
-  .chip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 9px; min-height: 56px; padding: 0 22px; border-radius: 99px; background: rgb(24 19 15 / .82); color: #fff; font-size: 18px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
-  .chip i { width: 9px; height: 9px; border-radius: 50%; background: #f2b84b; box-shadow: 0 0 0 4px rgb(242 184 75 / .25); }
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-q="low"]) .clip.in .chip i { position: relative; }
-    :root:not([data-q="low"]) .clip.in .chip i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgb(242 184 75 / .4); animation: chip-dot 1.8s ease-in-out infinite; }
-  }
-  @keyframes chip-dot { 0%, 100% { opacity: 1; transform: scale(1.9); } 50% { opacity: 0; transform: scale(2.55); } }
+  .play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--red); color: #fff; box-shadow: 0 4px 16px rgb(0 0 0 / .4); transition: scale .25s ease; }
+  a.vimg:hover .play { scale: 1.08; }
+  .vimg :global(iframe) { display: block; width: 100%; height: 100%; border: 0; }
   .ct { font-size: 18px; color: #2b2622; }
   .cs { font-size: 16px; line-height: 1.45; color: #6b665d; }
   .clip .vlink { margin-top: 2px; justify-self: start; font-size: 16px; }
