@@ -83,3 +83,14 @@ test('iPhone รุ่นเก่าที่ไม่มี <dialog>: เป�
   assert.equal(await page.$('.chat-panel[open]'), null);
   assert.deepEqual(seen.away, []);
 });
+
+test('ลูกค้ารู้เสมอว่าคุยกับแชตบอต รวมถึงตอนเปิดแชตเดิมกลับมา', async (t) => {
+  const { page } = await open(t, '/products/');
+  await press(page); await shown(page);
+  assert.match(await page.textContent('.cp-log'), /แชตบอต/);
+  await page.click('[data-ask]');
+  await page.reload();
+  await press(page); await shown(page);
+  assert.match(await page.textContent('.cp-log'), /แชตบอต/);
+  assert.equal(await page.locator('.cp-me').count(), 1);
+});

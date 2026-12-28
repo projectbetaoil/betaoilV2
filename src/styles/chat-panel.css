@@ -10,7 +10,7 @@ html.chat-open .chat-fab { visibility: hidden; }
 .chat-panel [hidden] { display: none !important; }
 .chat-panel button, .chat-panel textarea { font: inherit; color: inherit; }
 .chat-panel button { cursor: pointer; }
-.chat-panel :focus-visible { outline: 3px solid var(--c-main); outline-offset: 2px; }
+.chat-panel :focus-visible:not(h2) { outline: 3px solid var(--c-main); outline-offset: 2px; }
 .cp-i { display: inline-grid; flex: none; }
 .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -33,11 +33,14 @@ html.chat-open .chat-fab { visibility: hidden; }
 
 /* หัว */
 .cp-head { flex: none; display: flex; align-items: center; gap: 2px; padding: calc(6px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) 6px max(4px, env(safe-area-inset-left)); border-bottom: 1px solid var(--c-line); }
-.cp-face { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c-main); color: #fff; font-size: 16px; font-weight: 700; line-height: 1; }
-.cp-face-l { width: 44px; height: 44px; margin-right: 10px; font-size: 21px; }
+.cp-face { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
+.cp-face svg { display: block; width: 100%; height: 100%; }
+.cp-face-l { width: 44px; height: 44px; margin-right: 10px; }
 .cp-who { flex: 1; min-width: 0; }
 .cp-head h2 { margin: 0; font: 700 19px/1.35 var(--font-body); letter-spacing: 0; outline: none; }
-.cp-head p { margin: 0; font-size: 15px; line-height: 1.35; color: var(--c-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-head p { margin: 0; font-size: 15px; line-height: 1.35; color: var(--c-sub); }
+.cp-head .cp-on { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #15803d; }
+.cp-on::before { flex: none; content: ''; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
 
 /* เมนู */
 .cp-menu { position: absolute; z-index: 2; display: grid; min-width: 220px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 8px 32px rgb(15 23 30 / .2), 0 0 0 1px rgb(15 23 30 / .07); }
@@ -119,3 +122,4 @@ html.chat-open .chat-fab { visibility: hidden; }
 @media (max-width: 374px) { .cp-bot .cp-face { display: none; } .cp-bot { max-width: 96%; } .cp-topics { margin-left: 0; } }
 @media (max-height: 559px) { .cp-head { padding-top: 0; padding-bottom: 0; } .cp-head p { display: none; } .cp-bot, .cp-me { max-width: 640px; } }
 @media (prefers-reduced-motion: reduce) { .chat-panel, .cp-wait i, .cp-recbar b { animation: none; } }
+@media (max-width: 374px) { .cp-face-l { margin-right: 6px; } .cp-head h2 { font-size: 17px; } .cp-head p { font-size: 14px; } }

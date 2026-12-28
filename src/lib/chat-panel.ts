@@ -6,7 +6,7 @@
 // - คำตอบมาจาก src/lib/chat-answers.ts · ประวัติแชตเก็บใน sessionStorage ของแท็บนี้ ปิดแท็บแล้วหาย
 import '@/styles/chat-panel.css';
 import { icon, type IconName } from '@/lib/icons';
-import { answer, pageProduct, productOf, type Action, type Reply } from '@/lib/chat-answers';
+import { answer, pageProduct, type Action, type Reply } from '@/lib/chat-answers';
 import { createMedia, deliver, preview, type Media } from '@/lib/chat-media';
 import { notifyTeam } from '@/lib/chat-notify';
 import { siteFor } from '@/i18n/data';
@@ -51,8 +51,12 @@ function actionEl(a: Action): HTMLElement | null {
   return h('a', { class: 'cp-link', href: a.href, ...(a.external ? { target: '_blank', rel: 'noopener' } : {}) }, a.label);
 }
 
-// รูปผู้ช่วย: ใช้อักษรย่อจนกว่าจะมีรูปจริง
-const face = (cls = '') => h('span', { class: `cp-face ${cls}`, 'aria-hidden': 'true', text: tx('น', 'N') });
+// รูปผู้ช่วย: ตราหยดน้ำมันจากโลโก้ BetaOil (public/brand/logo.svg) · ห้ามใช้รูปคน: ผู้ตอบเป็นระบบอัตโนมัติ
+const face = (cls = '') => {
+  const s = h('span', { class: `cp-face ${cls}`, 'aria-hidden': 'true' });
+  s.innerHTML = '<svg viewBox="6 8 32 32"><circle cx="22" cy="24" r="16" fill="#f2b705"/><path d="M22 12c-6 8-9 12-9 16a9 9 0 0 0 18 0c0-4-3-8-9-16z" fill="#3b1d4a"/></svg>';
+  return s;
+};
 const fromBot = (...kids: Parameters<HTMLElement['append']>) => { const d = h('div', { class: 'cp-bot' }, face()); d.append(...kids); return d; };
 const replyEl = (r: Reply) => fromBot(h('div', { class: 'cp-say' }, ...r.text.map((x) => h('p', { text: x })), r.action && actionEl(r.action)));
 
@@ -98,7 +102,7 @@ function build(withMedia: boolean) {
     h('header', { class: 'cp-head' },
       h('button', { type: 'button', class: 'cp-ib cp-back', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('chevron-left', 28)),
       face('cp-face-l'),
-      h('div', { class: 'cp-who' }, title, h('p', { text: chat.status })),
+      h('div', { class: 'cp-who' }, title, h('p', { class: 'cp-on', text: chat.status })),
       moreBtn,
       h('button', { type: 'button', class: 'cp-ib cp-x', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('x', 24))),
     more.list,
@@ -146,11 +150,13 @@ function build(withMedia: boolean) {
   return { dlg, title, reset, log, input, media, fold };
 }
 
+// คำทักทายบอกว่าเป็นแชตบอต: แสดงบนสุดเสมอ รวมถึงแชตที่เปิดกลับมาดูต่อ · \u2060 = ห้ามตัดบรรทัดกลางคำว่าเบต้าออยล์
+const hello = () => fromBot(h('div', { class: 'cp-say' }, h('p', { text: chat.greet.replace('ออยล์', 'ออ\u2060ยล์') })));
+
 function welcome() {
-  const p = productOf(pageProduct());
   return [
     h('p', { class: 'cp-note', text: NOTE }),
-    fromBot(h('div', { class: 'cp-say' }, h('p', { text: isEn() ? 'Hello, I am Nong Nuch. What would you like to know?' : `สวัสดีค่ะ น้องนุชค่ะ อยากรู้เรื่องไหนของ ${p.shortName} ถามได้เลยค่ะ` }))),
+    hello(),
     h('div', { class: 'cp-topics' }, ...TOPICS.map((x) => h('button', { type: 'button', 'data-ask': x.q, text: x.label }))),
   ];
 }
@@ -158,7 +164,7 @@ function welcome() {
 function draw() {
   const { log, reset } = ui!;
   reset.hidden = !turns.length;
-  log.replaceChildren(...(turns.length ? turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), replyEl(answer(x.q, x.slug, lang))]) : welcome()));
+  log.replaceChildren(...(turns.length ? [hello(), ...turns.flatMap((x) => [h('p', { class: 'cp-me', text: x.q }), replyEl(answer(x.q, x.slug, lang))])] : welcome()));
   toLast();
 }
 /** เลื่อนให้คำถามล่าสุดอยู่บนสุด: คำตอบยาวแค่ไหนก็อ่านจากต้นได้เลย */
