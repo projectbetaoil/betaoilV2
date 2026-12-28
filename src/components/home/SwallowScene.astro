@@ -95,6 +95,24 @@ const GEL = '/images/design/unbox/gel@3x';
     .anim .swal-how .when { font-size: clamp(26px, 2.8vw, 42px); }
     .anim .swal-how .note { font-size: 16px; text-shadow: 0 0 12px rgb(255 255 255 / .9); }
   }
+
+  /* มือถือแนวตั้ง: ข้อมูลเป็นแผงขนาดเล็กเหนือภาพ ไม่ทับใบหน้าผู้นำเสนอ */
+  @media (orientation: portrait) {
+    .anim .swal-how {
+      box-sizing: border-box; top: 12px; width: calc(100% - 24px); max-width: 520px;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      gap: 7px 10px; padding: 12px 14px 10px; border-radius: 16px;
+      background: #fffcf4; box-shadow: 0 6px 24px -14px rgb(90 60 10 / .3);
+      text-align: left; transform: none; transition: none;
+    }
+    .anim .swal-photo picture { -webkit-mask-image: linear-gradient(transparent, #000 11%); mask-image: linear-gradient(transparent, #000 11%); }
+    .anim .swal-how.on { opacity: var(--how-opacity, 1); }
+    .anim .swal-how h2 { line-height: 1.13; }
+    .anim .swal-how b { font-size: clamp(24px, 6.7vw, 34px); }
+    .anim .swal-how .when { margin-top: 2px; font-size: clamp(16px, 4.8vw, 23px); }
+    .anim .swal-btn { margin-top: 0; padding: 0 14px; min-height: 44px; gap: 4px; border-radius: 11px; font-size: clamp(15px, 4.3vw, 19px); white-space: nowrap; }
+    .anim .swal-how .note { grid-column: 1 / -1; max-width: none; margin: 0; font-size: clamp(11px, 3.15vw, 13px); line-height: 1.45; }
+  }
   @media (max-height: 420px) { .anim .swal-cap span { font-size: 16px; } }
 
 </style>
@@ -112,16 +130,23 @@ const GEL = '/images/design/unbox/gel@3x';
     const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0), mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const span = (a: number, b: number, v: number) => clamp((v - a) / (b - a)), ease = (v: number) => v * v * (3 - 2 * v);
     const wide = matchMedia('(min-aspect-ratio: 1/1)');
+    const portrait = matchMedia('(orientation: portrait)');
     const M = { w: 1, h: 1, u: 1, iw: 1, ih: 1, x0: 0, y0: 0, mx: 0, my: 0 };
     // วัดเฉพาะตอนจอเปลี่ยนขนาด ไม่วัดระหว่างเลื่อน
     const measure = () => {
       M.w = pin.clientWidth || 1; M.h = pin.clientHeight || 1; M.u = tube.offsetWidth / 4;
       // ภาพเต็มจอแบบ cover · mouth = ตำแหน่งปากในภาพ (สัดส่วน) ใช้เป็นจุดที่กล้องซูมเข้า
       const d = wide.matches, ar = d ? 1464 / 1075 : 860 / 1015, mouth = d ? [.246, .443] : [.4165, .407];
-      M.iw = Math.max(M.w, M.h * ar); M.ih = M.iw / ar;
+      const compact = portrait.matches;
+      const infoBottom = compact ? caps[0]!.offsetTop + caps[0]!.offsetHeight : 0;
+      const hair = d ? .18 : .13;
+      // Leave a clear zone above the hairline and keep the original photo proportional.
+      const photoHeight = compact ? Math.max(M.h * .65, (M.h - infoBottom - 8) / (1 - hair)) : M.h;
+      M.iw = Math.max(M.w, photoHeight * ar); M.ih = M.iw / ar;
       M.mx = M.iw * mouth[0]!; M.my = M.ih * mouth[1]!;
       M.x0 = Math.min(0, Math.max(M.w - M.iw, M.w * (d ? .27 : .47) - M.mx));
       M.y0 = Math.min(0, Math.max(M.h - M.ih, M.h * .46 - M.my));
+      if (compact) M.y0 = Math.max(M.y0, infoBottom + 8 - M.ih * hair);
       pic.style.width = `${M.iw}px`; pic.style.height = `${M.ih}px`;
     };
     const S = { p: 0 };
@@ -129,7 +154,9 @@ const GEL = '/images/design/unbox/gel@3x';
     const draw = () => {
       const p = S.p;
       // 1) พี่บินทานแคปซูล: กล้องค่อยๆ เข้าใกล้ปาก แล้วภาพจางออกก่อนเม็ดในฉากถัดไปจะโผล่
-      const z = ease(span(.04, .32, p)), s = mix(1, 2.7, z);
+      const compact = portrait.matches;
+      // Fade the dosage panel before the mobile camera moves toward the mouth.
+      const z = ease(span(compact ? .145 : .04, .32, p)), s = mix(1, 2.7, z);
       const x = mix(M.x0 + M.mx, M.w / 2, z) - M.mx * s, y = mix(M.y0 + M.my, M.h / 2, z) - M.my * s;
       pic.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s.toFixed(4)})`;
       const out = span(.23, .31, p);
@@ -147,7 +174,8 @@ const GEL = '/images/design/unbox/gel@3x';
       // ท้ายฉากเม็ดจางหายตอนหลุดขอบล่าง: ตอนฉากเลื่อนพ้นจอ เม็ดจะได้ไม่ลอยย้อนขึ้นมา (ฉากเส้นเลือดถัดไปมีเม็ดตกลงมาต่อ)
       gel.style.opacity = (grow * (1 - span(.97, 1, p))).toFixed(3);
       gel.style.transform = `translate3d(${(sway * M.u).toFixed(1)}px,${gy.toFixed(1)}px,0) rotate(${(84 + Math.sin(t * 7) * 13).toFixed(1)}deg) scale(${gs.toFixed(3)})`;
-      const c = p < .22 ? 0 : p > .38 && p < .68 ? 1 : p > .73 && p < .95 ? 2 : -1;
+      if (compact) caps[0]!.style.setProperty('--how-opacity', (1 - ease(span(.085, .145, p))).toFixed(3));
+      const c = p < (compact ? .145 : .22) ? 0 : p > .38 && p < .68 ? 1 : p > .73 && p < .95 ? 2 : -1;
       if (c !== cap) { caps.forEach((el, n) => el.classList.toggle('on', n === c)); cap = c; }
     };
     measure(); draw();
@@ -179,7 +207,9 @@ const GEL = '/images/design/unbox/gel@3x';
       kick();
     }, { rootMargin: '60% 0px' });
     near.observe(sec);
-    new ResizeObserver(() => { if (!off) { measure(); kick(); } }).observe(pin);
+    const layout = new ResizeObserver(() => { if (!off) { measure(); kick(); } });
+    layout.observe(pin);
+    layout.observe(caps[0]!); // also update when the webfont or dosage text changes panel height
 
     // เครื่องไม่ไหวระหว่างใช้: เปลี่ยนเป็นภาพนิ่ง เฉพาะตอนฉากอยู่ใต้จอ หน้าจะได้ไม่กระโดด
     onTier((q) => {
