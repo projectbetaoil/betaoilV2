@@ -48,7 +48,7 @@ src/
 ├─ lab/                   หน้าทดสอบสำหรับทีม เปิดได้ตอน npm run dev เท่านั้น ไม่ขึ้นเว็บจริง: /lab/design/ /lab/hero/ /lab/3d/
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
-│  │   OpeningScene (ฉากเปิดตัว V2) · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
+│  │   OpeningScene (ฉากเปิดตัว V2) · GenuineSteps (+ FakeAlert ประกาศและหลักฐานของปลอม) · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
 │  │   JourneyPath (อยากดูเรื่องไหนก่อน ภาพ 6 จุด) · JourneyMenu (ปุ่มเลือกดูบนหัวเว็บ รายการที่ src/data/journey.ts)
 │  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · RealSitePopup (ป๊อปอัปยืนยันเว็บจริง) · Articles · Faq
 │  │   Hero · UnboxScene (ฉากเปิดตัวของเว็บเดิม ใช้ในหน้าทดสอบ) · BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
