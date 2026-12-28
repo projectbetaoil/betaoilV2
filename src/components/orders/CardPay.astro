@@ -87,6 +87,7 @@ import Icon from '@/components/ui/Icon.astro';
       drawn = n;
       if (a.error === undefined) {
         sent = a.sent; set(a.state);
+        if ((a.received ?? null) !== (cur.received ?? null)) updateOrder(o.id, { received: a.received ?? null });
         if (sent && cur.canCancel) updateOrder(o.id, { canCancel: false }); // เคยได้ลิงก์ = ยกเลิกเองไม่ได้ ปุ่มหายทันที ไม่รอซิงก์
       }
       return a;

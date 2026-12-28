@@ -102,3 +102,18 @@ test('gate: bearer token, answers checked, failures become busy/off/unknown', as
   const down = payGate('https://gate.example', 'tok', (async () => { throw new Error('net'); }) as typeof fetch)!;
   assert.equal((await down.start('BO-24A7K9', 1)).state, 'busy'); assert.equal((await down.check('BO-24A7K9')).state, 'unknown');
 });
+
+test('status: paid by the worker before the ask was claimed -> read again, never the old order-again', async () => {
+  const d = db({ pay_view: [view('again'), view('paid')], pay_claim: null });
+  assert.deepEqual(await answer(ask('status'), gate(null), d.rpc), view('paid'));
+});
+
+test('card: last check not known -> asked again first; no link is requested or sent until the answer is no money', async () => {
+  const begin = { state: 'ok', amount: 1790, unknown: true }, link = { state: 'open', ref: REF, url: URL_ }, claim = { no: 'BO-24A7K9', at: AT };
+  const down = gate(link, { state: 'unknown' });
+  assert.deepEqual(await answer(ask('card'), down, db({ pay_begin: begin, pay_claim: claim, pay_view: view('unknown') }).rpc), view('unknown'));
+  assert.deepEqual(down.asked, ['BO-24A7K9'], 'only the check');
+  assert.deepEqual(await answer(ask('card'), gate(link), db({ pay_begin: begin, pay_claim: null, pay_view: view('paid') }).rpc), view('paid'));
+  assert.deepEqual(await answer(ask('card'), gate(link), db({ pay_begin: begin, pay_claim: claim, pay_none: null, pay_view: view('waiting'), pay_opened: { ...view('waiting'), send: true } }).rpc), { ...view('waiting'), url: URL_ });
+  assert.deepEqual(await answer(ask('card'), gate(link), db({ pay_begin: { state: 'ok', amount: 1790 }, pay_opened: { ...view('unknown'), send: false } }).rpc), view('unknown'));
+});

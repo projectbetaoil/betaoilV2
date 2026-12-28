@@ -41,6 +41,7 @@ export type Order = {
   courier?: 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered'; // สถานะจากขนส่ง
   cancelledBy?: 'customer' | 'admin';
   payStatus?: string;        // unpaid | slip_uploaded | paid | refunded | failed
+  received?: number | null;  // ยอดที่จ่ายออนไลน์เข้าจริง (ยอดคืนเงิน) · ไม่มี = ไม่รู้
   refund?: { status: 'requested' | 'approved' | 'rejected' | 'refunded'; reason?: string; note?: string; at?: number; updatedAt?: number };
 };
 

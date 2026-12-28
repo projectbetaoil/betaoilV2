@@ -163,3 +163,15 @@ test('payments: takes one due row at a time, stops starting after 10 seconds, on
   assert.equal((await checkPayments(gate(0), rpc, () => t))!.asked, 1, 'stops when nothing is due');
   assert.equal(await checkPayments(null, (async () => { throw new Error('must not be called'); }) as never), null, 'not configured: nothing is asked or cancelled');
 });
+
+test('refund amount is what Payso confirmed, never the order total; not known = check in Payso first', () => {
+  const now = (received: number | null): PayNow => ({ status: 'cancelled', payment_status: 'paid', refund_status: 'requested', state: 'review', reason: 'cancelled', received });
+  const say = (type: string, payload: Record<string, unknown>, pay: PayNow | null, card = true) => { const j = job(90, 'notify_admin', type); j.event.payload = payload; Object.assign(j.order!, { channel: 'web', payment_method: card ? 'card' : 'promptpay', total: 1790 }); return adminMessage(j, 'https://x/admin/', pay)!; };
+  for (const [type, payload] of [['order.cancelled', { by: 'admin', refund: true }], ['refund.requested', { reason: 'x' }]] as const) {
+    assert.match(say(type, payload, now(1700)), /Payso รับจริง ฿1,700/); assert.match(say(type, payload, now(null)), /เช็กยอดใน Payso ก่อนคืน/);
+    for (const r of [1700, null]) assert.doesNotMatch(say(type, payload, now(r)), /1,790/);
+    assert.match(say(type, payload, null, false), /฿1,790/);
+  }
+  const late = say('payment.review', { reason: 'cancelled', amount: 1790, expected: 1790 }, now(1790));
+  assert.match(late, /เงินเข้าหลังยกเลิก ต้องคืนเงิน/); assert.doesNotMatch(late, /ไม่ตรง/);
+});

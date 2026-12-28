@@ -29,7 +29,7 @@ const order = { id: 1, order_no: 'BO-24A7K9', status: 'confirmed', channel: 'web
   total: 1790, subtotal: 1790, shipping_fee: 0, cod_fee: 0, discount: 0, lang: 'th', created_at: '2026-12-28T10:00:00Z', sets: 1, items: [], events: [], next: ['packing', 'shipped', 'cancelled'] };
 const card = { state: 'open', ref: REF, amount: 1790, got_ref: null, got_amount: null, shop_by: null, sent_at: 'x', conflict: null, reason: null, said_paid_at: 'x', slow_sent_at: null };
 
-test('ปุ่มแพ็กและส่งมีเฉพาะตอนเงินเข้าครบ · กล่องการชำระเงินอยู่ใต้แถบปุ่มเมื่อยังมีเรื่องต้องทำ · คัดลอกเลข Payso ได้', async (t) => {
+async function openAdmin(t) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'th-TH' }); t.after(() => ctx.close());
   let o = order, pay = card;
   await ctx.addInitScript(() => {
@@ -46,6 +46,11 @@ test('ปุ่มแพ็กและส่งมีเฉพาะตอน�
   const packable = async () => [await box.getByRole('button', { name: 'เริ่มแพ็ก' }).count(), await box.locator('form.ship').count()];
   const heads = () => box.locator('section > h3').allTextContents();
 
+  return { page, box, show, packable, heads };
+}
+
+test('ปุ่มแพ็กและส่งมีเฉพาะตอนเงินเข้าครบ · กล่องการชำระเงินอยู่ใต้แถบปุ่มเมื่อยังมีเรื่องต้องทำ · คัดลอกเลข Payso ได้', async (t) => {
+  const { page, box, show, packable, heads } = await openAdmin(t);
   await show({}, card);
   assert.deepEqual(await packable(), [0, 0]);
   await box.locator('.acts').getByText('แพ็กได้เมื่อเงินเข้าครบ', { exact: true }).waitFor();
@@ -64,4 +69,23 @@ test('ปุ่มแพ็กและส่งมีเฉพาะตอน�
   await show({ payment_status: 'paid' }, { ...card, state: 'paid', got_ref: REF, got_amount: 1790 });
   assert.deepEqual(await packable(), [1, 1]); assert.equal((await heads())[0], 'ลูกค้า');
   for (const row of [{ payment_method: 'promptpay' }, { payment_method: 'cod' }, { channel: 'line' }]) { await show(row, null); assert.deepEqual(await packable(), [1, 1]); assert.equal((await heads())[0], 'ลูกค้า'); }
+});
+
+test('เงินไม่ตรง: รายการไม่ขึ้นว่าชำระแล้ว · ยอดคืนเงินคือยอดที่ Payso รับจริง ไม่รู้ = ให้เช็กก่อน · เงินเข้าหลังยกเลิกบอกตามนั้น', async (t) => {
+  const { page, box, show } = await openAdmin(t);
+  const bad = { ...card, state: 'review', reason: 'amount', got_ref: REF, got_amount: 1700, received: 1700 };
+  const back = { payment_status: 'paid', status: 'cancelled', next: [], refund_status: 'requested', refund_reason: 'cancelled' };
+  const chips = () => page.locator('[data-list] .row .r3 span').allTextContents();
+  const refund = () => box.locator('.refund').innerText();
+
+  await show({ payment_status: 'paid', pay_state: 'review', pay_reason: 'amount' }, bad); assert.deepEqual(await chips(), ['เงินไม่ตรง']);
+  await show({ payment_status: 'paid', pay_state: 'paid' }, { ...card, state: 'paid' }); assert.deepEqual(await chips(), ['ชำระแล้ว']);
+  await show({ payment_status: 'paid', payment_method: 'promptpay' }, null); assert.deepEqual(await chips(), ['ชำระแล้ว']);
+
+  await show(back, bad); assert.match(await refund(), /ยอด ฿1,700/); assert.doesNotMatch(await refund(), /1,790/);
+  await show(back, { ...card, state: 'paid', shop_by: 'a', received: null }); assert.match(await refund(), /เช็กยอดใน Payso ก่อนคืน/); assert.doesNotMatch(await refund(), /฿/);
+  await show({ ...back, payment_method: 'promptpay', refund_account: 'x' }, null); assert.match(await refund(), /ยอด ฿1,790/);
+
+  await show({ ...back, pay_state: 'review', pay_reason: 'cancelled' }, { ...bad, reason: 'cancelled', got_amount: 1790, received: 1790 });
+  assert.match(await box.locator('.pay').innerText(), /เงินเข้าหลังยกเลิก ต้องคืนเงิน/); assert.doesNotMatch(await box.locator('.pay').innerText(), /ไม่ตรง/); assert.equal((await chips())[0], 'เงินเข้าหลังยกเลิก ต้องคืนเงิน');
 });

@@ -41,7 +41,11 @@ update public.shop_settings set card_enabled = true where id;
 -- ใบเดียวต่อออเดอร์
 select pg_temp.ok(pg_temp.err($$select public.pay_begin('BO-CCCCA2', gen_random_uuid())$$) = 'not_found', 'card: wrong token refused');
 select pg_temp.ok(pg_temp.view('BO-CCCCA2') = 'ready' and pg_temp.beg('BO-CCCCA2') = 'ok' and pg_temp.beg('BO-CCCCA2') = 'ok' and pg_temp.view('BO-CCCCA2') = 'ready', 'card: begin twice = same row, still payable before a link is sent');
-select pg_temp.ok(pg_temp.sent('BO-CCCCA2', '100000000001') and pg_temp.sent('BO-CCCCA2', '100000000001') and not pg_temp.sent('BO-CCCCA2', '100000000002'), 'card: one ref for life');
+select pg_temp.ok(pg_temp.sent('BO-CCCCA2', '100000000001') and not pg_temp.sent('BO-CCCCA2', '100000000001'), 'card: link sent once, not sent again before a check says no money');
+savepoint a2;
+select public.pay_claim('BO-CCCCA2'); select public.pay_none('BO-CCCCA2', now());
+select pg_temp.ok(pg_temp.sent('BO-CCCCA2', '100000000001') and not pg_temp.sent('BO-CCCCA2', '100000000002'), 'card: one ref for life');
+rollback to a2;
 select pg_temp.mk('BO-CCCCA3'); select pg_temp.beg('BO-CCCCA3'); select public.pay_failed('BO-CCCCA3');
 select pg_temp.ok(not pg_temp.sent('BO-CCCCA3', '100000000003') and pg_temp.beg('BO-CCCCA3') = 'again' and pg_temp.view('BO-CCCCA3') = 'again', 'card: a failed link never opens, order again');
 select pg_temp.mk('BO-CCCCA4', p_age => '25 hours');
@@ -166,6 +170,20 @@ select pg_temp.sweep(); select pg_temp.sweep();
 select pg_temp.ok(pg_temp.events('BO-CCCCF6', 'payment.slow') = 1 and pg_temp.events('BO-CCCCF4', 'payment.slow') = 1 and (pg_temp.o('BO-CCCCF2')).status = 'cancelled', 'sweep: said paid = alerted on the next run, once; never had a link and no money = cancelled');
 select pg_temp.ok(pg_temp.view('BO-CCCCF6') = 'checking' and pg_temp.beg('BO-CCCCF6') = 'checking', 'said: the customer is told the shop is checking, no link to pay twice');
 select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCF4', 1790)$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCF6', 'cancelled')$$) is null, 'sweep: a person closes it by recording the money or cancelling');
+
+-- ยอดคืนเงิน = ยอดที่ Payso ยืนยันเท่านั้น · ไม่รู้ = null ทุกที่ (Lark, หลังบ้าน, ลูกค้า)
+select pg_temp.opened('BO-CCCCH1', '100000000091', '0899900051'); select pg_temp.opened('BO-CCCCH2', '100000000092', '0899900052'); select pg_temp.opened('BO-CCCCH3', '100000000093', '0899900053');
+create or replace function pg_temp.got(p_no text) returns text language sql as $$
+  select concat_ws(' ', coalesce(public.pay_now(p_no) ->> 'received', '-'), coalesce(public.admin_payment(p_no) ->> 'received', '-'), coalesce(public.pay_view(p_no, (pg_temp.o(p_no)).public_token) ->> 'received', '-')) $$;
+select public.pay_apply('BO-CCCCH1', '100000000091', 1700, 'wrong_amount'); select public.admin_pay_found('BO-CCCCH2', 1790);
+select pg_temp.ok(pg_temp.got('BO-CCCCH1') in ('1700 1700 1700', '1700.00 1700.00 1700.00') and pg_temp.got('BO-CCCCH2') = '- - -', 'received: what the gateway confirmed; pressed by the shop = not known');
+select public.pay_apply('BO-CCCCH1', '100000000091', 1600, 'wrong_amount');
+select pg_temp.ok(pg_temp.got('BO-CCCCH1') = '- - -' and pg_temp.got('BO-CCCCD6') = '- - -', 'received: two different answers, or another order''s ref = not known');
+select pg_temp.ok((select jsonb_object_agg(x ->> 'order_no', concat_ws(' ', x ->> 'pay_state', x ->> 'pay_reason')) from jsonb_array_elements(public.admin_list_orders(p_limit => 200) -> 'orders') x)
+  @> '{"BO-CCCCH1": "review conflict", "BO-CCCCH2": "paid", "BO-CCCCB7": "review conflict"}', 'list: the shop sees which orders need a person');
+-- ส่งของแล้วเงินไม่ตรง: ลูกค้าเห็นสถานะส่งของตามปกติ
+select public.admin_pay_found('BO-CCCCH3', 1790); select public.admin_set_status('BO-CCCCH3', 'confirmed'); select public.admin_set_status('BO-CCCCH3', 'packing'); select public.admin_set_status('BO-CCCCH3', 'shipped', 'TH3'); select public.pay_apply('BO-CCCCH3', '100000000093', 1700, 'wrong_amount');
+select pg_temp.ok((pg_temp.p('BO-CCCCH3')).state = 'review' and pg_temp.view('BO-CCCCH3') = 'locked', 'view: shipped, then the money does not match = nothing about checking for the customer');
 
 -- สิทธิ์
 select pg_temp.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace, unnest(array['anon', 'authenticated']) r

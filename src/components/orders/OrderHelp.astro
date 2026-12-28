@@ -40,6 +40,7 @@ const { t } = useLang(Astro);
 
 <script>
   import { shop } from '@/data/site';
+  import { baht } from '@/lib/cart';
   import { lineUrl } from '@/lib/line';
   import { tx, isEn, lp } from '@/i18n/client';
   import { icon } from '@/lib/icons';
@@ -141,6 +142,9 @@ const { t } = useLang(Astro);
       const ol = el('ol', 'rsteps');
       STEPS_R.forEach(([, label], i) => { const li = el('li', i <= at ? 'done' : '', label); ol.append(li); });
       parts.push(ol);
+    }
+    if (o.pay === 'card' && r.status !== 'rejected') {
+      parts.push(el('p', 's', o.received != null ? tx(`ยอดคืน ${baht(o.received)}`, `Refund amount ${baht(o.received)}`) : tx('ร้านจะคืนตามยอดที่ได้รับจริง', 'The refund is the amount the store actually received.')));
     }
     if (r.note) { const n = el('blockquote', 'note'); n.append(el('small', '', tx('ข้อความจากร้าน', 'From the store')), el('span', '', r.note)); parts.push(n); }
     if (r.status !== 'refunded') {

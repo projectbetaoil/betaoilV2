@@ -654,3 +654,12 @@ test('บัตร: ยกเลิกแล้วบอกเรื่องเ
     }
   }
 });
+
+test('บัตร: ยอดคืนเงินคือยอดที่ร้านได้รับจริง ไม่รู้ยอด = ไม่บอกตัวเลข', async (t) => {
+  let received = 1700;
+  const { page } = await openOrder(t, () => ({ status: 'cancelled', cancelled_by: 'admin', payment_status: 'paid', refund_status: 'requested', refund_requested_at: new Date().toISOString() }), () => ({ state: 'cancelled', sent: true, received }));
+  const card = page.locator('[data-oh-card]');
+  await card.filter({ hasText: 'ยอดคืน ฿1,700' }).waitFor();
+  received = null; await page.reload(); await card.filter({ hasText: 'คืนตามยอดที่ได้รับจริง' }).waitFor();
+  assert.doesNotMatch(await card.textContent(), /฿/);
+});

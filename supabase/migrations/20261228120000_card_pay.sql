@@ -66,14 +66,14 @@ begin
     insert into public.order_payments (order_id, order_no, amount) values (o.id, o.order_no, o.total) returning * into a;
   end if;
   if a.state not in ('creating', 'open') or a.expires_at <= now() or a.amount <> o.total then return '{"state":"again"}'; end if;
-  return jsonb_build_object('state', 'ok', 'amount', a.amount, 'until', a.expires_at);
+  return jsonb_build_object('state', 'ok', 'amount', a.amount, 'until', a.expires_at, 'unknown', public.pay_view(o.order_no, o.public_token) ->> 'state' = 'unknown');
 end $$;
 
 -- 2) บริการออกลิงก์ตอบแล้ว: จดเลขไว้ตรวจเงินเสมอ · คืนสถานะ + send: true = ส่ง URL ให้ลูกค้าได้ (ออเดอร์ยังรอจ่ายและยอดยังตรง)
 --    จด sent_at ในคำสั่งเดียวกัน จึงนับว่าส่งเฉพาะครั้งที่ส่งจริง
 create function public.pay_opened(p_order_no text, p_ref text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare o public.orders; a public.order_payments; v_send boolean;
+declare o public.orders; a public.order_payments; v jsonb; v_send boolean;
 begin
   select * into o from public.orders where order_no = p_order_no for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
@@ -82,11 +82,14 @@ begin
     begin update public.order_payments set state = 'open', ref = p_ref where order_id = o.id returning * into a;
     exception when unique_violation then null; end;   -- เลขซ้ำกับออเดอร์อื่น: ไม่ส่ง
   end if;
-  v_send := coalesce(a.state = 'open' and a.ref = p_ref and a.amount = o.total and a.expires_at > now() and a.said_paid_at is null
-    and o.status in ('new', 'confirmed') and o.payment_status = 'unpaid'
-    and (select card_enabled from public.shop_settings where id), false);
-  if v_send then update public.order_payments set sent_at = coalesce(sent_at, now()) where order_id = o.id; end if;
-  return public.pay_view(o.order_no, o.public_token) || jsonb_build_object('send', v_send);
+  -- ตัดสินจากสถานะเดียวกับที่ลูกค้าเห็น อ่านใต้ล็อกเป็นขั้นสุดท้าย: มีผลเงินแล้ว หรือยังไม่รู้ผล = ไม่ส่ง
+  v := public.pay_view(o.order_no, o.public_token);
+  v_send := coalesce(a.ref = p_ref and v ->> 'state' in ('ready', 'waiting') and (select card_enabled from public.shop_settings where id), false);
+  if v_send then
+    update public.order_payments set sent_at = coalesce(sent_at, now()) where order_id = o.id;
+    v := v || '{"state":"waiting","sent":true}';
+  end if;
+  return v || jsonb_build_object('send', v_send);
 end $$;
 --    ลิงก์ใช้ไม่ได้แล้ว: ไม่ส่งซ้ำ (ใบที่เคยส่งยังถามเงินต่อ)
 create function public.pay_failed(p_order_no text) returns void
@@ -227,6 +230,10 @@ begin
   return true;
 end $$;
 
+-- ยอดที่ต้องคืนจริง: เฉพาะยอดที่ Payso ยืนยันเอง · null = ไม่รู้ (ร้านกดพบเงิน ผลขัดกัน หรือเลขเป็นของออเดอร์อื่น) ให้คนเช็กใน Payso ก่อนคืน ห้ามใช้ยอดออเดอร์แทน
+create function public.pay_received(a public.order_payments) returns numeric
+language sql immutable set search_path = '' as $$ select case when a.reason in ('conflict', 'ref_used') then null else a.got_amount end $$;
+
 -- 7) สถานะการจ่ายให้การ์ดในแชทและหน้า /orders/
 create function public.pay_view(p_order_no text, p_token uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -235,8 +242,9 @@ begin
   select * into o from public.orders where order_no = upper(btrim(p_order_no)) and public_token = p_token;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   select * into a from public.order_payments where order_id = o.id;
-  return jsonb_build_object('order_no', o.order_no, 'total', o.total, 'until', a.expires_at, 'sent', a.sent_at is not null,
-    'state', case when o.status = 'cancelled' then 'cancelled' when a.state = 'review' then 'review'
+  return jsonb_build_object('order_no', o.order_no, 'total', o.total, 'until', a.expires_at, 'sent', a.sent_at is not null, 'received', public.pay_received(a),
+    'state', case when o.status = 'cancelled' then 'cancelled'
+      when a.state = 'review' then case when o.status in ('shipped', 'delivered') then 'locked' else 'review' end   -- ส่งของแล้ว: เรื่องของร้าน ลูกค้าเห็นสถานะส่งของตามปกติ
       when o.payment_status = 'paid' then 'paid'
       when o.channel <> 'web' or o.payment_method <> 'card' or o.status not in ('new', 'confirmed') or o.payment_status <> 'unpaid' then 'locked'
       when a.state = 'open' and a.said_paid_at is not null then 'checking'
@@ -249,7 +257,7 @@ end $$;
 -- สถานะเงินล่าสุด ให้ order-worker อ่านก่อนส่งข้อความทุกครั้ง (เหตุการณ์ในคิวอาจเก่าแล้ว)
 create function public.pay_now(p_order_no text) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('status', o.status, 'payment_status', o.payment_status, 'refund_status', o.refund_status, 'state', a.state, 'reason', a.reason)
+  select jsonb_build_object('status', o.status, 'payment_status', o.payment_status, 'refund_status', o.refund_status, 'state', a.state, 'reason', a.reason, 'received', public.pay_received(a))
     from public.orders o left join public.order_payments a on a.order_id = o.id where o.order_no = p_order_no $$;
 
 -- 8) แอดมิน: ดูใบจ่าย · กด "พบเงินครบ"
@@ -257,7 +265,7 @@ create function public.admin_payment(p_order_no text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.require_admin();
-  return (select to_jsonb(p) from public.order_payments p where p.order_no = upper(btrim(p_order_no)));
+  return (select to_jsonb(p) || jsonb_build_object('received', public.pay_received(p)) from public.order_payments p where p.order_no = upper(btrim(p_order_no)));
 end $$;
 --    ร้านพบเงินครบในหน้า Payso (ค้นด้วยเลขอ้างอิงที่ระบบออกให้) · p_amount = ยอดที่จอร้านแสดงตอนกด ต้องยังเท่ายอดออเดอร์และยอดลิงก์
 create function public.admin_pay_found(p_order_no text, p_amount numeric) returns jsonb
@@ -311,6 +319,38 @@ begin
   return public.admin_order_view(o.id);
 end $$;
 
+-- ของเดิม + pay_state, pay_reason: รายการออเดอร์ไม่บอกว่า "ชำระแล้ว" เมื่อเงินไม่ตรง
+create or replace function public.admin_list_orders(p_status text default null, p_q text default null, p_before bigint default null, p_limit integer default 50)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare v_q text := nullif(btrim(coalesce(p_q, '')), '');
+begin
+  perform public.require_admin();
+  return jsonb_build_object(
+    'orders', coalesce((
+      select jsonb_agg(x order by x.id desc) from (
+        select o.id, o.order_no, o.status, o.payment_method, o.payment_status, o.customer_name, o.phone, o.province,
+               o.total, o.tracking_no, o.carrier, o.created_at, o.refund_status, o.cancelled_by, p.state as pay_state, p.reason as pay_reason,
+               (select sum(qty) from public.order_items where order_id = o.id) as sets
+        from public.orders o left join public.order_payments p on p.order_id = o.id
+        where (p_status is null
+               or (p_status = 'refund' and o.refund_status in ('requested', 'approved'))
+               or o.status = p_status)
+          and (p_before is null or o.id < p_before)
+          and (v_q is null
+               or o.order_no = upper(v_q)
+               or o.phone = regexp_replace(v_q, '[^0-9]', '', 'g')
+               or o.customer_name ilike '%' || v_q || '%')
+        order by o.id desc
+        limit least(greatest(coalesce(p_limit, 50), 1), 200)
+      ) x
+    ), '[]'::jsonb),
+    'counts', coalesce((select jsonb_object_agg(status, n) from (select status, count(*) n from public.orders group by status) c), '{}'::jsonb)
+              || jsonb_build_object('refund', (select count(*) from public.orders where refund_status in ('requested', 'approved')))
+  );
+end;
+$$;
+
 -- 9) ออเดอร์บัตรของเว็บแพ็กหรือส่งได้ทางเดียว: ใบจ่ายเป็น 'paid' ยังไม่คืนเงิน และยอดออเดอร์ = ยอดลิงก์ · review แพ็กไม่ได้เสมอ
 create function public.orders_pay_guard() returns trigger language plpgsql security definer set search_path = '' as $$
 declare a public.order_payments;
@@ -342,7 +382,7 @@ create or replace function public.handlers_for(p_type text) returns text[] langu
 
 revoke execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz),
   public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid),
-  public.pay_now(text), public.admin_payment(text), public.admin_pay_found(text, numeric), public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit() from public, anon, authenticated;
+  public.pay_now(text), public.admin_payment(text), public.admin_pay_found(text, numeric), public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit(), public.pay_received(public.order_payments) from public, anon, authenticated;
 revoke execute on function public.pay_mark_paid(bigint, text) from public, anon, authenticated, service_role;   -- เรียกจากฟังก์ชันข้างบนเท่านั้น
 grant execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz),
   public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid), public.pay_now(text), public.pay_limit() to service_role;

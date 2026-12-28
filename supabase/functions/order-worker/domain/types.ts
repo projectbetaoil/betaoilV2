@@ -26,7 +26,8 @@ export type OrderSnapshot = {
 };
 
 /** สถานะเงินล่าสุดของออเดอร์ที่จ่ายออนไลน์ในเว็บ (pay_now) · state = null คือยังไม่เคยเปิดหน้าจ่ายเงิน */
-export type PayNow = { status: string; payment_status: string; refund_status: string | null; state: string | null; reason: string | null };
+export type PayNow = { status: string; payment_status: string; refund_status: string | null; state: string | null; reason: string | null;
+  /** ยอดที่ Payso ยืนยัน · null = ไม่รู้ ห้ามใช้ยอดออเดอร์แทน */ received?: number | null };
 
 export type DomainEvent = { id: number; type: string; payload: Record<string, unknown>; at: string };
 export type Job = { id: number; handler: string; attempts: number; event: DomainEvent; order: OrderSnapshot | null };

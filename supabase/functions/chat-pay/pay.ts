@@ -5,7 +5,7 @@ import { settleOrder, type Due, type Gate, type Rpc } from '../_shared/web-pay.t
 export type Ask = { order_no: string; token: string; do: 'card' | 'said' | 'status' };
 // unknown = เคยได้ลิงก์แล้ว และยังไม่รู้ว่ามีเงินเข้าหรือไม่ (ฐานข้อมูลตัดสินใน pay_view) ห้ามแปลงเป็นสถานะที่มีปุ่มจ่าย
 export type PayState = 'ready' | 'unknown' | 'waiting' | 'checking' | 'paid' | 'review' | 'again' | 'cancelled' | 'locked';
-export type PayView = { order_no: string; total: number; until: string | null; sent: boolean; state: PayState };
+export type PayView = { order_no: string; total: number; until: string | null; sent: boolean; state: PayState; received?: number | null };
 export type Answer = (PayView & { url?: string }) | { error: 'busy' | 'off' | 'not_found' };
 
 export function parseAsk(x: unknown): Ask | null {
@@ -24,27 +24,35 @@ export async function answer(ask: Ask, gate: Gate | null, rpc: Rpc): Promise<Ans
     const v = await view();
     // ลิงก์หมดอายุหรือยกเลิกแล้วก็ยังถาม: เงินอาจเข้าไปก่อนหน้านั้น
     if (!gate || !['waiting', 'unknown', 'checking', 'again', 'cancelled'].includes(v.state)) return v;
-    const due = await rpc<Due | null>('pay_claim', { p_order_no: ask.order_no }); // ห่าง ≥5 วินาทีต่อออเดอร์
-    if (!due) return v;
-    await settleOrder(ask.order_no, gate, rpc, due.at);
-    return await view(); // อ่านใหม่เสมอ: ระหว่างรอ ลูกค้าอาจแจ้งว่าจ่ายแล้ว
+    return await recheck(ask, gate, rpc, view);
   } catch (e) {
     if ((e as Error).message === 'not_found') return { error: 'not_found' };
     throw e;
   }
 }
 
+/** ถามผลเงินแล้วอ่านสถานะเป็นขั้นสุดท้ายเสมอ แม้จองคำถามไม่ได้: งานเบื้องหลังอาจเพิ่งบันทึกเงิน หรือลูกค้าเพิ่งแจ้งว่าจ่าย */
+async function recheck(ask: Ask, gate: Gate, rpc: Rpc, view: () => Promise<PayView>): Promise<PayView> {
+  const due = await rpc<Due | null>('pay_claim', { p_order_no: ask.order_no }); // ห่าง ≥5 วินาทีต่อออเดอร์
+  if (due) await settleOrder(ask.order_no, gate, rpc, due.at);
+  return view();
+}
+
 async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: () => Promise<PayView>): Promise<Answer> {
   if (!gate) return { error: 'off' };
-  const b = await rpc<{ state: string; amount?: number }>('pay_begin', { p_order_no: ask.order_no, p_token: ask.token });
+  const b = await rpc<{ state: string; amount?: number; unknown?: boolean }>('pay_begin', { p_order_no: ask.order_no, p_token: ask.token });
   if (b.state === 'off') return { error: 'off' };
   if (b.state !== 'ok') return view(); // paid | review | checking | locked | again
+  if (b.unknown) { // เคยส่งลิงก์แล้วและยังไม่รู้ผล: ต้องรู้ว่าไม่มีเงินก่อน จึงเปิดให้จ่ายอีกได้
+    const v = await recheck(ask, gate, rpc, view);
+    if (v.state !== 'waiting') return v;
+  }
   const s = await gate.start(ask.order_no, Number(b.amount));
   switch (s.state) {
     case 'open': {
       // ระหว่างรอลิงก์ ออเดอร์อาจถูกยกเลิกหรือแก้ยอด: ฐานข้อมูลตรวจและจดว่าส่งแล้วในคำสั่งเดียว
       const { send, ...v } = await rpc<PayView & { send: boolean }>('pay_opened', { p_order_no: ask.order_no, p_ref: s.ref });
-      if (send) return { ...v, state: 'waiting', url: s.url };
+      if (send) return { ...v, url: s.url };
       return v.state === 'ready' || v.state === 'waiting' ? { error: 'busy' } : v;
     }
     case 'paid': {
