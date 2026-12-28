@@ -1,4 +1,4 @@
-// หน้าแชตของเว็บ: โหลดเมื่อกดปุ่มแชตครั้งแรกเท่านั้น (src/lib/chat.ts) จึงไม่ทำให้หน้าแรกช้าลง
+// หน้าแชตของเว็บ: โหลดหลังหน้าเปิดเสร็จและนิ่งแล้ว หรือตอนกดปุ่มแชต (src/lib/chat.ts) จึงไม่ทำให้หน้าแรกช้าลง
 // - หน้าตาแบบแอปแชตที่คนใช้อยู่ทุกวัน (LINE, Messenger): หัวมีรูปและชื่อ ฟองข้อความซ้ายขวา แถวพิมพ์แถวเดียว ของที่ใช้นานๆ ครั้งอยู่ในเมนู
 // - มือถือ (กว้าง < 720px หรือจอแนวนอนเตี้ย): เต็มจอ ขยับตามแป้นพิมพ์ · ลูกศรซ้ายบนหรือปุ่มย้อนกลับบน Android กลับไปหน้าเดิม
 // - แท็บเล็ต/คอม: หน้าต่างลอยมุมขวาล่าง ยังเลื่อนและกดหน้าเว็บข้างหลังได้
@@ -104,6 +104,13 @@ function build(withMedia: boolean) {
     more.list,
     log,
     h('footer', { class: 'cp-foot' }, media?.note, media?.tray, media?.rec, form, add?.list));
+  // iPhone ที่ต่ำกว่า iOS 15.4 ไม่รู้จัก <dialog>: เปิดปิดด้วยแอตทริบิวต์ open แทน (หน้าตาเหมือนกัน)
+  if (typeof dlg.showModal !== 'function') {
+    dlg.setAttribute('role', 'dialog');
+    Object.defineProperty(dlg, 'open', { get: () => dlg.hasAttribute('open') });
+    dlg.show = dlg.showModal = () => dlg.setAttribute('open', '');
+    dlg.close = () => dlg.removeAttribute('open');
+  }
   document.body.append(dlg);
   const fold = (keep?: Element | null) => { let was = false; for (const m of [more, add]) if (m && !m.list.hidden && !(keep && m.btn.contains(keep))) { m.set(false); was = true; } return was; };
 
@@ -157,7 +164,7 @@ function draw() {
 /** เลื่อนให้คำถามล่าสุดอยู่บนสุด: คำตอบยาวแค่ไหนก็อ่านจากต้นได้เลย */
 function toLast(smooth = false) {
   const { log } = ui!;
-  const me = [...log.querySelectorAll<HTMLElement>('.cp-me')].at(-1);
+  const me = [...log.querySelectorAll<HTMLElement>('.cp-me')].pop();
   log.scrollTo({ top: me ? me.offsetTop - 12 : 0, behavior: smooth && !still.matches ? 'smooth' : 'instant' as ScrollBehavior });
 }
 
@@ -238,7 +245,7 @@ function close(refocus = true) {
 
 /** เปิดหน้าแชต q = คำถามแรก (ว่างได้) */
 export function openPanel(q = '', withMedia = false) {
-  if (!ui) { ui = build(withMedia); turns = load(); const l = turns.at(-1); if (l && pageProduct() === 'beta-oil') slug = answer(l.q, l.slug, lang).slug; }
+  if (!ui) { ui = build(withMedia); turns = load(); const l = turns[turns.length - 1]; if (l && pageProduct() === 'beta-oil') slug = answer(l.q, l.slug, lang).slug; }
   if (!ui.dlg.open) {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     show();
