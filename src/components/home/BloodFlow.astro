@@ -174,9 +174,9 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
       mc.width = Math.round(bw * dpr); mc.height = Math.round(ch * dpr); shown = -1;
       clearH = (ch / bh) * 0.24; // ครึ่งความสูงแนวสายน้ำมัน (เส้นกลางส่ายขึ้นลงในเฟรม ~±7% ของความสูง)
     };
-    // หัวน้ำมันในเฟรม (ตรงกับ bake-oil-pour.html: x0 = -MS-.4, ยาว t×(2MS+.9), MS = 2.2) → สัดส่วนความกว้างจอ (หลังตัดขอบเฟรม)
+    // หัวน้ำมันในเฟรม (ตรงกับ bake-oil-pour.html: x0 = -MS-.4, ยาว ease(t)×(2MS+.9), MS = 2.2, ease = ค่อยๆ ช้าลง) → สัดส่วนความกว้างจอ (หลังตัดขอบเฟรม)
     const frontAt = (t: number) => {
-      const fx = (t * 5.3 - 0.4) / 4.4, k = Math.min(FW, FH * (mc.width / Math.max(1, mc.height))) / FW;
+      const fx = ((1 - (1 - t) ** 2) * 5.3 - 0.4) / 4.4, k = Math.min(FW, FH * (mc.width / Math.max(1, mc.height))) / FW;
       return (fx - (1 - k) / 2) / k;
     };
     // สายน้ำมันกว้างเท่าภาพ: จอแคบตัดขอบซ้าย-ขวาของเฟรมออกเท่าๆ กัน (ไม่บีบให้สายน้ำมันผอม)

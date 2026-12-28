@@ -43,20 +43,22 @@ const drops=[];for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.SphereGeom
 // เส้นกลางสายน้ำมัน: คลื่นหลายขนาดซ้อนกัน คดเคี้ยวไม่เป็นเส้นตรง (ตัวคูณ PH เป็นจำนวนเต็ม → เฟรมวนต่อกันได้)
 // เส้นกลางสายน้ำมัน: คลื่นยาวช้าๆ 2 ชั้น คดเคี้ยวนุ่มๆ (28 ธ.ค. เจ้าของงาน: "ให้ดูเป็นธรรมชาติที่สุด ไม่ใช่เส้นตรงๆ ไหลไปเร็วๆ")
 // ตัวคูณ PH เป็นจำนวนเต็ม → เฟรมวนต่อกันได้
-const mid=(x,T,PH)=>.17*Math.sin(x*.7-T*.8-PH)+.07*Math.sin(x*1.9-T*1.5-PH*2+1.3)+.02*Math.sin(x*4.3-T*2.2-PH*3+.4);
+const mid=(x,T,PH)=>.19*Math.sin(x*.55-T*.6-PH+.6)+.09*Math.sin(x*1.35-T*1.1-PH*2+1.3)+.045*Math.sin(x*3.1-T*1.9-PH*3+.4);
 // t: 0..1 = หัวน้ำมันไหลจากขอบซ้ายถึงขอบขวา · lp: เฟสของช่วงไหลวน (t=1)
 window.frame=(t,lp=0)=>{const PH=lp*Math.PI*2,T=t*1.4;U.T.value=T*1.3+PH;
  // ตัวน้ำมัน = ท่อนุ่มๆ ที่รัศมีเปลี่ยนไปตามตำแหน่ง (ป่อง-คอดเป็นจังหวะ หัวกลมมน) สร้างใหม่ทุกเฟรม
- const x0=-MS-.4,len=t*(2*MS+.9),front=x0+len,step=.03,RS=28;
+ // หัวน้ำมันค่อยๆ ช้าลง (ของเหลวหนืดไหลตามเลือด ไม่พุ่ง) · ต้องตรงกับ frontAt ใน BloodFlow.astro
+ const ease=1-Math.pow(1-t,2),x0=-MS-.4,len=ease*(2*MS+.9),front=x0+len,step=.03,RS=36;
  const xs=[];for(let x=x0;x<front;x+=step)xs.push(x);xs.push(front);
  const pos=[],idx=[];
  xs.forEach((x,i)=>{const back=front-x;
   // หัวมน: รัศมีตามรูปครึ่งวงกลมช่วงปลาย · หลังหัวมีก้อนป่องเล็กน้อย (น้ำมันดันมา)
-  const cap=Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,.22-back)/.22,2)));
-  const bulb=1+.35*Math.exp(-Math.pow((back-.38)/.22,2))*(1-ss(.95,1,t));
+  const cap=Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,.3-back)/.3,2)));
+  const bulb=1+.55*Math.exp(-Math.pow((back-.45)/.32,2))*(1-ss(.95,1,t));
   const sw=Math.max(0,Math.sin(x*1.5-T*1.8-PH*2)),th=.62+.6*Math.pow(sw,1.5)+.1*Math.sin(x*4.1-T*2.6-PH*3+.5);
   const r=.23*th*bulb*cap,y=mid(x,T,PH);
-  for(let k=0;k<RS;k++){const a=k/RS*Math.PI*2;pos.push(x,y+Math.cos(a)*r,Math.sin(a)*r*.85)}
+  // หน้าตัดเป็นแผ่นรีสูง (น้ำมันแผ่ออก) ผิวเป็นระลอกคลื่นที่เคลื่อนไปช้าๆ
+  for(let k=0;k<RS;k++){const a=k/RS*Math.PI*2,rip=1+.13*Math.sin(a*3+x*2.3-T*2-PH*2)+.07*Math.sin(a*5-x*3.7+T*1.6+PH*3);pos.push(x+.02*Math.sin(a*2+x*5-PH*4),y+Math.cos(a)*r*1.15*rip,Math.sin(a)*r*.7*rip)}
   if(i){const o=(i-1)*RS,q=i*RS;for(let k=0;k<RS;k++){const k2=(k+1)%RS;idx.push(o+k,q+k,o+k2,o+k2,q+k,q+k2)}}});
  TUBE.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();TUBE.geometry=g;TUBE.visible=t>0;
  drops.forEach((d,i)=>{if(i>=10){d.visible=false;return}const ph=(t*.9+lp+N(i))%1,x=-MS+ph*2*MS;d.visible=t>.15&&x<front-.3;const off=(N(i+7)-.5)*.6,y=mid(x,T,PH)+off+.03*Math.sin(ph*12+i);const r=.012+.022*N(i+9);
