@@ -25,8 +25,8 @@ export const brand = {
     phone: 'รอข้อมูล',
     email: 'รอข้อมูล',
   },
-  // LINE ของร้าน: เจ้าของร้านส่งลิงก์ให้ 28 ธ.ค. 2569 เปิดแล้วไปที่ไอดีนี้ · เปลี่ยนบัญชีต้องแก้ทั้ง id และ url ให้ตรงกัน
-  line: { id: '@083jives', url: 'https://lin.ee/n5xzbK8' },
+  // LINE ของร้าน: name = ชื่อที่ลูกค้าเห็น (ร้านกำลังซื้อไอดีนี้ 28 ธ.ค. 2569 ก่อนซื้อเสร็จค้นใน LINE ยังไม่เจอ) · id = ไอดีเดิมที่ใช้ได้อยู่ ใช้ในลิงก์พร้อมข้อความ · url = ลิงก์ของร้าน · ปุ่มทุกปุ่มใช้ id/url ไม่ใช้ name
+  line: { name: '@betaoil.com', id: '@083jives', url: 'https://lin.ee/n5xzbK8' },
   sameAs: [] as string[], // TODO: Facebook, LINE OA
 };
 
@@ -50,7 +50,7 @@ export const store = {
   // TODO: ใส่ Facebook ของร้านเมื่อได้ลิงก์จริง
   channels: [
     { kind: 'website', label: 'เว็บไซต์', name: new URL(SITE_URL).host, url: SITE_URL, match: [new URL(SITE_URL).host] },
-    { kind: 'line', label: 'LINE OA', name: brand.line.id, url: brand.line.url, match: [brand.line.id, brand.line.url, `line.me/R/ti/p/${brand.line.id}`] },
+    { kind: 'line', label: 'LINE OA', name: brand.line.name, url: brand.line.url, match: [brand.line.name, brand.line.id, brand.line.url, `line.me/R/ti/p/${brand.line.id}`] },
   ] as { kind: string; label: string; name: string; url: string; match: string[] }[],
   // แพลตฟอร์มที่ BetaOil ไม่มีจำหน่าย (เจ้าของร้านยืนยัน 27 ธ.ค. 2569) ใช้ในการ์ด "ซื้อของแท้" คำถามที่พบบ่อย แชต และ llms.txt
   // ต่อท้ายด้วย "หากพบ คือของปลอม 100%" (เจ้าของร้านสั่ง 27 ธ.ค. 2569) · ถ้าวันหนึ่งเปิดร้านบนแพลตฟอร์มไหน ให้ลบชื่อออกจากที่นี่

@@ -148,7 +148,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
           <img src={store.logo} alt={store.name} width="120" height="31" loading="lazy" decoding="async" />
           <p class="frole"><Icon name="badge-check" size={16} />{t(<>{store.role} ที่ถูกต้อง</>, <>{store.role[0].toUpperCase() + store.role.slice(1)}</>)}</p>
           <div class="fcontact">
-            <a class="fline" href={brand.line.url} rel="noopener" data-track-line="footer"><Icon name="message-circle" size={18} />{t('ทัก LINE', 'Chat on LINE')} <b>{brand.line.id}</b></a>
+            <a class="fline" href={brand.line.url} rel="noopener" data-track-line="footer"><Icon name="message-circle" size={18} />{t('ทัก LINE', 'Chat on LINE')} <b>{brand.line.name}</b></a>
             {phone && <a class="fbtn" href={`tel:${phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" size={18} />{phone}</a>}
             {email && <a class="fbtn" href={`mailto:${email}`}><Icon name="mail" size={18} />{t('อีเมล', 'Email')}</a>}
           </div>
