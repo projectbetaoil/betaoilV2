@@ -44,6 +44,7 @@ test('กดการ์ดหมวดแต่ละใบ เห็นสิ�
   for (const c of concerns) {
     await page.locator(`[data-tile="${c.id}"]`).click();
     assert.deepEqual(await shown(page), [...c.slugs].sort(), c.id);
+    assert.deepEqual(await page.locator('[data-note]:visible').allInnerTexts(), c.note ? [c.note] : [], c.id);
     assert.equal(new URL(page.url()).searchParams.get('cat'), c.id);
   }
   await page.goto(`${base}/products/?cat=sugar`);

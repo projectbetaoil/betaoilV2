@@ -30,7 +30,7 @@ const items = activeProducts.map((p) => {
 });
 // หมวดตามอาการ (src/data/concerns.ts) หมวดที่ไม่มีสินค้าขายอยู่จะไม่แสดง
 const cats = concerns
-  .map((c) => ({ id: c.id, name: t(c.name, c.nameEn), items: c.slugs.flatMap((s) => items.find((p) => p.slug === s) ?? []) }))
+  .map((c) => ({ id: c.id, name: t(c.name, c.nameEn), note: c.note && t(c.note, c.noteEn ?? c.note), items: c.slugs.flatMap((s) => items.find((p) => p.slug === s) ?? []) }))
   .filter((c) => c.items.length);
 const catsOf = (slug: string) => cats.filter((c) => c.items.some((p) => p.slug === slug)).map((c) => c.id).join(' ');
 // แบนเนอร์สินค้าแนะนำ (ตั้ง featured: true ใน products.ts ไม่ตั้ง = ตัวแรก)
@@ -96,6 +96,8 @@ const tiles = cats.map((c) => ({ id: c.id, name: c.name, count: c.items.length, 
       </div>
     )}
 
+    {cats.map((c) => c.note && <p class="pl-note" data-note={c.id} hidden>{c.note}</p>)}
+
     <ul class="pl-grid" id="all" data-grid>
       {items.map((p) => (
         <li data-c={catsOf(p.slug)}>
@@ -134,6 +136,7 @@ const tiles = cats.map((c) => ({ id: c.id, name: c.name, count: c.items.length, 
       const on = btns.find((b) => b.dataset.cat === cat);
       if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 20;
       cards.forEach((c) => (c.hidden = !!cat && !(c.dataset.c ?? '').split(' ').includes(cat)));
+      document.querySelectorAll<HTMLElement>('[data-note]').forEach((n) => (n.hidden = n.dataset.note !== cat));
       if (!remember) return;
       const url = new URL(location.href);
       if (cat) url.searchParams.set('cat', cat); else url.searchParams.delete('cat');
@@ -261,6 +264,9 @@ const tiles = cats.map((c) => ({ id: c.id, name: c.name, count: c.items.length, 
   .pl-cats button small { color: var(--muted); font-weight: 400; }
   .pl-cats button[aria-pressed='true'] { border-color: #1d1d1d; background: #1d1d1d; color: #fff; }
   .pl-cats button[aria-pressed='true'] small { color: #e3c88e; }
+
+  .pl-note { max-width: 720px; margin: 0 auto 16px; padding: 10px 14px; border: 1px solid #e6cf97; border-radius: 10px; background: #fdf6e3; color: #4a3a12; font-size: 16px; line-height: 1.5; }
+  .pl-note[hidden] { display: none; }
 
   .pl-grid { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; }
   @media (min-width: 720px) { .pl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } }
