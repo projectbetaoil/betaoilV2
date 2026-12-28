@@ -110,7 +110,7 @@ const tiles = cats.map((c) => {
               <b class="nm">{p.name}</b>
               {p.points.length ? <span class="pts">{p.points.map((x) => <i>{x}</i>)}</span> : <span class="tg">{p.tagline}</span>}
               <span class="pr">{p.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<b>{baht(p.from)}</b>{p.compare && <s>{baht(p.compare)}</s>}</span>
-              {p.count > 1 && <span class="mt"><i class="opt">{t(`${p.count} ตัวเลือก`, `${p.count} options`)}</i></span>}
+              {p.count > 1 && <span class="mt"><i class="opt">{t('ดูโปรโมชั่น', 'See deals')}</i></span>}
               <span class="go" aria-hidden="true"><Icon name="chevron-right" size={18} /></span>
             </span>
           </a>

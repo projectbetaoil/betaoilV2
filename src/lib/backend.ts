@@ -86,6 +86,8 @@ export const trackOrders = (list: { no: string; token: string }[]) => rpc<Public
 /** ลูกค้ายกเลิกเอง (ร้านยังไม่แพ็ก) · จ่ายเงินแล้วต้องส่งบัญชีรับเงินคืน · error: cannot_cancel, refund_account_required, detail_required */
 export const cancelOrder = (no: string, token: string, reason: string, detail: string | null, account: string | null) =>
   rpc<PublicOrder>('customer_cancel_order', { p_order_no: no, p_token: token, p_reason: reason, p_detail: detail, p_refund_account: account });
+/** ลูกค้ากดได้รับสินค้าแล้ว (เฉพาะออเดอร์ที่ส่งแล้ว ย้อนกลับไม่ได้) · error: not_shipped, not_found */
+export const confirmReceived = (no: string, token: string) => rpc<PublicOrder>('customer_confirm_received', { p_order_no: no, p_token: token });
 /** ขอคืนเงิน / แจ้งปัญหาสินค้า · error: cannot_refund, refund_account_required, detail_required */
 export const requestRefund = (no: string, token: string, reason: string, detail: string | null, account: string) =>
   rpc<PublicOrder>('customer_request_refund', { p_order_no: no, p_token: token, p_reason: reason, p_detail: detail, p_refund_account: account });

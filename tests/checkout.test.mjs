@@ -355,6 +355,53 @@ test('เปิดหน้าไว้ตอนยังไม่มีออ�
   await page.locator('[data-o-items] .chip', { hasText: 'กำลังแพ็ก' }).waitFor({ timeout: 5000 });
 });
 
+test('ได้รับสินค้าแล้ว: ถามยืนยัน บอกร้าน แล้วชวนสั่งต่อ', async (t) => {
+  const { page } = await open(t, '/orders/', (r) => json(r, {}), null);
+  const id = 'BO-24A7K9', token = '00000000-0000-4000-8000-000000000001';
+  const row = { order_no: id, token, status: 'shipped', payment_method: 'cod', payment_status: 'unpaid', total: 1790, province: 'กรุงเทพมหานคร', created_at: '2026-12-28T08:00:00Z', items: [{ sku: 'beta-oil:4', label: 'x', qty: 1, line_total: 1790 }] };
+  await page.route('**/rpc/track_orders', (r) => json(r, [row]));
+  let down = true; const sent = [];
+  await page.route('**/rpc/customer_confirm_received', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    if (down) return r.abort();
+    sent.push(JSON.parse(r.request().postData()));
+    Object.assign(row, { status: 'delivered', can_refund: true, delivered_at: '2026-12-28T09:00:00Z' });
+    return json(r, row);
+  });
+  await page.evaluate((o) => localStorage.setItem('betaoil-orders-v1', JSON.stringify([o])), { id, at: Date.now(), status: 'shipped', pay: 'cod', province: 'กรุงเทพมหานคร', token, total: 1790, totalText: '฿1,790', items: [{ sku: 'beta-oil:4', name: 'BetaOil', qty: 1, image: 'pack4', lineTotal: 1790 }] });
+  await page.goto(`${base}/orders/?id=${id}`);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('betaoil-orders-v1'))[0].status);
+  const see = (s) => page.locator(s).isVisible();
+
+  // ยังไม่ได้รับ = ไม่เปลี่ยนอะไร · เน็ตหลุด = บอกแล้วลองใหม่ได้
+  await page.locator('[data-d-recv]').click();
+  await page.locator('[data-ask-no]').click();
+  assert.equal(await see('[data-ask]'), false); assert.equal(await saved(), 'shipped');
+  await page.locator('[data-d-recv]').click(); await page.locator('[data-ask-yes]').click();
+  await page.locator('[data-ask-err]', { hasText: 'บันทึกไม่สำเร็จ' }).waitFor();
+  assert.equal(await saved(), 'shipped');
+  down = false;
+  await page.locator('[data-ask-yes]').click();
+  await page.locator('[data-r-h]', { hasText: 'ได้รับสินค้าแล้ว' }).waitFor();
+  assert.deepEqual(sent, [{ p_order_no: id, p_token: token }]);
+  assert.equal(await see('[data-d-recv]'), false);
+  assert.equal(await see('[data-oh-open="refund"]'), true);
+  assert.equal(await page.getByText('ลบออกจากเครื่องนี้').count(), 0);
+
+  // แท็บได้รับแล้ว: สินค้าอื่นแทนช่องค้นหา · แท็บกำลังดำเนินการ (ว่าง) ยังค้นด้วยเบอร์ได้
+  await page.locator('[data-o-back]').click();
+  assert.equal(await see('[data-look]'), false);
+  const slugs = await page.locator('[data-more] li:visible').evaluateAll((l) => l.map((x) => x.dataset.slug));
+  assert.equal(slugs.length, 6); assert.ok(!slugs.includes('beta-oil'));
+  await page.locator('[data-tab="open"]').click();
+  assert.equal(await see('[data-look]'), true); assert.equal(await see('[data-more]'), false);
+  await page.locator('[data-tab="done"]').click();
+
+  // ซื้ออีกครั้ง: ชุดเดิมลงตะกร้า
+  await page.locator('.oc-again').click();
+  assert.deepEqual(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), CART), [{ sku: 'beta-oil:4', qty: 1 }]);
+});
+
 test('ติดตามด้วยเบอร์โทร: เห็นสถานะ ไม่พบ และค้นถี่เกินไป', async (t) => {
   const { page } = await open(t, '/orders/', (r) => json(r, {}), null);
   let reply = (r) => json(r, [{ hint: 'BO-••••K9', status: 'shipped', courier_status: 'out_for_delivery', created_at: '2026-12-28T08:00:00Z', updated_at: '2026-12-28T09:00:00Z' }]);

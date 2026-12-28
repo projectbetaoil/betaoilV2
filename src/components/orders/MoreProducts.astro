@@ -1,0 +1,52 @@
+---
+// สินค้าอื่นๆ ใต้แท็บ "ได้รับแล้ว" ของ /orders/ (แทนช่องค้นหาด้วยเบอร์) ชวนสั่งต่อ
+// - สินค้า ราคา และป้ายลดราคามาจาก src/data/products.ts เท่านั้น · สินค้าที่เคยสั่งไปอยู่ท้าย (หน้า /orders/ จัดลำดับด้วย data-slug)
+// - ⚠ กฎ อย.: ไม่แสดงสรรพคุณ มีแค่รูป ชื่อ และราคา
+import Icon from '@/components/ui/Icon.astro';
+import { activeProducts, priceSummary, shopHref } from '@/data/products';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t, u, locale } = useLang(Astro);
+const { product } = siteFor(lang);
+const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
+const items = activeProducts.map((p) => {
+  const isBeta = p.slug === product.slug;
+  return { ...priceSummary(p), slug: p.slug, image: p.image, name: isBeta ? product.shortName : p.shortName, href: isBeta ? u(p.url) : p.url };
+});
+---
+<section class="more" data-more hidden aria-labelledby="more-h">
+  <h2 id="more-h">{t('สินค้าอื่นๆ ในราคาพิเศษ', 'More products at special prices')}</h2>
+  <ul>
+    {items.map((p) => (
+      <li data-slug={p.slug}>
+        <a href={p.href}>
+          <span class="im"><img src={p.image} alt="" width="240" height="240" loading="lazy" decoding="async" />{p.maxOff > 0 && <em>{t(`ลดสูงสุด ${p.maxOff}%`, `Up to ${p.maxOff}% off`)}</em>}</span>
+          <b>{p.name}</b>
+          <span class="pr">{p.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<strong>{baht(p.from)}</strong>{p.compare && <s>{baht(p.compare)}</s>}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <a class="btn ghost all" href={u(shopHref)}>{t('ดูสินค้าทั้งหมด', 'See all products')}<Icon name="chevron-right" size={18} /></a>
+</section>
+
+<style>
+  .more { margin-top: 26px; }
+  h2 { margin: 0 0 12px; font-size: 20px; }
+  ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; }
+  li:nth-child(n + 7) { display: none; } /* 6 ตัวแรก ที่เหลืออยู่หน้ารวมสินค้า */
+  li a { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; color: var(--color-ink); text-decoration: none; overflow: hidden; }
+  li a:hover { border-color: #cfc8b9; }
+  li a:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+  .im { position: relative; display: grid; place-items: center; margin: 0 -12px 8px; aspect-ratio: 5 / 4; background: var(--color-cream); }
+  .im img { width: 72%; height: 86%; object-fit: contain; }
+  .im em { position: absolute; top: 8px; left: 8px; padding: 1px 8px; border-radius: 6px; background: #b3261e; color: #fff; font-style: normal; font-size: 15px; font-weight: 700; }
+  li b { font-size: 18px; line-height: 1.35; }
+  .pr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: auto; padding-top: 4px; color: #b3261e; }
+  .pr small, .pr s { font-size: 16px; }
+  .pr s { color: var(--muted); }
+  .pr strong { font-size: 20px; }
+  .all { width: 100%; gap: 4px; margin-top: 14px; min-height: 50px; border-width: 1.5px; }
+  @media (min-width: 600px) and (max-width: 899px) { ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 900px) { .more { margin-top: 56px; } }
+</style>
