@@ -331,6 +331,7 @@ test('หน้าคำสั่งซื้อที่เปิดค้า�
   await page.locator('[data-r-h]', { hasText: 'กำลังเดินทางไปหาคุณ' }).waitFor();
   assert.equal(await text(page, '[data-d-pay]'), 'พร้อมเพย์ / โอนเงิน · ชำระแล้ว');
   assert.equal(await text(page, '[data-r-s]'), 'Flash Express TH123');
+  assert.equal(await text(page, '[data-d-tl] li:last-child'), 'ได้รับสินค้า');
 
   // จบแล้ว: เลิกถามร้าน
   row.status = 'delivered';

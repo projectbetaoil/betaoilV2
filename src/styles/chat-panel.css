@@ -60,7 +60,8 @@ html.chat-open .chat-fab { visibility: hidden; }
 .cp-say p + p { margin-top: 6px; }
 /* ปุ่มเดียวใต้คำตอบ: แถวล่างของฟองเดียวกัน */
 .cp-link, .cp-line, .cp-call { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 10px -6px 0; padding: 4px 14px; border-radius: 14px; background: #fff; color: var(--c-main); font-weight: 700; line-height: 1.35; text-align: center; text-decoration: none; }
-.cp-link:hover, .cp-line:hover { background: var(--c-soft); }
+.cp-link:hover { background: var(--c-soft); }
+.cp-line { background: var(--color-line-btn); color: #fff; }
 .cp-call { background: #b3261e; color: #fff; }
 .cp-wait { display: flex; gap: 5px; padding: 16px; border-radius: 20px 20px 20px 5px; background: var(--c-bubble); }
 .cp-wait i { width: 8px; height: 8px; border-radius: 50%; background: #7b828d; animation: cp-dot 1s ease-in-out infinite; }

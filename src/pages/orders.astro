@@ -23,7 +23,6 @@ const live = shop.recordOrders;
     <div class="op-grid" data-o-list>
       <section class="op-main" aria-labelledby="op-h">
         <h1 id="op-h">{t('คำสั่งซื้อของฉัน', 'My orders')}</h1>
-        <p class="sub" data-o-sub>{t('คำสั่งซื้อที่ส่งจากเครื่องนี้', 'Orders sent from this device')}</p>
 
         <div class="seg" role="group" aria-label={t('กรองคำสั่งซื้อ', 'Filter orders')} data-o-seg hidden>
           <button type="button" data-tab="open" aria-pressed="true">{t('กำลังดำเนินการ', 'In progress')} <span data-n="open"></span></button>
@@ -162,7 +161,7 @@ const live = shop.recordOrders;
     if (tab === 'done' && !done.length) tab = 'open';
     if (tab === 'open' && !open.length && done.length) tab = 'done';
     const has = all.length > 0;
-    q('[data-o-empty]').hidden = has; q('[data-o-seg]').hidden = !has; q('[data-o-sub]').hidden = !has;
+    q('[data-o-empty]').hidden = has; q('[data-o-seg]').hidden = !has;
     q('[data-look-h]').textContent = has ? tx('สั่งจากเครื่องอื่น?', 'Ordered on another device?') : tx('มีเลขคำสั่งซื้อแล้ว?', 'Have an order number?');
     q('[data-n="open"]').textContent = open.length ? String(open.length) : '';
     q('[data-n="done"]').textContent = done.length ? String(done.length) : '';
@@ -236,10 +235,7 @@ const live = shop.recordOrders;
       const st = i <= at ? 'done' : i === at + 1 ? 'now' : 'later';
       const li = el('li', st); li.append(el('em'));
       if (st === 'done') li.querySelector('em')!.innerHTML = icon('check', 12, 3.2);
-      const [h, base] = STEP_TXT[s];
-      // ส่งแล้ว: บอกว่าไม่ต้องกดอะไร ระบบปิดให้เองวันไหน
-      const auto = s === 'delivered' && o.status === 'shipped' && o.autoDeliverAt ? new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(o.autoDeliverAt) : '';
-      const sub = s === 'delivered' && o.status === 'shipped' && o.courier ? tx('ไม่ต้องกดอะไร ขนส่งส่งถึงแล้วสถานะจะเปลี่ยนเอง', 'Nothing to tap. This updates when the courier delivers it.') : auto ? tx(`ไม่ต้องกดอะไร ระบบจะปรับเป็นได้รับแล้วให้เอง ${auto}`, `Nothing to tap. This updates by itself on ${auto}.`) : base;
+      const [h, sub] = STEP_TXT[s];
       // ร้านยืนยันแล้ว: ขั้นนี้มีเครื่องหมายถูก จึงไม่ใช่ "รอ" อีกต่อไป
       li.append(el('strong', '', s === 'confirmed' && st === 'done' ? tx('ยืนยันออเดอร์แล้ว', 'Order confirmed') : h));
       const t = o.times?.[s];
@@ -351,8 +347,7 @@ const live = shop.recordOrders;
   .op { padding-bottom: 48px; }
   :global(body:has(.op)) { padding-bottom: 0; } /* หน้านี้ไม่มีแถบซื้อล่างจอ ไม่ต้องเผื่อที่ (เดิมเป็นแถบขาวใต้ footer) */
   .op [hidden] { display: none !important; }
-  h1 { font-size: clamp(26px, 6vw, 34px); margin: 6px 0 4px; }
-  .sub { margin: 0 0 14px; color: var(--muted); }
+  h1 { font-size: clamp(26px, 6vw, 34px); margin: 6px 0 14px; }
 
   .seg { display: flex; padding: 4px; border-radius: 999px; background: #f3f0e8; margin-bottom: 14px; }
   .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 18px; color: var(--muted); cursor: pointer; }
