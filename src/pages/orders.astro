@@ -74,7 +74,7 @@ const live = shop.recordOrders;
       <!-- เส้นทางพัสดุ: รถเลื่อนตามสถานะ (เมื่อมีระบบหลังบ้าน + ข้อมูลขนส่ง สถานะจะอัปเดตเอง) -->
       <div class="route" data-d-route>
         <p class="r-k">{t('สถานะตอนนี้', 'Current status')}</p>
-        <p class="r-h" data-r-h></p>
+        <p class="r-h" data-r-h role="status"></p>
         <p class="r-s" data-r-s></p>
         <div class="road" aria-hidden="true">
           <span class="rail"><i data-r-fill></i></span>
@@ -134,7 +134,7 @@ const live = shop.recordOrders;
   import { icon } from '@/lib/icons';
   import { thumb } from '@/lib/thumb';
   import { provinceNameEn } from '@/i18n/provinces-en';
-  import { enabled as live, syncAll, lookup } from '@/lib/orders-sync';
+  import { enabled as live, keepFresh, lookup } from '@/lib/orders-sync';
   import { trackingUrl } from '@/lib/backend';
 
   const EN = isEn();
@@ -150,6 +150,7 @@ const live = shop.recordOrders;
   const PAY: Record<string, string> = EN
     ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
     : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+  const PAID: Record<string, string> = { paid: tx('ชำระแล้ว', 'Paid'), refunded: tx('คืนเงินแล้ว', 'Refunded') };
   const CHIP_KIND: Record<OrderStatus, string> = { placed: 'wait', confirmed: 'go', packed: 'go', shipped: 'go', delivered: 'ok', cancelled: 'off' };
   const chip = (s: OrderStatus) => { const txt = tx(...STATUS_TEXT[s]), k = CHIP_KIND[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };
 
@@ -259,7 +260,7 @@ const live = shop.recordOrders;
       li.append(im, t, el('span', 'p', x.lineTotal == null ? '–' : baht(x.lineTotal))); return li;
     }));
     q('[data-d-total]').textContent = o.totalText;
-    q('[data-d-pay]').textContent = PAY[o.pay] ?? o.pay;
+    q('[data-d-pay]').textContent = [PAY[o.pay] ?? o.pay, PAID[o.payStatus ?? '']].filter(Boolean).join(' · ');
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
     q<HTMLAnchorElement>('[data-d-line]').href = lineUrl(askMsg(o.id));
     // มีระบบหลังบ้าน: ปุ่มขึ้นเฉพาะตอนของออกจากร้านแล้ว (ก่อนหน้านั้นยังไม่มีอะไรให้รับ)
@@ -341,11 +342,8 @@ const live = shop.recordOrders;
   // เปิดรายละเอียดอยู่: วาดใหม่ที่เดิม ไม่เลื่อนกลับขึ้นบน
   onChange(() => { const o = cur && find(cur.id); if (o) drawDetail(o); else if (cur) show(null); else drawList(); });
   fromUrl();
-  // ดึงสถานะจริงจากร้าน: ตอนเปิดหน้า และตอนกลับมาที่แท็บนี้ (เช่น หลังคุยใน LINE)
-  if (live) {
-    syncAll(LANG);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncAll(LANG); });
-  }
+  // สถานะจริงจากร้าน: ตอนเปิดหน้า ตอนกลับมาที่แท็บ และระหว่างเปิดค้างไว้
+  keepFresh(LANG);
 </script>
 
 <style>

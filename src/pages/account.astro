@@ -88,8 +88,8 @@ const provOpts = lang === 'en'
 <script>
   import { token, email, signOut, setPassword, authErr } from '@/lib/auth';
   import { authedRpc, RpcError, type PublicOrder } from '@/lib/backend';
-  import { list, putMany, remove as removeLocal, STATUS_TEXT } from '@/lib/orders';
-  import { merge } from '@/lib/orders-sync';
+  import { list, putMany, onChange, remove as removeLocal, STATUS_TEXT } from '@/lib/orders';
+  import { merge, keepFresh } from '@/lib/orders-sync';
   import { tx, isEn, lp } from '@/i18n/client';
   import { telOk, bindTel, fmtTel } from '@/lib/phone';
   const EN = isEn();
@@ -191,7 +191,8 @@ const provOpts = lang === 'en'
       const [acc, orders] = await Promise.all([call<Account>('my_account'), call<PublicOrder[]>('my_orders')]);
       const cur = list();
       putMany(orders.map((r) => merge(r, cur.find((o) => o.id === r.order_no) ?? null, EN ? 'en' : 'th')));
-      drawOrders(orders.map((o) => o.order_no));
+      const ids = orders.map((o) => o.order_no);
+      drawOrders(ids); onChange(() => drawOrders(ids)); keepFresh(EN ? 'en' : 'th');
       fill(acc.profile);
       $('[data-admin]').hidden = !acc.is_admin;
       $('[data-del-box]').hidden = acc.is_admin;
