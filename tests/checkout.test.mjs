@@ -341,19 +341,40 @@ test('หน้าคำสั่งซื้อที่เปิดค้า�
   assert.equal(asked, n);
 });
 
-test('ค้นด้วยเลขกับเบอร์จากเครื่องอื่น แล้วสถานะยังตามร้านเอง', async (t) => {
+test('เปิดหน้าไว้ตอนยังไม่มีออเดอร์ แล้วสั่งจากอีกแท็บ สถานะตามร้านเอง', async (t) => {
   const { page } = await open(t, '/orders/', (r) => json(r, {}), null);
-  const row = { order_no: 'BO-24A7K9', token: '00000000-0000-4000-8000-000000000001', status: 'new', payment_method: 'cod', payment_status: 'unpaid', total: 690, province: 'กรุงเทพมหานคร', created_at: '2026-12-28T08:00:00Z', items: [] };
-  await page.route('**/rpc/track_order', (r) => json(r, row));
-  await page.route('**/rpc/track_orders', (r) => json(r, [row]));
+  const id = 'BO-24A7K9', token = '00000000-0000-4000-8000-000000000001';
+  await page.route('**/rpc/track_orders', (r) => json(r, [{ order_no: id, token, status: 'packing', payment_method: 'cod', payment_status: 'unpaid', total: 690, province: 'กรุงเทพมหานคร', created_at: '2026-12-28T08:00:00Z', items: [] }]));
   await page.clock.install();
   await page.reload();
-  await page.fill('#lk-id', row.order_no); await page.fill('#lk-tel', '0812345678');
-  await page.locator('[data-look] button[type=submit]').click();
-  await page.locator('[data-r-h]', { hasText: 'รอ' }).waitFor();
-  row.status = 'packing';
+  const other = await page.context().newPage();
+  await other.goto(`${base}/faq/`);
+  await other.evaluate((o) => localStorage.setItem('betaoil-orders-v1', JSON.stringify([o])), { id, at: Date.now(), status: 'placed', pay: 'cod', province: 'กรุงเทพมหานคร', token, total: 690, totalText: '฿690', items: [] });
+  await page.locator('[data-o-items] .chip', { hasText: 'รอยืนยัน' }).waitFor();
   await page.clock.runFor(15000);
-  await page.locator('[data-r-h]', { hasText: 'แพ็กเรียบร้อย' }).waitFor({ timeout: 5000 });
+  await page.locator('[data-o-items] .chip', { hasText: 'กำลังแพ็ก' }).waitFor({ timeout: 5000 });
+});
+
+test('ติดตามด้วยเบอร์โทร: เห็นสถานะ ไม่พบ และค้นถี่เกินไป', async (t) => {
+  const { page } = await open(t, '/orders/', (r) => json(r, {}), null);
+  let reply = (r) => json(r, [{ hint: 'BO-••••K9', status: 'shipped', courier_status: 'out_for_delivery', created_at: '2026-12-28T08:00:00Z', updated_at: '2026-12-28T09:00:00Z' }]);
+  const asked = [];
+  await page.route('**/rpc/track_by_phone', (r) => { if (r.request().method() === 'POST') asked.push(JSON.parse(r.request().postData())); return reply(r); });
+  const search = async (tel) => { await page.fill('#lk-tel', tel); await page.locator('[data-look] button[type=submit]').click(); };
+  assert.equal(await page.locator('[data-look] input').count(), 1);
+  await search('0812');
+  await page.locator('#lk-tel-e', { hasText: 'เบอร์โทรไม่ถูกต้อง' }).waitFor();
+  await search('0812345678');
+  await page.locator('[data-look-out] li', { hasText: 'BO-••••K9' }).waitFor();
+  assert.match(await text(page, '[data-look-out]'), /กำลังจัดส่ง.*กำลังนำจ่ายถึงคุณ/);
+  assert.deepEqual(asked, [{ p_phone: '0812345678' }]);
+  assert.equal(await page.evaluate(() => localStorage.getItem('betaoil-orders-v1')), null);
+  reply = (r) => json(r, []);
+  await search('0812345679');
+  await page.locator('[data-look-out]', { hasText: 'ไม่พบคำสั่งซื้อ' }).waitFor();
+  reply = (r) => json(r, { message: 'too_many_requests' }, 400);
+  await search('0812345679');
+  await page.locator('#lk-tel-e', { hasText: 'รอ 10 นาที' }).waitFor();
 });
 
 test('ชุดแนะนำในตะกร้า: เปลี่ยน BetaOil เป็นชุดใหญ่ขึ้น ไม่ใช่เพิ่มอีกชุด และเลิกทำได้', async (t) => {

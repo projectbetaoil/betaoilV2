@@ -79,7 +79,9 @@ export type Receipt = {
 
 /** token = ลูกค้าล็อกอินอยู่ ออเดอร์ผูกเข้าบัญชีให้เอง (ฐานข้อมูลใส่ user_id จาก token ไม่เชื่อค่าจากหน้าเว็บ) */
 export const placeOrder = (p: Record<string, unknown>, token?: string | null) => rpc<Receipt>('place_order', { p }, { keepalive: true, timeoutMs: 20000, token: token ?? undefined });
-export const trackOrder = (orderNo: string, phone: string) => rpc<PublicOrder | null>('track_order', { p_order_no: orderNo, p_phone: phone });
+/** ค้นด้วยเบอร์อย่างเดียว: ฐานข้อมูลคืนแค่สถานะกับวันที่ (ใครรู้เบอร์ก็ค้นได้) */
+export type PhoneOrder = { hint: string; status: DbStatus; courier_status: CourierStatus | null; created_at: string; updated_at: string | null };
+export const trackByPhone = (phone: string) => rpc<PhoneOrder[]>('track_by_phone', { p_phone: phone });
 export const trackOrders = (list: { no: string; token: string }[]) => rpc<PublicOrder[]>('track_orders', { p: list });
 /** ลูกค้ายกเลิกเอง (ร้านยังไม่แพ็ก) · จ่ายเงินแล้วต้องส่งบัญชีรับเงินคืน · error: cannot_cancel, refund_account_required, detail_required */
 export const cancelOrder = (no: string, token: string, reason: string, detail: string | null, account: string | null) =>
