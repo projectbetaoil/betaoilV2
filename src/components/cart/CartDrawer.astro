@@ -334,7 +334,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
   /* แท็บเล็ต/คอม: ลิ้นชักเลื่อนออกจากขวา */
   /* มือถือจอเตี้ย (เช่น 375×667, หรือตอนแถบเบราว์เซอร์กินที่): ส่วนท้ายกะทัดรัด เหลือที่ให้รายการสินค้ามากขึ้น
-     ซ่อน "เลือกซื้อต่อ" (มีปุ่ม X ปิดอยู่แล้ว) และบรรทัดรับประกัน ย่อยอดสินค้า/ค่าส่งเป็นตัวเล็ก */
+     "เลือกซื้อต่อ" ต้องเห็นทุกเครื่อง (iPhone ใน Safari เหลือจอสูงราว 660px จึงเข้าเงื่อนไขนี้) ซ่อนแค่บรรทัดรับประกัน ย่อยอดสินค้า/ค่าส่งเป็นตัวเล็ก */
   @media (max-width: 719px) and (max-height: 760px) {
     .cd-panel { max-height: 94vh; max-height: 94dvh; }
     .cd-head { padding: 2px 10px 8px 16px; }
@@ -353,7 +353,8 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     .cd-sum.sum .tot { margin-top: 4px; padding-top: 6px; font-size: 18px; align-items: baseline; }
     .cd-sum.sum .tot dd { font-size: 20px; }
     .cd-go { min-height: 48px; font-size: 18px; border-radius: 14px; }
-    .cd-more, .cd-trust { display: none; }
+    .cd-more { min-height: 36px; margin-top: -2px; }
+    .cd-trust { display: none; }
   }
   @media (max-width: 719px) and (max-height: 560px) {
     .cd .cd-foot .promo, .cd-sum.sum div:not(.tot) { display: none; }

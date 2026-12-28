@@ -211,3 +211,15 @@ test('รหัสคาบเกี่ยว 2 จังหวัด: เลื
   await page.locator('#f-dist-btn').click();
   assert.equal((await names(page)).length, 50);
 });
+
+test('ปุ่มเลือกซื้อต่อในตะกร้าเห็นครบทุกขนาดจอ รวม iPhone ที่แถบ Safari กินที่', async (t) => {
+  const { page } = await open(t, '/products/beta-oil/', (r) => json(r, {}));
+  await page.evaluate(() => document.querySelector('[data-cart-open]').click());
+  for (const [width, height] of [[320, 568], [375, 553], [375, 667], [390, 664], [393, 660], [430, 740], [360, 800], [412, 915]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    const [more, body] = await page.evaluate(() => ['.cd-more', '.cd-body'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { h: r.height, bottom: r.bottom }; }));
+    assert.ok(more.h >= 36 && more.bottom <= height, `${width}x${height}: ปุ่มไม่ครบ ${JSON.stringify(more)}`);
+    assert.ok(body.h >= 150, `${width}x${height}: เหลือที่ให้รายการสินค้าแค่ ${body.h}px`);
+  }
+});
