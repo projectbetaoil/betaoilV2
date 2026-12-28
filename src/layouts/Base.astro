@@ -241,8 +241,10 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       bar.querySelector('[data-buybar-buy]')?.addEventListener('click', () => track('click_sticky_cta', { location: 'buybar' }));
       if (bar.classList.contains('auto')) {
         const hero = document.querySelector('.hero'), order = document.getElementById('order');
-        let pastHero = false, orderOn = false;
-        const sync = () => { const on = pastHero && !orderOn; bar.classList.toggle('on', on); bar.inert = !on; document.body.classList.toggle('bar-on', on); document.body.classList.toggle('order-on', orderOn); };
+        // ค้างไว้ตลอดตั้งแต่ฉากเปิดเล่นจบจนสุดหน้า (ทีมขอ 28 ธ.ค. 2569) · ยังไม่ดูฉากเปิดจนจบ: ขึ้นเมื่อเลื่อนพ้นฉาก
+        let done = document.documentElement.classList.contains('opening-done'), pastHero = false, orderOn = false;
+        const sync = () => { const on = done || pastHero; bar.classList.toggle('on', on); bar.inert = !on; document.body.classList.toggle('bar-on', on); document.body.classList.toggle('order-on', orderOn); };
+        addEventListener('opening:done', () => { done = true; sync(); });
         // ยังไม่ทำงาน (เช่น เบราว์เซอร์เก่า): แสดงตลอด ไม่ซ่อนปุ่มซื้อ
         if (!('IntersectionObserver' in window) || !hero || !order) { pastHero = true; sync(); }
         else {

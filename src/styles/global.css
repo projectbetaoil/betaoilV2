@@ -151,12 +151,15 @@ footer.site.mini .copy { margin: 4px 0 0; }
 .todo-pill { opacity: .55; cursor: not-allowed; }
 .page-home { --cv: #fbf6ec; --sec-y: clamp(48px, 7vw, 104px); }
 .page-home main { background: var(--cv); }
+body.bar-on { --bar: calc(69px + env(safe-area-inset-bottom)); } /* ความสูงแถบซื้อล่างจอ */
 body.page-home { padding-bottom: 0; background: #fbf6ec; } /* สีพื้นตอนเบราว์เซอร์ยังวาดไม่ทัน (ปัดแรงบน iPhone) เป็นครีมเหมือนหน้าเว็บ ไม่แวบขาว */
 .page-home footer.site { padding-bottom: 32px; }
 /* หน้าแรก: แถบซื้อล่างจอโผล่หลังพ้นภาพหลัก (สคริปต์ใน Base.astro) ท้ายเว็บเผื่อที่ให้แถบ */
 .page-home:has(.buybar.auto) footer.site { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .buybar.auto { transform: translateY(110%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; box-shadow: 0 -4px 16px rgb(29 29 29 / .08); }
 .buybar.auto.on { transform: none; visibility: visible; transition: transform .25s ease; }
+/* แถบค้างอยู่ตลอด: หลบเฉพาะตอนเปิดเมนูหัวเว็บ ไม่บังรายการล่างสุด (หน้าต่างลอยกับแชตเต็มจออยู่ชั้นบนกว่าอยู่แล้ว) */
+body:has(header.site:is(.menu-open, .jn-open)) .buybar.auto.on { transform: translateY(110%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
 @media (prefers-reduced-motion: reduce) { .buybar.auto, .buybar.auto.on { transition: none; } }
 
 /* ===== ขนาดจอ (responsive) =====
