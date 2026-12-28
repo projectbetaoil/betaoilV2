@@ -471,7 +471,7 @@ q('[data-co-edit]').addEventListener('click', () => {
 // ---------- สั่งซื้อจบในเว็บ (shop.recordOrders) ----------
 const NEXT: Record<string, string> = {
   cod: tx('ร้านจะยืนยันคำสั่งซื้อแล้วจัดส่งให้ ชำระเงินกับพนักงานตอนรับสินค้า', 'The store will confirm and ship your order. Pay the courier when it arrives.'),
-  promptpay: tx('ร้านจะยืนยันยอดรวมค่าส่ง แล้วแจ้งเลขบัญชีหรือ QR พร้อมเพย์ให้ทางโทรศัพท์หรือ LINE โอนแล้วแนบสลิปได้ที่ "คำสั่งซื้อของฉัน"', 'The store will confirm the total with shipping, then send the PromptPay QR or account by phone or LINE. After paying, attach your slip on "My orders".'),
+  promptpay: tx('ร้านจะยืนยันยอด แล้วแจ้งเลขบัญชีหรือ QR พร้อมเพย์ให้ทางโทรศัพท์หรือ LINE โอนแล้วแนบสลิปได้ที่ "คำสั่งซื้อของฉัน"', 'The store will confirm the total, then send the PromptPay QR or account by phone or LINE. After paying, attach your slip on "My orders".'),
   card: tx('ร้านจะส่งลิงก์ชำระเงินด้วยบัตรให้ทางโทรศัพท์หรือ LINE', 'The store will send a card payment link by phone or LINE.'),
 };
 const donePlaced = (rc: Receipt, pay: string) => {

@@ -167,6 +167,10 @@ test('ตะกร้าไม่มีแถวค่าจัดส่ง แ�
   await page.evaluate(() => document.querySelector('[data-cart-open]').click());
   await page.locator('[data-sum-total]').waitFor();
   assert.equal(await page.locator('[data-sum-ship-row]').isVisible(), false);
+  for (const path of ['/cart/', '/checkout/']) {
+    await page.goto(base + path);
+    assert.equal(await text(page, '[data-s-ship]'), 'ส่งฟรี');
+  }
 });
 
 const typeZip = async (page, zip) => { await page.locator('#f-dist-btn').waitFor(); await page.locator('#f-zip').fill(''); await page.locator('#f-zip').pressSequentially(zip); };

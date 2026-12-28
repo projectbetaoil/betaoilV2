@@ -62,7 +62,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
       <PromoField compact />
       <dl class="sum cd-sum">
         <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-sum-sub></dd></div>
-        <!-- ค่าจัดส่ง: แสดงเมื่อร้านกำหนดค่าส่งแล้วเท่านั้น (shop.shippingFee) เพราะยอดรวมจะบวกค่านี้ด้วย -->
+        <!-- ค่าจัดส่ง: แสดงเมื่อมีค่าส่งที่ต้องจ่ายเท่านั้น (ส่งฟรี = ไม่มีแถวนี้) เพราะยอดรวมจะบวกค่านี้ด้วย -->
         <div data-sum-ship-row hidden><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-sum-ship></dd></div>
         <div class="tot"><dt>{t('ยอดรวม', 'Total')}</dt><dd data-sum-total></dd></div>
       </dl>
@@ -114,8 +114,8 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = shown >= (innerWidth >= 720 ? 3 : innerHeight < 760 ? 1 : 2) || r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; }); // แนะนำไม่เกิน 3 ชุด (มือถือ 2, มือถือจอเตี้ย 1) ไม่ให้ดันรายการสินค้าออกจากจอ
     extra.hidden = r.length === 0 || shown === 0;
     $('[data-sum-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
-    $('[data-sum-ship-row]').hidden = ship == null;
-    $('[data-sum-ship]').textContent = ship == null ? '' : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship);
+    $('[data-sum-ship-row]').hidden = !ship;
+    $('[data-sum-ship]').textContent = ship ? baht(ship) : '';
     $('[data-sum-total]').textContent = total == null ? tx('รอราคา', 'Price pending') : baht(total);
     // ป้ายจำนวนบนปุ่มตะกร้า (หัวเว็บ) และแถบปุ่มล่างจอ
     document.querySelectorAll<HTMLElement>('[data-cart-count]').forEach((b) => {
