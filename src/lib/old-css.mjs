@@ -79,6 +79,7 @@ export function oldCss() {
         for (const f of await readdir(root, { recursive: true })) {
           if (!/\.(html|css)$/.test(f)) continue;
           const file = join(root, f), text = await readFile(file, 'utf8');
+          if (/:-(webkit|moz)-any\(/.test(text)) throw new Error(`${f}: :is() ถูกแปลงเป็น :-webkit-any() น้ำหนักของกฎเปลี่ยน ดู LEGACY ใน astro.config.mjs`);
           const out = f.endsWith('.css') ? addFallbacks(text) : text.replace(/(<style[^>]*>)([^]*?)(<\/style>)/g, (_, a, css, b) => a + addFallbacks(css) + b);
           if (out !== text) { await writeFile(file, out); files++; }
         }
