@@ -236,7 +236,7 @@ test('นโยบายความเป็นส่วนตัวเปิ�
   await page.goto(`${base}/privacy/`);
   assert.ok(shown.length > 15);
   assert.deepEqual(shown, (await words('.prose :is(h2, p, li)')).filter((w) => shown.includes(w)));
-  assert.equal(await page.locator('.prose h2').count(), 5);
+  assert.equal(await page.locator('.prose h2').count(), 6);
 });
 
 test('ที่อยู่: บ้านเลขที่ล้วนสั่งซื้อได้ ช่องว่างเท่านั้นที่ไม่ผ่าน', async (t) => {
