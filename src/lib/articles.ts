@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { fileVersion } from './image-version';
 // ตัวช่วยของหน้าบทความ ใช้ร่วมกันระหว่างหน้ารวม (/articles/) กับหน้าอ่าน (/articles/{slug}/)
 import { getCollection, type CollectionEntry } from 'astro:content';
 
@@ -37,13 +37,6 @@ export const ogImage = (a: Article) => `/images/og/articles/${a.id}.jpg`;
 const coverFile = (id: string) => {
   const webp = `${process.cwd()}/public/images/articles/${id}.webp`;
   return existsSync(webp) ? { ext: 'webp', path: webp } : { ext: 'svg', path: `${process.cwd()}/public/images/articles/${id}.svg` };
-};
-const versionCache = new Map<string, string>();
-const fileVersion = (path: string) => {
-  if (!versionCache.has(path)) {
-    versionCache.set(path, existsSync(path) ? createHash('sha1').update(readFileSync(path)).digest('hex').slice(0, 8) : '');
-  }
-  return versionCache.get(path)!;
 };
 export const coverImage = (a: Article) => {
   const { ext, path } = coverFile(a.id);

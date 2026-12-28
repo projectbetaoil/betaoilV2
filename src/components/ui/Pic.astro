@@ -1,4 +1,5 @@
 ---
+import { iv } from '@/lib/image-version';
 // รูปจากไฟล์ดีไซน์: AVIF ก่อน, WebP สำรอง, 2 ขนาด (จอ 2x / 3x) อยู่ที่ public/images/d/
 // dir: โฟลเดอร์ใต้ public/images (ค่าเริ่มต้น d) เช่น dir="design/unbox" สำหรับรูปจาก npm run design-assets
 // mobile: ภาพคนละสัดส่วนสำหรับจอแคบ (art direction) ไฟล์ชุดเดียวกัน 2 ขนาด · media = ช่วงจอที่ใช้ภาพนี้
@@ -9,8 +10,8 @@ const b = `/images/${dir}/${name}`;
 const m = mobile && `/images/${dir}/${mobile.name}`;
 ---
 <picture class={cls} {...rest}>
-  {mobile && ['avif', 'webp'].map((f) => <source media={mobile.media} type={`image/${f}`} srcset={`${m}.${f} ${mobile.w}w, ${m}@3x.${f} ${Math.round(mobile.w * 1.5)}w`} sizes="100vw" width={mobile.w} height={mobile.h} />)}
-  <source type="image/avif" srcset={`${b}.avif ${w}w, ${b}@3x.avif ${Math.round(w * 1.5)}w`} sizes={sizes} />
-  <img src={`${b}.webp`} srcset={`${b}.webp ${w}w, ${b}@3x.webp ${Math.round(w * 1.5)}w`} sizes={sizes} alt={alt} width={w} height={h}
+  {mobile && ['avif', 'webp'].map((f) => <source media={mobile.media} type={`image/${f}`} srcset={`${iv(`${m}.${f}`)} ${mobile.w}w, ${iv(`${m}@3x.${f}`)} ${Math.round(mobile.w * 1.5)}w`} sizes="100vw" width={mobile.w} height={mobile.h} />)}
+  <source type="image/avif" srcset={`${iv(`${b}.avif`)} ${w}w, ${iv(`${b}@3x.avif`)} ${Math.round(w * 1.5)}w`} sizes={sizes} />
+  <img src={iv(`${b}.webp`)} srcset={`${iv(`${b}.webp`)} ${w}w, ${iv(`${b}@3x.webp`)} ${Math.round(w * 1.5)}w`} sizes={sizes} alt={alt} width={w} height={h}
     loading={priority ? 'eager' : 'lazy'} fetchpriority={priority ? 'high' : 'auto'} decoding="async" />
 </picture>
