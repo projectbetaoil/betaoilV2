@@ -498,7 +498,11 @@ function frame(now) {
    0 = รอ Action/โหลด · 1 = กำลังเล่น · 2 = พักหลังจบรอบแรก · 3 = จบ */
 let aim = null, arrived = 0, go = 1;                       // aim = จุดหยุดที่ผู้ใช้เลื่อนไป (null = เล่นเอง)
 let auto = 0, asked = false, hurry = false, ended = 0, skipped = -1e9;      // ended = เวลาที่ภาพจบขึ้นครบ
-let firstDone = false, askedAt = 0, startPoll = 0, lockTimer = 0, queuedHash = '';
+let firstDone = false, askedAt = 0, queuedHash = '';
+/** @type {number | ReturnType<typeof setTimeout>} */
+let startPoll = 0;
+/** @type {number | ReturnType<typeof setTimeout>} */
+let lockTimer = 0;
 function releaseIntro() {
   clearTimeout(lockTimer); lockTimer = 0;
   document.documentElement.classList.remove('opening-scroll-lock');
@@ -730,11 +734,11 @@ function open(name, primed, lost) {
   el.addEventListener('error', lost);
   // Preload is allowed, but neither a native video nor the tape may play before user intent.
   let priming = false;
-  el.prime = () => {
+  /** @type {any} */(el).prime = () => {
     if (priming) return; priming = true;
     el.play().then(primed, e => { if (e.name === 'NotAllowedError') lost(e); else primed(); });
   };
-  if (asked || auto > 0) el.prime();
+  if (asked || auto > 0) /** @type {any} */(el).prime();
   return el;
 }
 const shut = (el, lost) => { el.removeEventListener('error', lost); el.pause(); el.removeAttribute('src'); el.load(); el.remove(); };
