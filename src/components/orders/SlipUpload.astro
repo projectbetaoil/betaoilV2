@@ -1,7 +1,7 @@
 ---
 // แนบสลิปโอนเงิน (หน้ารายละเอียดของ /orders/) เฉพาะออเดอร์แบบโอนที่ร้านยังไม่ยืนยันเงิน ภายใน 7 วัน
 // รูปเข้า bucket ส่วนตัว payment-slips → attach_slip() → order-worker ส่งเข้ากลุ่ม Lark พร้อมข้อมูลออเดอร์
-// กฎจริงอยู่ในฐานข้อมูล (can_upload_slip / attach_slip ใน supabase/migrations/20261228080000_order_alert_format_slip.sql)
+// กฎจริงอยู่ในฐานข้อมูล (can_upload_slip / attach_slip ใน supabase/migrations/20261228072803_order_alert_format_slip.sql)
 import Icon from '@/components/ui/Icon.astro';
 import { useLang } from '@/i18n';
 const { t } = useLang(Astro);

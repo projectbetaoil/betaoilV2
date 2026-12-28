@@ -43,25 +43,6 @@ begin
   ), '[]'::jsonb);
 end;
 $$;
-grant execute on function public.claim_jobs(integer), public.finish_job(bigint, text, text) to service_role;
-
--- ลูกค้า (หน้าเว็บ)
-revoke execute on function public.track_order(text, uuid, text), public.track_orders(jsonb) from public;
-grant execute on function public.track_order(text, uuid, text), public.track_orders(jsonb) to anon, authenticated, service_role;
-
--- แอดมิน (ต้องล็อกอิน + อยู่ในตาราง admins ฟังก์ชันตรวจเองอีกชั้น)
-revoke execute on function
-  public.is_admin(), public.admin_list_orders(text, text, bigint, integer), public.admin_get_order(text),
-  public.admin_set_status(text, text, text, text, text), public.admin_set_amounts(text, numeric, numeric),
-  public.admin_set_payment(text, text), public.admin_set_note(text, text), public.admin_stock(),
-  public.admin_set_stock(bigint, integer, text), public.admin_job_health()
-from public, anon;
-grant execute on function
-  public.is_admin(), public.admin_list_orders(text, text, bigint, integer), public.admin_get_order(text),
-  public.admin_set_status(text, text, text, text, text), public.admin_set_amounts(text, numeric, numeric),
-  public.admin_set_payment(text, text), public.admin_set_note(text, text), public.admin_stock(),
-  public.admin_set_stock(bigint, integer, text), public.admin_job_health()
-to authenticated, service_role;
 
 create or replace function public.can_upload_slip(object_name text)
 returns boolean language sql stable security definer set search_path = ''
