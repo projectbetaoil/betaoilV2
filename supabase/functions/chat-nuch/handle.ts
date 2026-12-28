@@ -53,6 +53,7 @@ export function createHandler(config: Config): (req: Request) => Promise<Respons
       method: 'POST',
       headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
+      redirect: 'error', // ไม่พา service key ไปที่อื่น
       signal: AbortSignal.timeout(dbMs),
     });
     if (!res.ok) { log(`[chat-nuch] ${fn} ${res.status}`); throw new Error(fn); }
@@ -108,7 +109,7 @@ export function createHandler(config: Config): (req: Request) => Promise<Respons
   async function onShown(body: Shown, visitor: string): Promise<Out> {
     if (!nuchUrl || !nuchToken || !mayAsk(visitor)) return askAgain;
     const res = await ask(body, AbortSignal.timeout(shortMs));
-    if (res?.status === 200) return { status: 200, body: { ok: true } };
+    if (res?.status === 200 && (res.body as { ok?: unknown } | null)?.ok === true) return { status: 200, body: { ok: true } };
     return res?.status === 403 ? refuse(403, 'forbidden') : askAgain;
   }
 
@@ -131,8 +132,16 @@ export function createHandler(config: Config): (req: Request) => Promise<Respons
     if (res.status === 409) return refuse(409, 'conflict');
     if (res.status !== 200) return fallback('error');
     const answer = readAnswer(res.body);
-    if (!answer) log('[chat-nuch] nuch bad shape');
-    return answer ? { status: 200, body: answer } : fallback('error');
+    if (!answer) { log('[chat-nuch] nuch bad shape'); return fallback('error'); }
+    // การ์ดของชุดที่ไม่มีขาย หน้าเว็บไม่มีราคาให้แสดง ส่งแค่ข้อความ
+    if (answer.kind === 'reply' && answer.card) {
+      const items = answer.card.layout === 'single' ? [answer.card.item] : answer.card.items;
+      if (!items.every((i) => rows.some((r) => r.slug === i.slug && r.boxes === i.boxes))) {
+        log('[chat-nuch] card not sold');
+        return { status: 200, body: { ...answer, card: null } };
+      }
+    }
+    return { status: 200, body: answer };
   }
 
   return async (req) => {

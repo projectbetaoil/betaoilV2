@@ -227,6 +227,32 @@ test('a page that is not a product on sale is sent as null', async () => {
   }
 });
 
+test('a card of a set that is not sold is left out, and the words stay', async () => {
+  const single = (slug: string, boxes: number) => ({ layout: 'single', item: { slug, boxes } });
+  for (const card of [single('gone', 1), single('beta-oil', 0), single('beta-oil', -4), single('beta-oil', 2), { layout: 'compare', items: [REPLY.card.item, { slug: 'beta-life', boxes: 9 }] }]) {
+    nuch = () => ({ body: { ...REPLY, card } });
+    assert.deepEqual((await post(make(), turn)).body, { ...REPLY, card: null });
+  }
+  const compare = { layout: 'compare', items: [REPLY.card.item, { slug: 'beta-life', boxes: 4 }] };
+  nuch = () => ({ body: { ...REPLY, card: compare } });
+  assert.deepEqual((await post(make(), turn)).body, { ...REPLY, card: compare });
+});
+
+test('200 without ok: true does not confirm shown', async () => {
+  for (const r of [{ raw: '<html>' }, { body: { ok: false } }, { body: null }]) {
+    nuch = () => r;
+    assert.equal((await post(make(), shown)).status, 504);
+  }
+});
+
+test('the database key does not follow a redirect', async () => {
+  let followed = 0;
+  const other = await serve(() => { followed++; return { body: true }; });
+  db = () => ({ status: 307, headers: { location: `${other}/x` }, body: null });
+  assert.deepEqual((await post(make(), turn)).body, { kind: 'fallback', reason: 'error' });
+  assert.equal(followed, 0);
+});
+
 test('shown is confirmed only when the shop took it', async () => {
   const h = make();
   assert.deepEqual((await post(h, shown)).body, { ok: true });
