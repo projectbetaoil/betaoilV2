@@ -183,8 +183,16 @@ const drawDetail = () => {
   const editable = ['new', 'confirmed', 'packing'].includes(o.status) && !(isWebCard(o) && (o.payment_status === 'paid' || curCard?.sent_at)); // เคยส่งลิงก์แล้ว ยอดล็อก
 
   // ปุ่มเปลี่ยนสถานะ: ส่งของต้องกรอกเลขพัสดุ · ยกเลิกต้องแตะ 2 ครั้ง + ใส่เหตุผล
+  const webCard = isWebCard(o), card = webCard ? curCard : null;
+  const review = card?.state === 'review';
+  // จ่ายออนไลน์ เงินยังไม่เข้าครบ: ไม่มีปุ่มแพ็กหรือส่ง (ฐานข้อมูลปฏิเสธอยู่แล้ว) บอกเหตุผลแทน และเลื่อนเรื่องเงินขึ้นมาก่อน
+  const held = webCard && ['new', 'confirmed', 'packing'].includes(o.status) && (card?.state !== 'paid' || o.payment_status !== 'paid');
   const actions = h('div', { class: 'acts' });
+  if (held && o.next.some((n) => n === 'packing' || n === 'shipped')) {
+    actions.append(h('p', { class: 'hold' }, `${o.status === 'packing' ? 'ส่ง' : 'แพ็ก'}${review ? 'ไม่ได้ เงินไม่ตรง' : 'ได้เมื่อเงินเข้าครบ'}`));
+  }
   for (const n of o.next) {
+    if (held && (n === 'packing' || n === 'shipped')) continue;
     if (n === 'shipped') {
       const f = h('form', { class: 'ship' },
         h('label', {}, 'ขนส่ง', h('select', { name: 'carrier' }, ...CARRIERS.map((c) => h('option', { value: c, selected: c === o.carrier }, c)), h('option', { value: '' }, 'อื่นๆ'))),
@@ -225,20 +233,22 @@ const drawDetail = () => {
     editable ? h('button', { class: 'b sm', type: 'submit' }, 'บันทึกยอด') : null) as HTMLFormElement;
   amounts.addEventListener('submit', (e) => { e.preventDefault(); const d = new FormData(amounts); act('admin_set_amounts', { p_shipping_fee: Number(d.get('ship')), p_discount: Number(d.get('disc')) }, 'บันทึกยอดแล้ว'); });
 
-  const webCard = isWebCard(o), card = webCard ? curCard : null;
-  const review = card?.state === 'review';
   const pay = h('div', { class: 'pay' }, h('span', {}, `${PAY[o.payment_method] ?? o.payment_method} · `, h('b', { class: o.payment_status === 'paid' && !review ? 'paid' : undefined }, review && o.payment_status === 'paid' ? 'เงินไม่ตรง' : PAYST[o.payment_status] ?? o.payment_status)));
   const live = o.status === 'new' || o.status === 'confirmed';
   // ลูกค้าอาจจ่ายด้วยวิธีที่ระบบมองไม่เห็น เช่น QR: ต้องมีคนเทียบ ระบบไม่ยกเลิกให้
   const canFind = live && card?.state === 'open' && !!card.sent_at && o.payment_status === 'unpaid';
   const unseen = canFind && !!(card.said_paid_at || card.slow_sent_at);
-  if (webCard) pay.append(h('p', { class: unseen || review || card?.reason ? 'warn' : undefined }, !card ? 'ลูกค้ายังไม่ได้เปิดหน้าจ่ายเงิน' : [
-    unseen ? `${card.said_paid_at ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน เทียบในหน้า Payso รวมรายการ QR · ไม่พบ = ยกเลิกออเดอร์`
-      : `${CARD_ST[card.state] ?? card.state}${card.reason ? `: ${CARD_WHY[card.reason] ?? card.reason}` : ''}`,
-    review && o.status !== 'shipped' && o.status !== 'delivered' && o.status !== 'cancelled' ? 'แพ็กไม่ได้ ยกเลิกออเดอร์แล้วคืนเงินใน Payso' : '',
-    `ยอดลิงก์ ${baht(card.amount)}`, card.got_amount != null ? `Payso ยืนยัน ${baht(card.got_amount)}` : card.state === 'paid' ? 'ร้านกดพบเงินครบ' : '',
-    card.got_ref ?? card.ref ? `เลข Payso ${card.got_ref ?? card.ref}` : '', card.conflict ? `ผลล่าสุด ${baht(card.conflict.amount)} เลข ${card.conflict.ref}` : '',
-  ].filter(Boolean).join(' · ')));
+  if (webCard && !card) pay.append(h('p', {}, 'ลูกค้ายังไม่ได้เปิดหน้าจ่ายเงิน'));
+  else if (card) {
+    // บรรทัดละเรื่อง: ต้องทำอะไร / ยอด / เลข Payso
+    const todo = unseen ? `${card.said_paid_at ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน เทียบในหน้า Payso รวมรายการ QR ถ้าไม่พบให้ยกเลิกออเดอร์`
+      : `${CARD_ST[card.state] ?? card.state}${card.reason ? `: ${CARD_WHY[card.reason] ?? card.reason}` : ''}${review && held ? ' ให้ยกเลิกออเดอร์แล้วคืนเงินใน Payso' : ''}`;
+    const money = [`ยอดลิงก์ ${baht(card.amount)}`, card.got_amount != null ? `Payso ยืนยัน ${baht(card.got_amount)}` : card.state === 'paid' ? 'ร้านกดพบเงินครบ' : '',
+      card.conflict ? `ผลล่าสุด ${baht(card.conflict.amount)} (เลข ${card.conflict.ref})` : ''].filter(Boolean).join(' · ');
+    const no = card.got_ref ?? card.ref;
+    const cp = h('button', { type: 'button', class: 'link' }, 'คัดลอกเลข'); cp.addEventListener('click', () => copy(no!));
+    pay.append(h('div', { class: `payinfo${unseen || review || card.reason ? ' warn' : ''}` }, h('p', {}, todo), h('p', {}, money), no ? h('p', {}, 'เลข Payso ', h('b', {}, no), ' ', cp) : null));
+  }
   if (canFind) {
     // ยอดที่จอแสดงถูกส่งไปด้วย: ฐานข้อมูลรับเฉพาะเมื่อยังเท่ายอดออเดอร์และยอดลิงก์
     const total = Number(o.total);
@@ -286,12 +296,14 @@ const drawDetail = () => {
   const copyBtn = h('button', { type: 'button', class: 'b sm ghost' }, 'คัดลอกที่อยู่'); copyBtn.addEventListener('click', () => copy(addr));
   const close = h('button', { type: 'button', class: 'x', 'aria-label': 'ปิด' }, '✕'); close.addEventListener('click', () => sheet.close());
 
+  const paySection = h('section', {}, h('h3', {}, 'การชำระเงิน'), pay);
   box.replaceChildren(...[
     h('div', { class: 'd-head' }, h('h2', { id: 'd-no' }, o.order_no), h('span', { class: `st s-${o.status}` }, STATUS[o.status]), close),
     h('p', { class: 'd-meta' }, `สั่งเมื่อ ${when(o.created_at)} · ${o.channel === 'line' ? 'ผ่าน LINE' : 'หน้าเว็บ'}${o.lang === 'en' ? ' · หน้าภาษาอังกฤษ' : ''}`),
     o.status === 'cancelled' && o.cancel_reason ? h('p', { class: 'warn' }, `${o.cancelled_by === 'customer' ? 'ลูกค้ายกเลิกเอง' : 'เหตุผลที่ยกเลิก'}: ${o.cancel_reason}`) : null,
     refund,
     actions,
+    held ? paySection : null,
     h('section', {}, h('h3', {}, 'ลูกค้า'),
       h('p', { class: 'addr' }, addr),
       h('p', { class: 'cta' }, h('a', { class: 'b sm ghost', href: `tel:${o.phone}` }, 'โทร'), copyBtn),
@@ -300,7 +312,7 @@ const drawDetail = () => {
     h('section', {}, h('h3', {}, 'สินค้า'),
       h('ul', { class: 'items' }, ...o.items.map((i) => h('li', {}, h('span', {}, `${i.label} × ${i.qty}`), h('b', {}, baht(i.line_total))))),
       amounts),
-    h('section', {}, h('h3', {}, 'การชำระเงิน'), pay),
+    held ? null : paySection,
     h('section', {}, note),
     h('section', {}, h('h3', {}, 'ประวัติ'),
       h('ol', { class: 'events' }, ...[...o.events].reverse().map((ev) => h('li', {}, h('span', {}, (EVT[ev.type] ?? (() => ev.type))(ev.payload)), h('small', {}, `${when(ev.at)} · ${ev.actor.startsWith('admin') ? 'แอดมิน' : ev.actor === 'customer' ? 'ลูกค้า' : 'ระบบ'}`))))),

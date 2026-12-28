@@ -422,6 +422,7 @@ const NAV = [
   .sheet section { padding-top: 12px; border-top: 1px solid var(--k-border); }
   .acts { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--k-panel); }
   .acts:empty { display: none; }
+  .hold { margin: 0; padding: 10px 0; text-align: center; font-weight: 700; color: var(--k-muted); }
   .ship, .cancel { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; align-items: end; }
   .ship label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
   .ship button, .cancel button { grid-column: 1 / -1; }
@@ -448,6 +449,9 @@ const NAV = [
   .amt dd { margin: 0; } .amt dd input { width: 110px; text-align: right; min-height: 36px; }
   .amt .tot { font-weight: 800; font-size: 17px; border-top: 1px dashed var(--k-border-strong); margin-top: 4px; padding-top: 8px; }
   .pay { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .payinfo { flex: 1 0 100%; display: grid; gap: 4px; }
+  .payinfo.warn { margin: 0; }
+  .payinfo p { margin: 0; }
   .pay b.paid { color: var(--k-good); background: none; }
   .note label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
   .events { list-style: none; margin: 0; padding: 0 0 0 14px; display: grid; gap: 10px; border-left: 2px solid var(--k-border); }
