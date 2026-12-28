@@ -29,10 +29,11 @@ export function createLiquid(canvas, still, enable3D = true) {
         return {flow,throat};
     }
     return function paint(ms, front, scale, sites, halfHeight, source) {
+        const mobile=canvas.clientWidth<760;
         const dt = min(.06,max(0,(ms-(last??ms))/1000));
         last=ms;
         // The trailing film follows the meniscus with a short viscous lag.
-        previous = still ? front : (previous??front) + (front-(previous??front))*(1-exp(-dt*5.6));
+        previous = still ? front : (previous??front) + (front-(previous??front))*(1-exp(-dt*(mobile?4.8:5.6)));
         const strain=still ? 0 : .115*Math.tanh((front-previous)*5);
         // Travel continues between wheel events. Let the current build and
         // coast while keeping both ends tied to the scroll milestones.
@@ -58,10 +59,10 @@ export function createLiquid(canvas, still, enable3D = true) {
             return;
         }
         const started=performance.now();
-        const mobile=canvas.clientWidth<760;
-        const d=quality*min(1.6,devicePixelRatio);
-        const w=Math.round(min(quality*(mobile?620:1120),canvas.clientWidth*d));
-        const h=Math.round(min(quality*(mobile?216:320),canvas.clientHeight*d));
+        // A slightly smaller mobile buffer steadies frame time; coverage below keeps edges soft.
+        const d=quality*min(mobile?1.42:1.6,devicePixelRatio);
+        const w=Math.round(min(quality*(mobile?560:1120),canvas.clientWidth*d));
+        const h=Math.round(min(quality*(mobile?200:320),canvas.clientHeight*d));
         if(w<4||h<4) return;
         if(!pixels||w!==pixels.width||h!==pixels.height){
             canvas.width=w;
@@ -89,13 +90,14 @@ export function createLiquid(canvas, still, enable3D = true) {
         field.fill(0);
         coverage.fill(0);
 
-        const phase=front*9+drift;
+        // Use the lagged meniscus for the mobile travelling wave so highlights do not jump with touch scroll.
+        const phase=(mobile?previous:front)*9+drift;
         const radius=h*halfHeight*2;
         const aspect=canvas.clientHeight*w/(canvas.clientWidth*h);
         // The lower wetting front runs ahead, then the upper part catches up.
-        const headLength=.21+.045*sin(drift*1.52)+.26*strain;
+        const headLength=(mobile?.265:.21)+(.045-.012*(mobile?1:0))*sin(drift*1.52)+.26*strain;
         const rippleTime=drift*.94+drain*3;
-        const rearLength=.405+.023*sin(rippleTime)+.72*lag;
+        const rearLength=(mobile?.465:.405)+.023*sin(rippleTime)+.72*lag;
         const head=front+headLength*ease(clamp((front-.71)/.34));
         const rearEdge=target-lag-.023*sin(rippleTime)*ease(clamp((1-drain)*4));
         const start=max(0,Math.floor(rearEdge*w)), end=min(w,Math.ceil(head*w));
@@ -129,8 +131,8 @@ export function createLiquid(canvas, still, enable3D = true) {
             // Surface waves steepen near the leading edge and relax in its wake.
             const lead=clamp((head-x)/headLength);
             const rear=clamp((x-rearEdge)/rearLength);
-            const lip=.22*sqrt(1-(1-clamp(lead*10))**2);
-            const crest=.78*ease(clamp(lead+.12*sin(phase*1.64+lead*5)*lead*(1-lead)*4));
+            const lip=(mobile?.17:.22)*sqrt(1-(1-clamp(lead*(mobile?5:10)))**2);
+            const crest=(mobile?.83:.78)*ease(clamp(lead+.12*sin(phase*1.64+lead*5)*lead*(1-lead)*4));
             // A thin wetting film carries a low capillary ridge. Smaller
             // disturbances overtake it and merge into the main stream.
             let film=1;
@@ -148,7 +150,10 @@ export function createLiquid(canvas, still, enable3D = true) {
                 film=clamp(wet+bead*(1-rear)+.958*ramp+wake);
             }
             const partial=(lip+crest)*film;
-            const fill=clamp(partial+partial*(1-partial)*(.24*surge+.19*roll+.12*eddy)*(.34+.66*ease(rear)));
+            // At phone scale, keep a visible free surface in the core instead of a flat, rigid plug.
+            // The shoulder rises in the narrowing and relaxes downstream; coherent waves advect with the flow.
+            const freeSurface=mobile?clamp(.79+.10*pinch+.065*pool-.045*release+.072*shoulder+.059*swell+.024*surge):1;
+            const fill=clamp(partial*freeSurface+partial*(1-partial)*(.24*surge+.19*roll+.12*eddy)*(.34+.66*ease(rear)));
             const extent=max(0,gap-.45)*fill;
             const center=bottom-.45-extent;
             surfaceY[i]=center-extent;
@@ -160,7 +165,7 @@ export function createLiquid(canvas, still, enable3D = true) {
             // Fractional coverage keeps the outline smooth even when the
             // shading buffer is scaled down on a slower phone.
             roughness[i]=min(1,.24+extent*.011);
-            const feather=1.12/quality;
+            const feather=(mobile?1.45:1.12)/quality;
             const low=max(1,Math.floor(center-extent-feather));
             const high=min(h-1,Math.ceil(center+extent+feather));
             for(let j=low;j<high;j++){
@@ -235,17 +240,17 @@ export function createLiquid(canvas, still, enable3D = true) {
                 const rx=2*nx*nz, ry=2*ny*nz;
                 const grazing=1-nz, rim=grazing*grazing*grazing;
                 const focus=roughness[i];
-                const key=lobe((ry+.71+.2*rx)*12*focus)*lobe((rx+.28)*2.8);
-                const fill=lobe((ry-.62+.29*rx)*9*focus)*lobe((rx-.35)*2);
-                const glint=lobe((rx-.54)*9)*lobe((ry+.42)*8);
+                const key=lobe((ry+.71+.2*rx)*(mobile?8:12)*focus)*lobe((rx+.28)*2.8);
+                const fill=lobe((ry-.62+.29*rx)*(mobile?6:9)*focus)*lobe((rx-.35)*2);
+                const glint=lobe((rx-.54)*(mobile?6:9))*lobe((ry+.42)*(mobile?5:8));
                 const surface=clamp(z*.32);
-                const light=(key*.71+fill*.32+glint*.78)*surface*(.42+.58*focus)+rim*.45;
+                const light=(key*.71+fill*.32+glint*(mobile?.48:.78))*surface*(.42+.58*focus)+rim*(mobile?.34:.45);
                 const amber=clamp(.26+.49*nz+.21*ry-.18*nx+.19*lobe((ry+rx)*3));
                 const k=p*4;
                 data[k]=182+104*amber+125*light;
                 data[k+1]=112+119*amber+143*light;
                 data[k+2]=10+15*amber+215*light;
-                data[k+3]=coverage[p]*clamp(.17+.46*amber+.74*light+.41*rim);
+                data[k+3]=coverage[p]*clamp((mobile?.13:.17)+(mobile?.41:.46)*amber+.74*light+.41*rim);
             }
         }
         ctx.putImageData(pixels,0,0);
