@@ -1,6 +1,6 @@
 ---
 // ฉากเปิดตัวแบบเล่าเรื่อง (แทน Hero + UnboxScene ของเว็บเดิม): พี่บินถือกล่อง > เม็ดลอยออกจากกล่อง > บีบน้ำมัน > น้ำมันรวมเป็นกล่อง · เล่นเองราว 9 วินาที
-// เปิดหน้ามาเล่นรวดเดียวจนจบ (แตะ = พัก/เล่นต่อ มีปุ่มข้าม) หัวเรื่องตัวใหญ่อยู่หลังสินค้าแบบฉากของเว็บเดิม · จังหวะแก้ที่ src/scenes/opening/scene.js (ตาราง T, ACTS) · เครื่องสเปกต่ำเห็นเป็นภาพนิ่งเปลี่ยนตามเรื่อง
+// รอแตะหรือเลื่อนก่อนเล่นรวดเดียวจนจบ (ระหว่างเล่นล็อกการเลื่อน มีปุ่มข้ามไปภาพจบ) หัวเรื่องตัวใหญ่อยู่หลังสินค้าแบบฉากของเว็บเดิม · จังหวะแก้ที่ src/scenes/opening/scene.js (ตาราง T, ACTS) · เครื่องสเปกต่ำเห็นเป็นภาพนิ่งเปลี่ยนตามเรื่อง
 // ใต้ฉาก: ชื่อสินค้า (h1) ราคาเริ่มต้น ปุ่ม และเลข อย. ข้อความเดียวกับ Hero
 import { img } from '@/scenes/opening/assets.js';
 import fats from '@/scenes/opening/three-good-fats.svg?raw';      // หัวข้อ "3 ไขมันดี จากธรรมชาติ" ตามต้นฉบับทีมดีไซน์ (DB Helvethaica X แปลงเป็นเส้นแล้ว เว็บไม่ต้องโหลดฟอนต์)
@@ -21,7 +21,7 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 <style is:inline set:html={fonts}></style>
 <section class="hero">
 <div class="opening" data-opening>
-<div id="track"><div id="stage" class="lite pre">
+<div id="track"><div id="stage" class="lite pre await-start">
   <div class="bg gold"></div><div class="bg cream"></div><div class="bg tan"></div>
   <!-- เฟรมแรกของวิดีโอ (clip-p / clip-w) เป็นภาพนิ่งภาพเดียว: ขึ้นทันทีโดยไม่รอโค้ด แล้ววิดีโอเล่นต่อจากภาพเดียวกัน · จอที่วิดีโอไม่พอดีสัดส่วนใช้ภาพแยกชิ้นข้างล่าง (source data-off = ยังไม่โหลด) -->
   <picture id="open"><source media="(min-aspect-ratio:142/100)" srcset={img('open-w.webp')}><source media="(min-aspect-ratio:661/1000)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><img id="m0" src={img('open-p.webp')} alt={t('พี่บิน เจ้าของแบรนด์ ถือกล่องเบต้าออยล์', 'The brand owner holding a box of BetaOil')} fetchpriority="high"></picture>
@@ -55,7 +55,7 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
     <button id="fwd" type="button" aria-label={t('ฉากถัดไป', 'Next scene')} title={t('ฉากถัดไป', 'Next scene')} data-more={t('เลื่อนลงดูต่อ', 'Scroll for more')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
   </div>
   <div id="cue" class="on">
-    <button id="next" type="button" class="wait"><span class="w"><i></i>{t('กำลังเริ่ม', 'Starting')}</span><span class="p">{t('เล่นต่อ', 'Resume')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></span></button>
+    <button id="next" type="button"><span class="start">{t('แตะหรือเลื่อนลง', 'Tap or scroll')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></span><span class="w"><i></i>{t('กำลังเริ่ม', 'Starting')}</span><span class="p">{t('เล่นต่อ', 'Resume')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></span></button>
     <a id="buy" href="#order">{t('ดูราคา', 'Prices')}</a>
   </div>
 </div></div>
@@ -85,7 +85,47 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
     const fetchCode = () => light() || sec.dataset.code?.split(' ').forEach((href, k) => setTimeout(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href })), k * 5));
     const m0 = sec.querySelector<HTMLImageElement>('#m0')!;
     if (m0.complete) fetchCode(); else m0.addEventListener('load', fetchCode, { once: true });
-    void import('@/scenes/opening/scene.js');
+    // Capture a first action even on a slow connection, before the opening module has loaded.
+    const early = new AbortController();
+    const stage = sec.querySelector<HTMLElement>('#stage')!;
+    let earlyTimer = 0, touchY = 0;
+    const eligible = () => !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      Math.abs(sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(stage).top) || 0)) < 30;
+    const earlyStart = () => {
+      if (!eligible() || sec.dataset.openingReady) return false;
+      if (!sec.dataset.openingIntent) {
+        sec.dataset.openingIntent = '1';
+        sec.querySelector('#next')?.classList.add('wait');
+        document.documentElement.classList.add('opening-scroll-lock');
+        earlyTimer = window.setTimeout(() => {
+          if (!sec.dataset.openingReady) { delete sec.dataset.openingIntent; sec.querySelector('#next')?.classList.remove('wait'); document.documentElement.classList.remove('opening-scroll-lock'); }
+        }, 12000);
+      }
+      return true;
+    };
+    const opt = { signal: early.signal };
+    addEventListener('wheel', e => {
+      if (!e.ctrlKey && e.deltaY > 0 && !(e.target as Element).closest?.('dialog,[role=dialog],header.site nav') && earlyStart() && e.cancelable) e.preventDefault();
+    }, { ...opt, capture: true, passive: false });
+    stage.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? 0; }, { ...opt, passive: true });
+    stage.addEventListener('touchmove', e => {
+      if (e.touches.length === 1 && touchY - e.touches[0]!.clientY > 12 && earlyStart() && e.cancelable) e.preventDefault();
+    }, { ...opt, passive: false });
+    stage.addEventListener('click', e => {
+      const target = e.target as Element;
+      if (target.closest('#next') || !target.closest('a,button,input')) earlyStart();
+    }, opt);
+    addEventListener('keydown', e => {
+      if ([' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !(e.target as Element).closest?.('a,button,input,textarea,select,dialog,[role=dialog]') && earlyStart()) e.preventDefault();
+    }, opt);
+    const finishEarly = (failed = false) => {
+      early.abort(); clearTimeout(earlyTimer);
+      if (failed || !sec.dataset.openingReady) {
+        delete sec.dataset.openingIntent; document.documentElement.classList.remove('opening-scroll-lock');
+        sec.querySelector<HTMLElement>('#cue')!.hidden = true;
+      }
+    };
+    void import('@/scenes/opening/scene.js').then(() => finishEarly(), () => finishEarly(true));
   }
   document.querySelectorAll<HTMLAnchorElement>('[data-hero-cta]').forEach((a) => a.addEventListener('click', () => track('click_hero_cta', { location: a.dataset.heroCta })));
 </script>
@@ -96,7 +136,9 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 .opening button,.opening input{font:inherit;color:inherit}
 .opening :focus-visible{outline:3px solid #2B4FB0;outline-offset:3px;border-radius:8px}
 
-/* ฉากสูงหนึ่งจอ เล่นเองจนจบ แล้วเลื่อนต่อได้ */
+/* รอการแตะ/เลื่อน จากนั้นล็อกการเลื่อนเฉพาะช่วงเล่นฉากเปิดรอบแรก */
+html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-gutter:stable}
+/* ฉากสูงหนึ่งจอ เล่นจนจบ แล้วเลื่อนต่อได้ */
 .opening #track{position:relative;height:auto}
 /* มือถือ: ความสูงฉากคงที่แม้แถบที่อยู่เว็บหดหรือโผล่ ภาพจึงไม่ขยับ · --b = ส่วนล่างที่แถบเว็บบังได้ */
 @supports (height:100lvh){.opening{--b:calc(100lvh - 100svh)}}
@@ -176,7 +218,10 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 /* ปุ่มกดดำเนินเรื่อง */
 .opening #next:active{transform:scale(.96)}
 /* ระหว่างรอ 3D: บอกว่ากำลังเริ่มเอง ไม่ใช่ปุ่มให้กด · พักอยู่: ปุ่มเล่นต่อ */
-.opening #next span{display:flex;align-items:center;gap:8px}.opening #next.wait .p,.opening #next:not(.wait) .w{display:none}
+.opening #next span{display:flex;align-items:center;gap:8px}
+.opening #next.wait :is(.p,.start),.opening #next:not(.wait) .w,.opening #stage:not(.await-start) #next .start,.opening #stage.await-start #next .p{display:none}
+.tall .opening #stage.await-start #cue{gap:8px}
+.tall .opening #stage.await-start #cue>*{font-size:clamp(16px,5.3vw,23px);padding-inline:14px}
 .opening #next i{width:20px;height:20px;margin-top:-4px;border:3px solid rgba(255,233,166,.3);border-top-color:#FFE9A6;border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{rotate:1turn}}
 .opening [hidden]{display:none!important}
