@@ -552,3 +552,50 @@ test('บัตร: สั่งใหม่ได้จำนวนเท่า
   await page.locator('[data-cpay-h]', { hasText: 'ร้านกำลังเช็ก' }).waitFor();
   assert.equal(await again.isVisible(), false); assert.equal(await page.locator('[data-cpay-said]').isVisible(), false);
 });
+
+test('บัตร: เปิดหน้าตอนถามผลไม่ได้ = กำลังเช็กผล ไม่มีปุ่มจ่าย · เน็ตกลับแล้วขึ้นผลจริงเอง', async (t) => {
+  let link = false;
+  const { page } = await openCard(t, true, (what) => { if (what === 'card') { link = true; return { state: 'waiting', url: PAY_URL }; } return { state: link ? 'waiting' : 'ready' }; });
+  await page.locator('input[name=pay][value=card]:enabled').waitFor();
+  await fill(page); await pickCard(page); await submit(page);
+  const go = page.locator('[data-cpay-go]'); await go.filter({ hasText: 'ไปหน้าชำระเงิน' }).waitFor();
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), go.click()]); await tab.waitForURL(PAY_URL); await tab.close();
+  await page.locator('[data-cpay-said]', { hasText: 'จ่ายแล้ว แจ้งร้าน' }).waitFor();
+  let down = 'net';
+  await page.context().route('**/functions/v1/chat-pay', (r) => (down === 'net' ? r.abort() : down ? r.fulfill({ status: 500, headers: CORS, body: '{}' }) : r.fallback()));
+  for (const how of ['net', '500']) {
+    down = how; await page.reload();
+    await page.locator('[data-cpay-h]', { hasText: 'กำลังเช็กผล' }).waitFor();
+    assert.match(await page.locator('[data-cpay-s]').textContent(), /อย่าจ่ายซ้ำ/);
+    assert.equal(await go.isVisible(), false, how); assert.equal(await page.locator('[data-cpay-said]').isVisible(), false, how);
+  }
+  down = ''; await page.evaluate(() => dispatchEvent(new Event('online')));
+  await page.locator('[data-cpay-h]', { hasText: 'รอผลการชำระเงิน' }).waitFor({ timeout: 2500 });
+  down = 'net'; await page.reload(); await page.locator('[data-cpay-h]', { hasText: 'กำลังเช็กผล' }).waitFor();
+  down = ''; await page.locator('[data-cpay-h]', { hasText: 'รอผลการชำระเงิน' }).waitFor(); // ไม่มีสัญญาณเน็ตกลับ ก็ถามเอง
+});
+
+test('บัตร: คำตอบเก่าที่มาถึงทีหลัง ไม่ทับ "ร้านกำลังเช็ก"', async (t) => {
+  const { page } = await openCard(t, true, (what) => ({ state: what === 'said' ? 'checking' : 'waiting' }));
+  await page.locator('input[name=pay][value=card]:enabled').waitFor();
+  await fill(page); await pickCard(page); await submit(page);
+  const said = page.locator('[data-cpay-said]'); await said.waitFor();
+  let release; const held = new Promise((z) => { release = z; }); let seen; const asking = new Promise((z) => { seen = z; });
+  await page.context().route('**/functions/v1/chat-pay', async (r) => { if (JSON.parse(r.request().postData() ?? '{}').do === 'status' && seen) { const s = seen; seen = null; s(); await held; } return r.fallback(); });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await asking;
+  await said.click();
+  const h = page.locator('[data-cpay-h]', { hasText: 'ร้านกำลังเช็ก' }); await h.waitFor();
+  const late = page.waitForResponse('**/functions/v1/chat-pay'); release(); await late; await page.waitForTimeout(200);
+  assert.equal(await h.isVisible(), true); assert.equal(await page.locator('[data-cpay-go]').isVisible(), false);
+});
+
+test('บัตร: ยอดเกิน 100,000 บาท เลือกจ่ายออนไลน์ไม่ได้ ลดจำนวนแล้วเลือกได้', async (t) => {
+  const { page } = await openCard(t, true, () => ({ state: 'ready' }));
+  await page.locator('input[name=pay][value=card]:enabled').waitFor();
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify([{ sku: 'beta-oil:24', qty: 20 }])), CART);
+  await page.reload();
+  await page.locator('[data-card-note]', { hasText: 'ไม่เกิน ฿100,000' }).waitFor({ state: 'attached' });
+  assert.equal(await page.locator('input[name=pay][value=card]').isDisabled(), true);
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify([{ sku: 'beta-oil:24', qty: 1 }])), CART);
+  await page.reload(); await page.locator('input[name=pay][value=card]:enabled').waitFor();
+});

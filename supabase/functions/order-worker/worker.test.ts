@@ -20,7 +20,7 @@ const msg = (o: object, type = 'order.placed') => adminMessage(job(1, 'notify_ad
 test('new order follows the shop pattern (Thai date, Buddhist year)', () => {
   const want = (pay: string) => ['28/12/69', 'BO-24A7K9', '', 'สมชาย', '76/4 ถนนรามคำแหง เขตมีนบุรี แขวงมีนบุรี กรุงเทพมหานคร 10510', '081-234-5678', '', 'สินค้า : เบต้าออยล์ 4 กล่อง', 'ราคา : 1790 บาท', pay].join('\n');
   assert.equal(msg({}), want('ชำระแบบเก็บเงินปลายทาง'));
-  assert.equal(msg({ payment_method: 'card' }), want('ชำระแบบบัตรเครดิต'));
+  assert.equal(msg({ payment_method: 'card' }), want('ชำระแบบจ่ายออนไลน์ (Payso)'));
   assert.equal(msg({ payment_method: 'promptpay' }), want('ชำระแบบโอน\n\n(รอหลักฐานโอน)'));
   assert.equal(msg({ payment_method: 'promptpay' }, 'payment.slip_uploaded'), want('ชำระแบบโอน\n\n(แนบหลักฐานโอนแล้ว)'));
 });
@@ -126,8 +126,8 @@ test('no courier API: shipments are left alone', async () => {
 test('web card order: waiting, paid, needs a person, slow (LINE card orders keep the old text)', () => {
   const web = { ...order, channel: 'web', payment_method: 'card' };
   const say = (type: string, payload = {}) => { const j = job(1, 'notify_admin', type, web); j.event.payload = payload; return adminMessage(j, 'https://x/admin/')!; };
-  assert.match(say('order.placed'), /ชำระแบบบัตรเครดิต\n\n\(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก\)$/);
-  assert.match(say('payment.paid'), /ชำระแบบบัตรเครดิต\n\n\(ชำระผ่าน Payso แล้ว\)$/);
+  assert.match(say('order.placed'), /ชำระแบบจ่ายออนไลน์ \(Payso\)\n\n\(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก\)$/);
+  assert.match(say('payment.paid'), /ชำระแบบจ่ายออนไลน์ \(Payso\)\n\n\(ชำระผ่าน Payso แล้ว\)$/);
   const r = say('payment.review', { reason: 'newer_order', amount: 1790, expected: 1790, other_no: 'BO-CCCCC2', other_method: 'cod', other_status: 'new' });
   assert.match(r, /BO-24A7K9 อย่าเพิ่งแพ็ก/); assert.match(r, /BO-CCCCC2 \(ชำระแบบเก็บเงินปลายทาง · รอยืนยัน\)/); assert.match(r, /\?o=BO-24A7K9/);
   assert.equal(/สมชาย|0812345678|รามคำแหง/.test(r + say('payment.slow', { amount: 1790 })), false, 'no customer details');
@@ -137,10 +137,12 @@ test('web card order: waiting, paid, needs a person, slow (LINE card orders keep
   assert.match(say('order.cancelled', { by: 'system', reason: 'ไม่ได้ชำระ' }), /ระบบยกเลิกให้/);
 });
 
-test('payments: one at a time, stops starting after 10 seconds, one failure does not stop the rest, sweeps until done', async () => {
-  let t = 0; let sweeps = 2; const applied: unknown[] = [];
-  const rpc = (async (fn: string, a: unknown) => { if (fn === 'pay_claim') return ['BO-AAAAA2', 'BO-AAAAA3', 'BO-AAAAA4', 'BO-AAAAA5'].map((no) => ({ no, at: '2026-12-28T10:00:00Z' })); if (fn === 'pay_sweep') return sweeps-- > 0; applied.push(a); if (applied.length === 1) throw new Error('pay_conflict'); return 'paid'; }) as never;
-  const gate = { start: async () => ({ state: 'busy' as const }), check: async () => { t += 4000; return { state: 'paid' as const, ref: '100000000001', amount: 1 }; } };
-  assert.deepEqual(await checkPayments(gate, rpc, () => t), { asked: 3, money: 2, failed: 1, swept: 2 });
+test('payments: takes one due row at a time, stops starting after 10 seconds, one failure does not stop the rest, sweeps until done', async () => {
+  let t = 0; let sweeps = 2; const applied: unknown[] = []; const due = ['BO-AAAAA2', 'BO-AAAAA3', 'BO-AAAAA4', 'BO-AAAAA5'];
+  const rpc = (async (fn: string, a: unknown) => { if (fn === 'pay_claim') { const no = due.shift(); return no ? { no, at: '2026-12-28T10:00:00Z' } : null; } if (fn === 'pay_sweep') return sweeps-- > 0; applied.push(a); if (applied.length === 1) throw new Error('pay_conflict'); return 'paid'; }) as never;
+  const gate = (ms: number) => ({ start: async () => ({ state: 'busy' as const }), check: async () => { t += ms; return { state: 'paid' as const, ref: '100000000001', amount: 1 }; } });
+  assert.deepEqual(await checkPayments(gate(4000), rpc, () => t), { asked: 3, money: 2, failed: 1, swept: 2 });
+  assert.deepEqual(due, ['BO-AAAAA5'], 'a row that was not asked was not claimed');
+  assert.equal((await checkPayments(gate(0), rpc, () => t))!.asked, 1, 'stops when nothing is due');
   assert.equal(await checkPayments(null, (async () => { throw new Error('must not be called'); }) as never), null, 'not configured: nothing is asked or cancelled');
 });

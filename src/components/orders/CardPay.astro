@@ -26,17 +26,22 @@ import Icon from '@/components/ui/Icon.astro';
     const go = q<HTMLButtonElement>('[data-cpay-go]'), said = q<HTMLButtonElement>('[data-cpay-said]'), msg = q('[data-cpay-m]');
     const FAST_MS = 5000, SLOW_MS = 15000, FAST_FOR_MS = 3 * 60_000;
     let cur: Order | null = null;
-    let state: PayState | null = null;
+    // unknown = ถามไม่ได้ (เน็ตหลุด/ระบบล่ม): ไม่รู้ว่าจ่ายแล้วหรือยัง จึงไม่ให้จ่าย ถามใหม่เองจนได้คำตอบ
+    type Shown = PayState | 'unknown';
+    const ASKING: (Shown | null)[] = ['waiting', 'checking', 'unknown']; // ถามต่อเองในสถานะเหล่านี้
+    let state: Shown | null = null;
     let sent = false; // เคยได้ลิงก์แล้ว: อาจจ่ายไปแล้ว ให้กดบอกได้แม้ลิงก์หมดอายุ
+    let asked = 0, drawn = 0; // ลำดับคำถาม / คำถามล่าสุดที่วาดแล้ว
     let busy = false;
     let timer = 0;
     let warned = ''; // เลขออเดอร์ที่บอกเรื่องตะกร้าไปแล้ว
     let since = 0; // เริ่มรอผลเมื่อไร: 3 นาทีแรกถามถี่
 
-    const TEXT: Partial<Record<PayState, [string, string, string?]>> = {
+    const TEXT: Partial<Record<Shown, [string, string, string?]>> = {
       ready: [tx('ชำระเงินออนไลน์', 'Pay online'), tx('จ่ายบนหน้าของ Payso ซึ่งเปิดในแท็บใหม่ จ่ายเสร็จแล้วกลับมาหน้านี้', 'You pay on the Payso page, which opens in a new tab. Come back here when you are done.'), tx('ไปหน้าชำระเงิน', 'Go to payment')],
       waiting: [tx('รอผลการชำระเงิน', 'Waiting for your payment'), tx('จ่ายแล้วกลับมาหน้านี้ได้เลย ผลจะขึ้นเอง ไม่ต้องจ่ายซ้ำ', 'After paying, come back here. The result shows by itself. Please do not pay twice.'), tx('เปิดหน้าชำระเงิน', 'Open the payment page')],
       checking: [tx('ร้านกำลังเช็กการชำระเงิน', 'The store is checking your payment'), tx('ระบบยังไม่พบเงิน ร้านจะเช็กให้ อย่าจ่ายซ้ำ ถ้ายังไม่ได้จ่ายทักร้านทาง LINE ได้เลย', 'We have not found the payment yet. The store will check it. Please do not pay again. If you have not paid, message the store on LINE.')],
+      unknown: [tx('กำลังเช็กผลการชำระเงิน', 'Checking your payment'), tx('ยังเชื่อมต่อระบบไม่ได้ กำลังลองใหม่ให้เอง ถ้าจ่ายแล้ว อย่าจ่ายซ้ำ', 'We cannot reach the system yet and keep trying. If you have paid, please do not pay again.')],
       paid: [tx('ได้รับเงินแล้ว', 'Payment received'), tx('ขอบคุณค่ะ ร้านจะเตรียมสินค้าให้', 'Thank you. The store will prepare your order.')],
       review: [tx('ร้านกำลังตรวจสอบการชำระเงิน', 'The store is checking your payment'), tx('ไม่ต้องจ่ายซ้ำ มีคำถามทักร้านทาง LINE ได้', 'Please do not pay again. Questions? Message the store on LINE.')],
       again: [tx('ลิงก์ชำระเงินนี้ใช้ไม่ได้แล้ว', 'This payment link can no longer be used'), tx('ถ้ายังไม่ได้จ่าย สั่งใหม่ได้เลย และอย่าจ่ายผ่านลิงก์เก่า ถ้าจ่ายแล้ว อย่าสั่งหรือจ่ายซ้ำ', 'If you have not paid, place the order again and do not use the old link. If you have paid, please do not order or pay again.'), tx('สั่งใหม่', 'Order again')],
@@ -52,16 +57,16 @@ import Icon from '@/components/ui/Icon.astro';
       said.hidden = !(state === 'waiting' || (state === 'again' && sent));
       // ลิงก์หมดอายุ: สั่งใหม่เป็นปุ่มหลัก คนที่จ่ายไปแล้วใช้ลิงก์เล็ก
       const small = state === 'again';
-      said.textContent = small ? tx('จ่ายไปแล้ว แจ้งร้าน', 'Already paid? Tell the store') : tx('จ่ายแล้ว เช็กผล', 'I have paid, check now');
+      said.textContent = small ? tx('จ่ายไปแล้ว แจ้งร้าน', 'Already paid? Tell the store') : tx('จ่ายแล้ว แจ้งร้าน', 'I have paid, tell the store');
       said.className = small ? 'told' : 'btn ghost go';
       go.disabled = said.disabled = busy;
     };
     const plan = () => {
       clearTimeout(timer);
-      if (state === 'waiting' || state === 'checking') timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
+      if (ASKING.includes(state)) timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
     };
-    const set = (s: PayState) => {
-      if ((s === 'waiting' && state !== 'waiting') || (s === 'checking' && state !== 'checking')) since = Date.now();
+    const set = (s: Shown) => {
+      if (ASKING.includes(s) && s !== state) since = Date.now();
       const news = state !== null && s !== state;
       state = s;
       if (news && s !== 'waiting') { say(); void syncAll(isEn() ? 'en' : 'th'); } // ป้าย "ชำระแล้ว" และปุ่มยกเลิกในหน้าเดียวกันเปลี่ยนตาม
@@ -69,8 +74,11 @@ import Icon from '@/components/ui/Icon.astro';
     /** ถามเซิร์ฟเวอร์ แล้ววาดผลเฉพาะเมื่อยังเปิดออเดอร์เดิมอยู่ */
     const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
       const o = cur!;
+      const n = ++asked;
       const a = await cardPay(o.id, o.token!, what);
       if (cur?.id !== o.id) return null;
+      if (n < drawn) return null; // คำตอบของคำถามที่ถามก่อน: ไม่ทับผลที่ใหม่กว่า
+      drawn = n;
       if (a.error === undefined) { sent = a.sent; set(a.state); } else if (a.error === 'again') set('again');
       return a;
     };
@@ -120,7 +128,9 @@ import Icon from '@/components/ui/Icon.astro';
     };
     go.addEventListener('click', () => run(state === 'again' ? orderAgain : openPay));
     said.addEventListener('click', () => run(async () => { await ask('said'); }));
-    document.addEventListener('visibilitychange', () => { if ((state === 'waiting' || state === 'checking') && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } });
+    const now = () => { if (ASKING.includes(state) && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } };
+    document.addEventListener('visibilitychange', now);
+    addEventListener('online', now);
 
     addEventListener('order:show', (e) => {
       const o = (e as CustomEvent<Order>).detail;
@@ -131,8 +141,7 @@ import Icon from '@/components/ui/Icon.astro';
       if (same) return;
       clearTimeout(timer);
       ask('status').catch(() => {
-        // ถามไม่ได้: ยังให้แตะจ่ายได้ถ้าร้านยังไม่ได้เงินและยังไม่แพ็ก (เซิร์ฟเวอร์ตรวจอีกครั้งตอนขอลิงก์)
-        if (cur?.id === o.id && state === null && (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed')) set('ready');
+        if (cur?.id === o.id && (state === null || state === 'ready') && (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed')) set('unknown');
       }).finally(() => { if (cur?.id === o.id) { draw(); plan(); } });
     });
   }

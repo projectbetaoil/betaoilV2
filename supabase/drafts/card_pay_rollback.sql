@@ -1,26 +1,25 @@
 -- ถอย 20261228120000_card_pay.sql ทั้งฐาน · ไม่อยู่ใน migrations เพราะไม่ต้องรันตามปกติ
 -- ปกติถอยด้วย: update public.shop_settings set card_enabled = false where id;
--- ไฟล์นี้หยุดเองถ้ามีใบจ่ายหรือยอดรับเงินแม้แถวเดียว (ห้ามลบประวัติเงิน)
+-- ไฟล์นี้หยุดเองถ้ามีใบจ่ายแม้แถวเดียว (ห้ามลบประวัติเงิน)
 -- ก่อนรัน: ถอย chat-pay และ order-worker เป็นรุ่นก่อน แล้วลบแถวรุ่น 20261228120000 ออกจาก supabase_migrations.schema_migrations หลังรัน
 begin;
 set local lock_timeout = '3s';
 lock table public.orders in access exclusive mode;
 do $$ begin
-  if exists (select 1 from public.order_payments) or exists (select 1 from public.payso_refs)
-     or exists (select 1 from public.orders where payso_manual_ref is not null or payso_paid_amount is not null) then
+  if exists (select 1 from public.order_payments) then
     raise exception 'card payments exist: switch card_enabled off instead';
   end if;
 end $$;
 
 drop trigger orders_pay_guard on public.orders;
-drop function public.orders_pay_guard(), public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz), public.pay_ref_claim(text, bigint),
+drop trigger orders_pay_limit on public.orders;
+drop function public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit(), public.pay_mark_paid(bigint, text), public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz), 
   public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid),
-  public.admin_payment(text), public.admin_pay_resolve(text, text), public.admin_set_payment(text, text, text);
+  public.admin_payment(text), public.admin_pay_resolve(text, text), public.admin_pay_found(text, numeric);
 create or replace function public.can_customer_cancel(o public.orders)
 returns boolean language sql stable set search_path = ''
 as $$ select o.status in ('new', 'confirmed') $$;
-drop table public.payso_refs, public.order_payments;
-alter table public.orders drop column payso_manual_ref, drop column payso_paid_amount;
+drop table public.order_payments;
 
 -- ของเดิมก่อนมีบัตร
 create or replace function public.admin_set_payment(p_order_no text, p_payment_status text)

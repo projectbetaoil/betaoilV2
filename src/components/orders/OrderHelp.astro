@@ -330,7 +330,7 @@ const { t } = useLang(Astro);
   sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); }); // แตะพื้นหลัง = ปิด
 
   const ERR: Record<string, string> = {
-    cannot_cancel: tx('ร้านเริ่มแพ็กสินค้าหรือกำลังเช็กการชำระเงินแล้ว ยกเลิกเองไม่ได้ ทักร้านทาง LINE ได้เลย', 'The store has started packing or is checking your payment, so this can no longer be cancelled here. Please message the store on LINE.'),
+    cannot_cancel: tx('ออเดอร์นี้ยกเลิกเองไม่ได้แล้ว เพราะร้านเริ่มแพ็กหรือเปิดหน้าชำระเงินไปแล้ว ทักร้านทาง LINE ได้เลย', 'This order can no longer be cancelled here because packing has started or the payment page was opened. Please message the store on LINE.'),
     cannot_refund: tx('คำสั่งซื้อนี้ขอคืนเงินไม่ได้แล้ว ทักร้านทาง LINE ได้เลย', 'This order can no longer be refunded here. Please message the store on LINE.'),
     refund_account_required: tx('กรอกบัญชีรับเงินคืน', 'Enter where to send the refund'),
     detail_required: tx('เล่าเหตุผลให้ร้านทราบสั้นๆ', 'Please tell the store briefly why'),

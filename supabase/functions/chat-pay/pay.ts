@@ -1,5 +1,5 @@
 // จ่ายบัตรของออเดอร์เดียว: ขอลิงก์ / กดว่าจ่ายแล้ว / ถามสถานะ · ไม่ผูกกับ Supabase หรือ HTTP ทดสอบด้วย node ล้วน
-// หน้าเว็บไม่ส่งยอดเงิน: ยอดมาจากฐานข้อมูล และส่งลิงก์ได้เมื่อ pay_opened ตอบ true และสถานะยังเป็น waiting เท่านั้น
+// หน้าเว็บไม่ส่งยอดเงิน: ยอดมาจากฐานข้อมูล และส่งลิงก์ได้เมื่อ pay_opened ตอบ send: true เท่านั้น
 import { settleOrder, type Due, type Gate, type Rpc } from '../_shared/web-pay.ts';
 
 export type Ask = { order_no: string; token: string; do: 'card' | 'said' | 'status' };
@@ -23,10 +23,10 @@ export async function answer(ask: Ask, gate: Gate | null, rpc: Rpc): Promise<Ans
     const v = await view();
     // ลิงก์หมดอายุหรือยกเลิกแล้วก็ยังถาม: เงินอาจเข้าไปก่อนหน้านั้น
     if (!gate || !['waiting', 'checking', 'again', 'cancelled'].includes(v.state)) return v;
-    const [due] = await rpc<Due[]>('pay_claim', { p_order_no: ask.order_no }); // ห่าง ≥5 วินาทีต่อออเดอร์
+    const due = await rpc<Due | null>('pay_claim', { p_order_no: ask.order_no }); // ห่าง ≥5 วินาทีต่อออเดอร์
     if (!due) return v;
-    const got = await settleOrder(ask.order_no, gate, rpc, due.at);
-    return got === 'none' || got === 'unknown' ? v : await view();
+    await settleOrder(ask.order_no, gate, rpc, due.at);
+    return await view(); // อ่านใหม่เสมอ: ระหว่างรอ ลูกค้าอาจแจ้งว่าจ่ายแล้ว
   } catch (e) {
     if ((e as Error).message === 'not_found') return { error: 'not_found' };
     throw e;
@@ -41,10 +41,10 @@ async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: () => Promise<P
   const s = await gate.start(ask.order_no, Number(b.amount));
   switch (s.state) {
     case 'open': {
-      const ok = await rpc<boolean>('pay_opened', { p_order_no: ask.order_no, p_ref: s.ref });
-      const v = await view(); // ระหว่างรอลิงก์ ออเดอร์อาจถูกยกเลิกหรือแก้ยอด
-      if (v.state !== 'waiting') return v;
-      return ok ? { ...v, url: s.url } : { error: 'busy' };
+      // ระหว่างรอลิงก์ ออเดอร์อาจถูกยกเลิกหรือแก้ยอด: ฐานข้อมูลตรวจและจดว่าส่งแล้วในคำสั่งเดียว
+      const { send, ...v } = await rpc<PayView & { send: boolean }>('pay_opened', { p_order_no: ask.order_no, p_ref: s.ref });
+      if (send) return { ...v, url: s.url };
+      return v.state === 'waiting' ? { error: 'busy' } : v;
     }
     case 'paid':
       await settleOrder(ask.order_no, gate, rpc);

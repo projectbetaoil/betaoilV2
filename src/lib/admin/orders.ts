@@ -11,12 +11,12 @@ type Detail = Row & { subtotal: number; shipping_fee: number; cod_fee: number; d
   items: { label: string; qty: number; unit_price: number; line_total: number }[]; events: { type: string; payload: Record<string, unknown>; actor: string; at: string }[]; next: string[] };
 
 // ใบจ่ายบัตรของออเดอร์บัตรในเว็บ (supabase/migrations/20261228120000_card_pay.sql)
-type CardPayment = { state: string; said_paid_at: string | null; slow_sent_at: string | null; ref: string | null; amount: number; got_ref: string | null; got_amount: number | null; conflict: { ref: string; amount: number; verdict: string } | null; reason: string | null; resolution: string | null; expires_at: string };
-const CARD_ST: Record<string, string> = { creating: 'กำลังสร้างลิงก์', open: 'ส่งลิงก์แล้ว รอเงิน', failed: 'สร้างลิงก์ไม่สำเร็จ', paid: 'Payso ยืนยันว่าได้รับเงินแล้ว', review: 'ต้องให้คนดู' };
+type CardPayment = { state: string; said_paid_at: string | null; slow_sent_at: string | null; ref: string | null; amount: number; got_ref: string | null; got_amount: number | null; shop_amount: number | null; conflict: { ref: string; amount: number; verdict: string } | null; reason: string | null; resolution: string | null; expires_at: string };
+const CARD_ST: Record<string, string> = { creating: 'กำลังสร้างลิงก์', open: 'ส่งลิงก์แล้ว รอเงิน', failed: 'สร้างลิงก์ไม่สำเร็จ', paid: 'ได้รับเงินแล้ว', review: 'ต้องให้คนดู' };
 const CARD_WHY: Record<string, string> = {
   ref: 'เลขอ้างอิงไม่ตรงกับลิงก์', merchant: 'เงินเข้าร้านอื่น', amount: 'ยอดที่จ่ายไม่ตรงกับลิงก์', unissued: 'จ่ายผ่านลิงก์ที่ไม่ได้ส่งให้ลูกค้า', total: 'ร้านแก้ยอดหลังออกลิงก์',
-  refunded: 'คืนเงินไปแล้ว', cancelled: 'ยกเลิกไปแล้ว', manual_ref: 'เลขอ้างอิงที่ร้านบันทึกไว้ไม่ตรง', newer_order: 'เบอร์นี้มีออเดอร์ใหม่กว่า ดูในประวัติ',
-  ref_used: 'เลขอ้างอิงนี้ถูกบันทึกกับออเดอร์อื่น ดูในประวัติ', conflict: 'Payso ตอบผลไม่ตรงกับครั้งก่อน เทียบในหน้า Payso',
+  refunded: 'คืนเงินไปแล้ว', cancelled: 'ยกเลิกไปแล้ว', shop_amount: 'ยอดที่ร้านบันทึกไว้ไม่ตรงกับ Payso', newer_order: 'เบอร์นี้มีออเดอร์ใหม่กว่า ดูในประวัติ',
+  ref_used: 'เลขอ้างอิงนี้เป็นของออเดอร์อื่น ดูในประวัติ', conflict: 'Payso ตอบผลไม่ตรงกับครั้งก่อน เทียบในหน้า Payso',
 };
 
 const ACTION: Record<string, string> = { confirmed: 'ยืนยันออเดอร์', packing: 'เริ่มแพ็ก', shipped: 'ส่งของ (ใส่เลขพัสดุ)', delivered: 'ลูกค้าได้รับแล้ว', cancelled: 'ยกเลิกออเดอร์' };
@@ -27,7 +27,7 @@ const EVT: Record<string, (p: Record<string, unknown>) => string> = {
   'order.tracking_updated': (p) => `แก้เลขพัสดุเป็น ${p.tracking_no}`,
   'order.cancelled': (p) => `ยกเลิก${p.reason ? `: ${p.reason}` : ''}`,
   'order.amounts_changed': (p) => `ปรับยอด ค่าส่ง ${baht(Number(p.shipping_fee))} ส่วนลด ${baht(Number(p.discount))}`,
-  'payment.updated': (p) => `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}${p.payso_ref ? ` · เลข Payso ${p.payso_ref}` : ''}`,
+  'payment.updated': (p) => `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}`,
   'payment.paid': (p) => `เงิน Payso เข้า ${baht(Number(p.amount))} · เลข Payso ${p.ref}`,
   'payment.review': (p) => `เงิน Payso เข้า ${baht(Number(p.amount))} ต้องให้คนดู: ${CARD_WHY[String(p.reason)] ?? p.reason}${p.other_no ? ` · ออเดอร์อีกใบ ${p.other_no}` : ''}`,
   'payment.slow': (p) => `${p.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ครบ 49 ชม. แล้ว'} แต่ยังไม่พบเงิน`,
@@ -45,7 +45,7 @@ const ERR: Record<string, string> = {
   not_found: 'ไม่พบออเดอร์', forbidden: 'บัญชีนี้ไม่มีสิทธิ์แอดมิน', unauthorized: 'หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่', network: 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต', timeout: 'ระบบตอบช้า ลองอีกครั้ง',
   invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', invalid_grant: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
   note_required: 'ไม่อนุมัติต้องใส่เหตุผลให้ลูกค้า',
-  payso_ref_required: 'ใส่เลขอ้างอิง Payso 12 หลัก', payso_ref_used: 'เลขอ้างอิงนี้ใช้กับออเดอร์อื่นแล้ว', pay_confirmed: 'Payso ยืนยันเงินแล้ว แก้เองไม่ได้ ถ้าจะคืนเงินให้ยกเลิกออเดอร์ก่อน', amount_locked: 'จ่ายผ่าน Payso แล้ว แก้ยอดไม่ได้',
+  pay_no_link: 'ออเดอร์นี้ยังไม่เคยออกลิงก์ บันทึกเองไม่ได้', pay_use_found: 'ใช้ปุ่ม "พบเงินใน Payso แล้ว" (รีเฟรชหน้านี้)', pay_confirmed: 'Payso ยืนยันเงินแล้ว แก้เองไม่ได้ ถ้าจะคืนเงินให้ยกเลิกออเดอร์ก่อน', amount_locked: 'จ่ายผ่าน Payso แล้ว แก้ยอดไม่ได้',
   pay_unpaid: 'ยังไม่ได้รับเงิน แพ็กไม่ได้', pay_amount: 'ยอดออเดอร์ไม่ตรงกับเงินที่รับจริง แพ็กไม่ได้', pay_review: 'มีเรื่องเงิน Payso รอคนดู ปิดเรื่องนั้นก่อน', cancel_first: 'ยกเลิกออเดอร์ก่อน สต็อกจึงคืน แล้วค่อยกดคืนเงินแล้ว',
 };
 
@@ -231,8 +231,10 @@ const drawDetail = () => {
   // ลูกค้าอาจจ่ายด้วยวิธีที่ระบบมองไม่เห็น เช่น QR: ต้องมีคนเทียบ ระบบไม่ยกเลิกให้
   const unseen = webCard && curCard?.state === 'open' && o.payment_status === 'unpaid' && !!(curCard.said_paid_at || curCard.slow_sent_at);
   if (webCard) pay.append(h('p', { class: unseen || (curCard?.state === 'review' && !curCard.resolution) ? 'warn' : undefined }, curCard
-    ? `${unseen ? `${curCard.said_paid_at ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน เทียบในหน้า Payso รวมรายการ QR · พบ = บันทึกเลข ไม่พบ = ยกเลิกออเดอร์` : CARD_ST[curCard.state] ?? curCard.state}${curCard.reason ? `: ${CARD_WHY[curCard.reason] ?? curCard.reason}` : ''}${curCard.got_amount != null ? ` · รับจริง ${baht(curCard.got_amount)}` : ` · ยอดตามลิงก์ ${baht(curCard.amount)}`}${curCard.got_ref ?? curCard.ref ? ` · เลข Payso ${curCard.got_ref ?? curCard.ref}` : ''}${curCard.conflict ? ` · ผลล่าสุด ${baht(curCard.conflict.amount)} เลข ${curCard.conflict.ref}` : ''}${curCard.resolution ? ` · ปิดเรื่องแล้ว (${curCard.resolution === 'accept' ? 'รับเงิน' : 'คืนเงินแล้ว'})` : ''}`
+    ? `${unseen ? `${curCard.said_paid_at ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน เทียบในหน้า Payso รวมรายการ QR · พบ = กรอกยอดด้านล่าง ไม่พบ = ยกเลิกออเดอร์` : CARD_ST[curCard.state] ?? curCard.state}${curCard.reason ? `: ${CARD_WHY[curCard.reason] ?? curCard.reason}` : ''}${curCard.got_amount != null ? ` · Payso ยืนยัน ${baht(curCard.got_amount)}` : ''}${curCard.shop_amount != null ? ` · ร้านบันทึก ${baht(curCard.shop_amount)}` : ''}${curCard.got_amount != null || curCard.shop_amount != null ? '' : ` · ยอดตามลิงก์ ${baht(curCard.amount)}`}${curCard.got_ref ?? curCard.ref ? ` · เลข Payso ${curCard.got_ref ?? curCard.ref}` : ''}${curCard.conflict ? ` · ผลล่าสุด ${baht(curCard.conflict.amount)} เลข ${curCard.conflict.ref}` : ''}${curCard.resolution ? ` · ปิดเรื่องแล้ว (${curCard.resolution === 'accept' ? 'รับเงิน' : 'คืนเงินแล้ว'})` : ''}`
     : 'ลูกค้ายังไม่ได้เปิดหน้าจ่ายเงิน'));
+  const canUndo = webCard && curCard?.shop_amount != null && curCard.got_amount == null && (o.status === 'new' || o.status === 'confirmed');
+  const undo = () => { const b = h('button', { type: 'button', class: 'link' }, 'บันทึกผิด ย้อนเป็นยังไม่ชำระ'); b.addEventListener('click', () => act('admin_set_payment', { p_payment_status: 'unpaid' }, 'แก้สถานะการชำระเงินแล้ว')); return b; };
   if (webCard && curCard?.state === 'review' && !curCard.resolution) {
     // ต้องปิดเรื่องก่อน จึงจะแพ็กหรือบันทึกจ่ายเองได้ (ฐานข้อมูลบังคับ)
     const settle = (action: string, label: string, sure: string, done: string) => {
@@ -240,15 +242,21 @@ const drawDetail = () => {
       b.addEventListener('click', () => { if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = sure; return; } act('admin_pay_resolve', { p_action: action }, done); });
       return b;
     };
-    pay.append(settle('accept', 'รับเงินนี้', 'แตะอีกครั้ง: รับเงินเข้าออเดอร์นี้', 'รับเงินแล้ว แพ็กได้'), settle('refund', 'คืนเงินใน Payso แล้ว', 'แตะอีกครั้ง: ยืนยันว่าคืนเงินแล้ว', 'บันทึกว่าคืนเงินแล้ว'));
-  } else if (webCard && (curCard?.got_amount != null || o.payment_status === 'refunded')) {
-    // Payso ยืนยันเงินแล้ว: ย้อนหรือบันทึกทับไม่ได้ (ฐานข้อมูลบังคับ)
-    if (o.payment_status === 'paid' && o.status !== 'cancelled') pay.append(h('p', {}, 'ถ้าจะคืนเงิน ให้ยกเลิกออเดอร์ก่อน'));
-  } else if (webCard && o.payment_status !== 'paid') {
-    const f = h('form', { class: 'pay' }, h('input', { name: 'ref', required: true, inputmode: 'numeric', maxlength: '12', pattern: '[0-9]{12}', placeholder: 'เลขอ้างอิง Payso 12 หลัก', 'aria-label': 'เลขอ้างอิง Payso' }), h('button', { class: 'b sm', type: 'submit' }, 'บันทึกว่าได้รับเงินแล้ว'),
-      h('small', {}, 'เทียบเลขและยอดในหน้า Payso ก่อนกด ระบบไม่ได้ตรวจเลขนี้ให้')) as HTMLFormElement;
-    f.addEventListener('submit', (e) => { e.preventDefault(); act('admin_set_payment', { p_payment_status: 'paid', p_payso_ref: new FormData(f).get('ref') }, 'บันทึกการชำระเงินแล้ว'); });
+    const money = curCard.got_amount ?? curCard.shop_amount;
+    const same = money === Number(o.total);
+    const accept = o.status !== 'cancelled' && !['ref', 'ref_used', 'merchant'].includes(curCard.reason ?? '');
+    if (accept) pay.append(settle('accept', same ? 'รับเงินนี้' : `รับเงินนี้ และปรับยอดออเดอร์เป็น ${baht(money!)}`, 'แตะอีกครั้ง: ยืนยันรับเงิน', 'รับเงินแล้ว แพ็กได้'));
+    pay.append(settle('refund', 'คืนเงินใน Payso แล้ว', 'แตะอีกครั้ง: ยืนยันว่าคืนเงินแล้ว', 'บันทึกว่าคืนเงินแล้ว'));
+    if (canUndo) pay.append(undo());
+  } else if (webCard && o.payment_status === 'paid') {
+    if (canUndo) pay.append(undo());
+    else if (o.status !== 'cancelled') pay.append(h('p', {}, 'ถ้าจะคืนเงิน ให้ยกเลิกออเดอร์ก่อน'));
+  } else if (webCard && o.payment_status === 'unpaid' && curCard?.ref) {
+    const f = h('form', { class: 'pay' }, h('input', { name: 'amount', type: 'number', required: true, min: '0.01', step: '0.01', inputmode: 'decimal', placeholder: 'ยอดที่รับจริง (บาท)', 'aria-label': 'ยอดที่รับจริง (บาท)' }), h('button', { class: 'b sm', type: 'submit' }, 'พบเงินใน Payso แล้ว'),
+      h('small', {}, `ค้นเลข ${curCard.ref} ในหน้า Payso แล้วกรอกยอดที่รับจริง`)) as HTMLFormElement;
+    f.addEventListener('submit', (e) => { e.preventDefault(); act('admin_pay_found', { p_amount: Number(new FormData(f).get('amount')) }, 'บันทึกยอดที่รับแล้ว'); });
     pay.append(f);
+  } else if (webCard) { /* ยังไม่เคยออกลิงก์ หรือคืนเงินแล้ว: ไม่มีอะไรให้บันทึก */
   } else if (o.payment_status !== 'paid') { const b = h('button', { type: 'button', class: 'b sm' }, 'ได้รับเงินแล้ว'); b.addEventListener('click', () => act('admin_set_payment', { p_payment_status: 'paid' }, 'บันทึกการชำระเงินแล้ว')); pay.append(b); }
   else { const b = h('button', { type: 'button', class: 'link' }, 'ย้อนเป็นยังไม่ชำระ'); b.addEventListener('click', () => act('admin_set_payment', { p_payment_status: 'unpaid' }, 'แก้สถานะการชำระเงินแล้ว')); pay.append(b); }
 

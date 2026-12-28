@@ -3,6 +3,7 @@
 import { settleOrder, type Due, type Gate, type Rpc } from '../../_shared/web-pay.ts';
 
 const START_WITHIN_MS = 10_000;
+const MAX_ASKS = 10;
 const MAX_SWEEPS = 20;
 
 export async function checkPayments(gate: Gate | null, rpc: Rpc, now: () => number = Date.now) {
@@ -10,8 +11,11 @@ export async function checkPayments(gate: Gate | null, rpc: Rpc, now: () => numb
   if (!gate) return null;
   const stat = { asked: 0, money: 0, failed: 0, swept: 0 };
   const from = now();
-  for (const { no, at } of await rpc<Due[]>('pay_claim', {})) {
-    if (now() - from > START_WITHIN_MS) break; // ที่เหลือถึงคิวรอบหน้า และยังไม่ถูกยกเลิก
+  // จองทีละใบตอนจะถามจริง: ใบที่ยังไม่ได้ถามอยู่หน้าคิวเสมอ ใบที่ถามไม่ได้ไปต่อท้าย
+  while (stat.asked < MAX_ASKS && now() - from <= START_WITHIN_MS) {
+    const due = await rpc<Due | null>('pay_claim', {});
+    if (!due) break;
+    const { no, at } = due;
     stat.asked++;
     // ใบหนึ่งพังไม่หยุดใบอื่น
     try { const s = await settleOrder(no, gate, rpc, at); if (s !== 'none' && s !== 'unknown') stat.money++; }

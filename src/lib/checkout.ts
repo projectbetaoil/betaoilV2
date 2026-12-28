@@ -46,8 +46,20 @@ const totals = () => {
     shipT: ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship),
     totT: total == null ? tx('รอราคา', 'Price pending') : baht(total) };
 };
+// จ่ายออนไลน์: เปิดตามสวิตช์ card_enabled ของร้าน (อ่านไม่ได้ = ปิดไว้) และยอดก่อนส่วนลดไม่เกินที่ออกลิงก์ได้ (pay_limit() ในฐานข้อมูล)
+const CARD_MAX = 100_000;
+let cardOn = false;
+const drawCard = (sum: number) => {
+  if (!cardOn) return;
+  const r = form.querySelector<HTMLInputElement>('input[name=pay][value=card]')!;
+  const over = sum > CARD_MAX;
+  r.disabled = over; r.closest('.pm')!.classList.toggle('off', over);
+  if (over && r.checked) form.querySelector<HTMLInputElement>('input[name=pay][value=promptpay]')!.click();
+  q('[data-card-note]').textContent = over ? tx('จ่ายออนไลน์ได้ไม่เกิน ฿100,000 ต่อออเดอร์', 'Online payment is limited to ฿100,000 per order') : tx('จ่ายบนหน้าของ Payso หลังยืนยันคำสั่งซื้อ', 'Pay on the Payso page after you confirm');
+};
 const draw = () => {
   const r = rows(); const t = totals();
+  drawCard((t.sub ?? 0) + (t.ship ?? 0));
   q('[data-co-empty]').hidden = r.length > 0 || !q('[data-co-done]').hidden;
   q('[data-co-main]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
   q('[data-co-bar]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
@@ -563,12 +575,8 @@ const submitOrder = async () => {
   } finally { sending = false; }
 };
 
-// ---------- บัตร: เปิดตามสวิตช์ card_enabled ของร้าน (อ่านไม่ได้ = ปิดไว้) ----------
 if (shop.recordOrders) rpc<{ card_enabled?: boolean }>('checkout_config').then((c) => {
-  if (c?.card_enabled !== true) return;
-  const r = form.querySelector<HTMLInputElement>('input[name=pay][value=card]')!;
-  r.disabled = false; r.closest('.pm')!.classList.remove('off');
-  q('[data-card-note]').textContent = tx('จ่ายบนหน้าของ Payso หลังยืนยันคำสั่งซื้อ', 'Pay on the Payso page after you confirm');
+  cardOn = c?.card_enabled === true; draw();
 }).catch(() => { /* บัตรปิดไว้ วิธีอื่นใช้ได้ปกติ */ });
 
 onChange(draw);
