@@ -9,7 +9,7 @@ const { t } = useLang(Astro);
 <Page title={t('การจัดส่ง', 'Shipping')} description={t('ส่งฟรีทุกออเดอร์เมื่อสั่ง BetaOil ทางเว็บไซต์ พร้อมวิธีชำระเงินและติดตามคำสั่งซื้อ', 'Free shipping within Thailand on every BetaOil order placed on this website, plus how to pay and track your order.')} path="/shipping/" >
 <ul>
   <li><strong>{t('ส่งฟรีทุกออเดอร์', 'Free shipping on every order')}</strong></li>
-  <li>{t('หลังกดยืนยันคำสั่งซื้อบนเว็บ ร้านจะติดต่อทางโทรศัพท์หรือ LINE เพื่อยืนยันยอดก่อนชำระเงิน', 'After you confirm your order on the website, the store contacts you by phone or LINE to confirm the total before you pay.')}</li>
+  <li>{t('หลังกดยืนยันคำสั่งซื้อบนเว็บ ร้านจะติดต่อทางโทรศัพท์หรือ LINE เพื่อยืนยันออเดอร์ที่สั่งซื้อ', 'After you confirm your order on the website, the store contacts you by phone or LINE to confirm the order you placed.')}</li>
   <li>{t('ชำระได้ทั้งโอนเงิน/พร้อมเพย์ และเก็บเงินปลายทาง', 'Pay by bank transfer/PromptPay or cash on delivery.')}</li>
   <li>{t('ติดตามสถานะได้ที่หน้า', 'Track your order on the')} <a href={t('/orders/', '/en/orders/')}>{t('คำสั่งซื้อของฉัน', 'My orders page')}</a></li>
   {t(null, <li>We currently ship within Thailand only.</li>)}
