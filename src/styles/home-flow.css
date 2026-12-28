@@ -56,7 +56,8 @@ body.page-home .tour::after { content: ''; position: absolute; left: 0; right: 0
 body.page-home .hall { background: linear-gradient(#1f150a, transparent clamp(120px, 16vw, 220px)), radial-gradient(80% 60% at 50% 0%, #2a1d0c, transparent 70%), radial-gradient(120% 80% at 50% 100%, #1a0f22, #0b0710 70%); }
 @media (max-width: 719px) { body.page-home .hall { padding-top: 48px; } }
 /* ห้องรางวัล → วงล้อ 9 สารสกัด: ม่วงเข้มก้นห้อง ค่อยๆ อุ่นขึ้นเป็นทองแล้วครีม */
-body.page-home .seam.hall-out { height: clamp(120px, 14vw, 210px); margin-top: -1px; background: linear-gradient(180deg, #1a0f1c 0%, #33201a 20%, #6e4a26 42%, #b88a48 62%, #e6c88c 80%, var(--cv) 100%); }
+/* 28 ธ.ค.: ยาวขึ้น (มือถือ 120 → 260px) เริ่มที่สีเดียวกับขอบล่างห้องรางวัล (ม่วงเข้ม กลางสว่างกว่าขอบนิด) และไล่หลายจุดแบบ ease ไม่เห็นรอยต่อ */
+body.page-home .seam.hall-out { height: clamp(260px, 30vw, 420px); margin-top: -1px; background: radial-gradient(60% 28% at 50% 0%, rgb(27 16 35 / .9), transparent), linear-gradient(180deg, #120b19 0%, #170e1c 8%, #20141c 17%, #2e1d1a 27%, #46301f 37%, #644626 47%, #866135 57%, #a88049 66%, #c6a165 75%, #ddbf88 83%, #ecd6aa 90%, #f5e6c8 95%, var(--cv) 100%); }
 /* วิธีทาน → ตัวแทน (มือถือ/แท็บเล็ตเล็ก): ขอบล่างรูปโต๊ะจางเข้าพื้นครีม ไม่เป็นเส้นตัด */
 @media (max-width: 719px) { body.page-home .htk .htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 91%, transparent); mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 91%, transparent); } }
 
