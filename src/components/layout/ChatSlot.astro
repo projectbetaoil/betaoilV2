@@ -1,7 +1,7 @@
 ---
 // จุดเข้าแชตลอยมุมขวาล่าง (ตั้งค่าที่ src/data/site.ts → chat · ตัวเปิดแชตอยู่ที่ src/lib/chat.ts)
 // ตอนเปิดหน้าไม่โหลดแชต (ไม่กระทบคะแนนความเร็ว) โหลดหลังหน้านิ่งแล้ว หรือตอนกดครั้งแรก
-// 1) ปุ่มสี่เหลี่ยมมนสีดำ: ไอคอน + คำว่า "ถามน้องนุช" · เลื่อนลงอ่านแล้วหลบ หยุดเลื่อนหรือเลื่อนขึ้นกลับมา
+// 1) ปุ่มสี่เหลี่ยมมนสีดำ: ไอคอน + คำว่า "ปรึกษาผู้เชี่ยวชาญ" 2 บรรทัด · เลื่อนลงอ่านแล้วหลบ หยุดเลื่อนหรือเลื่อนขึ้นกลับมา
 // 2) การ์ดทักทาย (ปิดอยู่: chat.greetAfter = 0 ไม่ให้เด้งกวนผู้สูงอายุ): เด้งครั้งเดียวต่อการเข้าเว็บ หุบเองใน 6 วินาที (หรือเมื่อเลื่อนต่อ) แล้วเหลือจุดแดงบนปุ่ม
 // ตอนแถบซื้อล่างจอโผล่ ปุ่มลอยหลบไป (ปุ่มซ้ายของแถบซื้อเป็นจุดเข้าแชตแทน) จะได้มีจุดแชตจุดเดียวเสมอ
 import Icon from '@/components/ui/Icon.astro';
@@ -28,10 +28,10 @@ const greet = bot ? chat.greet : chat.greetLine;
   </section>
   {bot
     ? <button type="button" class="chat-btn" aria-label={chat.label} data-chat-open data-where="chat_button" data-chat-anchor>
-        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={24} /></span><span class="lbl">{chat.label}</span>
+        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={24} /></span><span class="lbl">{chat.labelLines.map((l) => <span>{l}</span>)}</span>
       </button>
     : <a class="chat-btn" href={brand.line.url} rel="noopener" aria-label={chat.label} data-track-line="chat_button" data-chat-anchor>
-        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={24} /></span><span class="lbl">{chat.label}</span>
+        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={24} /></span><span class="lbl">{chat.labelLines.map((l) => <span>{l}</span>)}</span>
       </a>}
 </div>
 <script>
@@ -118,8 +118,9 @@ const greet = bot ? chat.greet : chat.greetLine;
 <style>
   .chat-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 21; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; transition: opacity .2s ease, transform .25s ease, visibility 0s linear 0s; }
 
-  /* ปุ่ม: ไอคอนบน คำว่า "ถามน้องนุช" ล่าง เห็นข้อความตลอด (ผู้สูงอายุไม่ต้องเดาไอคอน) แต่แคบกว่าปุ่มยาว · ขนาดเดียวกันทุกจอ */
-  .chat-btn { pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 64px; height: 64px; padding: 0 12px; border: 0; border-radius: 18px; background: #1d1d1d; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgb(29 29 29 / .24); cursor: pointer; text-decoration: none; transition: opacity .2s ease, transform .2s ease; }
+  /* ปุ่ม: ไอคอนบน คำว่า "ปรึกษาผู้เชี่ยวชาญ" 2 บรรทัด ล่าง เห็นข้อความตลอด (ผู้สูงอายุไม่ต้องเดาไอคอน) แต่แคบกว่าปุ่มยาว · ขนาดเดียวกันทุกจอ */
+  .chat-btn { pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 64px; height: 76px; padding: 0 10px; border: 0; border-radius: 18px; background: #1d1d1d; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgb(29 29 29 / .24); cursor: pointer; text-decoration: none; transition: opacity .2s ease, transform .2s ease; }
+  .chat-btn .lbl { display: grid; line-height: 1.25; text-align: center; }
   .chat-btn:hover { background: #3a352c; }
   .chat-btn:active { transform: scale(.96); }
   .chat-btn .ava { width: auto; height: auto; background: none; color: #e3c88e; }

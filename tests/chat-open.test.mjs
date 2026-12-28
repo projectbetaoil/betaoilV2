@@ -1,4 +1,4 @@
-// ปุ่ม "ถามน้องนุช" ต้องเปิดแชตในเว็บเสมอ ไม่พาไป LINE เอง (src/lib/chat.ts)
+// ปุ่มแชต "ปรึกษาผู้เชี่ยวชาญ" ต้องเปิดแชตในเว็บเสมอ ไม่พาไป LINE เอง (src/lib/chat.ts)
 // ใช้: npm run build && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
