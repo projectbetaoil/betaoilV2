@@ -1,0 +1,54 @@
+// จ่ายบัตรของออเดอร์เดียว: ขอลิงก์ / กดว่าจ่ายแล้ว / ถามสถานะ · ไม่ผูกกับ Supabase หรือ HTTP ทดสอบด้วย node ล้วน
+// หน้าเว็บไม่ส่งยอดเงิน: ยอดมาจากฐานข้อมูล และลิงก์ออกได้เมื่อ pay_opened ตอบ true เท่านั้น
+import { settleOrder, type Gate, type Rpc } from '../_shared/web-pay.ts';
+
+export type Ask = { order_no: string; token: string; do: 'card' | 'said' | 'status' };
+export type PayState = 'ready' | 'waiting' | 'paid' | 'review' | 'again' | 'cancelled' | 'locked';
+export type PayView = { order_no: string; total: number; until: string | null; state: PayState };
+export type Answer = (PayView & { url?: string }) | { error: 'busy' | 'again' | 'off' | 'not_found' };
+
+export function parseAsk(x: unknown): Ask | null {
+  const a = x as Partial<Ask> | null;
+  return a && typeof a.order_no === 'string' && /^BO-[A-Z0-9]{6}$/.test(a.order_no)
+    && typeof a.token === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(a.token)
+    && (a.do === 'card' || a.do === 'said' || a.do === 'status') ? { order_no: a.order_no, token: a.token, do: a.do } : null;
+}
+
+export async function answer(ask: Ask, gate: Gate | null, rpc: Rpc): Promise<Answer> {
+  const who = { p_order_no: ask.order_no, p_token: ask.token };
+  const view = () => rpc<PayView>('pay_view', who);
+  try {
+    if (ask.do === 'card') return await card(ask, gate, rpc, view);
+    if (ask.do === 'said') await rpc('pay_said', who);
+    const v = await view();
+    // ลิงก์หมดอายุหรือยกเลิกแล้วก็ยังถาม: เงินอาจเข้าไปก่อนหน้านั้น
+    if (!gate || !['waiting', 'again', 'cancelled'].includes(v.state)) return v;
+    const due = await rpc<string[]>('pay_claim', { p_order_no: ask.order_no }); // ห่าง ≥5 วินาทีต่อออเดอร์
+    if (!due.length) return v;
+    const got = await settleOrder(ask.order_no, gate, rpc);
+    return got === 'none' || got === 'unknown' ? v : await view();
+  } catch (e) {
+    if ((e as Error).message === 'not_found') return { error: 'not_found' };
+    throw e;
+  }
+}
+
+async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: () => Promise<PayView>): Promise<Answer> {
+  if (!gate) return { error: 'off' };
+  const b = await rpc<{ state: string; amount?: number }>('pay_begin', { p_order_no: ask.order_no, p_token: ask.token });
+  if (b.state === 'off' || b.state === 'again') return { error: b.state };
+  if (b.state !== 'ok') return view(); // paid | review | locked
+  const s = await gate.start(ask.order_no, Number(b.amount));
+  switch (s.state) {
+    case 'open':
+      return await rpc<boolean>('pay_opened', { p_order_no: ask.order_no, p_ref: s.ref }) ? { ...await view(), url: s.url } : { error: 'busy' };
+    case 'paid':
+      await settleOrder(ask.order_no, gate, rpc);
+      return view();
+    case 'dead':
+      await rpc('pay_failed', { p_order_no: ask.order_no });
+      return { error: 'again' };
+    default:
+      return { error: s.state };
+  }
+}

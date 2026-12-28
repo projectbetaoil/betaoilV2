@@ -113,6 +113,14 @@ confirmed → shipped ได้เลย (ข้ามแพ็ก) · หลั
 
 6. **แชตหน้าเว็บเข้ากลุ่ม Lark**: deploy `chat-notify` (ไม่ตรวจ JWT) ลิงก์ webhook อยู่ใน Supabase Vault ชื่อ `lark_webhook_url` (Lark > ตั้งค่ากลุ่ม > บอท > Custom bot) · ไม่ตั้ง = ไม่ส่ง หน้าแชตตอบลูกค้าได้ปกติ · ปิดทั้งระบบ: `chat.notify = false` ใน `src/data/site.ts` · ส่งเข้ากลุ่มอย่างเดียว ตอบในกลุ่มแล้วลูกค้าไม่เห็น
 
+7. **จ่ายบัตรในเว็บ** (เริ่มปิด · migration `card_pay`) ลูกค้าเลือกบัตรใน `/checkout/` → หน้า `/orders/` มีปุ่มไปหน้าจ่ายเงินและเช็กผล
+   - 1 ออเดอร์ = 1 ลิงก์ ลิงก์ใช้ไม่ได้แล้ว = ลูกค้าสั่งใหม่ · ใครจ่ายแล้วตัดสินที่ `pay_apply()` ที่เดียว
+   - ออเดอร์บัตรของเว็บแพ็กได้เมื่อจ่ายแล้วและยอดออเดอร์ตรงกับเงินที่รับจริง · ไม่จ่ายใน 49 ชม. ระบบยกเลิกและคืนสต็อกให้
+   - กลุ่ม Lark ได้: ออเดอร์ "(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก)" → เงินเข้า "(ชำระผ่าน Payso แล้ว)" · เงินเข้าผิดจังหวะ = "ต้องให้คนดู" ปิดเรื่องในหลังบ้าน (รับเงินนี้ / คืนเงินใน Payso แล้ว)
+   - บันทึกว่าได้รับเงินเองต้องใส่เลขอ้างอิง Payso 12 หลัก **ระบบไม่ได้ตรวจเลขนี้ให้** เทียบในหน้า Payso ก่อน
+   - ขึ้นระบบตามลำดับ: migration → secrets `WEB_PAY_URL`, `WEB_PAY_TOKEN` → `order-worker` → `supabase functions deploy chat-pay --no-verify-jwt` → หน้าเว็บ → `update public.shop_settings set card_enabled = true where id;`
+   - ปิด: `card_enabled = false` (ลิงก์ที่ส่งไปแล้วยังตรวจเงินต่อครบ 30 วัน ห้ามลบ secrets ระหว่างนั้น)
+
 ## ทดสอบ
 
 ```bash
@@ -122,6 +130,8 @@ PGHOST=/tmp PGPORT=5432 PGUSER=postgres bash supabase/tests/run.sh
 node --test supabase/functions/order-worker/worker.test.ts
 # ข้อความแชตเข้า Lark (ไม่ต่อเน็ต)
 node --test supabase/functions/chat-notify/message.test.ts
+# จ่ายบัตร (ไม่ต่อเน็ต)
+node --test supabase/functions/chat-pay/pay.test.ts
 ```
 
 ## ความปลอดภัย / PDPA

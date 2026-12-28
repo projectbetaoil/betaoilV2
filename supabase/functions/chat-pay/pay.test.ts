@@ -1,0 +1,78 @@
+// ทดสอบจ่ายบัตรโดยไม่ต่อเน็ต: node --test supabase/functions/chat-pay/pay.test.ts
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { answer, parseAsk, type Ask } from './pay.ts';
+import { payGate, type Gate, type Rpc } from '../_shared/web-pay.ts';
+
+const ask = (what: Ask['do']): Ask => ({ order_no: 'BO-24A7K9', token: '00000000-0000-4000-8000-000000000001', do: what });
+const REF = '100000000001', URL_ = 'https://pay.example/x';
+/** ฐานข้อมูลจำลอง: คืนค่าตามชื่อฟังก์ชัน และจดลำดับที่ถูกเรียก */
+const db = (r: Record<string, unknown>) => {
+  const calls: string[] = [];
+  const rpc: Rpc = async (fn) => { calls.push(fn); const v = r[fn]; if (v instanceof Error) throw v; return (Array.isArray(v) && fn === 'pay_view' ? v.shift() : v) as never; };
+  return { rpc, calls };
+};
+const view = (state: string) => ({ order_no: 'BO-24A7K9', total: 1790, until: null, state });
+const gate = (start: unknown, check: unknown = { state: 'none' }): Gate & { asked: unknown[] } => { const asked: unknown[] = []; return { asked, start: async (n, a) => { asked.push([n, a]); return start as never; }, check: async (n) => { asked.push(n); return check as never; } }; };
+
+test('card: the amount comes from the database, the link only after pay_opened says yes', async () => {
+  const d = db({ pay_begin: { state: 'ok', amount: 1790 }, pay_opened: true, pay_view: view('waiting') });
+  const g = gate({ state: 'open', ref: REF, url: URL_ });
+  assert.deepEqual(await answer(ask('card'), g, d.rpc), { ...view('waiting'), url: URL_ });
+  assert.deepEqual(g.asked, [['BO-24A7K9', 1790]]);
+  const no = db({ pay_begin: { state: 'ok', amount: 1790 }, pay_opened: false });
+  assert.deepEqual(await answer(ask('card'), g, no.rpc), { error: 'busy' });
+});
+
+test('card: dead link closes the row; off, again and busy give no link; paid and locked show the state', async () => {
+  const dead = db({ pay_begin: { state: 'ok', amount: 1 }, pay_failed: null });
+  assert.deepEqual(await answer(ask('card'), gate({ state: 'dead' }), dead.rpc), { error: 'again' });
+  assert.deepEqual(dead.calls, ['pay_begin', 'pay_failed']);
+  for (const s of ['off', 'busy']) { const d = db({ pay_begin: { state: 'ok', amount: 1 } }); assert.deepEqual(await answer(ask('card'), gate({ state: s }), d.rpc), { error: s }); assert.deepEqual(d.calls, ['pay_begin']); }
+  for (const s of ['off', 'again']) { const g = gate(null); assert.deepEqual(await answer(ask('card'), g, db({ pay_begin: { state: s } }).rpc), { error: s }); assert.equal(g.asked.length, 0); }
+  assert.deepEqual(await answer(ask('card'), gate(null), db({ pay_begin: { state: 'paid' }, pay_view: view('paid') }).rpc), view('paid'));
+  assert.deepEqual(await answer(ask('card'), null, db({}).rpc), { error: 'off' });
+  assert.deepEqual(await answer(ask('card'), gate(null), db({ pay_begin: new Error('not_found') }).rpc), { error: 'not_found' });
+});
+
+test('card: the gateway already has the money -> it is recorded', async () => {
+  const d = db({ pay_begin: { state: 'ok', amount: 1790 }, pay_apply: 'paid', pay_view: view('paid') });
+  assert.deepEqual(await answer(ask('card'), gate({ state: 'paid' }, { state: 'paid', ref: REF, amount: 1790 }), d.rpc), view('paid'));
+  assert.deepEqual(d.calls, ['pay_begin', 'pay_apply', 'pay_view']);
+});
+
+test('status: asks only when due, also for expired and cancelled orders; money goes through pay_apply', async () => {
+  for (const s of ['waiting', 'again', 'cancelled']) {
+    const d = db({ pay_view: [view(s), view('paid')], pay_claim: ['BO-24A7K9'], pay_apply: 'paid' });
+    assert.equal((await answer(ask('status'), gate(null, { state: 'paid', ref: REF, amount: 1790 }), d.rpc) as { state: string }).state, 'paid');
+    assert.deepEqual(d.calls, ['pay_view', 'pay_claim', 'pay_apply', 'pay_view']);
+  }
+  const early = db({ pay_view: view('waiting'), pay_claim: [] }); const g = gate(null);
+  assert.deepEqual(await answer(ask('status'), g, early.rpc), view('waiting')); assert.equal(g.asked.length, 0);
+  for (const s of ['ready', 'paid', 'review', 'locked']) { const d = db({ pay_view: view(s) }); await answer(ask('status'), gate(null), d.rpc); assert.deepEqual(d.calls, ['pay_view']); }
+  const none = db({ pay_said: null, pay_view: view('waiting'), pay_claim: ['BO-24A7K9'] });
+  assert.deepEqual(await answer(ask('said'), gate(null, { state: 'unknown' }), none.rpc), view('waiting'));
+  assert.deepEqual(none.calls, ['pay_said', 'pay_view', 'pay_claim'], 'not seen is never written down');
+});
+
+test('requests: only a full order number, a uuid and a known action', () => {
+  assert.ok(parseAsk(ask('card')));
+  for (const bad of [null, {}, { ...ask('card'), order_no: 'BO-1' }, { ...ask('card'), token: 'x' }, { ...ask('card'), do: 'refund' }, { ...ask('card'), order_no: ['BO-24A7K9'] }]) assert.equal(parseAsk(bad), null);
+  assert.deepEqual(parseAsk({ ...ask('card'), amount: 1 }), ask('card'), 'an amount from the browser is dropped');
+});
+
+test('gate: bearer token, answers checked, failures become busy/off/unknown', async () => {
+  const reqs: [string, RequestInit][] = [];
+  const g = (status: number, body: unknown) => payGate('https://gate.example', 'tok', (async (u: string, i: RequestInit) => { reqs.push([u, i]); return new Response(JSON.stringify(body), { status }); }) as typeof fetch)!;
+  assert.deepEqual(await g(200, { state: 'open', ref: REF, url: URL_ }).start('BO-24A7K9', 1790), { state: 'open', ref: REF, url: URL_ });
+  assert.equal(reqs[0][0], 'https://gate.example/api/web-pay/start');
+  assert.equal(new Headers(reqs[0][1].headers).get('authorization'), 'Bearer tok');
+  assert.deepEqual(JSON.parse(String(reqs[0][1].body)), { order_no: 'BO-24A7K9', amount: 1790 });
+  for (const [status, body, want] of [[200, { state: 'open', ref: REF, url: 'javascript:1' }, 'busy'], [200, { state: 'open', ref: '1', url: URL_ }, 'busy'], [500, {}, 'busy'], [429, {}, 'busy'], [409, {}, 'off'], [401, {}, 'off'], [503, {}, 'off'], [200, { state: 'dead' }, 'dead']] as const)
+    assert.equal((await g(status, body).start('BO-24A7K9', 1)).state, want, `${status}`);
+  for (const [status, body, want] of [[200, { state: 'none' }, 'none'], [500, {}, 'unknown'], [200, { state: 'paid', ref: REF }, 'unknown'], [200, { state: 'unissued', ref: REF, amount: 5.5 }, 'unissued']] as const)
+    assert.equal((await g(status, body).check('BO-24A7K9')).state, want);
+  assert.equal(payGate('', 'tok'), null); assert.equal(payGate('https://gate.example', ''), null);
+  const down = payGate('https://gate.example', 'tok', (async () => { throw new Error('net'); }) as typeof fetch)!;
+  assert.equal((await down.start('BO-24A7K9', 1)).state, 'busy'); assert.equal((await down.check('BO-24A7K9')).state, 'unknown');
+});

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { processJobs, type JobStore } from './app/process-jobs.ts';
 import { checkShipments } from './app/check-shipments.ts';
+import { checkPayments } from './app/check-payments.ts';
 import { track17 } from './adapters/track17.ts';
 import { larkNotifier } from './adapters/notifiers.ts';
 import { adminMessage, retryKey } from './domain/messages.ts';
@@ -120,4 +121,23 @@ test('17TRACK: maps statuses, registers unknown numbers, sends only the number',
 
 test('no courier API: shipments are left alone', async () => {
   assert.deepEqual(await checkShipments({ claimShipments: async () => { throw new Error('should not claim'); }, courierUpdate: async () => true }, null), { checked: 0, changed: 0 });
+});
+
+test('web card order: waiting, paid, needs a person, slow (LINE card orders keep the old text)', () => {
+  const web = { ...order, channel: 'web', payment_method: 'card' };
+  const say = (type: string, payload = {}) => { const j = job(1, 'notify_admin', type, web); j.event.payload = payload; return adminMessage(j, 'https://x/admin/')!; };
+  assert.match(say('order.placed'), /ชำระแบบบัตรเครดิต\n\n\(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก\)$/);
+  assert.match(say('payment.paid'), /ชำระแบบบัตรเครดิต\n\n\(ชำระผ่าน Payso แล้ว\)$/);
+  const r = say('payment.review', { reason: 'newer_order', amount: 1790, expected: 1790, other_no: 'BO-CCCCC2', other_method: 'cod', other_status: 'new' });
+  assert.match(r, /BO-24A7K9 อย่าเพิ่งแพ็ก/); assert.match(r, /BO-CCCCC2 \(ชำระแบบเก็บเงินปลายทาง · รอยืนยัน\)/); assert.match(r, /\?o=BO-24A7K9/);
+  assert.equal(/สมชาย|0812345678|รามคำแหง/.test(r + say('payment.slow', { amount: 1790 })), false, 'no customer details');
+  assert.match(say('order.cancelled', { by: 'system', reason: 'ไม่ได้ชำระ' }), /ระบบยกเลิกให้/);
+});
+
+test('payments: one at a time, stops starting after 10 seconds, one failure does not stop the rest, sweeps until done', async () => {
+  let t = 0; let sweeps = 2; const applied: unknown[] = [];
+  const rpc = (async (fn: string, a: unknown) => { if (fn === 'pay_claim') return ['BO-AAAAA2', 'BO-AAAAA3', 'BO-AAAAA4', 'BO-AAAAA5']; if (fn === 'pay_sweep') return sweeps-- > 0; applied.push(a); if (applied.length === 1) throw new Error('pay_conflict'); return 'paid'; }) as never;
+  const gate = { start: async () => ({ state: 'busy' as const }), check: async () => { t += 4000; return { state: 'paid' as const, ref: '100000000001', amount: 1 }; } };
+  assert.deepEqual(await checkPayments(gate, rpc, () => t), { asked: 3, money: 2, failed: 1, swept: 2 });
+  assert.equal(await checkPayments(null, (async () => { throw new Error('must not be called'); }) as never), null, 'not configured: nothing is asked or cancelled');
 });

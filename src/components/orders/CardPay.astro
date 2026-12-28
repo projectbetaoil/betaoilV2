@@ -1,0 +1,140 @@
+---
+// จ่ายบัตร (หน้ารายละเอียดของ /orders/): ปุ่มไปหน้าจ่ายเงิน รอผล เช็กผล และสั่งใหม่เมื่อลิงก์ใช้ไม่ได้แล้ว
+// สถานะเงินมาจากฐานข้อมูลที่เดียว (pay_view ใน supabase/migrations/20261228120000_card_pay.sql) ผ่าน Edge Function chat-pay
+// หน้าจ่ายเงินเปิดแท็บใหม่ หน้านี้จึงรอผลอยู่ ลูกค้าปิดแท็บนั้นแล้วเห็นผลทันที
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<section class="cpay" data-cpay hidden aria-labelledby="cpay-h">
+  <p class="h" id="cpay-h" data-cpay-h role="status"></p>
+  <p class="s" data-cpay-s></p>
+  <button type="button" class="btn buy go" data-cpay-go><Icon name="credit-card" size={20} /><span data-cpay-gt></span></button>
+  <button type="button" class="btn ghost go" data-cpay-said>{t('จ่ายแล้ว เช็กผล', 'I have paid, check now')}</button>
+  <p class="m" data-cpay-m role="status" aria-live="polite"></p>
+</section>
+
+<script>
+  import { cardPay, RpcError, type PayAnswer, type PayState } from '@/lib/backend';
+  import { type Order } from '@/lib/orders';
+  import { syncAll } from '@/lib/orders-sync';
+  import { add, lines } from '@/lib/cart';
+  import { findSku } from '@/data/catalog';
+  import { isEn, lp, tx } from '@/i18n/client';
+
+  const root = document.querySelector<HTMLElement>('[data-cpay]');
+  if (root) {
+    const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const go = q<HTMLButtonElement>('[data-cpay-go]'), said = q<HTMLButtonElement>('[data-cpay-said]'), msg = q('[data-cpay-m]');
+    const FAST_MS = 5000, SLOW_MS = 15000, FAST_FOR_MS = 3 * 60_000;
+    let cur: Order | null = null;
+    let state: PayState | null = null;
+    let busy = false;
+    let timer = 0;
+    let since = 0; // เริ่มรอผลเมื่อไร: 3 นาทีแรกถามถี่
+
+    const TEXT: Partial<Record<PayState, [string, string, string?]>> = {
+      ready: [tx('ชำระด้วยบัตรเครดิต', 'Pay by credit card'), tx('จ่ายบนหน้าของ Payso ซึ่งเปิดในแท็บใหม่ จ่ายเสร็จแล้วกลับมาหน้านี้', 'You pay on the Payso page, which opens in a new tab. Come back here when you are done.'), tx('ไปหน้าชำระเงิน', 'Go to payment')],
+      waiting: [tx('รอผลการชำระเงิน', 'Waiting for your payment'), tx('จ่ายแล้วกลับมาหน้านี้ได้เลย ผลจะขึ้นเอง ไม่ต้องจ่ายซ้ำ', 'After paying, come back here. The result shows by itself. Please do not pay twice.'), tx('เปิดหน้าชำระเงิน', 'Open the payment page')],
+      paid: [tx('ได้รับเงินแล้ว', 'Payment received'), tx('ขอบคุณค่ะ ร้านจะเตรียมสินค้าให้', 'Thank you. The store will prepare your order.')],
+      review: [tx('ร้านกำลังตรวจสอบการชำระเงิน', 'The store is checking your payment'), tx('ไม่ต้องจ่ายซ้ำ มีคำถามทักร้านทาง LINE ได้', 'Please do not pay again. Questions? Message the store on LINE.')],
+      again: [tx('ลิงก์ชำระเงินนี้ใช้ไม่ได้แล้ว', 'This payment link can no longer be used'), tx('ถ้ายังไม่ได้จ่าย สั่งใหม่ได้เลย และอย่าจ่ายผ่านลิงก์เก่า', 'If you have not paid, place the order again. Do not pay through the old link.'), tx('สั่งใหม่', 'Order again')],
+    };
+    const say = (m = '', bad = false) => { msg.textContent = m; msg.classList.toggle('bad', bad); };
+    const draw = () => {
+      const txt = state && TEXT[state];
+      root.hidden = !txt;
+      if (!txt) return;
+      root.dataset.state = state!;
+      q('[data-cpay-h]').textContent = txt[0]; q('[data-cpay-s]').textContent = txt[1];
+      go.hidden = !txt[2]; q('[data-cpay-gt]').textContent = txt[2] ? `${txt[2]}${state === 'again' ? '' : ` ${cur!.totalText}`}` : '';
+      said.hidden = state !== 'waiting';
+      go.disabled = said.disabled = busy;
+    };
+    const plan = () => {
+      clearTimeout(timer);
+      if (state === 'waiting') timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
+    };
+    const set = (s: PayState) => {
+      if (s === 'waiting' && state !== 'waiting') since = Date.now();
+      const news = state !== null && s !== state;
+      state = s;
+      if (news && s !== 'waiting') { say(); void syncAll(isEn() ? 'en' : 'th'); } // ป้าย "ชำระแล้ว" ในหน้าเดียวกันขึ้นตาม
+    };
+    /** ถามเซิร์ฟเวอร์ แล้ววาดผลเฉพาะเมื่อยังเปิดออเดอร์เดิมอยู่ */
+    const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
+      const o = cur!;
+      const a = await cardPay(o.id, o.token!, what);
+      if (cur?.id !== o.id) return null;
+      if (a.error === undefined) set(a.state); else if (a.error === 'again') set('again');
+      return a;
+    };
+    const poll = async () => {
+      if (busy || !cur || document.visibilityState !== 'visible') { plan(); return; }
+      try { await ask('status'); } catch { /* เน็ตหลุด: ถามใหม่รอบหน้า */ }
+      draw(); plan();
+    };
+    const run = async (fn: () => Promise<void>) => {
+      if (busy || !cur) return;
+      busy = true; say(); draw();
+      try { await fn(); }
+      catch (e) { say(e instanceof RpcError && e.code === 'network' ? tx('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 'No connection. Check your internet and try again.') : tx('ระบบตอบช้า ลองอีกครั้ง', 'The system is slow. Please try again.'), true); }
+      finally { busy = false; draw(); plan(); }
+    };
+
+    const openPay = async () => {
+      // เปิดแท็บตั้งแต่ตอนแตะ (รอเซิร์ฟเวอร์ก่อนแล้วค่อยเปิด เบราว์เซอร์จะบล็อก) · เปิดไม่ได้ เช่นในแอป LINE = ไปในแท็บเดิม
+      const tab = window.open('', '_blank');
+      if (tab) { tab.opener = null; tab.document.title = 'Payso'; tab.document.body.textContent = tx('กำลังเปิดหน้าชำระเงิน…', 'Opening the payment page…'); }
+      let url: string | undefined;
+      try {
+        const a = await ask('card');
+        if (a?.error === undefined) url = a?.url;
+        else if (a.error === 'busy') say(tx('กำลังสร้างลิงก์ รอสักครู่แล้วแตะอีกครั้ง', 'Creating your link. Wait a moment, then tap again.'));
+        else if (a.error !== 'again') say(tx('ตอนนี้จ่ายบัตรไม่ได้ ทักร้านทาง LINE ได้เลย', 'Card payment is not available right now. Please message the store on LINE.'), true);
+      } finally { if (!url) tab?.close(); }
+      if (!url) return;
+      if (tab && !tab.closed) tab.location.replace(url); else location.assign(url);
+    };
+    const orderAgain = async () => {
+      await ask('status'); // เงินอาจเพิ่งเข้า: จ่ายแล้วไม่ต้องสั่งใหม่
+      if (state !== 'again') return;
+      const have = new Set(lines().map((l) => l.sku));
+      for (const x of cur!.items) if (!have.has(x.sku) && findSku(x.sku)?.variant.price != null) add(x.sku, x.qty);
+      location.assign(lp('/checkout/'));
+    };
+    go.addEventListener('click', () => run(state === 'again' ? orderAgain : openPay));
+    said.addEventListener('click', () => run(async () => {
+      await ask('said');
+      if (state === 'waiting') say(tx('ยังไม่พบเงิน ระบบตรวจต่อให้เอง ไม่ต้องจ่ายซ้ำ', 'Not found yet. We keep checking for you. Please do not pay again.'));
+    }));
+    document.addEventListener('visibilitychange', () => { if (state === 'waiting' && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } });
+
+    addEventListener('order:show', (e) => {
+      const o = (e as CustomEvent<Order>).detail;
+      const same = cur?.id === o.id && (cur.payStatus ?? 'unpaid') === (o.payStatus ?? 'unpaid') && cur.status === o.status;
+      if (cur?.id !== o.id) { state = null; say(); }
+      cur = o;
+      if (o.pay !== 'card' || !o.token) { clearTimeout(timer); state = null; draw(); return; }
+      if (same) return;
+      clearTimeout(timer);
+      ask('status').catch(() => {
+        // ถามไม่ได้: ยังให้แตะจ่ายได้ถ้าร้านยังไม่ได้เงินและยังไม่แพ็ก (เซิร์ฟเวอร์ตรวจอีกครั้งตอนขอลิงก์)
+        if (cur?.id === o.id && state === null && (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed')) set('ready');
+      }).finally(() => { if (cur?.id === o.id) { draw(); plan(); } });
+    });
+  }
+</script>
+
+<style>
+  .cpay { margin-bottom: 14px; padding: 16px; border: 1px solid #efdcb4; border-radius: var(--radius-lg, 20px); background: #fdf6e7; }
+  .cpay[hidden], .cpay [hidden] { display: none !important; }
+  .cpay[data-state='paid'] { background: #e8f3ec; border-color: #c4e0cf; }
+  .h { margin: 0; font-weight: 800; font-size: 20px; }
+  .s { margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: #5d574c; }
+  .go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 12px; }
+  .go:disabled { opacity: .6; cursor: progress; }
+  .m { margin: 10px 0 0; font-size: 16px; color: #5d574c; }
+  .m:empty { display: none; }
+  .m.bad { color: #a13b25; }
+</style>

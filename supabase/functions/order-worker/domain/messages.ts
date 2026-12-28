@@ -20,8 +20,17 @@ const address = (o: OrderSnapshot) => {
   return [clean(o.address_line), part(bkk ? 'เขต' : 'อำเภอ', o.district), part(bkk ? 'แขวง' : 'ตำบล', o.subdistrict), bkk ? o.province : part('จังหวัด', o.province), o.postcode].join(' ');
 };
 
-/** แบบข้อความออเดอร์ของร้าน · slip = ข้อความตอนลูกค้าแนบสลิปแล้ว */
-function orderText(o: OrderSnapshot, slip: boolean): string {
+/** บัตรที่จ่ายในเว็บ (ออเดอร์บัตรจาก LINE ร้านส่งลิงก์เอง ไม่นับ) */
+const webCard = (o: OrderSnapshot) => o.channel === 'web' && o.payment_method === 'card';
+// เหตุผลที่เงินบัตรต้องให้คนดู (pay_apply ใน 20261228120000_card_pay.sql)
+const REVIEW: Record<string, string> = {
+  ref: 'เลขอ้างอิงไม่ตรงกับลิงก์ของออเดอร์', merchant: 'เงินเข้าร้านอื่น', amount: 'ยอดที่จ่ายไม่ตรงกับลิงก์', unissued: 'จ่ายผ่านลิงก์ที่ไม่ได้ส่งให้ลูกค้า',
+  total: 'ร้านแก้ยอดหลังออกลิงก์', refunded: 'ออเดอร์นี้คืนเงินไปแล้ว', cancelled: 'ออเดอร์ยกเลิกไปแล้ว', manual_ref: 'เลขอ้างอิงที่ร้านบันทึกไว้ไม่ตรง', newer_order: 'เบอร์นี้มีออเดอร์ใหม่กว่า',
+};
+const ST: Record<string, string> = { new: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', packing: 'กำลังแพ็ก', shipped: 'ส่งแล้ว', delivered: 'ได้รับแล้ว' };
+
+/** แบบข้อความออเดอร์ของร้าน · paid = ลูกค้าแนบสลิปแล้ว หรือเงินบัตรเข้าแล้ว */
+function orderText(o: OrderSnapshot, paid: boolean): string {
   const items = (o.items ?? []).map((i) => `${clean(i.label)}${i.qty > 1 ? ` × ${i.qty}` : ''}`);
   return [
     thaiDate(o.created_at),
@@ -36,7 +45,8 @@ function orderText(o: OrderSnapshot, slip: boolean): string {
     PAY[o.payment_method] ?? o.payment_method,
     ...(o.promo_code ? [`โค้ดส่วนลด : ${clean(o.promo_code)} (ตรวจและปรับยอด)`] : []),
     ...(o.note ? [`หมายเหตุ : ${clean(o.note)}`] : []),
-    ...(o.payment_method === 'promptpay' ? ['', slip ? '(แนบหลักฐานโอนแล้ว)' : '(รอหลักฐานโอน)'] : []),
+    ...(o.payment_method === 'promptpay' ? ['', paid ? '(แนบหลักฐานโอนแล้ว)' : '(รอหลักฐานโอน)'] : []),
+    ...(webCard(o) ? ['', paid ? '(ชำระผ่าน Payso แล้ว)' : '(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก)'] : []),
   ].join('\n');
 }
 
@@ -47,10 +57,24 @@ export function adminMessage(job: Job, adminUrl: string): string | null {
     case 'order.placed':
       return o ? orderText(o, false) : null;
     case 'payment.slip_uploaded':
+    case 'payment.paid':
       return o ? orderText(o, true) : null;
+    case 'payment.review': {
+      if (!o) return null;
+      const p = event.payload;
+      return [
+        `⚠ เงินบัตรเข้า ต้องให้คนดู ${o.order_no} อย่าเพิ่งแพ็ก`,
+        `เหตุผล: ${REVIEW[String(p.reason)] ?? p.reason}`,
+        `รับจริง ${baht(Number(p.amount))} · ยอดตามลิงก์ ${baht(Number(p.expected))}`,
+        ...(p.other_no ? [`ออเดอร์ใหม่กว่าของเบอร์นี้: ${p.other_no} (${PAY[String(p.other_method)] ?? p.other_method} · ${ST[String(p.other_status)] ?? p.other_status}) ตัดสินก่อนส่ง`] : []),
+        link,
+      ].join('\n');
+    }
+    case 'payment.slow':
+      return o ? `⏳ ลูกค้าแจ้งว่าจ่ายบัตรแล้ว แต่ 10 นาทียังไม่พบเงิน ${o.order_no} ยอด ${baht(Number(event.payload.amount))}\nอย่าเพิ่งแพ็ก ระบบยังตรวจต่อให้เอง\n${link}` : null;
     case 'order.cancelled': {
       if (!o) return null;
-      const who = event.payload.by === 'customer' ? 'ลูกค้ายกเลิกเอง' : 'ยกเลิกออเดอร์';
+      const who = event.payload.by === 'customer' ? 'ลูกค้ายกเลิกเอง' : event.payload.by === 'system' ? 'ระบบยกเลิกให้' : 'ยกเลิกออเดอร์';
       return [
         `✖ ${who} ${o.order_no}${event.payload.reason ? `: ${event.payload.reason}` : ''} (คืนสต็อกแล้ว)`,
         ...(event.payload.refund ? [`💰 จ่ายเงินแล้ว ${baht(o.total)} ต้องคืนเงิน`, link] : []),
