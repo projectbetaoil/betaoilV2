@@ -72,7 +72,7 @@ export function adminMessage(job: Job, adminUrl: string): string | null {
       ].join('\n');
     }
     case 'payment.slow':
-      return o ? [`⏳ ${event.payload.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเปิดหน้า Payso แล้วกลับมาเช็กผล'} แต่ระบบไม่พบเงิน ${o.order_no} ยอด ${baht(Number(event.payload.amount))}`,
+      return o ? [`⏳ ${event.payload.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน ${o.order_no} ยอด ${baht(Number(event.payload.amount))}`,
         `เทียบในหน้า Payso รวมรายการ QR${event.payload.ref ? ` (เลข ${event.payload.ref})` : ''} อย่าเพิ่งแพ็ก`, 'พบเงิน = บันทึกเลขอ้างอิงในหลังบ้าน · ไม่พบ = ยกเลิกออเดอร์เอง ระบบจะไม่ยกเลิกให้', link].join('\n') : null;
     case 'order.cancelled': {
       if (!o) return null;

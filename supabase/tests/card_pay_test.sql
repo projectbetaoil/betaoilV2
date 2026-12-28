@@ -87,6 +87,13 @@ select public.customer_cancel_order('BO-CCCCB7', md5('BO-CCCCB7')::uuid, 'change
 select pg_temp.ok(public.pay_apply('BO-CCCCB7', '100000000016', 1790, 'paid') = 'review' and (pg_temp.o('BO-CCCCB7')).status = 'cancelled', 'review: paid after cancelling stays cancelled');
 select pg_temp.ok((public.order_public_view((pg_temp.o('BO-CCCCB7')).id) ->> 'can_refund')::boolean, 'review: the customer can ask for the refund');
 
+-- ลูกค้ายกเลิกเอง
+create temp table cstock as select pg_temp.boxes() as n;
+select pg_temp.opened('BO-CCCCG2', '100000000051'); select pg_temp.opened('BO-CCCCG3', '100000000052');
+select public.pay_apply('BO-CCCCG2', '100000000051', 1790, 'paid'); select public.pay_said('BO-CCCCG3', md5('BO-CCCCG3')::uuid);
+select pg_temp.ok((select bool_and(pg_temp.err(format($$select public.customer_cancel_order(%L, %L, 'changed_mind', null, 'x')$$, no, md5(no)::uuid)) = 'cannot_cancel') from unnest(array['BO-CCCCG2', 'BO-CCCCG3', 'BO-CCCCB2']) no) and pg_temp.boxes() = (select n - 8 from cstock), 'cancel: paid, said paid or under review = not by the customer, stock kept');
+select pg_temp.ok(not (public.order_public_view((pg_temp.o('BO-CCCCG3')).id) ->> 'can_cancel')::boolean and (public.order_public_view((pg_temp.o('BO-CCCCA4')).id) ->> 'can_cancel')::boolean, 'cancel: the button follows the same rule');
+
 -- ปิดเรื่อง
 select pg_temp.ok(pg_temp.err($$select public.admin_pay_resolve('BO-CCCCB2', 'accept')$$) = 'invalid_amount' and pg_temp.err($$select public.admin_pay_resolve('BO-CCCCB3', 'accept')$$) = 'invalid_transition', 'resolve: accept needs the exact amount and the right ref');
 select pg_temp.ok(pg_temp.err($$select public.admin_pay_resolve('BO-CCCCB6', 'refund')$$) = 'cancel_first', 'resolve: refund needs the order cancelled first');
@@ -139,20 +146,24 @@ select pg_temp.ok((pg_temp.o('BO-CCCCE3')).status = 'cancelled' and pg_temp.even
 select pg_temp.ok((pg_temp.o('BO-CCCCE4')).status = 'new' and (pg_temp.o('BO-CCCCE5')).status = 'new', 'sweep: COD and younger orders untouched');
 select pg_temp.ok(not public.pay_sweep() and pg_temp.boxes() = (select n + 4 from stock), 'sweep: again changes nothing');
 
--- ยกเลิกเองได้เมื่อถามได้ว่าไม่มีเงินหลังครบ 49 ชม. และลูกค้าไม่ได้บอกว่าจ่ายหรือกลับมาเช็กผล
-create or replace function pg_temp.old(p_no text, p_ref text) returns void language plpgsql as $$ begin perform pg_temp.opened(p_no, p_ref); update public.orders set created_at = now() - interval '50 hours' where order_no = p_no; update public.order_payments set expires_at = now() - interval '49 hours' where order_no = p_no; end $$;
-select pg_temp.old('BO-CCCCF2', '100000000041'); select pg_temp.old('BO-CCCCF3', '100000000042'); select pg_temp.old('BO-CCCCF4', '100000000043'); select pg_temp.old('BO-CCCCF5', '100000000044');
-select public.pay_none('BO-CCCCF3', now() - interval '2 hours');
-select public.pay_said('BO-CCCCF4', md5('BO-CCCCF4')::uuid); select public.pay_none('BO-CCCCF4', now());
+-- ยกเลิกเองเฉพาะใบที่ไม่เคยได้ลิงก์ และถามได้ว่าไม่มีเงินหลังครบ 49 ชม. · เคยได้ลิงก์ = แจ้งร้าน รอคนปิด
+create or replace function pg_temp.old(p_no text, p_ref text default null) returns void language plpgsql as $$ begin
+  if p_ref is null then perform pg_temp.mk(p_no); perform pg_temp.beg(p_no); else perform pg_temp.opened(p_no, p_ref); end if;
+  update public.orders set created_at = now() - interval '50 hours' where order_no = p_no; update public.order_payments set expires_at = now() - interval '49 hours' where order_no = p_no; end $$;
+create or replace function pg_temp.sweep() returns void language plpgsql as $$ begin while public.pay_sweep() loop null; end loop; end $$;
+select pg_temp.old('BO-CCCCF2'); select pg_temp.old('BO-CCCCF3'); select pg_temp.old('BO-CCCCF4', '100000000043'); select pg_temp.opened('BO-CCCCF5', '100000000044'); select pg_temp.opened('BO-CCCCF6', '100000000045');
+select public.pay_none('BO-CCCCF3', now() - interval '2 hours'); select public.pay_none('BO-CCCCF4', now());
 select public.pay_claim('BO-CCCCF5'); select public.pay_none('BO-CCCCF5', now());
-do $$ begin while public.pay_sweep() loop null; end loop; end $$;
+select public.pay_said('BO-CCCCF6', md5('BO-CCCCF6')::uuid);
+select pg_temp.sweep();
 select pg_temp.ok((pg_temp.o('BO-CCCCF2')).status = 'new' and (pg_temp.o('BO-CCCCF3')).status = 'new', 'sweep: never asked, or asked too early = not cancelled');
-select pg_temp.ok((pg_temp.o('BO-CCCCF4')).status = 'new' and (pg_temp.o('BO-CCCCF5')).status = 'new' and pg_temp.events('BO-CCCCF5', 'payment.slow') = 1, 'sweep: customer said paid or came back = a person decides');
-select pg_temp.ok(pg_temp.view('BO-CCCCF4') = 'checking' and pg_temp.beg('BO-CCCCF4') = 'checking' and pg_temp.view('BO-CCCCF5') = 'again', 'said: the customer is told the shop is checking, no link to pay twice');
-update public.order_payments set said_paid_at = now() - interval '11 minutes' where order_no = 'BO-CCCCF4'; select public.pay_none('BO-CCCCF2', now());
-do $$ begin while public.pay_sweep() loop null; end loop; end $$;
-select pg_temp.ok(pg_temp.events('BO-CCCCF4', 'payment.slow') = 1 and (pg_temp.o('BO-CCCCF4')).status = 'new' and (pg_temp.o('BO-CCCCF2')).status = 'cancelled', 'sweep: said = one alert, never cancelled; asked and no money = cancelled');
-select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCF4', 'paid', '100000000043')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCF5', 'cancelled')$$) is null, 'sweep: a person closes it by recording the money or cancelling');
+select pg_temp.ok((pg_temp.o('BO-CCCCF4')).status = 'new' and pg_temp.events('BO-CCCCF4', 'payment.slow') = 1 and pg_temp.view('BO-CCCCF4') = 'again', 'sweep: had a link, no money after 49 hours = one alert, a person cancels');
+select pg_temp.ok(pg_temp.events('BO-CCCCF5', 'payment.slow') = 0 and pg_temp.events('BO-CCCCF6', 'payment.slow') = 0, 'sweep: only looked = no alert yet; said a moment ago = the running check answers first');
+update public.order_payments set said_paid_at = now() - interval '31 seconds' where order_no = 'BO-CCCCF6'; select public.pay_none('BO-CCCCF2', now());
+select pg_temp.sweep(); select pg_temp.sweep();
+select pg_temp.ok(pg_temp.events('BO-CCCCF6', 'payment.slow') = 1 and pg_temp.events('BO-CCCCF4', 'payment.slow') = 1 and (pg_temp.o('BO-CCCCF2')).status = 'cancelled', 'sweep: said paid = alerted on the next run, once; never had a link and no money = cancelled');
+select pg_temp.ok(pg_temp.view('BO-CCCCF6') = 'checking' and pg_temp.beg('BO-CCCCF6') = 'checking', 'said: the customer is told the shop is checking, no link to pay twice');
+select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCF4', 'paid', '100000000043')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCF6', 'cancelled')$$) is null, 'sweep: a person closes it by recording the money or cancelling');
 
 -- สิทธิ์
 select pg_temp.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace, unnest(array['anon', 'authenticated']) r

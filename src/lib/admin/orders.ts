@@ -11,7 +11,7 @@ type Detail = Row & { subtotal: number; shipping_fee: number; cod_fee: number; d
   items: { label: string; qty: number; unit_price: number; line_total: number }[]; events: { type: string; payload: Record<string, unknown>; actor: string; at: string }[]; next: string[] };
 
 // ใบจ่ายบัตรของออเดอร์บัตรในเว็บ (supabase/migrations/20261228120000_card_pay.sql)
-type CardPayment = { state: string; said_paid_at: string | null; back_at: string | null; ref: string | null; amount: number; got_ref: string | null; got_amount: number | null; conflict: { ref: string; amount: number; verdict: string } | null; reason: string | null; resolution: string | null; expires_at: string };
+type CardPayment = { state: string; said_paid_at: string | null; slow_sent_at: string | null; ref: string | null; amount: number; got_ref: string | null; got_amount: number | null; conflict: { ref: string; amount: number; verdict: string } | null; reason: string | null; resolution: string | null; expires_at: string };
 const CARD_ST: Record<string, string> = { creating: 'กำลังสร้างลิงก์', open: 'ส่งลิงก์แล้ว รอเงิน', failed: 'สร้างลิงก์ไม่สำเร็จ', paid: 'Payso ยืนยันว่าได้รับเงินแล้ว', review: 'ต้องให้คนดู' };
 const CARD_WHY: Record<string, string> = {
   ref: 'เลขอ้างอิงไม่ตรงกับลิงก์', merchant: 'เงินเข้าร้านอื่น', amount: 'ยอดที่จ่ายไม่ตรงกับลิงก์', unissued: 'จ่ายผ่านลิงก์ที่ไม่ได้ส่งให้ลูกค้า', total: 'ร้านแก้ยอดหลังออกลิงก์',
@@ -30,7 +30,7 @@ const EVT: Record<string, (p: Record<string, unknown>) => string> = {
   'payment.updated': (p) => `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}${p.payso_ref ? ` · เลข Payso ${p.payso_ref}` : ''}`,
   'payment.paid': (p) => `เงิน Payso เข้า ${baht(Number(p.amount))} · เลข Payso ${p.ref}`,
   'payment.review': (p) => `เงิน Payso เข้า ${baht(Number(p.amount))} ต้องให้คนดู: ${CARD_WHY[String(p.reason)] ?? p.reason}${p.other_no ? ` · ออเดอร์อีกใบ ${p.other_no}` : ''}`,
-  'payment.slow': (p) => `${p.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้ากลับมาเช็กผล'} แต่ยังไม่พบเงิน`,
+  'payment.slow': (p) => `${p.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ครบ 49 ชม. แล้ว'} แต่ยังไม่พบเงิน`,
   'payment.resolved': (p) => (p.action === 'accept' ? 'ปิดเรื่องเงิน Payso: รับเงิน' : 'ปิดเรื่องเงิน Payso: คืนเงินแล้ว'),
   'payment.slip_uploaded': () => 'ลูกค้าแนบสลิป',
   'shipment.failed': (p) => `ขนส่งส่งไม่สำเร็จ ${p.carrier ?? ''} ${p.tracking_no ?? ''}`,
@@ -229,9 +229,9 @@ const drawDetail = () => {
   const pay = h('div', { class: 'pay' }, h('span', {}, `${PAY[o.payment_method] ?? o.payment_method} · `, h('b', { class: o.payment_status === 'paid' ? 'paid' : undefined }, PAYST[o.payment_status] ?? o.payment_status)));
   const webCard = isWebCard(o);
   // ลูกค้าอาจจ่ายด้วยวิธีที่ระบบมองไม่เห็น เช่น QR: ต้องมีคนเทียบ ระบบไม่ยกเลิกให้
-  const unseen = webCard && curCard?.state === 'open' && o.payment_status === 'unpaid' && !!(curCard.said_paid_at || curCard.back_at);
+  const unseen = webCard && curCard?.state === 'open' && o.payment_status === 'unpaid' && !!(curCard.said_paid_at || curCard.slow_sent_at);
   if (webCard) pay.append(h('p', { class: unseen || (curCard?.state === 'review' && !curCard.resolution) ? 'warn' : undefined }, curCard
-    ? `${unseen ? `${curCard.said_paid_at ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้ากลับมาเช็กผล'} แต่ระบบไม่พบเงิน เทียบในหน้า Payso รวมรายการ QR · พบ = บันทึกเลข ไม่พบ = ยกเลิกออเดอร์` : CARD_ST[curCard.state] ?? curCard.state}${curCard.reason ? `: ${CARD_WHY[curCard.reason] ?? curCard.reason}` : ''}${curCard.got_amount != null ? ` · รับจริง ${baht(curCard.got_amount)}` : ` · ยอดตามลิงก์ ${baht(curCard.amount)}`}${curCard.got_ref ?? curCard.ref ? ` · เลข Payso ${curCard.got_ref ?? curCard.ref}` : ''}${curCard.conflict ? ` · ผลล่าสุด ${baht(curCard.conflict.amount)} เลข ${curCard.conflict.ref}` : ''}${curCard.resolution ? ` · ปิดเรื่องแล้ว (${curCard.resolution === 'accept' ? 'รับเงิน' : 'คืนเงินแล้ว'})` : ''}`
+    ? `${unseen ? `${curCard.said_paid_at ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน เทียบในหน้า Payso รวมรายการ QR · พบ = บันทึกเลข ไม่พบ = ยกเลิกออเดอร์` : CARD_ST[curCard.state] ?? curCard.state}${curCard.reason ? `: ${CARD_WHY[curCard.reason] ?? curCard.reason}` : ''}${curCard.got_amount != null ? ` · รับจริง ${baht(curCard.got_amount)}` : ` · ยอดตามลิงก์ ${baht(curCard.amount)}`}${curCard.got_ref ?? curCard.ref ? ` · เลข Payso ${curCard.got_ref ?? curCard.ref}` : ''}${curCard.conflict ? ` · ผลล่าสุด ${baht(curCard.conflict.amount)} เลข ${curCard.conflict.ref}` : ''}${curCard.resolution ? ` · ปิดเรื่องแล้ว (${curCard.resolution === 'accept' ? 'รับเงิน' : 'คืนเงินแล้ว'})` : ''}`
     : 'ลูกค้ายังไม่ได้เปิดหน้าจ่ายเงิน'));
   if (webCard && curCard?.state === 'review' && !curCard.resolution) {
     // ต้องปิดเรื่องก่อน จึงจะแพ็กหรือบันทึกจ่ายเองได้ (ฐานข้อมูลบังคับ)

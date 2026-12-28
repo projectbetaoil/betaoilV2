@@ -7,7 +7,7 @@
 --       เงินที่ gateway ยืนยันแล้ว (order_payments.got_amount) คนย้อนหรือเขียนทับไม่ได้ เลิกได้ทางเดียวคือยกเลิกออเดอร์แล้วคืนเงิน
 --       เลขอ้างอิง 1 เลข = 1 ออเดอร์ จองที่ payso_refs ที่เดียว ทั้งที่คนกรอกและที่ระบบได้รับ
 --       ยกเลิกเองได้เฉพาะใบที่ถาม gateway สำเร็จหลังครบกำหนดแล้วว่าไม่มีเงิน (none_at) ถามไม่ได้ = ไม่ยกเลิก
---       และลูกค้าไม่ได้แจ้งว่าจ่ายแล้วหรือกลับมาเช็กผล (หน้า gateway อาจมีวิธีจ่ายที่ตัวตรวจมองไม่เห็น) มี = แจ้งร้าน รอคนบันทึกจ่ายหรือยกเลิกเอง
+--       เคยได้ลิงก์แล้ว = ไม่ยกเลิกเอง (หน้า gateway อาจมีวิธีจ่ายที่ตัวตรวจมองไม่เห็น) แจ้งร้าน รอคนบันทึกจ่ายหรือยกเลิก
 --       ทุกคำสั่งล็อกแถว orders → order_payments → payso_refs ตามลำดับนี้เสมอ
 -- ลำดับขึ้นระบบ: ไฟล์นี้ → Edge Function order-worker → chat-pay → หน้าเว็บ → เปิด card_enabled
 -- ถอย: update public.shop_settings set card_enabled = false where id;  (ตัวตรวจเงินยังทำงานต่อ)
@@ -27,7 +27,7 @@ create table public.order_payments (
   expires_at timestamptz not null default now() + interval '60 minutes',   -- ใช้แสดงผลเท่านั้น ไม่ใช้ตัดสินเรื่องเงิน
   next_check_at timestamptz not null default now() + interval '1 minute',
   last_check_at timestamptz,
-  said_paid_at timestamptz, back_at timestamptz, slow_sent_at timestamptz,   -- ลูกค้ากดว่าจ่ายแล้ว / กลับมาหน้าสถานะหลังได้ลิงก์ / แจ้งร้านแล้ว
+  said_paid_at timestamptz, slow_sent_at timestamptz,                      -- ลูกค้ากดว่าจ่ายแล้ว / แจ้งร้านว่าไม่พบเงินแล้ว
   none_at timestamptz,                                                     -- เริ่มถามครั้งล่าสุดที่ gateway ตอบได้ว่ายังไม่มีเงิน
   got_ref text, got_amount numeric(12, 2), got_verdict text,               -- เงินที่ gateway ยืนยันครั้งแรก ไม่เขียนทับ
   conflict jsonb,                                                          -- ผลล่าสุดที่ขัดกับครั้งแรก
@@ -108,8 +108,7 @@ begin
                else p.order_no = p_order_no and (p.last_check_at is null or p.last_check_at < now() - interval '5 seconds') end
     order by p.next_check_at limit 10 for update skip locked
   ), upd as (
-    update public.order_payments p set last_check_at = now(), next_check_at = now() + interval '50 seconds',
-      back_at = case when p_order_no is not null and p.state = 'open' then coalesce(p.back_at, now()) else p.back_at end
+    update public.order_payments p set last_check_at = now(), next_check_at = now() + interval '50 seconds'
     from due where p.order_id = due.order_id returning p.order_no
   ) select coalesce(jsonb_agg(jsonb_build_object('no', upd.order_no, 'at', now())), '[]'::jsonb) into v from upd;
   return v;
@@ -169,13 +168,22 @@ end $$;
 
 -- 5) ลูกค้ากด "จ่ายแล้ว"
 create function public.pay_said(p_order_no text, p_token uuid) returns void
-language sql security definer set search_path = '' as $$
-  update public.order_payments p set said_paid_at = now(), slow_sent_at = null from public.orders o
-   where o.id = p.order_id and o.order_no = upper(btrim(p_order_no)) and o.public_token = p_token
-     and p.state = 'open' and p.said_paid_at is null $$;
+language plpgsql security definer set search_path = '' as $$
+declare o public.orders;
+begin
+  select * into o from public.orders where order_no = upper(btrim(p_order_no)) and public_token = p_token for update;
+  update public.order_payments set said_paid_at = now(), slow_sent_at = null
+   where order_id = o.id and state = 'open' and said_paid_at is null;
+end $$;
+-- ของเดิม + ออเดอร์บัตรของเว็บที่เงินเข้าแล้ว รอคนดู หรือลูกค้าแจ้งว่าจ่ายแล้ว: ลูกค้ายกเลิกเองไม่ได้ (ใช้ทั้งตอนแสดงปุ่มและตอนยกเลิกจริง)
+create or replace function public.can_customer_cancel(o public.orders)
+returns boolean language sql stable set search_path = ''
+as $$ select o.status in ('new', 'confirmed') and not (o.channel = 'web' and o.payment_method = 'card' and (o.payment_status = 'paid'
+  or exists (select 1 from public.order_payments p where p.order_id = o.id and (p.state in ('paid', 'review') or p.said_paid_at is not null)))) $$;
 
 -- 6) งานกวาด: 1 ครั้งที่เรียก = 1 ออเดอร์ = 1 transaction · ล็อก orders ก่อนใบจ่ายเสมอ (ลำดับเดียวกับ pay_apply) · worker เรียกซ้ำจนได้ false ไม่เกิน 20 ครั้งต่อนาที
---    ก) กด "จ่ายแล้ว" 10 นาที หรือกลับมาเช็กผลจนลิงก์หมดอายุ แล้วยังไม่พบเงิน = แจ้งร้าน อย่างละครั้ง  ข) ไม่จ่ายใน 49 ชม. = ยกเลิกและคืนสต็อกด้วยขั้นตอนเดิม
+--    ก) เคยได้ลิงก์ ไม่พบเงิน: กด "จ่ายแล้ว" = แจ้งร้านรอบถัดไป (รอ 30 วินาทีให้คำถามที่ค้างอยู่ตอบก่อน) · ไม่ได้กด = แจ้งเมื่อครบ 49 ชม. · ไม่ยกเลิกเอง
+--    ข) ไม่เคยได้ลิงก์ ไม่จ่ายใน 49 ชม. = ยกเลิกและคืนสต็อกด้วยขั้นตอนเดิม
 --       มีใบจ่ายแล้ว ต้องมีคำตอบ "ไม่มีเงิน" ที่เริ่มถามหลังครบ 49 ชม. (ลิงก์ออกได้ถึง 25 ชม. จึงหมดอายุไปแล้วแน่นอน)
 create function public.pay_sweep() returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -184,21 +192,21 @@ begin
   select x.* into o from public.orders x
    where x.channel = 'web' and x.payment_method = 'card' and (
      (x.payment_status = 'unpaid' and exists (select 1 from public.order_payments p where p.order_id = x.id and p.state = 'open' and p.slow_sent_at is null
-       and (p.said_paid_at < now() - interval '10 minutes' or (p.back_at is not null and p.expires_at < now()))))
+       and (p.said_paid_at < now() - interval '30 seconds' or x.created_at < now() - interval '49 hours')))
      or (x.payment_status = 'unpaid' and x.status in ('new', 'confirmed') and x.created_at < now() - interval '49 hours'
          and not exists (select 1 from public.order_payments p where p.order_id = x.id
-           and (p.state in ('paid', 'review') or p.said_paid_at is not null or p.back_at is not null or p.none_at is null or p.none_at < x.created_at + interval '49 hours'))))
+           and (p.state in ('open', 'paid', 'review') or p.none_at is null or p.none_at < x.created_at + interval '49 hours'))))
    order by x.id limit 1 for update of x skip locked;
   if not found then return false; end if;
   -- อ่านใบจ่ายใหม่หลังล็อกออเดอร์แล้ว: เงินอาจเพิ่งเข้า
   select * into a from public.order_payments where order_id = o.id for update;
   if o.payment_status = 'unpaid' and a.state = 'open' and a.slow_sent_at is null
-     and (a.said_paid_at < now() - interval '10 minutes' or (a.back_at is not null and a.expires_at < now())) then
+     and (a.said_paid_at < now() - interval '30 seconds' or o.created_at < now() - interval '49 hours') then
     update public.order_payments set slow_sent_at = now() where order_id = o.id;
     perform public.emit_event(o.id, 'payment.slow', jsonb_build_object('ref', a.ref, 'amount', a.amount, 'said', a.said_paid_at is not null), 'system');
   end if;
   if o.payment_status = 'unpaid' and o.status in ('new', 'confirmed') and o.created_at < now() - interval '49 hours'
-     and (a.order_id is null or (a.state not in ('paid', 'review') and a.said_paid_at is null and a.back_at is null and a.none_at >= o.created_at + interval '49 hours')) then
+     and (a.order_id is null or (a.state not in ('open', 'paid', 'review') and a.none_at >= o.created_at + interval '49 hours')) then
     update public.orders set status = 'cancelled', cancelled_at = now(), cancel_reason = 'ไม่ได้ชำระเงินภายใน 48 ชม.' where id = o.id;
     perform public.release_stock(o.id, 'system');
     perform public.emit_event(o.id, 'order.status_changed', jsonb_build_object('to', 'cancelled', 'auto', true), 'system');

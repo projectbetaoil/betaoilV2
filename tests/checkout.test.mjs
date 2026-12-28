@@ -545,7 +545,10 @@ test('บัตร: สั่งใหม่ได้จำนวนเท่า
   assert.equal(page.url(), url);
   await again.click(); await page.waitForURL('**/checkout/');
   assert.deepEqual((await cartOf(page)).map((l) => [l.sku, l.qty]), [[SKU, 1], ['beta-oil:4', 2]]);
-  await page.goto(url); await page.locator('[data-cpay-said]').click();
+  await page.goto(url);
+  const told = page.locator('[data-cpay-said]', { hasText: 'จ่ายไปแล้ว แจ้งร้าน' }); await told.waitFor();
+  assert.equal(await told.evaluate((e) => e.classList.contains('btn')), false, 'a small link, not a second button');
+  await told.click();
   await page.locator('[data-cpay-h]', { hasText: 'ร้านกำลังเช็ก' }).waitFor();
-  assert.equal(await again.isVisible(), false);
+  assert.equal(await again.isVisible(), false); assert.equal(await page.locator('[data-cpay-said]').isVisible(), false);
 });

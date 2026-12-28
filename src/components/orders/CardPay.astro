@@ -3,14 +3,12 @@
 // สถานะเงินมาจากฐานข้อมูลที่เดียว (pay_view ใน supabase/migrations/20261228120000_card_pay.sql) ผ่าน Edge Function chat-pay
 // หน้าจ่ายเงินเปิดแท็บใหม่ หน้านี้จึงรอผลอยู่ ลูกค้าปิดแท็บนั้นแล้วเห็นผลทันที
 import Icon from '@/components/ui/Icon.astro';
-import { useLang } from '@/i18n';
-const { t } = useLang(Astro);
 ---
 <section class="cpay" data-cpay hidden aria-labelledby="cpay-h">
   <p class="h" id="cpay-h" data-cpay-h role="status"></p>
   <p class="s" data-cpay-s></p>
   <button type="button" class="btn buy go" data-cpay-go><Icon name="credit-card" size={20} /><span data-cpay-gt></span></button>
-  <button type="button" class="btn ghost go" data-cpay-said>{t('จ่ายแล้ว เช็กผล', 'I have paid, check now')}</button>
+  <button type="button" class="btn ghost go" data-cpay-said></button>
   <p class="m" data-cpay-m role="status" aria-live="polite"></p>
 </section>
 
@@ -52,6 +50,10 @@ const { t } = useLang(Astro);
       q('[data-cpay-h]').textContent = txt[0]; q('[data-cpay-s]').textContent = txt[1];
       go.hidden = !txt[2]; q('[data-cpay-gt]').textContent = txt[2] ? `${txt[2]}${state === 'again' ? '' : ` ${cur!.totalText}`}` : '';
       said.hidden = !(state === 'waiting' || (state === 'again' && sent));
+      // ลิงก์หมดอายุ: สั่งใหม่เป็นปุ่มหลัก คนที่จ่ายไปแล้วใช้ลิงก์เล็ก
+      const small = state === 'again';
+      said.textContent = small ? tx('จ่ายไปแล้ว แจ้งร้าน', 'Already paid? Tell the store') : tx('จ่ายแล้ว เช็กผล', 'I have paid, check now');
+      said.className = small ? 'told' : 'btn ghost go';
       go.disabled = said.disabled = busy;
     };
     const plan = () => {
@@ -62,7 +64,7 @@ const { t } = useLang(Astro);
       if ((s === 'waiting' && state !== 'waiting') || (s === 'checking' && state !== 'checking')) since = Date.now();
       const news = state !== null && s !== state;
       state = s;
-      if (news && s !== 'waiting' && s !== 'checking') { say(); void syncAll(isEn() ? 'en' : 'th'); } // ป้าย "ชำระแล้ว" ในหน้าเดียวกันขึ้นตาม
+      if (news && s !== 'waiting') { say(); void syncAll(isEn() ? 'en' : 'th'); } // ป้าย "ชำระแล้ว" และปุ่มยกเลิกในหน้าเดียวกันเปลี่ยนตาม
     };
     /** ถามเซิร์ฟเวอร์ แล้ววาดผลเฉพาะเมื่อยังเปิดออเดอร์เดิมอยู่ */
     const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
@@ -144,6 +146,7 @@ const { t } = useLang(Astro);
   .s { margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: #5d574c; }
   .go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 12px; }
   .go:disabled { opacity: .6; cursor: progress; }
+  .told { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: none; color: #5d574c; font: inherit; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .m { margin: 10px 0 0; font-size: 16px; color: #5d574c; }
   .m:empty { display: none; }
   .m.bad { color: #a13b25; }

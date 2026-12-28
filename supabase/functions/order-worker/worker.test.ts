@@ -133,6 +133,7 @@ test('web card order: waiting, paid, needs a person, slow (LINE card orders keep
   assert.equal(/สมชาย|0812345678|รามคำแหง/.test(r + say('payment.slow', { amount: 1790 })), false, 'no customer details');
   assert.match(say('payment.review', { reason: 'ref_used', other_no: 'BO-CCCCC2' }), /ออเดอร์ที่ใช้เลขนี้อยู่: BO-CCCCC2/);
   assert.match(say('payment.slow', { amount: 1790, said: true, ref: '100000000001' }), /ลูกค้าแจ้งว่าจ่ายแล้ว[\s\S]*QR[\s\S]*ระบบจะไม่ยกเลิกให้/);
+  assert.match(say('payment.slow', { amount: 1790, said: false }), /ครบ 49 ชม\. แล้ว แต่ระบบไม่พบเงิน/);
   assert.match(say('order.cancelled', { by: 'system', reason: 'ไม่ได้ชำระ' }), /ระบบยกเลิกให้/);
 });
 
