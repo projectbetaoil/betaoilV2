@@ -45,6 +45,11 @@ export const layLaterScript = "try{var n=performance.getEntriesByType('navigatio
 // รันในหัวเอกสาร ตอนที่ยังไม่มีอะไรให้จัดวาง จึงไม่ทำให้หน้าค้าง · 56/103/115 = ความสูงหัวเว็บ (ค่าเดียวกับ --hdr ใน OpeningScene.astro)
 export const tallScript = "(function(){var w=innerWidth;document.documentElement.classList.toggle('tall',w/Math.max(440,innerHeight-(w<720?56:w<1024?103:115))<=1.28)})()";
 
+// ภาพที่โหลดไม่สำเร็จ (เน็ตหลุดชั่วครู่ หรือเซิร์ฟเวอร์ปฏิเสธบางไฟล์): ขอใหม่เอง 3 ครั้ง ห่างกัน 1.2 / 5 / 15 วิ
+// Safari จำความล้มเหลวของที่อยู่ภาพนั้นไว้ทั้งหน้า ภาพเดียวกันทุกจุดจึงว่าง (กล่องเบต้าออยล์หายใน /body/3d/ บน iPhone 28 ธ.ค. 2569) ต้องเปลี่ยนที่อยู่ (?r=1) จึงจะขอใหม่จริง
+// อยู่ในหัวเอกสารเพื่อรับทุกภาพตั้งแต่ภาพแรก · data-r = ครั้งที่ลองแล้ว
+export const imgRetryScript = "(function(){var W=[1200,5000,15e3],D=document;function u(el,a,n){var v=el.getAttribute(a);if(v)el.setAttribute(a,v.replace(/(\\/images\\/[^\\s,?#]+)(\\?r=\\d)?/g,'$1?r='+n))}D.addEventListener('error',function(e){var t=e.target,n,s,p;if(t.tagName!=='IMG'||(n=+t.getAttribute('data-r')||0)>=W.length)return;s=t.getAttribute('src');if(!s||s.indexOf('/images/')<0)return;t.setAttribute('data-r',n+1);setTimeout(function(){if(t.getAttribute('src')!==s)return;p=t.parentNode;if(p&&p.tagName==='PICTURE')[].forEach.call(p.querySelectorAll('source'),function(x){u(x,'srcset',n+1)});u(t,'srcset',n+1);u(t,'src',n+1)},W[n])},true);D.addEventListener('load',function(e){var t=e.target;if(t.tagName==='IMG'&&t.hasAttribute('data-r')){t.removeAttribute('data-r');if(t.style.visibility==='hidden')t.style.visibility=''}},true)})()";
+
 // ภาพเบลอระหว่างรอโหลด (ดู src/lib/blur-images.mjs): ภาพจริงมาถึงแล้วเอาภาพเบลอที่อยู่ข้างหลังออก · อยู่ในหัวเอกสารเพื่อรับทุกภาพตั้งแต่ภาพแรก
 export const blurScript = "document.documentElement.classList.add('lq');document.addEventListener('load',function(e){var t=e.target;if(t.tagName==='IMG'&&t.hasAttribute('data-lq'))t.removeAttribute('data-lq')},true)";
 
@@ -52,4 +57,4 @@ export const blurScript = "document.documentElement.classList.add('lq');document
 export const bodyPrefetchScript = "(function(){var d=0;function w(e){if(d)return;var a=e.target&&e.target.closest&&e.target.closest('a[href^=\"/body/3d/\"]');if(!a)return;var c=navigator.connection;if(c&&c.saveData)return;d=1;var l=document.createElement('link');l.rel='prefetch';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);}document.addEventListener('pointerdown',w,{passive:true});document.addEventListener('pointerover',function(e){if(e.pointerType==='mouse')w(e);},{passive:true});})();";
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, blurScript, bodyPrefetchScript].map(sha);
+export const inlineScriptHashes = [oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript].map(sha);
