@@ -158,3 +158,56 @@ test('ส่งทาง LINE แล้วระบบยังล่ม: ตะ
   await submit(page); await placed(page);
   assert.equal(new Set(calls.map((c) => c.idempotency_key)).size, 1);
 });
+
+test('ตะกร้าไม่มีแถวค่าจัดส่ง และหน้าจัดส่งไม่มีช่องอีเมล/ปักหมุด', async (t) => {
+  const { page } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  assert.equal(await page.locator('[name=email], [data-am-open], [data-am-sheet]').count(), 0);
+  assert.equal(await page.getByText('ไม่ต้องสมัครสมาชิก กรอกแค่ข้อมูลสำหรับส่งของ').count(), 0);
+  await page.goto(`${base}/products/beta-oil/`);
+  await page.evaluate(() => document.querySelector('[data-cart-open]').click());
+  await page.locator('[data-sum-total]').waitFor();
+  assert.equal(await page.locator('[data-sum-ship-row]').isVisible(), false);
+});
+
+const typeZip = async (page, zip) => { await page.locator('#f-dist-btn').waitFor(); await page.locator('#f-zip').fill(''); await page.locator('#f-zip').pressSequentially(zip); };
+const names = (page) => page.locator('[data-pk-list] button[data-v]').evaluateAll((b) => b.map((x) => x.dataset.v));
+const val = (page, n) => page.locator(`[name=${n}]`).inputValue();
+
+test('รหัสไปรษณีย์กรองเขตและแขวง และกดดูทั้งหมดได้', async (t) => {
+  const { page } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  await typeZip(page, '10310');
+  assert.equal(await val(page, 'province'), 'กรุงเทพมหานคร');
+  await page.locator('#f-dist-btn').click();
+  assert.deepEqual(await names(page), ['วังทองหลาง', 'ห้วยขวาง']);
+  await page.locator('[data-pk-list] [data-all]').click();
+  assert.equal((await names(page)).length, 50);
+  await page.locator('[data-pk-close]').click();
+  await page.locator('#f-dist-btn').click();
+  await page.locator('[data-pk-list] button', { hasText: 'ห้วยขวาง' }).click();
+  assert.deepEqual(await names(page), ['บางกะปิ', 'สามเสนนอก', 'ห้วยขวาง']);
+  await page.locator('[data-pk-list] button', { hasText: 'บางกะปิ' }).click();
+  assert.equal(await val(page, 'subdistrict'), 'บางกะปิ');
+  assert.equal(await val(page, 'postcode'), '10310');
+});
+
+test('รหัสที่มีอำเภอเดียวเลือกให้เลย และเปลี่ยนรหัสแล้วอำเภอเดิมไม่ค้าง', async (t) => {
+  const { page } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  await typeZip(page, '50200');
+  await page.waitForFunction(() => document.querySelector('[name=district]').value === 'เมืองเชียงใหม่');
+  await typeZip(page, '10310');
+  await page.waitForFunction(() => document.querySelector('[name=province]').value === 'กรุงเทพมหานคร' && !document.querySelector('[name=district]').value);
+});
+
+test('รหัสคาบเกี่ยว 2 จังหวัด: เลือกอำเภอแล้วจังหวัดเปลี่ยนตาม · รหัสที่ไม่รู้จักเลือกเองได้ทั้งจังหวัด', async (t) => {
+  const { page } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  await typeZip(page, '13240');
+  assert.equal(await val(page, 'province'), 'พระนครศรีอยุธยา');
+  await page.locator('#f-dist-btn').click();
+  await page.locator('[data-pk-list] button[data-p="ลพบุรี"]').first().click();
+  assert.equal(await val(page, 'province'), 'ลพบุรี');
+  await page.locator('[data-pk-close]').click();
+  await typeZip(page, '10999');
+  assert.equal(await val(page, 'province'), 'กรุงเทพมหานคร');
+  await page.locator('#f-dist-btn').click();
+  assert.equal((await names(page)).length, 50);
+});

@@ -11,9 +11,8 @@ import { depotButtons } from '@/lib/depotButton';
 import { track, itemOf } from '@/lib/track';
 import { provinceNameEn } from '@/i18n/provinces-en';
 import { newId, save as saveOrder, update as updateOrder, find as findOrder } from '@/lib/orders';
-import { token as authToken, signedIn, email as authEmail } from '@/lib/auth';
-import { byZip, inDistrict, load as loadPlaces, match as matchPlace, type Place } from '@/lib/thaiAddress';
-import type { Picked } from '@/scenes/addressMap';
+import { token as authToken, signedIn } from '@/lib/auth';
+import { byZip, load as loadPlaces, type Place } from '@/lib/thaiAddress';
 import { thumb } from '@/lib/thumb';
 const EN = isEn();
 
@@ -78,7 +77,6 @@ const digits = (s: string) => s.replace(/\D/g, '');
 const rules: [name: string, errId: string, check: (v: string, el: HTMLInputElement) => string][] = [
   ['name', 'e-name', (v) => (v.trim().length >= 2 ? '' : tx('กรุณากรอกชื่อ-นามสกุล', 'Please enter your full name'))],
   ['phone', 'e-tel', (v) => (telOk(v) ? '' : v ? tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai mobile number, e.g. 081-234-5678') : tx('กรุณากรอกเบอร์มือถือ', 'Please enter your mobile number'))],
-  ['email', 'e-email', (v) => (!v.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()) ? '' : tx('อีเมลไม่ถูกต้อง', 'Invalid email address'))],
   ['address', 'e-addr', (v) => (v.trim().length >= 5 ? '' : tx('กรุณากรอกบ้านเลขที่และถนน', 'Please enter your house number and road'))],
   ['postcode', 'e-zip', (v) => (/^[1-9]\d{4}$/.test(v.trim()) ? '' : tx('รหัสไปรษณีย์ 5 หลัก', 'Postcode must be 5 digits'))],
   ['province', 'e-prov', (v) => (v ? '' : tx('กรุณาเลือกจังหวัด', 'Please choose a province'))],
@@ -97,7 +95,7 @@ const check = (name: string) => {
 };
 bindTel(F('phone'));
 const touched = new Set<string>();
-form.addEventListener('focusout', (e) => { const n = (e.target as HTMLInputElement).name; if (n && n !== 'email' || (e.target as HTMLInputElement).value) { touched.add(n); check(n); } });
+form.addEventListener('focusout', (e) => { const n = (e.target as HTMLInputElement).name; if (n) { touched.add(n); check(n); } });
 form.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
   if (el.name === 'postcode') {
@@ -171,16 +169,27 @@ const fillPlace = (p: Pick<Place, 'subdistrict' | 'district' | 'province'>, zip?
 const zipBox = q('[data-zip-pick]');
 const zipList = q('[data-zip-list]');
 let zipSeq = 0;
-const onZip = async (zip: string) => {
+const onZip = async (zip: string, typed: boolean) => {
   const id = ++zipSeq;
   if (!/^\d{5}$/.test(zip)) { zipBox.hidden = true; return; }
-  let hits: Place[];
-  try { hits = await byZip(zip); } catch { return; }
+  let all: Place[], hits: Place[];
+  try { all = await loadPlaces(); hits = await byZip(zip); } catch { return; }
   if (id !== zipSeq) return;
-  const sub = F('subdistrict').value.trim(), dist = F('district').value.trim();
+  if (!hits.length) { zipBox.hidden = true; return; } // ไม่รู้จักรหัสนี้: เลือกเองจากรายการทั้งจังหวัด
+  const val = (n: string) => F(n).value.trim();
+  // ลูกค้าพิมพ์รหัสเอง: รหัสเป็นตัวกำหนดพื้นที่ จังหวัด/อำเภอ/ตำบลเดิมที่อยู่นอกรหัสนี้ล้างออก
+  // (ชื่อที่ลูกค้าพิมพ์เองซึ่งไม่มีในฐานข้อมูล และที่อยู่ที่บัญชีเติมให้ ไม่แตะ)
+  if (typed) {
+    const provs = new Set(hits.map((h) => h.province));
+    if (provs.size === 1) setField('province', hits[0].province);
+    const known = (f: (p: Place) => boolean) => all.some((p) => p.province === sel.value && f(p));
+    if (!hits.some((h) => h.district === val('district')) && known((p) => p.district === val('district'))) { F('district').value = ''; F('subdistrict').value = ''; }
+    else if (!hits.some((h) => h.district === val('district') && h.subdistrict === val('subdistrict')) && known((p) => p.district === val('district') && p.subdistrict === val('subdistrict'))) F('subdistrict').value = '';
+    syncPick();
+  }
   // ช่องที่กรอกไว้ตรงกับรหัสนี้อยู่แล้ว ไม่ต้องถาม
-  if (!hits.length || hits.some((h) => h.subdistrict === sub && h.district === dist)) { zipBox.hidden = true; return; }
-  if (hits.length === 1) { fillPlace(hits[0]); zipBox.hidden = true; return; }
+  if (hits.some((h) => h.subdistrict === val('subdistrict') && h.district === val('district'))) { zipBox.hidden = true; return; }
+  if (hits.length === 1) { if (typed) fillPlace(hits[0]); zipBox.hidden = true; return; }
   if (new Set(hits.map((h) => h.district)).size === 1) setField('district', hits[0].district, false);
   showChoices(hits, tx('รหัสนี้มีหลายตำบล แตะเลือกของคุณ', 'This postcode covers several subdistricts. Tap yours:'));
 };
@@ -193,7 +202,6 @@ function showChoices(hits: Place[], title: string) {
     b.addEventListener('click', () => {
       const z = F('postcode').value.trim();
       fillPlace(h, h.zips.includes(z) ? null : h.zips[0]); zipBox.hidden = true;
-      if (pin) refreshDone();
       if (!F('address').value.trim()) F('address').focus();
     });
     li.append(b); return li;
@@ -201,11 +209,11 @@ function showChoices(hits: Place[], title: string) {
   zipBox.hidden = !hits.length;
 }
 // ฟังที่ฟอร์ม (หลังตัวเติมจังหวัดจากรหัส) ให้จังหวัดเปลี่ยนก่อน แล้วค่อยเติมอำเภอ ไม่งั้นการล้างอำเภอเก่าตอนเปลี่ยนจังหวัดจะลบอำเภอที่เพิ่งเติม
-form.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'postcode') onZip(F('postcode').value); });
+form.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'postcode') onZip(F('postcode').value, e.isTrusted); });
 
 // ---------- เลือกอำเภอ/เขต แล้วตำบล/แขวง จากรายการในจังหวัดที่เลือก ----------
 // โหลดรายชื่อตำบลทั้งประเทศ (public/data/th-address.json) ตอนเครื่องว่าง แล้วเปลี่ยนช่องพิมพ์เป็นปุ่มเปิดรายการ
-// เลือกตำบลแล้วเติมรหัสไปรษณีย์ให้ · ช่องที่แผนที่/รหัสไปรษณีย์/บัญชีเติมให้ แสดงบนปุ่มด้วย
+// กรอกรหัสไปรษณีย์แล้ว: รายการเหลือเฉพาะอำเภอ/ตำบลของรหัสนั้น (กดดูทั้งหมดได้) · เลือกตำบลแล้วเติมรหัสไปรษณีย์ให้ · ช่องที่รหัสไปรษณีย์/บัญชีเติมให้ แสดงบนปุ่มด้วย
 // โหลดรายชื่อไม่ได้ = ใช้ช่องพิมพ์เองแบบเดิม · ไม่มีในรายการ = พิมพ์ในช่องค้นหาแล้วกด "ใช้ ..." ได้
 const dBtn = q<HTMLButtonElement>('#f-dist-btn');
 const sBtn = q<HTMLButtonElement>('#f-sub-btn');
@@ -239,14 +247,20 @@ if (typeof pk.showModal === 'function') {
   }).catch(() => { /* โหลดไม่ได้: พิมพ์เองตามเดิม */ }));
 
   let mode: 'district' | 'subdistrict' = 'district';
-  let items: { v: string; l: string; z?: string }[] = [];
+  type Item = { v: string; l: string; z?: string; p?: string };
+  let items: Item[] = []; // ทั้งจังหวัด (หรือทั้งอำเภอ)
+  let near: Item[] = [];  // เฉพาะที่ใช้รหัสไปรษณีย์ที่กรอกไว้ (ว่าง = ไม่ได้กรอง)
+  let wide = false;       // ลูกค้ากด "ดูทั้งหมด"
   const norm = (s: string) => s.toLowerCase().replace(/^(อำเภอ|อ\.|เขต|ตำบล|ต\.|แขวง)\s*/, '').replace(/\s+/g, '');
   const render = () => {
     const k = norm(pkQ.value); const cur = F(mode).value.trim();
-    const hits = items.filter((o) => !k || norm(o.l).includes(k) || (o.z ?? '').includes(k));
+    const find = (list: Item[]) => list.filter((o) => !k || norm(o.l).includes(k) || (o.z ?? '').includes(k));
+    // กรองตามรหัสไปรษณีย์ก่อน · ค้นหาแล้วไม่เจอในรหัสนี้ ค่อยหาทั้งหมด
+    const scoped = wide ? [] : find(near);
+    const hits = scoped.length ? scoped : find(items);
     const lis = hits.map((o) => {
       const li = document.createElement('li'); const b = document.createElement('button');
-      b.type = 'button'; b.dataset.v = o.v; b.append(o.l);
+      b.type = 'button'; b.dataset.v = o.v; if (o.p) b.dataset.p = o.p; b.append(o.l);
       if (o.z) { const z = document.createElement('small'); z.textContent = o.z; b.append(z); }
       if (o.v === cur) b.setAttribute('aria-current', 'true');
       li.append(b); return li;
@@ -258,18 +272,32 @@ if (typeof pk.showModal === 'function') {
       b.type = 'button'; b.className = 'pk-own'; b.dataset.v = typed; b.textContent = tx(`ใช้ "${typed}"`, `Use "${typed}"`);
       li.append(b); lis.push(li);
     }
+    if (scoped.length && near.length < items.length) {
+      const li = document.createElement('li'); const b = document.createElement('button');
+      const what = mode === 'district' ? (isBkk() ? 'เขต' : 'อำเภอ') : (isBkk() ? 'แขวง' : 'ตำบล');
+      b.type = 'button'; b.className = 'pk-own'; b.dataset.all = ''; b.textContent = tx(`ไม่ใช่? ดู${what}ทั้งหมด`, `Not listed? Show all ${mode}s`);
+      li.append(b); lis.push(li);
+    }
     pkList.replaceChildren(...lis);
     pkEmpty.hidden = hits.length > 0;
   };
   openPick = (m) => {
     if (!places || !sel.value) return;
     const bkk = isBkk(), prov = sel.value, dist = F('district').value.trim();
-    mode = m;
+    const zip = F('postcode').value.trim();
+    const inZip = places.filter((p) => p.zips.includes(zip));
+    mode = m; wide = false; near = [];
     if (m === 'district') {
       items = [...new Set(places.filter((p) => p.province === prov).map((p) => p.district))].sort((a, b) => a.localeCompare(b, 'th')).map((d) => ({ v: d, l: d }));
+      // จังหวัดที่เลือกตรงกับรหัสไปรษณีย์: เหลือเฉพาะอำเภอของรหัสนั้น (บางรหัสคาบเกี่ยว 2 จังหวัด: บอกชื่อจังหวัดไว้ด้วย)
+      if (inZip.some((p) => p.province === prov)) {
+        near = [...new Map(inZip.map((p) => [`${p.province}|${p.district}`, p])).values()].sort((a, b) => a.district.localeCompare(b.district, 'th'))
+          .map((p) => ({ v: p.district, l: p.district, p: p.province, z: p.province === prov ? undefined : tx(`จ.${p.province}`, provinceNameEn[p.province] ?? p.province) }));
+      }
     } else {
       if (!dist) return;
-      items = places.filter((p) => p.province === prov && p.district === dist).sort((a, b) => a.subdistrict.localeCompare(b.subdistrict, 'th')).map((p) => ({ v: p.subdistrict, l: p.subdistrict, z: p.zips.join(', ') }));
+      const list = (ps: Place[]) => ps.filter((p) => p.province === prov && p.district === dist).sort((a, b) => a.subdistrict.localeCompare(b.subdistrict, 'th')).map((p) => ({ v: p.subdistrict, l: p.subdistrict, z: p.zips.join(', ') }));
+      items = list(places); near = list(inZip);
     }
     q('[data-pk-h]').textContent = m === 'district' ? tx(bkk ? `เลือกเขต · ${prov}` : `เลือกอำเภอ · จ.${prov}`, `Choose a district · ${provinceNameEn[prov] ?? prov}`)
       : tx(bkk ? `เลือกแขวง · เขต${dist}` : `เลือกตำบล · อ.${dist}`, `Choose a subdistrict · ${dist}`);
@@ -281,8 +309,9 @@ if (typeof pk.showModal === 'function') {
     pkList.scrollTop = 0;
     if (matchMedia('(pointer: fine)').matches) pkQ.focus(); else (pkList.querySelector('[aria-current]') as HTMLElement | null)?.scrollIntoView({ block: 'center' });
   };
-  const choose = (v: string) => {
+  const choose = (v: string, prov?: string) => {
     if (mode === 'district') {
+      if (prov) setField('province', prov);
       const changed = F('district').value.trim() !== v;
       F('district').value = v; touched.add('district'); check('district');
       if (changed) { F('subdistrict').value = ''; zipBox.hidden = true; }
@@ -294,17 +323,20 @@ if (typeof pk.showModal === 'function') {
     const hit = places!.find((p) => p.province === sel.value && p.district === F('district').value.trim() && p.subdistrict === v);
     if (hit && !hit.zips.includes(F('postcode').value.trim())) setField('postcode', hit.zips[0]);
     zipBox.hidden = true; syncPick(); pk.close();
-    if (pin) refreshDone();
     if (!F('address').value.trim()) F('address').focus(); else sBtn.focus();
   };
   dBtn.addEventListener('click', () => openPick!('district'));
   sBtn.addEventListener('click', () => openPick!('subdistrict'));
   pkQ.addEventListener('input', render);
-  pkQ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = pkList.querySelector<HTMLButtonElement>('button'); if (b) choose(b.dataset.v!); } });
-  pkList.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-v]'); if (b) choose(b.dataset.v!); });
+  pkQ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = pkList.querySelector<HTMLButtonElement>('button[data-v]'); if (b) choose(b.dataset.v!, b.dataset.p); } });
+  pkList.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button'); if (!b) return;
+    if ('all' in b.dataset) { wide = true; render(); pkList.scrollTop = 0; pkList.querySelector('button')?.focus({ preventScroll: true }); return; }
+    choose(b.dataset.v!, b.dataset.p);
+  });
   q('[data-pk-close]').addEventListener('click', () => pk.close());
   pk.addEventListener('click', (e) => { if (e.target === pk) pk.close(); });
-  // เปลี่ยนจังหวัด (เลือกเอง/รหัสไปรษณีย์/แผนที่): อำเภอที่ไม่อยู่ในจังหวัดใหม่ ล้างออก
+  // เปลี่ยนจังหวัด (เลือกเอง/รหัสไปรษณีย์): อำเภอที่ไม่อยู่ในจังหวัดใหม่ ล้างออก
   sel.addEventListener('change', () => {
     if (!places) return;
     const d = F('district').value.trim();
@@ -313,74 +345,9 @@ if (typeof pk.showModal === 'function') {
   });
 }
 
-// ---------- เลือกที่อยู่จากแผนที่ ----------
-let pin: { lat: number; lng: number } | null = null;
-const mapLink = () => (pin ? `https://www.google.com/maps?q=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}` : '');
-const amSheet = q<HTMLDialogElement>('[data-am-sheet]');
-const amOpen = q<HTMLButtonElement>('[data-am-open]');
-const amDone = q('[data-am-done]');
-let amCtl: { open: (at?: { lat: number; lng: number } | null) => void } | null = null;
-// ข้อความใต้ปุ่มแผนที่: เติมอะไรให้แล้ว ขาดอะไร (อ่านจากค่าในช่องตอนนี้)
-// มีบ้านเลขที่ = ขึ้นต้นด้วยตัวเลข หรือมีคำว่า "เลขที่"/"ห้อง" ตามด้วยตัวเลข (ตัวเลขในชื่อถนน/ซอยไม่นับ)
-const HOUSE_NO = /^\s*\d|(?:เลขที่|ห้อง|room|no\.?)\s*\d/i;
-function refreshDone() {
-  const v = (n: string) => F(n).value.trim();
-  const bkk = v('province') === 'กรุงเทพมหานคร';
-  const got = [v('subdistrict') && tx(`${bkk ? 'แขวง' : 'ต.'}${v('subdistrict')}`, v('subdistrict')), v('district') && tx(`${bkk ? 'เขต' : 'อ.'}${v('district')}`, v('district')), v('province') && tx(`จ.${v('province')}`, provinceNameEn[v('province')] ?? v('province')), v('postcode')].filter(Boolean).join(' ');
-  const miss = [!HOUSE_NO.test(v('address')) && tx('บ้านเลขที่', 'house number'), !v('subdistrict') && tx(bkk ? 'แขวง' : 'ตำบล', 'subdistrict'), !v('district') && tx(bkk ? 'เขต' : 'อำเภอ', 'district'), !v('postcode') && tx('รหัสไปรษณีย์', 'postcode')].filter(Boolean);
-  q('[data-am-done-a]').textContent = got || tx('แนบหมุดแล้ว กรอกที่อยู่ด้านล่างเอง', 'Pin attached. Please type your address below.');
-  const mEl = q('[data-am-done-m]');
-  mEl.textContent = miss.length ? tx(`กรุณากรอก${miss.join(' ')}เพิ่มเติม`, `Please add your ${miss.join(', ')}.`) : '';
-  mEl.hidden = !miss.length;
-  amDone.hidden = false; amOpen.hidden = true; // ปักแล้ว: แสดงการ์ดหมุดแทนปุ่ม (แก้ไขจากการ์ดได้)
-}
-const onPick = async (p: Picked) => {
-  pin = { lat: p.lat, lng: p.lng };
-  const a = p.address;
-  // ชื่อระดับตำบลลงไป (Nominatim ใส่ชื่อตำบลไว้ในช่องต่างกันแล้วแต่พื้นที่ เช่น กทม. = quarter, เชียงใหม่ = city_district)
-  const small = [a.subdistrict, a.quarter, a.suburb, a.city_district, a.town, a.municipality, a.village, a.hamlet, a.neighbourhood].filter((v): v is string => !!v);
-  const names = [...small, a.district, a.county, a.city, a.state_district, a.state, a.province, ...p.display.split(',')].filter((v): v is string => !!v);
-  let m: Awaited<ReturnType<typeof matchPlace>> = null;
-  try { m = await matchPlace(names, a.postcode, null, small); } catch { /* ไม่มีฐานข้อมูล: ยังได้หมุด */ }
-  if (m) {
-    // หมุดคือที่อยู่ล่าสุด: ช่องที่แผนที่ไม่รู้ ล้างค่าเก่าออก (กันเหลือตำบลของที่อยู่เดิม)
-    setField('province', m.province);
-    for (const [n, v] of [['district', m.district], ['subdistrict', m.subdistrict], ['postcode', m.postcode]] as const) { if (v) setField(n, v); else F(n).value = ''; }
-    syncPick();
-    // แผนที่รู้แค่อำเภอ (พบบ่อยในต่างจังหวัด): ให้แตะเลือกตำบลจากรายชื่อตำบลในอำเภอนั้น
-    if (m.district && !m.subdistrict) showChoices(await inDistrict(m.province, m.district), tx('แผนที่รู้ถึงอำเภอ แตะเลือกตำบลของคุณ', 'The map found your district. Tap your subdistrict:'));
-    else zipBox.hidden = true;
-  }
-  const { streetLine } = await import('@/scenes/addressMap');
-  const line = streetLine(a, p.name);
-  if (line) setField('address', line, false);
-  refreshDone();
-  const first = (['address', 'subdistrict', 'district', 'postcode'] as const).find((n) => n === 'address' ? !HOUSE_NO.test(F(n).value) : !F(n).value.trim());
-  if (first && zipBox.hidden) F(first).focus({ preventScroll: true });
-  q('#s2').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  track('address_from_map', { filled: m?.subdistrict ? 'full' : m?.district ? 'district' : m ? 'province' : 'pin_only' });
-};
-const openMap = async () => {
-  if (!amCtl) {
-    amOpen.classList.add('busy');
-    try { const { mountAddressMap } = await import('@/scenes/addressMap'); amCtl = mountAddressMap(amSheet, onPick); }
-    catch { amOpen.classList.remove('busy'); return; }
-    amOpen.classList.remove('busy');
-  }
-  amCtl.open(pin);
-};
-if (typeof amSheet.showModal === 'function') {
-  amOpen.hidden = false;
-  amOpen.addEventListener('click', openMap);
-  q('[data-am-again]').addEventListener('click', openMap);
-  q('[data-am-clear]').addEventListener('click', () => { pin = null; amDone.hidden = true; amOpen.hidden = false; amOpen.focus(); });
-  q('[data-am-close]').addEventListener('click', () => amSheet.close());
-  amSheet.addEventListener('click', (e) => { if (e.target === amSheet) amSheet.close(); });
-}
-
 // ---------- ยืนยัน ----------
 const data = () => ({
-  name: F('name').value.trim(), phone: fmtTel(F('phone').value), email: F('email').value.trim(),
+  name: F('name').value.trim(), phone: fmtTel(F('phone').value),
   address: F('address').value.trim(), subdistrict: F('subdistrict').value.trim(), district: F('district').value.trim(),
   province: F('province').value, postcode: F('postcode').value.trim(),
   pay: (form.querySelector<HTMLInputElement>('input[name=pay]:checked')?.value ?? 'promptpay'),
@@ -468,7 +435,6 @@ const showReview = (placed?: Receipt, edit = false) => {
     `Recipient: ${d.name}`,
     `Phone: ${d.phone}`,
     `Address: ${addr}`,
-    ...(pin ? [`Map pin: ${mapLink()}`] : []),
     ...(d.note ? [`Note: ${d.note}`] : []),
   ].join('\n') : [
     edit ? `สวัสดีครับ/ค่ะ ขอแก้ไขคำสั่งซื้อ ${orderId} เป็นข้อมูลด้านล่างนี้` : 'สวัสดีครับ/ค่ะ ขอสั่งซื้อสินค้าจากเว็บไซต์',
@@ -482,7 +448,6 @@ const showReview = (placed?: Receipt, edit = false) => {
     `ผู้รับ: ${d.name}`,
     `โทร: ${d.phone}`,
     `ที่อยู่: ${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`,
-    ...(pin ? [`หมุดแผนที่: ${mapLink()}`] : []),
     ...(d.note ? [`หมายเหตุ: ${d.note}`] : []),
   ].join('\n');
   q<HTMLAnchorElement>('[data-line-go]').href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
@@ -592,7 +557,7 @@ if (signedIn()) (async () => {
     const a = await rpc<{ profile: Record<string, string> }>('my_account', {}, { token: tk });
     const p = a.profile ?? {};
     const put = (n: string, v?: string) => { const el = F(n); if (el && v && !el.value) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } };
-    put('name', p.name); put('phone', p.phone); put('email', authEmail()); put('address', p.address_line);
+    put('name', p.name); put('phone', p.phone); put('address', p.address_line);
     put('postcode', p.postcode); put('province', p.province); put('district', p.district); put('subdistrict', p.subdistrict);
   } catch { /* ไม่ได้ก็กรอกเองตามปกติ */ }
 })();
@@ -627,10 +592,9 @@ const payloadOf = (id: string, key: string) => {
   return {
     // บัตร: ร้านส่งลิงก์ชำระเงินให้เอง (ยังไม่มี gateway) จึงนับเป็นช่องทาง line · อื่นๆ = สั่งในเว็บ
     idempotency_key: key, order_no: id, channel: d.pay === 'card' || !shop.recordOrders ? 'line' : 'web', lang: EN ? 'en' : 'th',
-    // หมุดแผนที่ต่อท้ายหมายเหตุ (ระบบหลังบ้านยังไม่มีช่องพิกัดแยก) ร้าน/คนส่งกดเปิดใน Google Maps ได้
-    payment_method: d.pay, note: [pin ? `📍 ${mapLink()}` : '', d.note].filter(Boolean).join('\n').slice(0, 500), promo_code: pr.status === 'none' ? null : pr.code,
+    payment_method: d.pay, note: d.note.slice(0, 500), promo_code: pr.status === 'none' ? null : pr.code,
     pdpa_consent: F('pdpa').checked, pdpa_version: shop.pdpaVersion, marketing_consent: F('marketing').checked,
-    customer: { name: d.name, phone: d.phone, email: d.email, address: d.address, subdistrict: d.subdistrict, district: d.district, province: d.province, postcode: d.postcode },
+    customer: { name: d.name, phone: d.phone, address: d.address, subdistrict: d.subdistrict, district: d.district, province: d.province, postcode: d.postcode },
     items: rows().map((x) => ({ sku: x.sku, qty: x.qty })),
   };
 };
