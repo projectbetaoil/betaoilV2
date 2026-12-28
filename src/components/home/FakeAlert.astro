@@ -4,6 +4,7 @@
 // ⚠ แชต: พิมพ์ข้อความใหม่เป็นตัวหนังสือ ใช้เฉพาะรูปสินค้าที่ลูกค้าส่งมา ไม่มีรูปโปรไฟล์ ชื่อ หรือเลขพัสดุ
 // ⚠ ภาพ raid: เบลอหน้าคนไว้ในไฟล์ภาพแล้ว เป็นงานแถลงของตำรวจสอบสวนกลาง 19 พ.ค. 2568 ของกลางมีหลายยี่ห้อ จำนวนชิ้นเป็นยอดรวมทุกยี่ห้อ ห้ามเขียนให้เข้าใจว่าเป็น BETA OIL ทั้งหมด
 // ⚠ ไม่ใช้พื้นหลังรูปหัวใจ/เครื่องวัดความดันจากโปสเตอร์ (กฎ อย. ห้ามสื่อสรรพคุณ)
+import Icon from '@/components/ui/Icon.astro';
 import Pic from '@/components/ui/Pic.astro';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
@@ -14,10 +15,33 @@ const fakes = [
   { img: 'listing-1', name: t('ซื้อ4 แถม4 BETA OIL 10 แคปซูล/กล่อง', 'Buy 4 get 4 BETA OIL 10 capsules/box'), price: '฿683' },
   { img: 'listing-2', name: t('12.12 ซื้อ 1 แถม 1 Beta Oil 10 แคปซูล', '12.12 Buy 1 get 1 Beta Oil 10 capsules'), price: '฿683' },
 ];
-// ข่าวที่ระบุ BETA OIL ในรายการของกลาง (ตรวจเมื่อ 28 ธ.ค. 2569)
+// ข่าวที่ระบุ BETA OIL ในรายการของกลาง (อ่านต้นข่าวซ้ำ 28 ธ.ค. 2569) กดแล้วเปิดป๊อปอัปอ่านในหน้าเดิม ไม่พาออกนอกเว็บ (เจ้าของขอ 28 ธ.ค. 2569)
+// ⚠ เป็นสรุปด้วยคำของเราเอง ไม่คัดลอกเนื้อข่าวหรือรูปของสำนักข่าว ไม่ใส่เรื่องตัวผู้ต้องหา และคงลิงก์ต้นฉบับไว้ให้ตรวจสอบ
 const news = [
-  { when: t('ต.ค. 2569', 'Oct 2026'), what: t('โกดังย่านหนองแขม ยึดของปลอมหลายยี่ห้อ รวม 26,117 ชิ้น', 'Nong Khaem warehouse: 26,117 fakes of several brands seized'), src: t('เดลินิวส์', 'Daily News'), url: 'https://www.dailynews.co.th/news/6319984/' },
-  { when: t('พ.ค. 2568', 'May 2025'), what: t('โกดังสมุทรสาคร ยึดของปลอมหลายยี่ห้อ รวม 78,223 ชิ้น', 'Samut Sakhon warehouse: 78,223 fakes of several brands seized'), src: t('แนวหน้า', 'Naewna'), url: 'https://www.naewna.com/local/885190' },
+  {
+    when: t('ต.ค. 2569', 'Oct 2026'), what: t('โกดังย่านหนองแขม ยึดของปลอมหลายยี่ห้อ รวม 26,117 ชิ้น', 'Nong Khaem warehouse: 26,117 fakes of several brands seized'),
+    title: t('ตำรวจตรวจโกดังย่านหนองแขม', 'Police search a Nong Khaem warehouse'), src: t('เดลินิวส์', 'Daily News'), url: 'https://www.dailynews.co.th/news/6319984/',
+    rows: [
+      [t('วันที่ลงข่าว', 'Published'), t('31 ต.ค. 2569', '31 Oct 2026')],
+      [t('สถานที่', 'Place'), t('โกดังเก็บและส่งสินค้า เขต\u2060หนองแขม กรุงเทพฯ', 'A storage and shipping warehouse in Nong Khaem, Bangkok')],
+      [t('หน่วยงาน', 'Agency'), t('ตำรวจ ปคบ. (คุ้มครองผู้บริโภค)', 'Consumer Protection Police')],
+      [t('ของที่ยึด', 'Seized'), t('อาหารเสริม เครื่องสำอาง และน้ำหอมปลอมหลายยี่ห้อ รวม 26,117 ชิ้น มูลค่ากว่า 5\u00a0ล้านบาท', 'Fake supplements, cosmetics and perfumes of several brands: 26,117 items worth over 5 million baht')],
+    ],
+    beta: t('ข่าวระบุชื่อ "HOPEFUL BETA OIL" ในรายการอาหารเสริมที่ยึดได้', 'The report names “HOPEFUL BETA OIL” among the supplements seized.'),
+    more: t('ของในโกดังนี้ขายผ่านร้านออนไลน์ในราคาต่ำกว่าท้องตลาดมาก ตำรวจแนะนำให้ตรวจเลข อย. ก่อนซื้อ และอย่าตัดสินจากราคาถูกหรือยอดขายสูง', 'The goods were sold through an online shop at far below market price. Police advise checking the Thai FDA number before buying, and not judging by low prices or high sales figures.'),
+  },
+  {
+    when: t('พ.ค. 2568', 'May 2025'), what: t('โกดังสมุทรสาคร ยึดของปลอมหลายยี่ห้อ รวม 78,223 ชิ้น', 'Samut Sakhon warehouse: 78,223 fakes of several brands seized'),
+    title: t('ตำรวจยึดของปลอมที่สมุทรสาคร', 'Police seize fakes in Samut Sakhon'), src: t('แนวหน้า', 'Naewna'), url: 'https://www.naewna.com/local/885190',
+    rows: [
+      [t('วันที่ลงข่าว', 'Published'), t('19 พ.ค. 2568', '19 May 2025')],
+      [t('สถานที่', 'Place'), t('บ้านและโกดังใน ต.พันท้ายนรสิงห์ อ.เมือง จ.สมุทรสาคร', 'A house and a warehouse in Phan Thai Norasing, Mueang district, Samut Sakhon')],
+      [t('หน่วยงาน', 'Agency'), t('ตำรวจสอบสวนกลาง (บก.ปอศ.) และกรมทรัพย์สินทางปัญญา', 'Central Investigation Bureau (economic crimes) and the Department of Intellectual Property')],
+      [t('ของที่ยึด', 'Seized'), t('ของใช้ อุปกรณ์ไฟฟ้า และกระเป๋าปลอมหลายยี่ห้อ รวม 78,223 ชิ้น มูลค่ากว่า 52\u00a0ล้านบาท', 'Fake consumer goods, electronics and bags of several brands: 78,223 items worth over 52 million baht')],
+    ],
+    beta: t('ข่าวระบุชื่อในรายการของกลาง โดยสะกดว่า "BATA OIL"', 'The report lists the product among the seized goods, spelled “BATA OIL”.'),
+    more: t('ของถูกเก็บไว้แถบชานเมือง แล้วแพ็กส่งขายทั่วประเทศ', 'The goods were stored on the outskirts of the city, then packed and sold nationwide.'),
+  },
 ];
 ---
 <div class="ann">
@@ -88,7 +112,7 @@ const news = [
   <div class="raid">
     <h3>{t(<>ตำรวจยึด<em class="nb">ของปลอม</em><span class="nb">ได้จริง</span></>, <>Police have seized <em>fakes</em></>)}</h3>
     <p class="rib">{t(<>มี BETA OIL ปลอม<span class="nb">รวมอยู่ด้วย</span></>, 'Fake BETA OIL was among them')}</p>
-    <ul>{news.map((n) => <li><a href={n.url} target="_blank" rel="noopener"><small>{n.when}</small><span>{n.what}</span><u>{t('อ่านข่าว', 'Read')} {n.src} ↗</u></a></li>)}</ul>
+    <ul>{news.map((n) => <li><button type="button" aria-haspopup="dialog" data-news><small>{n.when}</small><span>{n.what}</span><u>{t('อ่านสรุปข่าว', 'Read the summary')} ›</u></button></li>)}</ul>
     <p class="from">{t(<>ภาพขวา: งานแถลงข่าวตำรวจสอบสวนกลาง <span class="nb">พ.ค. 2568</span> <span class="nb">เบลอหน้าคนไว้</span></>, 'Right photo: Central Investigation Bureau briefing, May 2025. Faces are blurred.')}</p>
   </div>
   <figure class="ads">
@@ -105,6 +129,39 @@ const news = [
     <figcaption>{t(<>ตัวอย่างรายการที่พบทางออนไลน์ <span class="nb">ปิดหน้าคนและชื่อร้านไว้</span></>, 'Examples found online. Faces and shop names are hidden.')}</figcaption>
   </figure>
 </div>
+
+{/* ป๊อปอัปสรุปข่าว: มือถือเป็นแผ่นขึ้นจากขอบล่าง จอกว้างอยู่กลางจอ ปิดได้ที่ปุ่ม 2 จุด แตะพื้นหลัง หรือ Esc/ย้อนกลับ */}
+{news.map((n, i) => (
+  <dialog class="nws" data-news-dlg aria-labelledby={`nws-${i}`}>
+    <div class="nw">
+      <div class="nh"><small>{t('สรุปข่าว', 'News summary')}</small><button type="button" class="nx" data-news-close><Icon name="x" size={22} stroke={2.6} />{t('ปิด', 'Close')}</button></div>
+      <div class="ntx">
+        <h3 id={`nws-${i}`} tabindex="-1">{n.title}</h3>
+        <dl>{n.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <p class="hit"><b>{t('เกี่ยวกับ BETA OIL', 'About BETA OIL')}</b>{n.beta} {t('จำนวนข้างบนเป็นยอดรวมทุกยี่ห้อ ไม่ใช่ BETA OIL อย่างเดียว', 'The figure above is the total for all brands, not BETA OIL alone.')}</p>
+        <p>{n.more}</p>
+        <p class="ref">{t('สรุปจากข่าว', 'Summarised from')} {n.src} · <a href={n.url} target="_blank" rel="noopener">{t('ดูข่าวต้นฉบับ', 'See the original report')} ↗</a></p>
+      </div>
+      <div class="nf"><button type="button" class="btn" data-news-close>{t('ปิด', 'Close')}</button></div>
+    </div>
+  </dialog>
+))}
+
+<script>
+  const root = document.documentElement;
+  const dlgs = document.querySelectorAll<HTMLDialogElement>('[data-news-dlg]');
+  document.querySelectorAll<HTMLButtonElement>('[data-news]').forEach((b, i) => {
+    const d = dlgs[i];
+    b.addEventListener('click', () => {
+      d.showModal();
+      root.classList.add('nws-lock');
+      d.querySelector('.ntx')!.scrollTop = 0;
+      d.querySelector('h3')!.focus({ preventScroll: true });
+    });
+    d.addEventListener('close', () => { root.classList.remove('nws-lock'); b.focus({ preventScroll: true }); });
+    d.addEventListener('click', (e) => { const el = e.target as Element; if (el === d || el.closest('[data-news-close]')) d.close(); });
+  });
+</script>
 
 <style>
   .nb { white-space: nowrap; }
@@ -182,13 +239,35 @@ const news = [
   .raid h3 em { font-style: normal; color: #ff3b2e; }
   .rib { display: inline-block; margin-top: 6px; padding: 5px 18px; background: linear-gradient(100deg, #a81a1f, #e0120a); font-size: clamp(20px, 2.8vw, 30px); font-weight: 700; line-height: 1.45; transform: rotate(-.6deg); }
   .raid ul { list-style: none; display: grid; gap: 10px; margin: 18px 0 0; padding: 0; text-align: left; }
-  .raid li a { display: block; height: 100%; padding: 12px 16px; border-radius: 14px; background: #1c1412; box-shadow: 0 0 0 1px #4a2a24 inset; color: #fff; text-decoration: none; }
+  .raid li button { display: block; width: 100%; height: 100%; padding: 12px 16px; border-radius: 14px; background: #1c1412; box-shadow: 0 0 0 1px #4a2a24 inset; border: 0; color: #fff; font: inherit; text-align: left; cursor: pointer; }
   .raid li small { display: block; font-size: 16px; font-weight: 700; color: #ffd84d; }
   .raid li span { display: block; font-size: 18px; line-height: 1.45; }
   .raid li u { display: block; margin-top: 4px; font-size: 16px; color: #e8ddd0; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-  .raid li a:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
+  .raid li button:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
   .evi .from, figcaption { color: #c9c0b4; }
   .ads { margin: 0; min-width: 0; }
+  :global(html.nws-lock) { overflow: hidden; scrollbar-gutter: stable; }
+  .nws { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: hidden; }
+  .nws::backdrop { background: rgb(20 8 6 / .66); }
+  .nw { position: absolute; inset: auto 0 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 90%; border-radius: 24px 24px 0 0; overflow: hidden; background: #fffdf8; }
+  .nh { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 8px 20px; background: linear-gradient(100deg, #a81a1f, #e0120a); color: #fff; }
+  .nh small { font-size: 18px; font-weight: 700; }
+  .nx { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px 0 12px; border: 0; border-radius: 999px; background: #fff; color: #7d1210; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .ntx { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 6px; font-size: 18px; line-height: 1.55; }
+  .ntx h3 { font-size: clamp(24px, 3vw, 30px); font-weight: 700; line-height: 1.35; outline: none; text-wrap: balance; }
+  .ntx dl { margin: 8px 0 0; }
+  .ntx dl div { padding: 9px 0; border-bottom: 1px solid #ece4d2; }
+  .ntx dt { font-size: 16px; color: #6b5d45; }
+  .ntx dd { margin: 0; font-weight: 600; }
+  .ntx p { margin-top: 14px; }
+  .hit { padding: 12px 16px; border-radius: 14px; background: #fdecea; }
+  .hit b { display: block; color: #b3170c; }
+  .ntx .ref { font-size: 16px; color: #5a4f3d; }
+  .ref a { display: inline-block; padding: 12px 0; color: inherit; text-underline-offset: 4px; }
+  .nf { padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 #ece4d2; }
+  .nf .btn { width: 100%; background: #efe3c8; color: var(--color-ink); min-height: 54px; font-size: 20px; font-weight: 700; }
+  .nws :is(button, a):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .nx:focus-visible { outline-color: #ffd84d; }
   .grid { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; border-radius: 16px; background: #2a2320; }
   .ad { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; overflow: hidden; border-radius: 10px; background: #fff; color: #45413a; }
   .ad img { display: block; width: 100%; height: auto; }
@@ -220,6 +299,9 @@ const news = [
     .cut .c1 :global(img) { object-position: 50% 12%; } .cut .c2 :global(img) { object-position: 50% 62%; }
     .raid { grid-column: 1 / -1; }
     .raid ul { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .nw { inset: 0; width: min(92%, 620px); height: fit-content; max-height: 92%; margin: auto; border-radius: 24px; }
+    .ntx { padding: 22px 30px 8px; } .nh { padding-left: 30px; } .nf { padding-inline: 30px; }
+    .ntx dl div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; align-items: baseline; }
     .ads { grid-column: 1 / -1; justify-self: center; width: min(100%, 560px); }
   }
   @media (min-width: 720px) and (max-width: 859px) { .chat { padding-inline: 20px; } .stage { grid-template-columns: minmax(0, 1fr) 250px minmax(0, 1fr); } .phone { width: 250px; } .f1 { width: 214px; } .f2 { width: 176px; margin-right: 18px; } .f4 { width: 184px; margin-left: 14px; } .msg { padding-right: 24px; } .dcard { grid-template-columns: 110px minmax(0, 1fr); } }
