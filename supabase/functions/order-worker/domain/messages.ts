@@ -1,7 +1,7 @@
 // ข้อความที่ส่งหาแอดมิน: ฟังก์ชันล้วน (pure) รับเหตุการณ์ คืนข้อความ
 // ออเดอร์ใหม่และสลิปใช้แบบที่ร้านกำหนด (28 ธ.ค. 2569) มีชื่อ เบอร์ และที่อยู่ลูกค้า: คนในกลุ่มต้องเป็นทีมงานเท่านั้น
 // ข้อความอื่น (ยกเลิก คืนเงิน ขนส่ง สต็อก) ไม่ใส่ข้อมูลลูกค้า ให้เปิดดูในหลังบ้าน
-import type { Job, OrderSnapshot } from './types.ts';
+import type { Job, OrderSnapshot, PayNow } from './types.ts';
 
 const PAY: Record<string, string> = { promptpay: 'ชำระแบบโอน', cod: 'ชำระแบบเก็บเงินปลายทาง', card: 'ชำระแบบจ่ายออนไลน์ (Payso)', line: 'ตกลงวิธีชำระใน LINE' };
 const baht = (n: number) => `฿${Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 })}`;
@@ -21,17 +21,20 @@ const address = (o: OrderSnapshot) => {
 };
 
 /** บัตรที่จ่ายในเว็บ (ออเดอร์บัตรจาก LINE ร้านส่งลิงก์เอง ไม่นับ) */
-const webCard = (o: OrderSnapshot) => o.channel === 'web' && o.payment_method === 'card';
+export const webCard = (o: OrderSnapshot) => o.channel === 'web' && o.payment_method === 'card';
 // เหตุผลที่เงินบัตรต้องให้คนดู (pay_apply ใน 20261228120000_card_pay.sql)
 const REVIEW: Record<string, string> = {
   ref: 'เลขอ้างอิงไม่ตรงกับลิงก์ของออเดอร์', merchant: 'เงินเข้าร้านอื่น', amount: 'ยอดที่จ่ายไม่ตรงกับลิงก์', unissued: 'จ่ายผ่านลิงก์ที่ไม่ได้ส่งให้ลูกค้า',
-  total: 'ร้านแก้ยอดหลังออกลิงก์', refunded: 'ออเดอร์นี้คืนเงินไปแล้ว', cancelled: 'ออเดอร์ยกเลิกไปแล้ว', shop_amount: 'ยอดที่ร้านบันทึกไว้ไม่ตรงกับ Payso', newer_order: 'เบอร์นี้มีออเดอร์ใหม่กว่า',
+  total: 'ร้านแก้ยอดหลังออกลิงก์', cancelled: 'ออเดอร์ยกเลิกไปแล้ว',
   ref_used: 'เลขอ้างอิงนี้เป็นของออเดอร์อื่น', conflict: 'Payso ตอบผลไม่ตรงกับครั้งก่อน เทียบในหน้า Payso',
 };
 const ST: Record<string, string> = { new: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', packing: 'กำลังแพ็ก', shipped: 'ส่งแล้ว', delivered: 'ได้รับแล้ว' };
 
-/** แบบข้อความออเดอร์ของร้าน · paid = ลูกค้าแนบสลิปแล้ว หรือเงินบัตรเข้าแล้ว */
-function orderText(o: OrderSnapshot, paid: boolean): string {
+const payLine = (p: PayNow | null) =>
+  p?.status === 'cancelled' ? '(ยกเลิกแล้ว ห้ามแพ็ก)' : p?.state === 'review' ? '(มีเรื่องเงินต้องให้คนดู ห้ามแพ็ก)' : p?.state === 'paid' ? '(ชำระผ่าน Payso แล้ว)' : '(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก)';
+
+/** แบบข้อความออเดอร์ของร้าน · paid = ลูกค้าแนบสลิปแล้ว · pay = สถานะเงินล่าสุดของออเดอร์ที่จ่ายออนไลน์ */
+function orderText(o: OrderSnapshot, paid: boolean, pay: PayNow | null): string {
   const items = (o.items ?? []).map((i) => `${clean(i.label)}${i.qty > 1 ? ` × ${i.qty}` : ''}`);
   return [
     thaiDate(o.created_at),
@@ -47,42 +50,51 @@ function orderText(o: OrderSnapshot, paid: boolean): string {
     ...(o.promo_code ? [`โค้ดส่วนลด : ${clean(o.promo_code)} (ตรวจและปรับยอด)`] : []),
     ...(o.note ? [`หมายเหตุ : ${clean(o.note)}`] : []),
     ...(o.payment_method === 'promptpay' ? ['', paid ? '(แนบหลักฐานโอนแล้ว)' : '(รอหลักฐานโอน)'] : []),
-    ...(webCard(o) ? ['', paid ? '(ชำระผ่าน Payso แล้ว)' : '(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก)'] : []),
+    ...(webCard(o) ? ['', payLine(pay)] : []),
   ].join('\n');
 }
 
-export function adminMessage(job: Job, adminUrl: string): string | null {
+/** null = ไม่ส่ง · ข้อความเรื่องเงินของออเดอร์ที่จ่ายออนไลน์ส่งเฉพาะที่ยังตรงกับสถานะล่าสุด (pay) */
+export function adminMessage(job: Job, adminUrl: string, pay: PayNow | null = null): string | null {
   const { event, order: o } = job;
   const link = o ? `${adminUrl}?o=${encodeURIComponent(o.order_no)}` : adminUrl;
   switch (event.type) {
     case 'order.placed':
-      return o ? orderText(o, false) : null;
+      return o ? orderText(o, false, pay) : null;
     case 'payment.slip_uploaded':
-    case 'payment.paid':
-      return o ? orderText(o, true) : null;
-    case 'payment.review': {
-      if (!o) return null;
+      return o ? orderText(o, true, null) : null;
+    case 'payment.paid': {
+      if (!o || pay?.state !== 'paid' || pay.payment_status !== 'paid' || pay.status === 'cancelled') return null;
       const p = event.payload;
+      return [orderText(o, true, pay), ...(p.other_no ? [`⚠ เบอร์นี้มีออเดอร์ใหม่กว่า ${p.other_no} (${PAY[String(p.other_method)] ?? p.other_method} · ${ST[String(p.other_status)] ?? p.other_status}) เช็กกับลูกค้าก่อนแพ็ก`, link] : [])].join('\n');
+    }
+    case 'payment.review': {
+      const p = event.payload;
+      if (!o || pay?.state !== 'review' || pay.reason !== p.reason || pay.payment_status !== 'paid') return null;
       return [
-        `⚠ เงิน Payso เข้า ต้องให้คนดู ${o.order_no} อย่าเพิ่งแพ็ก`,
-        `เหตุผล: ${REVIEW[String(p.reason)] ?? p.reason}`,
-        `รับจริง ${baht(Number(p.amount))} · ยอดที่ควรได้ ${baht(Number(p.expected))}`,
-        ...(p.other_no ? [`${p.reason === 'ref_used' ? 'ออเดอร์ที่ใช้เลขนี้อยู่' : 'ออเดอร์ใหม่กว่าของเบอร์นี้'}: ${p.other_no} (${PAY[String(p.other_method)] ?? p.other_method} · ${ST[String(p.other_status)] ?? p.other_status}) ตัดสินก่อนส่ง`] : []),
+        `⚠ เงิน Payso ไม่ตรง ต้องให้คนดู ${o.order_no}`,
+        `เหตุผล: ${REVIEW[String(p.reason)] ?? p.reason}${p.other_no ? ` ${p.other_no}` : ''}`,
+        `รับจริง ${baht(Number(p.amount))} · ยอดลิงก์ ${baht(Number(p.expected))}`,
+        pay.status === 'cancelled' ? 'ออเดอร์ยกเลิกแล้ว: คืนเงินใน Payso แล้วกด "โอนคืนแล้ว" ในหลังบ้าน'
+          : pay.status === 'shipped' || pay.status === 'delivered' ? 'ส่งของไปแล้ว: เทียบยอดในหน้า Payso'
+          : 'ห้ามแพ็กหรือส่ง: ยกเลิกออเดอร์แล้วคืนเงินใน Payso',
         link,
       ].join('\n');
     }
     case 'payment.slow':
-      return o ? [`⏳ ${event.payload.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน ${o.order_no} ยอด ${baht(Number(event.payload.amount))}`,
-        `เทียบในหน้า Payso รวมรายการ QR${event.payload.ref ? ` (เลข ${event.payload.ref})` : ''} อย่าเพิ่งแพ็ก`, 'พบเงิน = กด "พบเงินใน Payso แล้ว" ในหลังบ้าน · ไม่พบ = ยกเลิกออเดอร์เอง ระบบจะไม่ยกเลิกให้', link].join('\n') : null;
+      if (!o || pay?.state !== 'open' || pay.payment_status !== 'unpaid' || (pay.status !== 'new' && pay.status !== 'confirmed')) return null;
+      return [`⏳ ${event.payload.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน ${o.order_no} ยอด ${baht(Number(event.payload.amount))}`,
+        `เทียบในหน้า Payso รวมรายการ QR${event.payload.ref ? ` (เลข ${event.payload.ref})` : ''} อย่าเพิ่งแพ็ก`, 'พบเงินครบ = กด "พบเงินครบ" ในหลังบ้าน · ไม่พบ = ยกเลิกออเดอร์เอง ระบบจะไม่ยกเลิกให้', link].join('\n');
     case 'order.cancelled': {
       if (!o) return null;
       const who = event.payload.by === 'customer' ? 'ลูกค้ายกเลิกเอง' : event.payload.by === 'system' ? 'ระบบยกเลิกให้' : 'ยกเลิกออเดอร์';
       return [
         `✖ ${who} ${o.order_no}${event.payload.reason ? `: ${event.payload.reason}` : ''} (คืนสต็อกแล้ว)`,
-        ...(event.payload.refund ? [`💰 จ่ายเงินแล้ว ${baht(o.total)} ต้องคืนเงิน`, link] : []),
+        ...(event.payload.refund && (!pay || pay.payment_status === 'paid') ? [`💰 จ่ายเงินแล้ว ${baht(o.total)} ต้องคืนเงิน`, link] : []),
       ].join('\n');
     }
     case 'refund.requested':
+      if (pay && pay.refund_status !== 'requested') return null;
       return o
         ? [`↩ ลูกค้าขอคืนเงิน ${o.order_no} ยอด ${baht(o.total)}`, `เหตุผล: ${event.payload.reason ?? '-'}`, ...(event.payload.detail ? ['มีรายละเอียดจากลูกค้า'] : []), link].join('\n')
         : null;

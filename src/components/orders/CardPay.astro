@@ -14,7 +14,7 @@ import Icon from '@/components/ui/Icon.astro';
 
 <script>
   import { cardPay, RpcError, type PayAnswer, type PayState } from '@/lib/backend';
-  import { type Order } from '@/lib/orders';
+  import { update as updateOrder, type Order } from '@/lib/orders';
   import { syncAll } from '@/lib/orders-sync';
   import { lines, restore } from '@/lib/cart';
   import { findSku } from '@/data/catalog';
@@ -26,10 +26,9 @@ import Icon from '@/components/ui/Icon.astro';
     const go = q<HTMLButtonElement>('[data-cpay-go]'), said = q<HTMLButtonElement>('[data-cpay-said]'), msg = q('[data-cpay-m]');
     const FAST_MS = 5000, SLOW_MS = 15000, FAST_FOR_MS = 3 * 60_000;
     let cur: Order | null = null;
-    // unknown = ถามไม่ได้ (เน็ตหลุด/ระบบล่ม): ไม่รู้ว่าจ่ายแล้วหรือยัง จึงไม่ให้จ่าย ถามใหม่เองจนได้คำตอบ
-    type Shown = PayState | 'unknown';
-    const ASKING: (Shown | null)[] = ['waiting', 'checking', 'unknown']; // ถามต่อเองในสถานะเหล่านี้
-    let state: Shown | null = null;
+    // unknown = ไม่รู้ว่าจ่ายแล้วหรือยัง (เน็ตหลุด ระบบล่ม หรือเซิร์ฟเวอร์ตอบว่าไม่รู้): ไม่มีปุ่มจ่ายหรือสั่งใหม่ ถามใหม่เองจนได้คำตอบ
+    const ASKING: (PayState | null)[] = ['waiting', 'checking', 'unknown']; // ถามต่อเองในสถานะเหล่านี้
+    let state: PayState | null = null;
     let sent = false; // เคยได้ลิงก์แล้ว: อาจจ่ายไปแล้ว ให้กดบอกได้แม้ลิงก์หมดอายุ
     let asked = 0, drawn = 0; // ลำดับคำถาม / คำถามล่าสุดที่วาดแล้ว
     let busy = false;
@@ -37,11 +36,11 @@ import Icon from '@/components/ui/Icon.astro';
     let warned = ''; // เลขออเดอร์ที่บอกเรื่องตะกร้าไปแล้ว
     let since = 0; // เริ่มรอผลเมื่อไร: 3 นาทีแรกถามถี่
 
-    const TEXT: Partial<Record<Shown, [string, string, string?]>> = {
+    const TEXT: Partial<Record<PayState, [string, string, string?]>> = {
       ready: [tx('ชำระเงินออนไลน์', 'Pay online'), tx('จ่ายบนหน้าของ Payso ซึ่งเปิดในแท็บใหม่ จ่ายเสร็จแล้วกลับมาหน้านี้', 'You pay on the Payso page, which opens in a new tab. Come back here when you are done.'), tx('ไปหน้าชำระเงิน', 'Go to payment')],
       waiting: [tx('รอผลการชำระเงิน', 'Waiting for your payment'), tx('จ่ายแล้วกลับมาหน้านี้ได้เลย ผลจะขึ้นเอง ไม่ต้องจ่ายซ้ำ', 'After paying, come back here. The result shows by itself. Please do not pay twice.'), tx('เปิดหน้าชำระเงิน', 'Open the payment page')],
       checking: [tx('ร้านกำลังเช็กการชำระเงิน', 'The store is checking your payment'), tx('ระบบยังไม่พบเงิน ร้านจะเช็กให้ อย่าจ่ายซ้ำ ถ้ายังไม่ได้จ่ายทักร้านทาง LINE ได้เลย', 'We have not found the payment yet. The store will check it. Please do not pay again. If you have not paid, message the store on LINE.')],
-      unknown: [tx('กำลังเช็กผลการชำระเงิน', 'Checking your payment'), tx('ยังเชื่อมต่อระบบไม่ได้ กำลังลองใหม่ให้เอง ถ้าจ่ายแล้ว อย่าจ่ายซ้ำ', 'We cannot reach the system yet and keep trying. If you have paid, please do not pay again.')],
+      unknown: [tx('กำลังเช็กผลการชำระเงิน', 'Checking your payment'), tx('ยังไม่ได้คำตอบเรื่องเงิน กำลังเช็กใหม่ให้เอง ถ้าจ่ายแล้ว อย่าจ่ายซ้ำ', 'We do not have an answer yet and keep checking. If you have paid, please do not pay again.')],
       paid: [tx('ได้รับเงินแล้ว', 'Payment received'), tx('ขอบคุณค่ะ ร้านจะเตรียมสินค้าให้', 'Thank you. The store will prepare your order.')],
       review: [tx('ร้านกำลังตรวจสอบการชำระเงิน', 'The store is checking your payment'), tx('ไม่ต้องจ่ายซ้ำ มีคำถามทักร้านทาง LINE ได้', 'Please do not pay again. Questions? Message the store on LINE.')],
       again: [tx('ลิงก์ชำระเงินนี้ใช้ไม่ได้แล้ว', 'This payment link can no longer be used'), tx('ถ้ายังไม่ได้จ่าย สั่งใหม่ได้เลย และอย่าจ่ายผ่านลิงก์เก่า ถ้าจ่ายแล้ว อย่าสั่งหรือจ่ายซ้ำ', 'If you have not paid, place the order again and do not use the old link. If you have paid, please do not order or pay again.'), tx('สั่งใหม่', 'Order again')],
@@ -65,21 +64,31 @@ import Icon from '@/components/ui/Icon.astro';
       clearTimeout(timer);
       if (ASKING.includes(state)) timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
     };
-    const set = (s: Shown) => {
+    const set = (s: PayState) => {
       if (ASKING.includes(s) && s !== state) since = Date.now();
       const news = state !== null && s !== state;
       state = s;
-      if (news && s !== 'waiting') { say(); void syncAll(isEn() ? 'en' : 'th'); } // ป้าย "ชำระแล้ว" และปุ่มยกเลิกในหน้าเดียวกันเปลี่ยนตาม
+      if (news && s !== 'waiting') say();
+      if (news && s !== 'waiting' && s !== 'unknown') void syncAll(isEn() ? 'en' : 'th'); // ป้าย "ชำระแล้ว" ในหน้าเดียวกันเปลี่ยนตาม
     };
     /** ถามเซิร์ฟเวอร์ แล้ววาดผลเฉพาะเมื่อยังเปิดออเดอร์เดิมอยู่ */
     const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
       const o = cur!;
       const n = ++asked;
-      const a = await cardPay(o.id, o.token!, what);
+      let a: PayAnswer;
+      try { a = await cardPay(o.id, o.token!, what); }
+      catch (e) {
+        const live = (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed');
+        if (cur?.id === o.id && n >= drawn && live && (state === null || state === 'ready' || state === 'waiting' || state === 'again')) { drawn = n; set('unknown'); }
+        throw e;
+      }
       if (cur?.id !== o.id) return null;
       if (n < drawn) return null; // คำตอบของคำถามที่ถามก่อน: ไม่ทับผลที่ใหม่กว่า
       drawn = n;
-      if (a.error === undefined) { sent = a.sent; set(a.state); } else if (a.error === 'again') set('again');
+      if (a.error === undefined) {
+        sent = a.sent; set(a.state);
+        if (sent && cur.canCancel) updateOrder(o.id, { canCancel: false }); // เคยได้ลิงก์ = ยกเลิกเองไม่ได้ ปุ่มหายทันที ไม่รอซิงก์
+      }
       return a;
     };
     const poll = async () => {
@@ -104,7 +113,7 @@ import Icon from '@/components/ui/Icon.astro';
         const a = await ask('card');
         if (a?.error === undefined) url = a?.url;
         else if (a.error === 'busy') say(tx('กำลังสร้างลิงก์ รอสักครู่แล้วแตะอีกครั้ง', 'Creating your link. Wait a moment, then tap again.'));
-        else if (a.error !== 'again') say(tx('ตอนนี้จ่ายออนไลน์ไม่ได้ ทักร้านทาง LINE ได้เลย', 'Online payment is not available right now. Please message the store on LINE.'), true);
+        else say(tx('ตอนนี้จ่ายออนไลน์ไม่ได้ ทักร้านทาง LINE ได้เลย', 'Online payment is not available right now. Please message the store on LINE.'), true);
       } finally { if (!url) tab?.close(); }
       if (!url) return;
       if (tab && !tab.closed) tab.location.replace(url); else location.assign(url);
@@ -140,9 +149,7 @@ import Icon from '@/components/ui/Icon.astro';
       if (o.pay !== 'card' || !o.token) { clearTimeout(timer); state = null; draw(); return; }
       if (same) return;
       clearTimeout(timer);
-      ask('status').catch(() => {
-        if (cur?.id === o.id && (state === null || state === 'ready') && (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed')) set('unknown');
-      }).finally(() => { if (cur?.id === o.id) { draw(); plan(); } });
+      ask('status').catch(() => { /* ask() ตั้งเป็น "กำลังเช็กผล" แล้ว plan() ถามใหม่ */ }).finally(() => { if (cur?.id === o.id) { draw(); plan(); } });
     });
   }
 </script>

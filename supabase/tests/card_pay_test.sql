@@ -40,7 +40,7 @@ update public.shop_settings set card_enabled = true where id;
 
 -- ใบเดียวต่อออเดอร์
 select pg_temp.ok(pg_temp.err($$select public.pay_begin('BO-CCCCA2', gen_random_uuid())$$) = 'not_found', 'card: wrong token refused');
-select pg_temp.ok(pg_temp.view('BO-CCCCA2') = 'ready' and pg_temp.beg('BO-CCCCA2') = 'ok' and pg_temp.beg('BO-CCCCA2') = 'ok' and pg_temp.view('BO-CCCCA2') = 'waiting', 'card: begin twice = same row');
+select pg_temp.ok(pg_temp.view('BO-CCCCA2') = 'ready' and pg_temp.beg('BO-CCCCA2') = 'ok' and pg_temp.beg('BO-CCCCA2') = 'ok' and pg_temp.view('BO-CCCCA2') = 'ready', 'card: begin twice = same row, still payable before a link is sent');
 select pg_temp.ok(pg_temp.sent('BO-CCCCA2', '100000000001') and pg_temp.sent('BO-CCCCA2', '100000000001') and not pg_temp.sent('BO-CCCCA2', '100000000002'), 'card: one ref for life');
 select pg_temp.mk('BO-CCCCA3'); select pg_temp.beg('BO-CCCCA3'); select public.pay_failed('BO-CCCCA3');
 select pg_temp.ok(not pg_temp.sent('BO-CCCCA3', '100000000003') and pg_temp.beg('BO-CCCCA3') = 'again' and pg_temp.view('BO-CCCCA3') = 'again', 'card: a failed link never opens, order again');
@@ -50,7 +50,12 @@ select pg_temp.mk('BO-CCCCA5', 'cod'); select pg_temp.mk('BO-CCCCA6', 'card', 'l
 select pg_temp.ok(pg_temp.beg('BO-CCCCA5') = 'locked' and pg_temp.beg('BO-CCCCA6') = 'locked' and pg_temp.view('BO-CCCCA6') = 'locked', 'card: other orders cannot start one');
 
 -- ถาม gateway: ห่าง 5 วินาที
+select pg_temp.ok(pg_temp.view('BO-CCCCA2') = 'unknown', 'view: had a link and never asked = not known');
 select pg_temp.ok(public.pay_claim('BO-CCCCA2') ->> 'no' = 'BO-CCCCA2' and public.pay_claim('BO-CCCCA2') is null, 'claim: not twice within 5 seconds');
+select public.pay_none('BO-CCCCA2', now());
+select pg_temp.ok(pg_temp.view('BO-CCCCA2') = 'waiting', 'view: asked and no money = can pay');
+update public.order_payments set last_check_at = now() + interval '1 second' where order_no = 'BO-CCCCA2';
+select pg_temp.ok(pg_temp.view('BO-CCCCA2') = 'unknown', 'view: a newer ask without an answer = not known');
 update public.order_payments set next_check_at = now() - interval '1 second', last_check_at = null;
 select pg_temp.ok((select array_agg(public.pay_claim() ->> 'no') from generate_series(1, 3)) @> array['BO-CCCCA2', 'BO-CCCCA3'] and public.pay_claim() is null, 'claim: due rows one at a time (failed ones too), once');
 
@@ -70,23 +75,24 @@ select pg_temp.ok(pg_temp.err($$select public.admin_set_status('BO-CCCCA2', 'pac
 -- ให้คนดู
 select pg_temp.opened('BO-CCCCB2', '100000000011'); select pg_temp.opened('BO-CCCCB3', '100000000012'); select pg_temp.opened('BO-CCCCB4', '100000000013');
 select pg_temp.opened('BO-CCCCB5', '100000000014'); select pg_temp.opened('BO-CCCCB6', '100000000015', '0811111111'); select pg_temp.mk('BO-CCCCB7'); select pg_temp.beg('BO-CCCCB7');
-select pg_temp.ok(public.pay_apply('BO-CCCCB2', '100000000011', 1789.99, 'paid') = 'review' and (pg_temp.p('BO-CCCCB2')).reason = 'amount' and (pg_temp.o('BO-CCCCB2')).payment_status = 'unpaid', 'review: one satang short');
+select pg_temp.ok(public.pay_apply('BO-CCCCB2', '100000000011', 1789.99, 'paid') = 'review' and (pg_temp.p('BO-CCCCB2')).reason = 'amount' and (pg_temp.o('BO-CCCCB2')).payment_status = 'paid' and pg_temp.view('BO-CCCCB2') = 'review' and pg_temp.events('BO-CCCCB2', 'payment.paid') = 0, 'review: one satang short');
 select pg_temp.ok(public.pay_apply('BO-CCCCB3', '100000000099', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCB3')).reason = 'ref', 'review: another ref');
 select pg_temp.ok(public.pay_apply('BO-CCCCB4', '100000000013', 1790, 'wrong_merchant') = 'review' and (pg_temp.p('BO-CCCCB4')).reason = 'merchant', 'review: another merchant');
-select public.admin_set_amounts('BO-CCCCB5', 50, 0);
-select pg_temp.ok(pg_temp.view('BO-CCCCB5') = 'again' and public.pay_apply('BO-CCCCB5', '100000000014', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCB5')).reason = 'total', 'review: shop changed the total after the link');
+select pg_temp.ok(pg_temp.err($$select public.admin_set_amounts('BO-CCCCB5', 50, 0)$$) = 'amount_locked', 'amounts: locked once a link was sent');
+update public.orders set total = 1840 where order_no = 'BO-CCCCB5';
+select pg_temp.ok(public.pay_apply('BO-CCCCB5', '100000000014', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCB5')).reason = 'total', 'review: total edited in the table after the link');
 select pg_temp.mk('BO-CCCCC2', 'cod', p_phone => '0811111111');
-select pg_temp.ok(public.pay_apply('BO-CCCCB6', '100000000015', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCB6')).reason = 'newer_order', 'review: the same phone ordered again by COD');
-select pg_temp.ok((select payload ->> 'other_no' = 'BO-CCCCC2' and payload ->> 'other_method' = 'cod' from public.order_events where order_id = (pg_temp.o('BO-CCCCB6')).id and type = 'payment.review'), 'review: the alert names the newer order');
+select pg_temp.ok(public.pay_apply('BO-CCCCB6', '100000000015', 1790, 'paid') = 'paid' and (pg_temp.p('BO-CCCCB6')).reason = 'newer_order', 'paid: the same phone ordered again by COD = paid with a warning');
+select pg_temp.ok((select payload ->> 'other_no' = 'BO-CCCCC2' and payload ->> 'other_method' = 'cod' from public.order_events where order_id = (pg_temp.o('BO-CCCCB6')).id and type = 'payment.paid'), 'paid: the alert names the newer order');
 select public.pay_failed('BO-CCCCA3');
 select pg_temp.ok(public.pay_apply('BO-CCCCA3', '100000000003', 1790, 'unissued') = 'review' and (pg_temp.p('BO-CCCCA3')).reason = 'unissued' and (pg_temp.p('BO-CCCCA3')).got_ref = '100000000003', 'review: money on a link never handed out');
-select pg_temp.ok(pg_temp.view('BO-CCCCB6') = 'review' and pg_temp.err($$select public.admin_set_status('BO-CCCCB6', 'confirmed')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCB6', 'packing')$$) = 'pay_review', 'review: cannot be packed');
-select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCB6', 1790)$$) = 'pay_confirmed', 'review: the shop cannot record over the gateway');
+select pg_temp.ok(pg_temp.view('BO-CCCCB4') = 'review' and pg_temp.err($$select public.admin_set_status('BO-CCCCB4', 'confirmed')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCB4', 'packing')$$) = 'pay_review', 'review: cannot be packed');
+select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCB4', 1790)$$) = 'pay_review' and pg_temp.err($$select public.admin_pay_found('BO-CCCCB6', 1790)$$) = 'pay_confirmed', 'review: the shop cannot press over the gateway');
 
 -- ยกเลิกแล้วเงินเข้า
 select public.customer_cancel_order('BO-CCCCB7', md5('BO-CCCCB7')::uuid, 'changed_mind');
 select pg_temp.ok(public.pay_apply('BO-CCCCB7', '100000000016', 1790, 'paid') = 'review' and (pg_temp.o('BO-CCCCB7')).status = 'cancelled', 'review: paid after cancelling stays cancelled');
-select pg_temp.ok((public.order_public_view((pg_temp.o('BO-CCCCB7')).id) ->> 'can_refund')::boolean, 'review: the customer can ask for the refund');
+select pg_temp.ok((pg_temp.o('BO-CCCCB7')).refund_status = 'requested' and (pg_temp.o('BO-CCCCB7')).payment_status = 'paid', 'review: paid after cancelling opens the refund');
 
 -- ลูกค้ายกเลิกเอง
 create temp table cstock as select pg_temp.boxes() as n;
@@ -95,28 +101,27 @@ select public.pay_apply('BO-CCCCG2', '100000000051', 1790, 'paid'); select publi
 select pg_temp.ok((select bool_and(pg_temp.err(format($$select public.customer_cancel_order(%L, %L, 'changed_mind', null, 'x')$$, no, md5(no)::uuid)) = 'cannot_cancel') from unnest(array['BO-CCCCG2', 'BO-CCCCG3', 'BO-CCCCG4', 'BO-CCCCB2']) no) and pg_temp.boxes() = (select n - 12 from cstock), 'cancel: paid, said paid, link sent or under review = not by the customer, stock kept');
 select pg_temp.ok(not (public.order_public_view((pg_temp.o('BO-CCCCG3')).id) ->> 'can_cancel')::boolean and (public.order_public_view((pg_temp.o('BO-CCCCA4')).id) ->> 'can_cancel')::boolean, 'cancel: the button follows the same rule');
 
--- ปิดเรื่อง
-select pg_temp.ok(pg_temp.err($$select public.admin_pay_resolve('BO-CCCCB2', 'accept')$$) is null and (pg_temp.o('BO-CCCCB2')).total = 1789.99 and (pg_temp.o('BO-CCCCB2')).discount = 0.01 and pg_temp.err($$select public.admin_pay_resolve('BO-CCCCB3', 'accept')$$) = 'invalid_transition', 'resolve: accept sets the order to the amount received; never with another ref');
-select pg_temp.ok(pg_temp.err($$select public.admin_pay_resolve('BO-CCCCB6', 'refund')$$) = 'cancel_first', 'resolve: refund needs the order cancelled first');
-select public.admin_pay_resolve('BO-CCCCB6', 'accept');
-select pg_temp.ok(pg_temp.err($$select public.admin_set_status('BO-CCCCB6', 'packing')$$) is null and pg_temp.err($$select public.admin_pay_resolve('BO-CCCCB6', 'refund')$$) = 'not_found', 'resolve: accepted once, then packed');
-select public.admin_pay_resolve('BO-CCCCB7', 'refund');
-select pg_temp.ok((pg_temp.o('BO-CCCCB7')).payment_status = 'refunded', 'resolve: refunded');
+-- ทางออกเดียวของ review: ยกเลิกแล้วคืนเงินด้วยคำขอคืนเงินเดิม
+select pg_temp.ok((select bool_and(pg_temp.err(format($$select public.admin_set_payment('BO-CCCCB2', %L)$$, st)) = 'pay_use_found') from unnest(array['unpaid', 'paid', 'refunded', 'failed']) st), 'review: no manual payment status');
+select public.admin_set_status('BO-CCCCB2', 'cancelled');
+select pg_temp.ok((pg_temp.o('BO-CCCCB2')).refund_status = 'requested' and pg_temp.view('BO-CCCCB2') = 'cancelled', 'review: cancelling opens the refund by itself');
+select public.admin_set_refund('BO-CCCCB2', 'refunded'); select public.admin_set_refund('BO-CCCCB7', 'refunded');
+select pg_temp.ok((pg_temp.o('BO-CCCCB2')).payment_status = 'refunded' and public.pay_apply('BO-CCCCB2', '100000000011', 1789.99, 'paid') = 'seen' and (pg_temp.o('BO-CCCCB2')).refund_status = 'refunded', 'review: refunded, the same answer changes nothing');
+select pg_temp.ok(public.pay_apply('BO-CCCCB7', '100000000016', 5, 'wrong_amount') = 'review' and (pg_temp.o('BO-CCCCB7')).refund_status = 'requested', 'review: different money after the refund opens it again');
 
--- ร้านพบเงินในหน้า Payso
-select pg_temp.opened('BO-CCCCD2', '100000000021'); select pg_temp.opened('BO-CCCCD3', '100000000022'); select pg_temp.mk('BO-CCCCD4');
-select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCD4', 1790)$$) = 'pay_no_link' and pg_temp.err($$select public.admin_set_payment('BO-CCCCD2', 'paid')$$) = 'pay_use_found' and pg_temp.err($$select public.admin_pay_found('BO-CCCCD2', 1790.001)$$) = 'invalid_amount' and pg_temp.err($$select public.admin_pay_found('BO-CCCCD2', 'NaN')$$) = 'invalid_amount', 'found: needs a link and a real amount');
-select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCD2', 1790)$$) is null and (pg_temp.o('BO-CCCCD2')).payment_status = 'paid' and pg_temp.events('BO-CCCCD2', 'payment.paid') = 1, 'found: right amount = paid, one alert');
+-- ร้านพบเงินครบในหน้า Payso
+select pg_temp.opened('BO-CCCCD2', '100000000021'); select pg_temp.opened('BO-CCCCD3', '100000000022'); select pg_temp.mk('BO-CCCCD4'); select pg_temp.opened('BO-CCCCD5', '100000000025');
+select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCD4', 1790)$$) = 'pay_no_link' and (select bool_and(pg_temp.err(format($$select public.admin_pay_found('BO-CCCCD2', %s)$$, m)) = 'pay_amount_changed') from unnest(array['1789.99', '1790.001', 'null', '''NaN''']) m) and (pg_temp.o('BO-CCCCD2')).payment_status = 'unpaid', 'found: only with a link, only for the full amount');
+select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCD2', 1790)$$) is null and (pg_temp.o('BO-CCCCD2')).payment_status = 'paid' and pg_temp.events('BO-CCCCD2', 'payment.paid') = 1 and pg_temp.err($$select public.admin_pay_found('BO-CCCCD2', 1790)$$) = 'pay_confirmed', 'found: paid, one alert, once');
 select pg_temp.ok(public.pay_apply('BO-CCCCD2', '100000000021', 1790, 'paid') = 'seen' and pg_temp.events('BO-CCCCD2', 'payment.paid') = 1 and (pg_temp.p('BO-CCCCD2')).got_amount = 1790, 'found: the gateway agrees later, silent');
-select public.admin_pay_found('BO-CCCCD3', 1790);
-select pg_temp.ok(public.pay_apply('BO-CCCCD3', '100000000022', 1700, 'wrong_amount') = 'review' and (pg_temp.p('BO-CCCCD3')).reason = 'shop_amount', 'found: the gateway sees another amount later = review');
-select pg_temp.ok(pg_temp.err($$select public.admin_pay_resolve('BO-CCCCD3', 'accept')$$) is null and (pg_temp.o('BO-CCCCD3')).total = 1700 and pg_temp.events('BO-CCCCD3', 'payment.paid') = 1, 'found: accepted at the amount received, no second alert');
-select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCD2', 'unpaid')$$) = 'pay_confirmed' and pg_temp.err($$select public.admin_pay_found('BO-CCCCD2', 1)$$) = 'pay_confirmed' and pg_temp.err($$select public.admin_set_payment('BO-CCCCD2', 'refunded')$$) = 'cancel_first', 'confirmed: cannot be undone or overwritten by hand');
-select pg_temp.opened('BO-CCCCD5', '100000000025'); select pg_temp.mk('BO-CCCCD6'); select pg_temp.beg('BO-CCCCD6');
-select public.admin_pay_found('BO-CCCCD5', 17900);
-select pg_temp.ok((pg_temp.p('BO-CCCCD5')).state = 'review' and pg_temp.err($$select public.admin_set_payment('BO-CCCCD5', 'unpaid')$$) is null and pg_temp.view('BO-CCCCD5') = 'waiting', 'found: a wrong entry can be undone');
+select public.admin_pay_found('BO-CCCCD3', 1790); select public.admin_set_status('BO-CCCCD3', 'confirmed');
+select pg_temp.ok(public.pay_apply('BO-CCCCD3', '100000000022', 1790, 'wrong_merchant') = 'review' and pg_temp.err($$select public.admin_set_status('BO-CCCCD3', 'packing')$$) = 'pay_review', 'found: the gateway wins later, packing blocked');
+select public.admin_pay_found('BO-CCCCD5', 1790); select public.admin_set_status('BO-CCCCD5', 'cancelled'); select public.admin_set_refund('BO-CCCCD5', 'rejected', 'ไม่พบเงิน');
+select pg_temp.ok(public.pay_apply('BO-CCCCD5', '100000000025', 1790, 'paid') = 'review' and (pg_temp.o('BO-CCCCD5')).refund_status = 'requested', 'found: pressed on the wrong order, real money later is not lost');
+select pg_temp.mk('BO-CCCCD6'); select pg_temp.beg('BO-CCCCD6');
 select pg_temp.ok(not pg_temp.sent('BO-CCCCD6', '100000000025') and public.pay_apply('BO-CCCCD6', '100000000025', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCD6')).reason = 'ref_used', 'ref: another order''s ref is never sent and never pays');
-select pg_temp.ok((select payload ->> 'other_no' = 'BO-CCCCD5' from public.order_events where order_id = (pg_temp.o('BO-CCCCD6')).id and type = 'payment.review') and pg_temp.err($$select public.admin_pay_resolve('BO-CCCCD6', 'accept')$$) = 'invalid_transition', 'ref: the alert names the other order, accept refused');
+select pg_temp.ok((select payload ->> 'other_no' = 'BO-CCCCD5' from public.order_events where order_id = (pg_temp.o('BO-CCCCD6')).id and type = 'payment.review'), 'ref: the alert names the other order');
+select pg_temp.ok(public.pay_now('BO-CCCCD3') @> '{"status": "confirmed", "payment_status": "paid", "state": "review", "reason": "merchant"}' and public.pay_now('BO-CCCCD4') ->> 'state' is null, 'now: the worker reads the latest state');
 
 -- ออกลิงก์แล้วออเดอร์เปลี่ยน หรือปิดสวิตช์
 select pg_temp.mk('BO-CCCCD7'); select pg_temp.beg('BO-CCCCD7'); select public.admin_set_amounts('BO-CCCCD7', 50, 0);
@@ -127,7 +132,7 @@ select pg_temp.ok(pg_temp.beg('BO-CCCCD8') = 'off' and not pg_temp.sent('BO-CCCC
 update public.shop_settings set card_enabled = true where id;
 
 -- ออเดอร์แบบอื่นเหมือนเดิม
-select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCA6', 'paid')$$) is null and pg_temp.err($$select public.admin_set_amounts('BO-CCCCA6', 50, 0)$$) is null, 'others: paid without a ref, amounts still editable');
+select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCA6', 'paid')$$) is null and pg_temp.err($$select public.admin_set_payment('BO-CCCCA6', 'unpaid')$$) is null and pg_temp.err($$select public.admin_set_amounts('BO-CCCCA6', 50, 0)$$) is null, 'others: paid without a ref, amounts still editable');
 select public.admin_set_status('BO-CCCCA5', 'confirmed'); select public.admin_set_status('BO-CCCCA6', 'confirmed');
 select pg_temp.ok(pg_temp.err($$select public.admin_set_status('BO-CCCCA5', 'packing')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCA6', 'packing')$$) is null, 'others: unpaid COD and LINE card orders pack as before');
 
@@ -149,7 +154,7 @@ create or replace function pg_temp.old(p_no text, p_ref text default null) retur
   update public.orders set created_at = now() - interval '50 hours' where order_no = p_no; update public.order_payments set expires_at = now() - interval '49 hours' where order_no = p_no; end $$;
 create or replace function pg_temp.sweep() returns void language plpgsql as $$ begin while public.pay_sweep() loop null; end loop; end $$;
 select pg_temp.old('BO-CCCCF2'); select pg_temp.old('BO-CCCCF3'); select pg_temp.old('BO-CCCCF4', '100000000043'); select pg_temp.opened('BO-CCCCF5', '100000000044'); select pg_temp.opened('BO-CCCCF6', '100000000045');
-select public.pay_none('BO-CCCCF3', now() - interval '2 hours'); select public.pay_none('BO-CCCCF4', now());
+select public.pay_none('BO-CCCCF3', now() - interval '2 hours'); select public.pay_claim('BO-CCCCF4'); select public.pay_none('BO-CCCCF4', now());
 select public.pay_claim('BO-CCCCF5'); select public.pay_none('BO-CCCCF5', now());
 select public.pay_said('BO-CCCCF6', md5('BO-CCCCF6')::uuid);
 select pg_temp.sweep();
@@ -165,7 +170,7 @@ select pg_temp.ok(pg_temp.err($$select public.admin_pay_found('BO-CCCCF4', 1790)
 -- สิทธิ์
 select pg_temp.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace, unnest(array['anon', 'authenticated']) r
   where n.nspname = 'public' and (p.proname like 'pay\_%' or p.proname = 'orders_pay_guard') and has_function_privilege(r, p.oid, 'execute')), 'rights: browsers cannot call pay_*');
-select pg_temp.ok(not has_function_privilege('anon', 'public.admin_set_payment(text, text)', 'execute') and not has_function_privilege('anon', 'public.admin_pay_found(text, numeric)', 'execute') and not has_function_privilege('anon', 'public.admin_pay_resolve(text, text)', 'execute') and not has_table_privilege('authenticated', 'public.order_payments', 'select') and not has_table_privilege('service_role', 'public.order_payments', 'update'), 'rights: payment rows change only through the functions');
+select pg_temp.ok(not has_function_privilege('anon', 'public.admin_set_payment(text, text)', 'execute') and not has_function_privilege('anon', 'public.admin_pay_found(text, numeric)', 'execute') and not has_table_privilege('authenticated', 'public.order_payments', 'select') and not has_table_privilege('service_role', 'public.order_payments', 'update'), 'rights: payment rows change only through the functions');
 select set_config('request.jwt.sub', '', true);
 do $$ begin perform public.admin_payment('BO-CCCCA2'); raise exception 'FAIL: not an admin'; exception when insufficient_privilege then raise notice 'ok: rights: admin functions check the admin'; end $$;
 rollback;

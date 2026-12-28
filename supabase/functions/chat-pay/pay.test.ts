@@ -42,15 +42,23 @@ test('status: said paid while the gateway was being asked -> the newer state is 
   assert.deepEqual(await answer(ask('status'), gate(null), d.rpc), view('checking'));
 });
 
-test('card: dead link closes the row; off, again and busy give no link; paid and locked show the state', async () => {
-  const dead = db({ pay_begin: { state: 'ok', amount: 1 }, pay_failed: null });
-  assert.deepEqual(await answer(ask('card'), gate({ state: 'dead' }), dead.rpc), { error: 'again' });
-  assert.deepEqual(dead.calls, ['pay_begin', 'pay_failed']);
+test('card: dead link, or one that can no longer be sent -> the state from the database; off and busy give no link', async () => {
+  const dead = db({ pay_begin: { state: 'ok', amount: 1 }, pay_failed: null, pay_view: view('again') });
+  assert.deepEqual(await answer(ask('card'), gate({ state: 'dead' }), dead.rpc), view('again'));
+  assert.deepEqual(dead.calls, ['pay_begin', 'pay_failed', 'pay_view']);
   for (const s of ['off', 'busy']) { const d = db({ pay_begin: { state: 'ok', amount: 1 } }); assert.deepEqual(await answer(ask('card'), gate({ state: s }), d.rpc), { error: s }); assert.deepEqual(d.calls, ['pay_begin']); }
-  for (const s of ['off', 'again']) { const g = gate(null); assert.deepEqual(await answer(ask('card'), g, db({ pay_begin: { state: s } }).rpc), { error: s }); assert.equal(g.asked.length, 0); }
+  const off = gate(null); assert.deepEqual(await answer(ask('card'), off, db({ pay_begin: { state: 'off' } }).rpc), { error: 'off' }); assert.equal(off.asked.length, 0);
+  for (const s of ['again', 'unknown']) { const g = gate(null); assert.deepEqual(await answer(ask('card'), g, db({ pay_begin: { state: 'again' }, pay_view: view(s) }).rpc), view(s)); assert.equal(g.asked.length, 0); }
   assert.deepEqual(await answer(ask('card'), gate(null), db({ pay_begin: { state: 'paid' }, pay_view: view('paid') }).rpc), view('paid'));
   assert.deepEqual(await answer(ask('card'), null, db({}).rpc), { error: 'off' });
   assert.deepEqual(await answer(ask('card'), gate(null), db({ pay_begin: new Error('not_found') }).rpc), { error: 'not_found' });
+});
+
+test('not known is passed on as it is, never turned into a state with a pay button', async () => {
+  const d = db({ pay_view: view('unknown'), pay_claim: { no: 'BO-24A7K9', at: AT } });
+  assert.deepEqual(await answer(ask('status'), gate(null, { state: 'unknown' }), d.rpc), view('unknown'));
+  assert.deepEqual(await answer(ask('status'), gate(null), db({ pay_view: view('unknown'), pay_claim: null }).rpc), view('unknown'));
+  for (const state of ['none', 'unknown']) assert.deepEqual(await answer(ask('card'), gate({ state: 'paid' }, { state }), db({ pay_begin: { state: 'ok', amount: 1790 }, pay_view: view('waiting') }).rpc), view('unknown'));
 });
 
 test('card: the gateway already has the money -> it is recorded', async () => {

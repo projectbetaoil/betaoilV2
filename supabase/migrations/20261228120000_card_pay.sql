@@ -3,9 +3,10 @@
 --
 -- "ออเดอร์บัตรของเว็บ" = channel 'web' และ payment_method 'card' · ออเดอร์แบบอื่นทำงานเหมือนเดิมทุกอย่าง
 -- เริ่มปิด: shop_settings.card_enabled = false (ค่าเดิม) ไฟล์นี้ไม่เปิดให้
--- หลัก: แพ็กได้ทางเดียวคือจ่ายแล้วและยอดออเดอร์ = ยอดที่รับจริง · ผลจาก gateway เปลี่ยนสถานะเงินที่ pay_apply() ที่เดียว
---       ยอดที่รับจริง = got_amount (gateway ยืนยัน คนย้อนหรือเขียนทับไม่ได้) ถ้ายังไม่มีใช้ shop_amount (ร้านเห็นเงินในหน้า Payso)
---       เข้าสถานะจ่ายแล้วทุกทางผ่าน pay_mark_paid() แจ้งร้าน "ชำระแล้ว" ครั้งเดียวต่อออเดอร์
+-- หลัก: แพ็กได้ทางเดียวคือใบจ่ายเป็น 'paid' และยอดออเดอร์ = ยอดลิงก์ · ผลจาก gateway เปลี่ยนสถานะเงินที่ pay_apply() ที่เดียว
+--       'paid' = เงินเข้าครบตามยอดลิงก์ (gateway ยืนยัน หรือร้านกด "พบเงินครบ") ย้อนไม่ได้ · ผลจาก gateway ที่มาทีหลังชนะเสมอ
+--       'review' = มีเงินเข้าแต่ไม่ตรง แพ็กไม่ได้เสมอ ทางออกเดียวคือยกเลิกออเดอร์แล้วคืนเงิน (คำขอคืนเงินเดิมของระบบ)
+--       ร้านไม่กรอกยอด ไม่ปรับยอด ไม่ย้อนสถานะเงินของออเดอร์บัตรของเว็บ
 --       เลขอ้างอิงมาจากระบบออกลิงก์เท่านั้น 1 เลข = 1 ออเดอร์ (unique) ร้านไม่ต้องกรอกเลข
 --       ยกเลิกเองได้เฉพาะใบที่ถาม gateway สำเร็จหลังครบกำหนดแล้วว่าไม่มีเงิน (none_at) ถามไม่ได้ = ไม่ยกเลิก
 --       เคยได้ลิงก์แล้ว = ไม่ยกเลิกเอง (หน้า gateway อาจมีวิธีจ่ายที่ตัวตรวจมองไม่เห็น) แจ้งร้าน รอคนบันทึกจ่ายหรือยกเลิก
@@ -28,12 +29,10 @@ create table public.order_payments (
   said_paid_at timestamptz, slow_sent_at timestamptz,                      -- ลูกค้ากดว่าจ่ายแล้ว / แจ้งร้านว่าไม่พบเงินแล้ว
   none_at timestamptz,                                                     -- เริ่มถามครั้งล่าสุดที่ gateway ตอบได้ว่ายังไม่มีเงิน
   got_ref text, got_amount numeric(12, 2), got_verdict text,               -- เงินที่ gateway ยืนยันครั้งแรก ไม่เขียนทับ
-  shop_amount numeric(12, 2), shop_by text,                                -- ยอดที่ร้านเห็นในหน้า Payso
-  paid_sent_at timestamptz,                                                -- แจ้งร้านว่าชำระแล้ว
+  shop_by text,                                                            -- คนที่กด "พบเงินครบ"
   conflict jsonb,                                                          -- ผลล่าสุดที่ขัดกับครั้งแรก
-  reason text check (reason in ('ref', 'ref_used', 'merchant', 'amount', 'unissued', 'total', 'refunded', 'cancelled', 'shop_amount', 'newer_order', 'conflict')),
+  reason text check (reason in ('ref', 'ref_used', 'merchant', 'amount', 'unissued', 'total', 'cancelled', 'newer_order', 'conflict')),
   decided_at timestamptz,
-  resolution text check (resolution in ('accept', 'refund')), resolved_by text, resolved_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index order_payments_due_idx on public.order_payments (next_check_at) where got_amount is null;
@@ -57,7 +56,7 @@ begin
   select * into o from public.orders where order_no = upper(btrim(p_order_no)) and public_token = p_token for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   select * into a from public.order_payments where order_id = o.id;
-  if a.state = 'review' and a.resolved_at is null then return '{"state":"review"}'; end if;
+  if a.state = 'review' then return '{"state":"review"}'; end if;
   if o.payment_status = 'paid' or a.state = 'paid' then return '{"state":"paid"}'; end if;
   if o.channel <> 'web' or o.payment_method <> 'card' or o.status not in ('new', 'confirmed') or o.payment_status <> 'unpaid' then return '{"state":"locked"}'; end if;
   if a.state = 'open' and a.said_paid_at is not null then return '{"state":"checking"}'; end if;   -- แจ้งว่าจ่ายแล้ว ไม่ส่งลิงก์ให้จ่ายซ้ำ
@@ -89,9 +88,11 @@ begin
   if v_send then update public.order_payments set sent_at = coalesce(sent_at, now()) where order_id = o.id; end if;
   return public.pay_view(o.order_no, o.public_token) || jsonb_build_object('send', v_send);
 end $$;
+--    ลิงก์ใช้ไม่ได้แล้ว: ไม่ส่งซ้ำ (ใบที่เคยส่งยังถามเงินต่อ)
 create function public.pay_failed(p_order_no text) returns void
 language sql security definer set search_path = '' as $$
-  update public.order_payments set state = 'failed' where order_no = p_order_no and state = 'creating' $$;
+  update public.order_payments set state = case when state = 'creating' then 'failed' else state end, expires_at = least(expires_at, now())
+   where order_no = p_order_no and state in ('creating', 'open') $$;
 
 -- 3) จองสิทธิ์ถามผลเงินทีละใบ: ของออเดอร์นี้ (หน้าเว็บ ห่าง ≥5 วินาที) หรือใบที่ถึงคิวนานที่สุด (cron) · ถามจนกว่า gateway จะยืนยันเงิน ครบ 30 วัน
 --    จอง = กันถามซ้อน 50 วินาที ถามไม่ได้ = ไปต่อท้ายใบที่รออยู่ · คืน {no, at} หรือ null
@@ -118,20 +119,25 @@ language sql security definer set search_path = '' as $$
         when p.created_at > now() - interval '49 hours' then interval '1 hour' else interval '1 day' end end
    where p.order_no = p_order_no and p.got_amount is null $$;
 
--- ทางเดียวที่ออเดอร์เข้าสถานะ "จ่ายแล้ว" (ระบบพบเงิน / ร้านพบเงิน / รับเงินจากเรื่องที่ให้คนดู): แจ้งร้านครั้งเดียว
+-- ทางเดียวที่ใบจ่ายเป็น 'paid' (gateway ยืนยัน / ร้านพบเงิน) และไม่มีทางย้อน จึงแจ้งร้านครั้งเดียว
+--    เบอร์เดียวกันมีออเดอร์ใหม่กว่าที่ยังไม่ยกเลิก = ลูกค้าอาจสั่งใหม่แทนใบนี้: เงินครบจึงแพ็กได้ แต่เตือนร้านในข้อความและหลังบ้าน
 create function public.pay_mark_paid(p_order_id bigint, p_actor text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare a public.order_payments;
+declare a public.order_payments; n public.orders;
 begin
+  select x.* into n from public.orders x join public.orders o on o.id = p_order_id and x.phone = o.phone
+   where x.id > o.id and x.status <> 'cancelled' order by x.id desc limit 1;
   update public.orders set payment_status = 'paid' where id = p_order_id;
-  update public.order_payments set paid_sent_at = now() where order_id = p_order_id and paid_sent_at is null returning * into a;
-  if found then perform public.emit_event(p_order_id, 'payment.paid', jsonb_build_object('ref', a.ref, 'amount', coalesce(a.got_amount, a.shop_amount)), p_actor); end if;
+  update public.order_payments set state = 'paid', reason = case when n.id is not null then 'newer_order' end, decided_at = now()
+   where order_id = p_order_id returning * into a;
+  perform public.emit_event(p_order_id, 'payment.paid', jsonb_build_object('ref', a.ref, 'amount', a.amount,
+    'other_no', n.order_no, 'other_method', n.payment_method, 'other_status', n.status), p_actor);
 end $$;
 
--- 4) จุดเดียวที่ตัดสินว่าเงินจาก Payso ทำให้ออเดอร์ "จ่ายแล้ว" หรือ "ให้คนดู"
+-- 4) จุดเดียวที่ตัดสินว่าเงินจาก Payso ทำให้ออเดอร์ "จ่ายแล้ว" หรือ "ให้คนดู" · มาทีหลังชนะเสมอ แม้ร้านกดพบเงินไปแล้ว
 create function public.pay_apply(p_order_no text, p_ref text, p_amount numeric, p_verdict text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare o public.orders; a public.order_payments; n public.orders; v text; v_mine boolean := true; v_got jsonb := jsonb_build_object('ref', p_ref, 'amount', p_amount, 'verdict', p_verdict);
+declare o public.orders; a public.order_payments; v text; v_other text; v_got jsonb := jsonb_build_object('ref', p_ref, 'amount', p_amount, 'verdict', p_verdict);
 begin
   if p_verdict is null or p_verdict not in ('paid', 'wrong_amount', 'wrong_merchant', 'unissued') or p_ref is null or p_amount is null then
     raise exception 'invalid_result' using errcode = 'P0001'; end if;
@@ -139,46 +145,36 @@ begin
   select * into a from public.order_payments where order_id = o.id for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   if a.got_ref = p_ref and a.got_amount = p_amount and a.got_verdict = p_verdict or a.conflict = v_got then return 'seen'; end if;
-  -- ร้านบันทึกยอดนี้ไว้แล้ว: จดว่า gateway ยืนยัน ไม่แจ้งซ้ำ
-  if a.got_amount is null and a.shop_amount = p_amount and a.ref = p_ref and p_verdict <> 'wrong_merchant' then
-    update public.order_payments set got_ref = p_ref, got_amount = p_amount, got_verdict = p_verdict where order_id = o.id;
-    return 'seen';
-  end if;
   if a.ref is null then
     begin update public.order_payments set ref = p_ref where order_id = o.id;
-    exception when unique_violation then v_mine := false; end;
+    exception when unique_violation then select order_no into v_other from public.order_payments where ref = p_ref; end;
   end if;
-  -- ออเดอร์ใหม่กว่าของเบอร์เดียวกันที่ยังไม่ยกเลิก = ลูกค้าอาจสั่งใหม่แทนใบนี้แล้ว
-  select * into n from public.orders where phone = o.phone and id > o.id and status <> 'cancelled' order by id desc limit 1;
-  if not v_mine then select x.* into n from public.orders x join public.order_payments r on r.order_id = x.id where r.ref = p_ref; end if;
   v := case
-    when a.got_amount is not null then 'conflict'             -- ไม่ทับผลแรก ให้คนดู
-    when not v_mine then 'ref_used'                           -- เลขนี้เป็นของออเดอร์อื่น
-    when a.ref is not null and a.ref <> p_ref then 'ref'
+    when a.got_amount is not null then 'conflict'             -- ไม่ทับผลแรก
+    when v_other is not null then 'ref_used'                  -- เลขนี้เป็นของออเดอร์อื่น
+    when a.ref <> p_ref then 'ref'
     when p_verdict = 'wrong_merchant' then 'merchant'
-    when a.shop_amount is not null then 'shop_amount'         -- ร้านบันทึกไว้คนละยอด
     when p_verdict = 'wrong_amount' or p_amount <> a.amount then 'amount'
-    when p_verdict = 'unissued' then 'unissued'
+    when p_verdict = 'unissued' and a.state <> 'paid' then 'unissued'
     when a.amount <> o.total then 'total'
-    when o.payment_status = 'refunded' then 'refunded'
-    when o.status = 'cancelled' then 'cancelled'
-    when n.id is not null then 'newer_order' end;
+    when a.state = 'paid' and o.payment_status = 'refunded' then null   -- ร้านพบเงินก้อนนี้และคืนไปแล้ว
+    when o.status = 'cancelled' or o.payment_status = 'refunded' then 'cancelled' end;
   if v = 'conflict' then
-    update public.order_payments set state = 'review', reason = v, conflict = v_got, decided_at = now(),
-      resolution = null, resolved_by = null, resolved_at = null where order_id = o.id;
+    update public.order_payments set state = 'review', reason = v, conflict = v_got, decided_at = now() where order_id = o.id;
   else
-    update public.order_payments set state = case when v is null then 'paid' else 'review' end,
-      got_ref = p_ref, got_amount = p_amount, got_verdict = p_verdict, reason = v, decided_at = now() where order_id = o.id;
+    update public.order_payments set got_ref = p_ref, got_amount = p_amount, got_verdict = p_verdict where order_id = o.id;
+    if v is null and a.state = 'paid' then return 'seen'; end if;   -- ร้านกดพบเงินไว้แล้วและตรงกัน
+    if v is null then perform public.pay_mark_paid(o.id, 'payso'); return 'paid'; end if;
+    update public.order_payments set state = 'review', reason = v, decided_at = now() where order_id = o.id;
   end if;
-  if v is null then
-    perform public.pay_mark_paid(o.id, 'payso');
-  else
-    -- ยกเลิกแล้วเงินเข้า: ลง paid เพื่อให้ปุ่มขอคืนเงินเดิมของลูกค้าใช้ได้ ออเดอร์ไม่ฟื้น
-    if v = 'cancelled' then update public.orders set payment_status = 'paid' where id = o.id; end if;
-    perform public.emit_event(o.id, 'payment.review', jsonb_build_object('ref', p_ref, 'amount', p_amount, 'expected', a.amount, 'reason', v,
-      'other_no', n.order_no, 'other_method', n.payment_method, 'other_status', n.status), 'payso');
+  -- payment_status 'paid' = มีเงินเข้าแล้วยังไม่คืน (ด่านแพ็กดูใบจ่าย ไม่ใช่ช่องนี้) · ยกเลิกหลังจากนี้ คำขอคืนเงินเปิดเองด้วยขั้นตอนเดิม
+  -- ยกเลิกไปก่อนแล้ว = เปิดคำขอคืนเงินตรงนี้ ออเดอร์ไม่ฟื้น
+  update public.orders set payment_status = 'paid' where id = o.id;
+  if o.status = 'cancelled' and o.refund_status is distinct from 'approved' then
+    update public.orders set refund_status = 'requested', refund_reason = 'cancelled', refund_requested_at = now(), refund_updated_at = now() where id = o.id;
   end if;
-  return case when v is null then 'paid' else 'review' end;
+  perform public.emit_event(o.id, 'payment.review', jsonb_build_object('ref', p_ref, 'amount', p_amount, 'expected', a.amount, 'reason', v, 'other_no', v_other), 'payso');
+  return 'review';
 end $$;
 
 -- 5) ลูกค้ากด "จ่ายแล้ว"
@@ -240,102 +236,62 @@ begin
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   select * into a from public.order_payments where order_id = o.id;
   return jsonb_build_object('order_no', o.order_no, 'total', o.total, 'until', a.expires_at, 'sent', a.sent_at is not null,
-    'state', case when a.state = 'review' and a.resolved_at is null then 'review' when o.status = 'cancelled' then 'cancelled'
+    'state', case when o.status = 'cancelled' then 'cancelled' when a.state = 'review' then 'review'
       when o.payment_status = 'paid' then 'paid'
       when o.channel <> 'web' or o.payment_method <> 'card' or o.status not in ('new', 'confirmed') or o.payment_status <> 'unpaid' then 'locked'
       when a.state = 'open' and a.said_paid_at is not null then 'checking'
-      when a.order_id is null and o.created_at >= now() - interval '24 hours' then 'ready'
-      when a.state in ('creating', 'open') and a.expires_at > now() and a.amount = o.total then 'waiting' else 'again' end);
+      -- เคยได้ลิงก์ = อาจจ่ายไปแล้ว: ให้จ่ายหรือสั่งใหม่ได้เมื่อคำถามล่าสุดตอบได้ว่าไม่มีเงินเท่านั้น
+      when a.sent_at is not null and not coalesce(a.none_at >= a.last_check_at, false) then 'unknown'
+      when (a.order_id is null and o.created_at >= now() - interval '24 hours')
+        or (a.state in ('creating', 'open') and a.expires_at > now() and a.amount = o.total) then case when a.sent_at is null then 'ready' else 'waiting' end
+      else 'again' end);
 end $$;
+-- สถานะเงินล่าสุด ให้ order-worker อ่านก่อนส่งข้อความทุกครั้ง (เหตุการณ์ในคิวอาจเก่าแล้ว)
+create function public.pay_now(p_order_no text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('status', o.status, 'payment_status', o.payment_status, 'refund_status', o.refund_status, 'state', a.state, 'reason', a.reason)
+    from public.orders o left join public.order_payments a on a.order_id = o.id where o.order_no = p_order_no $$;
 
--- 8) แอดมิน: ดูใบจ่าย · บันทึกว่าพบเงินในหน้า Payso · ปิดเรื่องที่ต้องดู
+-- 8) แอดมิน: ดูใบจ่าย · กด "พบเงินครบ"
 create function public.admin_payment(p_order_no text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.require_admin();
   return (select to_jsonb(p) from public.order_payments p where p.order_no = upper(btrim(p_order_no)));
 end $$;
---    ร้านพบเงินในหน้า Payso (ค้นด้วยเลขอ้างอิงที่ระบบออกให้) + ยอดที่รับจริง · ต้องเคยออกลิงก์ · ไม่ตรงยอดออเดอร์ = ให้คนดู
+--    ร้านพบเงินครบในหน้า Payso (ค้นด้วยเลขอ้างอิงที่ระบบออกให้) · p_amount = ยอดที่จอร้านแสดงตอนกด ต้องยังเท่ายอดออเดอร์และยอดลิงก์
 create function public.admin_pay_found(p_order_no text, p_amount numeric) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare v_actor text := public.require_admin(); o public.orders; a public.order_payments; v text;
+declare v_actor text := public.require_admin(); o public.orders; a public.order_payments;
 begin
-  if p_amount is null or p_amount <= 0 or p_amount > 9999999 or p_amount <> round(p_amount, 2) then raise exception 'invalid_amount' using errcode = 'P0001'; end if;
   select * into o from public.orders where order_no = upper(btrim(p_order_no)) for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   select * into a from public.order_payments where order_id = o.id for update;
-  if a.ref is null then raise exception 'pay_no_link' using errcode = 'P0001'; end if;
-  if a.got_amount is not null then raise exception 'pay_confirmed' using errcode = 'P0001'; end if;
-  if o.payment_status <> 'unpaid' or a.resolved_at is not null then raise exception 'invalid_transition' using errcode = 'P0001'; end if;
-  v := case when o.status = 'cancelled' then 'cancelled' when p_amount <> o.total then 'amount' end;
-  update public.order_payments set shop_amount = p_amount, shop_by = v_actor, state = case when v is null then 'paid' else 'review' end,
-    reason = v, decided_at = now() where order_id = o.id;
-  if v is null then
-    perform public.pay_mark_paid(o.id, v_actor);
-  else
-    if v = 'cancelled' then update public.orders set payment_status = 'paid' where id = o.id; end if;
-    perform public.emit_event(o.id, 'payment.review', jsonb_build_object('ref', a.ref, 'amount', p_amount, 'expected', o.total, 'reason', v), v_actor);
-  end if;
-  return public.admin_order_view(o.id);
-end $$;
---    accept = รับเงิน และปรับยอดออเดอร์ให้เท่ายอดที่รับจริงในขั้นเดียว (ขาด = เพิ่มส่วนลด เกิน = ลดส่วนลดก่อน ที่เหลือบวกค่าส่ง)
-create function public.admin_pay_resolve(p_order_no text, p_action text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare v_actor text := public.require_admin(); o public.orders; a public.order_payments; v_money numeric; v_disc numeric;
-begin
-  if p_action is null or p_action not in ('accept', 'refund') then raise exception 'invalid_action' using errcode = 'P0001'; end if;
-  select * into o from public.orders where order_no = upper(btrim(p_order_no)) for update;
-  select * into a from public.order_payments where order_id = o.id and state = 'review' and resolved_at is null for update;
-  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if p_action = 'accept' then
-    if o.status = 'cancelled' or o.payment_status = 'refunded' or a.got_verdict = 'wrong_merchant'
-       or (a.got_ref is not null and a.got_ref is distinct from a.ref) then raise exception 'invalid_transition' using errcode = 'P0001'; end if;
-    v_money := coalesce(a.got_amount, a.shop_amount);
-    if v_money <= 0 then raise exception 'invalid_amount' using errcode = 'P0001'; end if;
-    if v_money <> o.total then
-      v_disc := o.discount + o.total - v_money;
-      update public.orders set discount = greatest(v_disc, 0), shipping_fee = shipping_fee + greatest(-v_disc, 0), total = v_money where id = o.id returning * into o;
-      perform public.emit_event(o.id, 'order.amounts_changed', jsonb_build_object('shipping_fee', o.shipping_fee, 'discount', o.discount), v_actor);
-    end if;
-    perform public.pay_mark_paid(o.id, v_actor);
-  else
-    -- ต้องยกเลิกออเดอร์ด้วยปุ่มเดิมก่อน สต็อกจึงถูกคืน
-    if o.status in ('new', 'confirmed', 'packing') then raise exception 'cancel_first' using errcode = 'P0001'; end if;
-    update public.orders set payment_status = 'refunded', refund_account = null,
-      refund_updated_at = case when refund_status in ('requested', 'approved') then now() else refund_updated_at end,
-      refund_status = case when refund_status in ('requested', 'approved') then 'refunded' else refund_status end where id = o.id;
-  end if;
-  update public.order_payments set resolution = p_action, resolved_by = v_actor, resolved_at = now() where order_id = o.id;
-  perform public.emit_event(o.id, 'payment.resolved', jsonb_build_object('action', p_action, 'reason', a.reason), v_actor);
+  if a.state = 'review' then raise exception 'pay_review' using errcode = 'P0001'; end if;
+  if a.state = 'paid' then raise exception 'pay_confirmed' using errcode = 'P0001'; end if;
+  if a.sent_at is null then raise exception 'pay_no_link' using errcode = 'P0001'; end if;
+  if o.status not in ('new', 'confirmed') or o.payment_status <> 'unpaid' then raise exception 'invalid_transition' using errcode = 'P0001'; end if;
+  if p_amount is distinct from o.total or p_amount is distinct from a.amount then raise exception 'pay_amount_changed' using errcode = 'P0001'; end if;
+  update public.order_payments set shop_by = v_actor where order_id = o.id;
+  perform public.pay_mark_paid(o.id, v_actor);
   return public.admin_order_view(o.id);
 end $$;
 
--- ของเดิม + ออเดอร์บัตรของเว็บ: "จ่ายแล้ว" ต้องผ่าน admin_pay_found · ย้อนได้เฉพาะยอดที่ร้านบันทึกเองและยังไม่แพ็ก · คืนเงินต้องยกเลิกออเดอร์ก่อน
+-- ของเดิม + ออเดอร์บัตรของเว็บ เปลี่ยนสถานะเงินทางนี้ไม่ได้เลย: จ่ายแล้ว = admin_pay_found · คืนเงิน = ยกเลิกออเดอร์แล้วปิดคำขอคืนเงิน (admin_set_refund)
 create or replace function public.admin_set_payment(p_order_no text, p_payment_status text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare v_actor text := public.require_admin(); o public.orders; a public.order_payments;
+declare v_actor text := public.require_admin(); o public.orders;
 begin
   if p_payment_status is null or p_payment_status not in ('unpaid', 'paid', 'refunded', 'failed') then raise exception 'invalid_payment_status' using errcode = 'P0001'; end if;
   select * into o from public.orders where order_no = upper(btrim(p_order_no)) for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if o.channel = 'web' and o.payment_method = 'card' then
-    select * into a from public.order_payments where order_id = o.id for update;
-    if p_payment_status = 'refunded' then
-      if a.state = 'review' and a.resolved_at is null then raise exception 'pay_review' using errcode = 'P0001'; end if;
-      if o.status in ('new', 'confirmed', 'packing') then raise exception 'cancel_first' using errcode = 'P0001'; end if;
-    elsif p_payment_status = 'unpaid' then
-      if a.got_amount is not null then raise exception 'pay_confirmed' using errcode = 'P0001'; end if;
-      if a.shop_amount is null or o.payment_status = 'refunded' or o.status not in ('new', 'confirmed') then raise exception 'invalid_transition' using errcode = 'P0001'; end if;
-      update public.order_payments set state = 'open', shop_amount = null, shop_by = null, reason = null, decided_at = null,
-        resolution = null, resolved_by = null, resolved_at = null where order_id = o.id;
-    else raise exception 'pay_use_found' using errcode = 'P0001'; end if;
-  end if;
+  if o.channel = 'web' and o.payment_method = 'card' then raise exception 'pay_use_found' using errcode = 'P0001'; end if;
   update public.orders set payment_status = p_payment_status where id = o.id;
   perform public.emit_event(o.id, 'payment.updated', jsonb_build_object('payment_status', p_payment_status), v_actor);
   return public.admin_order_view(o.id);
 end $$;
 
--- ของเดิม + ออเดอร์บัตรของเว็บที่จ่ายแล้ว ห้ามแก้ยอด (คัดจาก 20261219150000_back_office.sql เพิ่มบรรทัด amount_locked)
+-- ของเดิม + ออเดอร์บัตรของเว็บที่เคยส่งลิงก์หรือมีเงินเข้าแล้ว ห้ามแก้ยอด (คัดจาก 20261219150000_back_office.sql เพิ่มบรรทัด amount_locked)
 create or replace function public.admin_set_amounts(p_order_no text, p_shipping_fee numeric, p_discount numeric)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_actor text := public.require_admin(); o public.orders;
@@ -343,7 +299,8 @@ begin
   select * into o from public.orders where order_no = upper(btrim(p_order_no)) for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   if o.status not in ('new', 'confirmed', 'packing') then raise exception 'invalid_transition' using errcode = 'P0001'; end if;
-  if o.channel = 'web' and o.payment_method = 'card' and o.payment_status = 'paid' then raise exception 'amount_locked' using errcode = 'P0001'; end if;
+  if o.channel = 'web' and o.payment_method = 'card' and (o.payment_status = 'paid'
+     or exists (select 1 from public.order_payments p where p.order_id = o.id and (p.sent_at is not null or p.state in ('paid', 'review')))) then raise exception 'amount_locked' using errcode = 'P0001'; end if;
   if p_shipping_fee < 0 or p_discount < 0 or o.subtotal + p_shipping_fee + o.cod_fee - p_discount <= 0 then
     raise exception 'invalid_amount' using errcode = 'P0001';
   end if;
@@ -354,14 +311,14 @@ begin
   return public.admin_order_view(o.id);
 end $$;
 
--- 9) ออเดอร์บัตรของเว็บแพ็กหรือส่งได้ทางเดียว: จ่ายแล้ว ยอดออเดอร์ = ยอดที่รับจริง และไม่มีเรื่องรอคนดู · ไม่มีเงื่อนไขเวลา
+-- 9) ออเดอร์บัตรของเว็บแพ็กหรือส่งได้ทางเดียว: ใบจ่ายเป็น 'paid' ยังไม่คืนเงิน และยอดออเดอร์ = ยอดลิงก์ · review แพ็กไม่ได้เสมอ
 create function public.orders_pay_guard() returns trigger language plpgsql security definer set search_path = '' as $$
 declare a public.order_payments;
 begin
   select * into a from public.order_payments where order_id = new.id;
-  if a.state = 'review' and a.resolved_at is null then raise exception 'pay_review' using errcode = 'P0001'; end if;
-  if new.payment_status <> 'paid' or a.resolution = 'refund' then raise exception 'pay_unpaid' using errcode = 'P0001'; end if;
-  if coalesce(a.got_amount, a.shop_amount) is distinct from new.total then raise exception 'pay_amount' using errcode = 'P0001'; end if;
+  if a.state = 'review' then raise exception 'pay_review' using errcode = 'P0001'; end if;
+  if new.payment_status <> 'paid' or a.state is distinct from 'paid' then raise exception 'pay_unpaid' using errcode = 'P0001'; end if;
+  if a.amount <> new.total then raise exception 'pay_amount' using errcode = 'P0001'; end if;
   return new;
 end $$;
 create trigger orders_pay_guard before update of status on public.orders for each row
@@ -385,8 +342,8 @@ create or replace function public.handlers_for(p_type text) returns text[] langu
 
 revoke execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz),
   public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid),
-  public.admin_payment(text), public.admin_pay_resolve(text, text), public.admin_pay_found(text, numeric), public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit() from public, anon, authenticated;
+  public.pay_now(text), public.admin_payment(text), public.admin_pay_found(text, numeric), public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit() from public, anon, authenticated;
 revoke execute on function public.pay_mark_paid(bigint, text) from public, anon, authenticated, service_role;   -- เรียกจากฟังก์ชันข้างบนเท่านั้น
 grant execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz),
-  public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid), public.pay_limit() to service_role;
-grant execute on function public.admin_payment(text), public.admin_pay_resolve(text, text), public.admin_pay_found(text, numeric) to authenticated, service_role;
+  public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid), public.pay_now(text), public.pay_limit() to service_role;
+grant execute on function public.admin_payment(text), public.admin_pay_found(text, numeric) to authenticated, service_role;

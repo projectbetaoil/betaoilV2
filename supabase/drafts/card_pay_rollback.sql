@@ -15,7 +15,7 @@ drop trigger orders_pay_guard on public.orders;
 drop trigger orders_pay_limit on public.orders;
 drop function public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit(), public.pay_mark_paid(bigint, text), public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz), 
   public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid),
-  public.admin_payment(text), public.admin_pay_resolve(text, text), public.admin_pay_found(text, numeric);
+  public.admin_payment(text), public.pay_now(text), public.admin_pay_found(text, numeric);
 create or replace function public.can_customer_cancel(o public.orders)
 returns boolean language sql stable set search_path = ''
 as $$ select o.status in ('new', 'confirmed') $$;

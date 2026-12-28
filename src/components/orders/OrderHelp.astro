@@ -102,6 +102,13 @@ const { t } = useLang(Astro);
 
   // ---------- ส่วนในหน้ารายละเอียด ----------
   const STEPS_R: [string, string][] = [['requested', tx('ส่งคำขอ', 'Requested')], ['approved', tx('ร้านอนุมัติ', 'Approved')], ['refunded', tx('โอนคืนแล้ว', 'Refunded')]];
+  /** ยกเลิกแล้วและไม่มีคำขอคืนเงิน · ใบจ่ายออนไลน์ที่ลูกค้าไม่ได้ยกเลิกเองอาจเคยได้ลิงก์ (ได้ลิงก์แล้วยกเลิกเองไม่ได้) จึงไม่บอกว่าไม่มีการเก็บเงิน */
+  const noMoney = (o: Order) => {
+    if (o.payStatus === 'refunded') return tx('ร้านคืนเงินให้แล้ว', 'The store has refunded your payment.');
+    if (o.pay !== 'cod' && paid(o)) return '';
+    if (o.pay === 'card' && o.cancelledBy !== 'customer') return tx('ถ้าจ่ายเงินไปแล้ว ทักร้านได้เลย', 'If you have already paid, please message the store.');
+    return tx('ไม่มีการเก็บเงิน ไม่ต้องทำอะไรเพิ่ม', 'No payment was taken. Nothing else to do.');
+  };
   const drawCard = (o: Order) => {
     const r = o.refund;
     card.hidden = !r && o.status !== 'cancelled';
@@ -112,14 +119,14 @@ const { t } = useLang(Astro);
       card.classList.add('muted');
       card.replaceChildren(
         el('p', 'h', o.cancelledBy === 'customer' ? tx('คุณยกเลิกคำสั่งซื้อนี้แล้ว', 'You cancelled this order') : tx('ร้านยกเลิกคำสั่งซื้อนี้', 'The store cancelled this order')),
-        el('p', 's', o.pay === 'cod' || !paid(o) ? tx('ไม่มีการเก็บเงิน ไม่ต้องทำอะไรเพิ่ม', 'No payment was taken. Nothing else to do.') : ''),
+        el('p', 's', noMoney(o)),
       );
       return;
     }
     const H: Record<string, [string, string]> = {
       requested: [tx('ส่งคำขอคืนเงินแล้ว', 'Refund requested'), tx(`ร้านกำลังตรวจ แล้วจะแจ้งผลที่หน้านี้ โดยปกติโอนคืนภายใน ${within}`, `The store is reviewing it and will update this page. Refunds usually arrive within ${within}.`)],
-      approved: [tx('ร้านอนุมัติคำขอแล้ว', 'Refund approved'), tx(`ร้านจะโอนเงินคืนเข้าบัญชีที่คุณแจ้ง ภายใน ${within}`, `The store will transfer the money to the account you gave within ${within}.`)],
-      refunded: [tx('คืนเงินเรียบร้อยแล้ว', 'Refunded'), tx('ร้านโอนเงินคืนให้แล้ว ตรวจยอดในบัญชีได้เลย', 'The store has sent your refund. Please check your account.')],
+      approved: [tx('ร้านอนุมัติคำขอแล้ว', 'Refund approved'), o.pay === 'card' ? tx(`ร้านจะคืนเงินให้ภายใน ${within}`, `The store will send your refund within ${within}.`) : tx(`ร้านจะโอนเงินคืนเข้าบัญชีที่คุณแจ้ง ภายใน ${within}`, `The store will transfer the money to the account you gave within ${within}.`)],
+      refunded: [tx('คืนเงินเรียบร้อยแล้ว', 'Refunded'), o.pay === 'card' ? tx('ร้านคืนเงินให้แล้ว', 'The store has refunded your payment.') : tx('ร้านโอนเงินคืนให้แล้ว ตรวจยอดในบัญชีได้เลย', 'The store has sent your refund. Please check your account.')],
       rejected: [tx('ร้านไม่อนุมัติคำขอนี้', 'Refund not approved'), tx('ดูเหตุผลจากร้านด้านล่าง สงสัยอะไรทักร้านทาง LINE ได้', 'See the store note below. Questions? Message the store on LINE.')],
     };
     card.classList.add(r.status);

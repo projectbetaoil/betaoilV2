@@ -7,13 +7,13 @@ import { checkPayments } from './app/check-payments.ts';
 import { track17 } from './adapters/track17.ts';
 import { larkNotifier } from './adapters/notifiers.ts';
 import { adminMessage, retryKey } from './domain/messages.ts';
-import type { Job, JobResult, Notifier } from './domain/types.ts';
+import type { Job, JobResult, Notifier, PayNow } from './domain/types.ts';
 
 const order = { order_no: 'BO-24A7K9', status: 'new', channel: 'line', lang: 'th', customer_name: 'สมชาย', phone: '0812345678', province: 'กรุงเทพมหานคร',
   address_line: '76/4 ถนนรามคำแหง', subdistrict: 'มีนบุรี', district: 'มีนบุรี', postcode: '10510', created_at: '2026-12-27T17:30:00Z', slip_path: null,
   payment_method: 'cod', payment_status: 'unpaid', promo_code: null, total: 1790, carrier: null, tracking_no: null, note: null, items: [{ label: 'เบต้าออยล์ 4 กล่อง', qty: 1 }] };
 const job = (id: number, handler: string, type: string, o: any = order): Job => ({ id, handler, attempts: 1, event: { id, type, payload: {}, at: '' }, order: o });
-const memStore = (jobs: Job[]) => { const out = new Map<number, JobResult>(); const s: JobStore = { claim: async () => jobs.splice(0), finish: async (id, r) => { out.set(id, r); }, slipUrl: async (p) => `https://files/${p}` }; return { s, out }; };
+const memStore = (jobs: Job[]) => { const out = new Map<number, JobResult>(); const s: JobStore = { claim: async () => jobs.splice(0), finish: async (id, r) => { out.set(id, r); }, slipUrl: async (p) => `https://files/${p}`, payNow: async () => ({ status: 'new', payment_status: 'unpaid', refund_status: null, state: null, reason: null }) }; return { s, out }; };
 const fakeNotifier = (fail = false) => { const sent: [string, string, string?][] = []; const n: Notifier = { name: 'fake', send: async (t, k, img) => { if (fail) throw new Error('down'); sent.push([t, k, img]); } }; return { n, sent }; };
 
 const msg = (o: object, type = 'order.placed') => adminMessage(job(1, 'notify_admin', type, { ...order, ...o }), 'https://x/admin/')!;
@@ -123,18 +123,35 @@ test('no courier API: shipments are left alone', async () => {
   assert.deepEqual(await checkShipments({ claimShipments: async () => { throw new Error('should not claim'); }, courierUpdate: async () => true }, null), { checked: 0, changed: 0 });
 });
 
-test('web card order: waiting, paid, needs a person, slow (LINE card orders keep the old text)', () => {
-  const web = { ...order, channel: 'web', payment_method: 'card' };
-  const say = (type: string, payload = {}) => { const j = job(1, 'notify_admin', type, web); j.event.payload = payload; return adminMessage(j, 'https://x/admin/')!; };
-  assert.match(say('order.placed'), /ชำระแบบจ่ายออนไลน์ \(Payso\)\n\n\(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก\)$/);
-  assert.match(say('payment.paid'), /ชำระแบบจ่ายออนไลน์ \(Payso\)\n\n\(ชำระผ่าน Payso แล้ว\)$/);
-  const r = say('payment.review', { reason: 'newer_order', amount: 1790, expected: 1790, other_no: 'BO-CCCCC2', other_method: 'cod', other_status: 'new' });
-  assert.match(r, /BO-24A7K9 อย่าเพิ่งแพ็ก/); assert.match(r, /BO-CCCCC2 \(ชำระแบบเก็บเงินปลายทาง · รอยืนยัน\)/); assert.match(r, /\?o=BO-24A7K9/);
-  assert.equal(/สมชาย|0812345678|รามคำแหง/.test(r + say('payment.slow', { amount: 1790 })), false, 'no customer details');
-  assert.match(say('payment.review', { reason: 'ref_used', other_no: 'BO-CCCCC2' }), /ออเดอร์ที่ใช้เลขนี้อยู่: BO-CCCCC2/);
-  assert.match(say('payment.slow', { amount: 1790, said: true, ref: '100000000001' }), /ลูกค้าแจ้งว่าจ่ายแล้ว[\s\S]*QR[\s\S]*ระบบจะไม่ยกเลิกให้/);
-  assert.match(say('payment.slow', { amount: 1790, said: false }), /ครบ 49 ชม\. แล้ว แต่ระบบไม่พบเงิน/);
-  assert.match(say('order.cancelled', { by: 'system', reason: 'ไม่ได้ชำระ' }), /ระบบยกเลิกให้/);
+const web = { ...order, channel: 'web', payment_method: 'card' };
+const P = { status: 'new', payment_status: 'unpaid', refund_status: null, state: 'open', reason: null };
+const PAID = { ...P, payment_status: 'paid', state: 'paid' };
+const REV = { ...PAID, state: 'review', reason: 'amount' };
+const say = (type: string, pay: PayNow | null, payload = {}) => { const j = job(1, 'notify_admin', type, web); j.event.payload = payload; return adminMessage(j, 'https://x/admin/', pay); };
+
+test('web card order: the text follows the latest state', () => {
+  assert.match(say('order.placed', { ...P, state: null })!, /ชำระแบบจ่ายออนไลน์ \(Payso\)\n\n\(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก\)$/);
+  assert.match(say('order.placed', PAID)!, /\(ชำระผ่าน Payso แล้ว\)$/); assert.match(say('order.placed', REV)!, /ห้ามแพ็ก\)$/); assert.match(say('order.placed', { ...P, status: 'cancelled' })!, /ยกเลิกแล้ว ห้ามแพ็ก\)$/);
+  assert.match(say('payment.paid', PAID)!, /\n\n\(ชำระผ่าน Payso แล้ว\)$/);
+  assert.match(say('payment.paid', PAID, { other_no: 'BO-CCCCC2', other_method: 'cod', other_status: 'new' })!, /BO-CCCCC2 \(ชำระแบบเก็บเงินปลายทาง · รอยืนยัน\) เช็กกับลูกค้าก่อนแพ็ก/);
+  const r = say('payment.review', REV, { reason: 'amount', amount: 1700, expected: 1790 })!;
+  assert.match(r, /฿1,700 · ยอดลิงก์ ฿1,790[\s\S]*ห้ามแพ็กหรือส่ง: ยกเลิกออเดอร์แล้วคืนเงินใน Payso[\s\S]*\?o=BO-24A7K9/);
+  assert.match(say('payment.review', { ...REV, status: 'cancelled' }, { reason: 'amount' })!, /คืนเงินใน Payso แล้วกด/); assert.match(say('payment.review', { ...REV, status: 'shipped' }, { reason: 'amount' })!, /ส่งของไปแล้ว/);
+  const slow = say('payment.slow', P, { amount: 1790, said: true, ref: '100000000001' })!;
+  assert.match(slow, /ลูกค้าแจ้งว่าจ่ายแล้ว[\s\S]*QR[\s\S]*ระบบจะไม่ยกเลิกให้/); assert.match(say('payment.slow', P, { amount: 1790, said: false })!, /ครบ 49 ชม\. แล้ว แต่ระบบไม่พบเงิน/);
+  assert.equal(/สมชาย|0812345678|รามคำแหง/.test(r + slow), false, 'no customer details');
+});
+
+test('web card order: a queued money message that is no longer true is not sent', async () => {
+  for (const pay of [P, REV, { ...PAID, status: 'cancelled' }, { ...PAID, payment_status: 'refunded' }, null]) assert.equal(say('payment.paid', pay), null);
+  for (const pay of [P, PAID, { ...REV, reason: 'conflict' }, { ...REV, payment_status: 'refunded' }]) assert.equal(say('payment.review', pay, { reason: 'amount' }), null);
+  for (const pay of [PAID, REV, { ...P, status: 'cancelled' }, { ...P, status: 'packing' }]) assert.equal(say('payment.slow', pay, { amount: 1 }), null);
+  assert.equal(say('refund.requested', { ...PAID, refund_status: 'refunded' }), null); assert.ok(say('refund.requested', { ...PAID, refund_status: 'requested' }));
+  assert.match(say('order.cancelled', PAID, { refund: true })!, /ต้องคืนเงิน/); assert.doesNotMatch(say('order.cancelled', { ...PAID, payment_status: 'refunded' }, { refund: true })!, /ต้องคืนเงิน/);
+  const { s, out } = memStore([job(1, 'notify_admin', 'payment.slow', web), job(2, 'notify_admin', 'order.placed')]); const asked: string[] = []; const f = fakeNotifier();
+  s.payNow = async (no) => { asked.push(no); return { ...P, status: 'cancelled' }; };
+  await processJobs({ store: s, notifiers: [f.n], courier: null, adminUrl: '' });
+  assert.equal(out.get(1)!.result, 'skipped'); assert.equal(f.sent.length, 1); assert.deepEqual(asked, ['BO-24A7K9'], 'read at the moment of sending, web card orders only');
 });
 
 test('payments: takes one due row at a time, stops starting after 10 seconds, one failure does not stop the rest, sweeps until done', async () => {

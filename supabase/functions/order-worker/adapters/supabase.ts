@@ -22,6 +22,7 @@ export function supabaseStore(url: string, serviceKey: string): JobStore & Shipm
     settings: () => rpc('worker_settings', {}),
     claim: (limit) => rpc('claim_jobs', { p_limit: limit }),
     finish: async (id, r) => { await rpc('finish_job', { p_id: id, p_result: r.result, p_error: r.error ?? null }); },
+    payNow: (no) => rpc('pay_now', { p_order_no: no }),
     async slipUrl(path) {
       const res = await fetch(`${url}/storage/v1/object/sign/payment-slips/${path.split('/').map(encodeURIComponent).join('/')}`, {
         method: 'POST',

@@ -599,3 +599,58 @@ test('บัตร: ยอดเกิน 100,000 บาท เลือกจ�
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify([{ sku: 'beta-oil:24', qty: 1 }])), CART);
   await page.reload(); await page.locator('input[name=pay][value=card]:enabled').waitFor();
 });
+
+/** หน้าออเดอร์ที่ร้านเป็นคนบอกสถานะ · row() = แถวจาก track_orders · pay() = คำตอบของ chat-pay */
+async function openOrder(t, row, pay, path = '/orders/') {
+  const o = await openCard(t, true, pay); const ctx = o.page.context(); const no = 'BO-24A7K9';
+  await ctx.route('**/rpc/track_orders', (r) => (r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : json(r, [{ order_no: no, token: '00000000-0000-4000-8000-000000000001', status: 'new', payment_method: 'card', payment_status: 'unpaid', total: 1790, province: 'กรุงเทพมหานคร', created_at: new Date().toISOString(), items: [], ...row() }])));
+  await o.page.evaluate((id) => localStorage.setItem('betaoil-orders-v1', JSON.stringify([{ id, at: Date.now(), items: [], total: 1790, totalText: '฿1,790', pay: 'card', province: 'กรุงเทพมหานคร', status: 'placed', token: '00000000-0000-4000-8000-000000000001' }])), no);
+  await o.page.goto(`${new URL(o.page.url()).origin}${path}?id=${no}`);
+  return o;
+}
+
+test('บัตร: เซิร์ฟเวอร์ตอบว่าไม่รู้ผล = กำลังเช็กผล ไม่มีปุ่มจ่ายหรือสั่งใหม่ จนได้คำตอบจริง · เน็ตหลุดระหว่างรอก็เช่นกัน', async (t) => {
+  let state = 'waiting';
+  const { page } = await openOrder(t, () => ({}), () => ({ state, sent: true }));
+  const h = page.locator('[data-cpay-h]'), go = page.locator('[data-cpay-go]'), said = page.locator('[data-cpay-said]');
+  const poll = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await go.waitFor();
+  for (const next of ['waiting', 'again']) {
+    state = 'unknown'; await page.reload(); await h.filter({ hasText: 'กำลังเช็กผล' }).waitFor();
+    assert.equal(await go.isVisible(), false); assert.equal(await said.isVisible(), false);
+    state = next; await poll(); await go.waitFor();
+  }
+  state = 'waiting'; await page.reload(); await go.waitFor();
+  let down = true; await page.context().route('**/functions/v1/chat-pay', (r) => (down ? r.abort() : r.fallback()));
+  await poll(); await h.filter({ hasText: 'กำลังเช็กผล' }).waitFor(); assert.equal(await go.isVisible(), false, 'lost while waiting');
+  down = false; await page.evaluate(() => dispatchEvent(new Event('online'))); await go.waitFor();
+});
+
+test('บัตร: เปิดลิงก์แล้วปุ่มยกเลิกหายทันที ไม่ต้องรีเฟรช', async (t) => {
+  let link = false;
+  const { page } = await openOrder(t, () => ({ can_cancel: true }), (what) => { if (what === 'card') { link = true; return { state: 'waiting', sent: true, url: PAY_URL }; } return { state: link ? 'waiting' : 'ready', sent: link }; });
+  const cancel = page.locator('[data-oh-open="cancel"]'); await cancel.waitFor();
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), page.locator('[data-cpay-go]').click()]); await tab.waitForURL(PAY_URL);
+  await cancel.waitFor({ state: 'hidden', timeout: 2000 }); await tab.close();
+});
+
+test('บัตร: ยกเลิกแล้วบอกเรื่องเงินตามจริง ทั้งไทยและอังกฤษ · ใบโอนและปลายทางข้อความเดิม', async (t) => {
+  let row = {}; const at = new Date().toISOString();
+  const { page } = await openOrder(t, () => ({ status: 'cancelled', ...row }), () => ({ state: 'cancelled', sent: true }));
+  const card = page.locator('[data-oh-card]'); const url = page.url();
+  for (const [r, th, en] of [
+    [{ cancelled_by: 'admin' }, 'ถ้าจ่ายเงินไปแล้ว ทักร้านได้เลย', 'If you have already paid'],
+    [{ cancelled_by: 'admin', payment_status: 'paid', refund_status: 'requested', refund_requested_at: at }, 'ส่งคำขอคืนเงินแล้ว', 'Refund requested'],
+    [{ cancelled_by: 'admin', payment_status: 'refunded', refund_status: 'refunded', refund_requested_at: at }, 'คืนเงินเรียบร้อยแล้ว', 'Refunded'],
+    [{ cancelled_by: 'admin', payment_status: 'refunded' }, 'ร้านคืนเงินให้แล้ว', 'has refunded'],
+    [{ cancelled_by: 'customer' }, 'ไม่มีการเก็บเงิน', 'No payment was taken'],
+    [{ cancelled_by: 'admin', payment_method: 'promptpay' }, 'ไม่มีการเก็บเงิน', 'No payment was taken'],
+    [{ cancelled_by: 'admin', payment_method: 'cod' }, 'ไม่มีการเก็บเงิน', 'No payment was taken'],
+  ]) {
+    row = r;
+    for (const [u, text] of [[url, th], [url.replace('/orders/', '/en/orders/'), en]]) {
+      await page.goto(u); await card.filter({ hasText: text }).waitFor();
+      if (!/เก็บเงิน/.test(th)) assert.doesNotMatch(await card.textContent(), /ไม่มีการเก็บเงิน|No payment was taken/);
+    }
+  }
+});
