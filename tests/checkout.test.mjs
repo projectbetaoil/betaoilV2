@@ -308,6 +308,38 @@ test('แนบสลิป: ส่งรูปเข้าโฟลเดอร
   assert.deepEqual(sent[1], { p_token: token, p_path: sent[0].path });
 });
 
+test('หน้าคำสั่งซื้อที่เปิดค้างไว้ตามสถานะจากร้านเอง', async (t) => {
+  const token = '00000000-0000-4000-8000-000000000001', id = 'BO-24A7K9';
+  const { page } = await open(t, '/orders/', (r) => json(r, {}));
+  const row = { order_no: id, token, status: 'new', payment_method: 'promptpay', payment_status: 'unpaid', total: 690, province: 'กรุงเทพมหานคร', created_at: '2026-12-28T08:00:00Z', items: [] };
+  let asked = 0;
+  await page.route('**/rpc/track_orders', (r) => { if (r.request().method() === 'POST') asked++; return json(r, [row]); });
+  await page.evaluate((o) => localStorage.setItem('betaoil-orders-v1', JSON.stringify([o])), { id, at: Date.now(), status: 'placed', pay: 'promptpay', province: 'กรุงเทพมหานคร', token, total: 690, totalText: '฿690', items: [] });
+  await page.clock.install();
+  await page.goto(`${base}/orders/?id=${id}`);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('betaoil-orders-v1'))[0].syncedAt);
+  assert.equal(await text(page, '[data-d-pay]'), 'พร้อมเพย์ / โอนเงิน');
+
+  // ไม่มีอะไรเปลี่ยน: ไม่วาดหน้าใหม่
+  await page.evaluate(() => { window.draws = 0; addEventListener('order:show', () => window.draws++); });
+  const next = async () => { const n = asked; await page.clock.runFor(15000); while (asked === n) await new Promise((r) => setTimeout(r, 20)); };
+  await next(); await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => window.draws), 0);
+
+  Object.assign(row, { status: 'shipped', payment_status: 'paid', tracking_no: 'TH123', carrier: 'Flash Express' });
+  await next();
+  await page.locator('[data-r-h]', { hasText: 'กำลังเดินทางไปหาคุณ' }).waitFor();
+  assert.equal(await text(page, '[data-d-pay]'), 'พร้อมเพย์ / โอนเงิน · ชำระแล้ว');
+  assert.equal(await text(page, '[data-r-s]'), 'Flash Express TH123');
+
+  // จบแล้ว: เลิกถามร้าน
+  row.status = 'delivered';
+  await next();
+  await page.locator('[data-r-h]', { hasText: 'ได้รับสินค้าแล้ว' }).waitFor();
+  const n = asked; await page.clock.runFor(60000);
+  assert.equal(asked, n);
+});
+
 test('ชุดแนะนำในตะกร้า: เปลี่ยน BetaOil เป็นชุดใหญ่ขึ้น ไม่ใช่เพิ่มอีกชุด และเลิกทำได้', async (t) => {
   const show = async (cart) => {
     const { page } = await open(t, '/products/beta-oil/', (r) => json(r, {}), cart);
