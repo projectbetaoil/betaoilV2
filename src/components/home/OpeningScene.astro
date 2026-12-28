@@ -159,6 +159,7 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 .opening #still .on{opacity:1}.opening #still .off{transition:none}
 .opening #still :is(video,canvas){position:absolute;inset:0;z-index:9999;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s;pointer-events:none}
 .opening #still .cut{transition:none}
+.opening #still [data-end]{z-index:10001;transition:opacity .3s;pointer-events:none}
 .opening #still canvas:not([data-tape]){z-index:10000;transition:opacity .36s}.opening #still canvas:not([data-tape]).on{opacity:1;transition:none}
 .opening .reel .hd{z-index:0!important}
 .opening .hop :is(.hd,#fat,#list,.bub,#beans){transition:opacity .36s!important}

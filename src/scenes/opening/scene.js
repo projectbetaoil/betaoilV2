@@ -750,9 +750,11 @@ function film0() {
   const c = navigator.connection || {}, wide = L.wide;
   if (clip || calm.matches || c.saveData || c.effectiveType === 'slow-2g' && !Q || !fits()) return;
   const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1920 : 720, height: wide ? 836 : 1328 }), name = 'clip-' + (wide ? 'w' : 'p');
-  /** @type {any} */ const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
+  /** @type {any} */ const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, end: null, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
-    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; setTimeout(() => { if (clip === me) stage.classList.remove('pre'); }, 400); if (cur) { cur.className = ''; cur = null; } info(); },
+    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; setTimeout(() => { if (clip === me) stage.classList.remove('pre'); }, 400); if (cur) { cur.className = ''; cur = null; } info(); setTimeout(me.sharpen, 1500); },
+    // ภาพจบความละเอียดสูง (ฉากเดียวกัน กล่องใช้ลายพิมพ์จากโมเดล BETA OIL ใน Drive): วิดีโอกว้างแค่ 720 / 1920 จุด ตัวหนังสือบนกล่องจึงเบลอตอนหยุดนิ่ง · โหลดหลังวิดีโอเริ่มเล่นแล้ว ไม่แย่งเน็ต
+    sharpen() { if (clip !== me || me.end) return; const el = Object.assign(new Image(), { alt: '', src: img(name.replace('clip', 'end') + '.webp') }); el.dataset.end = ''; el.decode().then(() => { if (clip !== me || me.end) return; seat(el, END); $('still').append(el); void el.offsetWidth; me.end = el; }, () => {}); },
     // ไฟล์ย้อนกลับ: โหลดหลังเล่นจบรอบแรก ไม่แย่งเน็ตกับการเปิดหน้า
     rewind() {
       if (me.back) return; /** @type {any} */ const b = me.back = open(name + 'r', () => { if (me.v !== b) { b.pause(); seek(me, b, pos); } b.primed = true; }, me.noBack); $('still').insertBefore(b, snap);
@@ -763,7 +765,7 @@ function film0() {
 }
 // จอตั้งที่เตี้ยกว่าวิดีโอถูกตัดขอบบนล่าง: ช่วงพี่บินยึดขอบบน (หัวไม่ชนชื่อสินค้า) แล้วค่อยเลื่อนลงมาเกือบกลางตอนกล่องออกจากมือ
 const seat = (el, v) => put(el, clip.wide ? '50% 50%' : `50% ${(32 * io(ramp(v, 1.2, 4))).toFixed(1)}%`, 'object-position');
-function drop() { if (!clip) return; const { fore, back, snap, lost, noBack } = clip; clip = null; snap.remove(); stage.classList.remove('hop', 'reel'); shut(fore, lost); if (back) shut(back, noBack); pos = t; info(); render(t); if (!taped && canTape()) setTimeout(() => clip || pieces(), 50); else pieces(); }
+function drop() { if (!clip) return; const { fore, back, snap, end, lost, noBack } = clip; clip = null; snap.remove(); end?.remove(); stage.classList.remove('hop', 'reel'); shut(fore, lost); if (back) shut(back, noBack); pos = t; info(); render(t); if (!taped && canTape()) setTimeout(() => clip || pieces(), 50); else pieces(); }
 // กลับทิศ: ให้อีกไฟล์ไปอยู่เฟรมเดียวกันก่อน แล้วสลับ · คืน true = สลับแล้ว, false = รออยู่, null = ใช้ไม่ได้ (ไฟล์ยังไม่มา)
 function turn(c, dt) {
   const old = c.v, el = old === c.back ? c.fore : c.back; if (!el || el === c.back && !el.primed) return null;
@@ -776,6 +778,7 @@ function turn(c, dt) {
 function reel(dt) {
   const c = clip;
   if (c.wide !== L.wide) { drop(); film0(); return false; }                                        // หมุนจอ: ใช้ภาพนิ่งไปก่อนจนวิดีโอของสัดส่วนใหม่พร้อม
+  c.end?.classList.toggle('on', !playing && !c.jump && pos >= END);                                  // เรื่องหยุดที่ภาพจบ: ภาพคมขึ้นทับเฟรมสุดท้าย เล่นต่อเมื่อไรก็จางออก
   if (!c.on) { if (auto === 0 || !c.ready(9)) return false; c.show(); }                              // วิดีโอมาทีหลัง: สลับกลางเรื่องได้
   const j = c.jump, stop = hurry ? END : aim ?? END;
   if (j) {                                                                                       // กดข้าม (หรือไฟล์ย้อนกลับยังไม่มา): ค้างภาพเดิมไว้ข้างบนจนภาพใหม่พร้อม แล้วจางภาพกับข้อความเข้าหากันพร้อมกัน จอจึงไม่ว่าง
