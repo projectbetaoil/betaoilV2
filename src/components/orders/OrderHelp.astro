@@ -131,7 +131,9 @@ const { t } = useLang(Astro);
       rejected: [tx('ร้านไม่อนุมัติคำขอนี้', 'Refund not approved'), tx('ดูเหตุผลจากร้านด้านล่าง สงสัยอะไรทักร้านทาง LINE ได้', 'See the store note below. Questions? Message the store on LINE.')],
     };
     card.classList.add(r.status);
-    const [h, s] = H[r.status];
+    // จ่ายออนไลน์: บอกยอดและกำหนดวันคืนเฉพาะเมื่อ Payso ยืนยันว่าเงินเข้าร้าน ไม่รู้ = ไม่บอกตัวเลขและไม่สัญญาว่าจะคืน
+    const unsure = o.pay === 'card' && o.received == null && (r.status === 'requested' || r.status === 'approved');
+    const [h, known] = H[r.status], s = unsure ? tx('ร้านกำลังเช็กยอดเงินกับ Payso', 'The store is checking the amount with Payso.') : known;
     const top = el('div', 'top');
     const ic = el('span', 'ric'); ic.innerHTML = icon(r.status === 'refunded' ? 'check' : r.status === 'rejected' ? 'triangle-alert' : 'hand-coins', 18, 2.2);
     const tt = el('div'); tt.append(el('p', 'h', h), el('p', 's', s));
@@ -143,11 +145,7 @@ const { t } = useLang(Astro);
       STEPS_R.forEach(([, label], i) => { const li = el('li', i <= at ? 'done' : '', label); ol.append(li); });
       parts.push(ol);
     }
-    // ยอดที่ Payso ยืนยันว่าเข้าร้านเท่านั้น · ไม่รู้ = ไม่บอกตัวเลขและไม่สัญญาว่าจะคืน
-    if (o.pay === 'card' && r.status !== 'rejected') {
-      if (o.received != null) parts.push(el('p', 's', tx(`ยอดคืน ${baht(o.received)}`, `Refund amount ${baht(o.received)}`)));
-      else if (r.status !== 'refunded') parts.push(el('p', 's', tx('ร้านกำลังเช็กยอดเงินกับ Payso', 'The store is checking the amount with Payso.')));
-    }
+    if (o.pay === 'card' && r.status !== 'rejected' && o.received != null) parts.push(el('p', 's', tx(`ยอดคืน ${baht(o.received)}`, `Refund amount ${baht(o.received)}`)));
     if (r.note) { const n = el('blockquote', 'note'); n.append(el('small', '', tx('ข้อความจากร้าน', 'From the store')), el('span', '', r.note)); parts.push(n); }
     if (r.status !== 'refunded') {
       const a = el('a', 'ask', tx('สอบถามเรื่องคืนเงินทาง LINE', 'Ask about the refund on LINE')) as HTMLAnchorElement;

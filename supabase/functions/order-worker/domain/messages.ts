@@ -33,12 +33,17 @@ const ST: Record<string, string> = { new: 'รอยืนยัน', confirmed:
 const payLine = (p: PayNow | null) =>
   p?.status === 'cancelled' ? '(ยกเลิกแล้ว ห้ามแพ็ก)' : p?.state === 'review' ? '(มีเรื่องเงินต้องให้คนดู ห้ามแพ็ก)' : p?.state === 'paid' ? '(ชำระผ่าน Payso แล้ว)' : '(รอชำระผ่าน Payso อย่าเพิ่งแพ็ก)';
 
-const NOT_OURS = 'เงินไม่ได้เข้าร้านเรา เช็กกับ Payso';
+/** เงินก้อนที่พบไม่ใช่ของออเดอร์นี้: ห้ามบอกให้คืนเงิน */
+const NOT_OURS: Record<string, string> = {
+  merchant: 'เงินไม่ได้เข้าร้านเรา เช็กกับ Payso',
+  ref_used: 'เลข Payso นี้เป็นของออเดอร์อื่น ห้ามคืนเงินจากเลขนี้ ค้นด้วยเลขอ้างอิงของออเดอร์นี้ใน Payso',
+};
 /** เรื่องคืนเงินของออเดอร์ที่จ่ายออนไลน์ · ยอดมาจาก pay_received() ในฐานข้อมูลเท่านั้น ห้ามใช้ยอดใน event หรือยอดออเดอร์ */
-const refundPay = (p: PayNow | null) => (p?.received != null ? `Payso รับจริง ${baht(p.received)}` : p?.reason === 'merchant' ? NOT_OURS : 'เช็กยอดใน Payso ก่อนคืน');
+const refundPay = (p: PayNow | null) => (p?.received != null ? `Payso รับจริง ${baht(p.received)}` : NOT_OURS[p?.reason ?? ''] ?? 'เช็กยอดใน Payso ก่อนคืน');
 const reviewNext = (p: PayNow) => {
   const at = p.status === 'cancelled' ? 'ออเดอร์ยกเลิกแล้ว' : p.status === 'shipped' || p.status === 'delivered' ? 'ส่งของไปแล้ว' : 'ห้ามแพ็กหรือส่ง';
-  if (p.reason === 'merchant') return `${at}: ${NOT_OURS}`;
+  const notOurs = NOT_OURS[p.reason ?? ''];
+  if (notOurs) return `${at}: ${notOurs}`;
   if (at === 'ส่งของไปแล้ว') return `${at}: เทียบยอดในหน้า Payso`;
   const back = p.received != null ? 'คืนเงินใน Payso' : 'เช็กยอดใน Payso ก่อนคืน';
   return at === 'ออเดอร์ยกเลิกแล้ว' ? `${at}: ${back} แล้วกด "โอนคืนแล้ว" ในหลังบ้าน` : `${at}: ยกเลิกออเดอร์แล้ว${back}`;
@@ -99,7 +104,7 @@ export function adminMessage(job: Job, adminUrl: string, pay: PayNow | null = nu
       const who = event.payload.by === 'customer' ? 'ลูกค้ายกเลิกเอง' : event.payload.by === 'system' ? 'ระบบยกเลิกให้' : 'ยกเลิกออเดอร์';
       return [
         `✖ ${who} ${o.order_no}${event.payload.reason ? `: ${event.payload.reason}` : ''} (คืนสต็อกแล้ว)`,
-        ...(event.payload.refund && (!pay || pay.payment_status === 'paid') ? [webCard(o) ? `💰 ${pay?.reason === 'merchant' ? '' : 'ต้องคืนเงิน: '}${refundPay(pay)}` : `💰 จ่ายเงินแล้ว ${baht(o.total)} ต้องคืนเงิน`, link] : []),
+        ...(event.payload.refund && (!pay || pay.payment_status === 'paid') ? [webCard(o) ? `💰 ${NOT_OURS[pay?.reason ?? ''] ? '' : 'ต้องคืนเงิน: '}${refundPay(pay)}` : `💰 จ่ายเงินแล้ว ${baht(o.total)} ต้องคืนเงิน`, link] : []),
       ].join('\n');
     }
     case 'refund.requested':

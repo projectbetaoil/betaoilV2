@@ -681,3 +681,21 @@ test('บัตร: ร้านกำลังตรวจสอบเงิน
   await page.waitForFunction(() => !/ชำระแล้ว/.test(document.querySelector('[data-d-pay]').textContent));
   state = 'paid'; await page.reload(); await pay.filter({ hasText: 'ชำระแล้ว' }).waitFor();
 });
+
+test('บัตร: ยังไม่รู้ว่าเงินเข้าร้าน = ไม่บอกกำหนดวันคืนเงิน · รู้ยอดแล้วบอกตามปกติ', async (t) => {
+  let received = null, status = 'requested';
+  const { page } = await openOrder(t, () => ({ status: 'cancelled', cancelled_by: 'admin', payment_status: 'paid', refund_status: status, refund_requested_at: new Date().toISOString() }), () => ({ state: 'cancelled', sent: true, received }));
+  const card = page.locator('[data-oh-card]'), th = page.url();
+  for (const [u, wait, days] of [[th, 'ร้านกำลังเช็กยอดเงินกับ Payso', /วันทำการ|ภายใน/], [th.replace('/orders/', '/en/orders/'), 'The store is checking the amount with Payso.', /business days|within/]]) {
+    for (status of ['requested', 'approved']) {
+      received = null; await page.goto(u); await card.filter({ hasText: wait }).waitFor(); assert.doesNotMatch(await card.textContent(), days, status);
+      received = 1700; await page.reload(); await card.filter({ hasText: '฿1,700' }).waitFor(); assert.match(await card.textContent(), days, status);
+    }
+  }
+});
+
+test('บัตร: ส่งของแล้ว กล่องเงินขึ้นแค่ว่าชำระเงินแล้ว ไม่บอกว่าจะเตรียมสินค้า', async (t) => {
+  let status = 'confirmed'; const { page } = await openOrder(t, () => ({ status, payment_status: 'paid' }), () => ({ state: 'paid', sent: true }));
+  const box = page.locator('[data-cpay]'); await box.filter({ hasText: 'ร้านจะเตรียมสินค้าให้' }).waitFor();
+  for (status of ['shipped', 'delivered']) { await page.reload(); await box.filter({ hasText: 'ชำระเงินแล้ว' }).waitFor(); assert.equal((await box.innerText()).trim(), 'ชำระเงินแล้ว', status); }
+});

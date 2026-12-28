@@ -188,6 +188,7 @@ test('every review reason x every money message: the amount is the confirmed one
       const at = `${reason} ${status} ${i}: ${m}`;
       assert.doesNotMatch(m, /999/, at); assert.equal(/฿1,700/.test(m), received != null, at); assert.doesNotMatch(m.replace('ยอดลิงก์ ฿1,790', ''), /1,790/, at);
       if (reason === 'merchant') { assert.match(m, /เงินไม่ได้เข้าร้านเรา เช็กกับ Payso/, at); assert.doesNotMatch(m, /ต้องคืนเงิน|คืนเงินใน|โอนคืน/, at); }
+      else if (reason === 'ref_used') { assert.match(m, /เลข Payso นี้เป็นของออเดอร์อื่น ห้ามคืนเงินจากเลขนี้ ค้นด้วยเลขอ้างอิงของออเดอร์นี้ใน Payso/, at); assert.doesNotMatch(m, /ต้องคืนเงิน|โอนคืน/, at); }
       else if (received == null && status !== 'shipped') assert.match(m, /เช็กยอดใน Payso ก่อนคืน/, at);
     });
   }

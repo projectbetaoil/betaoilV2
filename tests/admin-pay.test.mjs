@@ -38,7 +38,7 @@ async function openAdmin(t) {
   });
   await ctx.route((u) => !u.href.startsWith(base), (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
-    const answers = { is_admin: true, admin_list_orders: { orders: [o], counts: {} }, admin_get_order: o, admin_payment: pay,
+    const answers = { is_admin: true, admin_list_orders: { orders: [o], counts: {} }, admin_get_order: o, admin_payment: pay, admin_set_refund: o,
       admin_pay_reviews: pay?.state === 'review' && o.payment_status === 'paid' ? { [o.order_no]: pay.reason } : {},
       admin_analytics: { generated_at: new Date().toISOString(), first_seen: {}, packages: [], accounts: 0, accounts_new: 0, orders: [{ no: o.order_no, at: new Date().toISOString(), st: o.status, pm: o.payment_method, ps: o.payment_status, ch: o.channel, pv: 'คค', sub: 1790, ship: 0, cod: 0, disc: 0, tot: 1790, promo: null, cust: 'c', name: 'ลูกค้า สมมติ', acc: false, conf: null, shp: null, dlv: null, items: [['beta-oil:4', 'x', 4, 1]] }] } };
     return r.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(answers[r.request().url().split('/rpc/')[1]] ?? null) });
@@ -112,7 +112,39 @@ test('เหตุผลทุกแบบในหลังบ้าน: ยอ
       assert.doesNotMatch(all, /999/, reason); assert.equal(/฿1,700/.test(pay), received != null, reason);
       if (refund) { assert.equal(/฿1,700/.test(refund), received != null, reason); assert.doesNotMatch(refund, /1,790/, reason); }
       if (reason === 'merchant') for (const x of [pay, refund ?? pay]) { assert.match(x, /เงินไม่ได้เข้าร้านเรา เช็กกับ Payso/); assert.doesNotMatch(x, /แล้วคืนเงิน|ก่อนคืน|คืนเงินในหน้า/); }
+      else if (reason === 'ref_used') { if (refund) assert.match(refund, /ห้ามคืนเงินจากเลขนี้/); }
       else if (refund && received == null) assert.match(refund, /เช็กยอดใน Payso ก่อนคืน/, reason);
     }
   }
+});
+
+test('เลขของออเดอร์อื่น: ไม่โชว์และคัดลอกไม่ได้ ใช้เลขของออเดอร์นี้เท่านั้น · บอกว่าห้ามคืนจากเลขนั้น', async (t) => {
+  const { page, box, show } = await openAdmin(t); const OTHER = '999999999999';
+  const cancelled = { payment_status: 'paid', status: 'cancelled', next: [], refund_status: 'requested', refund_reason: 'cancelled' };
+  const ev = (reason) => ({ events: [{ type: 'payment.review', payload: { reason, amount: 1, ref: OTHER, other_no: 'BO-CCCCC2' }, actor: 'payso', at: order.created_at }] });
+  for (const extra of [{}, { refund_account: 'x' }]) for (const ref of [null, REF]) {
+    await show({ ...cancelled, ...extra, ...ev('ref_used') }, { ...card, state: 'review', reason: 'ref_used', ref, got_ref: OTHER, received: null });
+    const all = await box.innerText(); assert.doesNotMatch(all, new RegExp(OTHER)); assert.match(all, /BO-CCCCC2/);
+    for (const x of ['.refund', '.payinfo']) assert.match(await box.locator(x).innerText(), /เลข Payso นี้เป็นของออเดอร์อื่น ห้ามคืนเงินจากเลขนี้ ค้นด้วยเลขอ้างอิงของออเดอร์นี้ใน Payso/);
+    assert.equal(await box.getByRole('button', { name: 'คัดลอกเลข' }).count(), ref ? 1 : 0);
+  }
+  for (const reason of ['ref', 'conflict']) {
+    await show(cancelled, { ...card, state: 'review', reason, got_ref: OTHER, received: null, conflict: reason === 'conflict' ? { ref: OTHER } : null });
+    for (const x of ['.refund', '.payinfo']) assert.doesNotMatch(await box.locator(x).innerText(), new RegExp(OTHER), reason);
+    await box.getByRole('button', { name: 'คัดลอกเลข' }).click(); assert.equal(await page.evaluate(() => window.copied), REF, reason);
+  }
+});
+
+test('เงินเข้าร้านอื่น: ปิดเรื่องด้วย "เช็กกับ Payso แล้ว" ไม่บันทึกว่าคืนเงิน · ใบอื่นปุ่มเดิม', async (t) => {
+  const { page, box, show } = await openAdmin(t); const sent = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/admin_set_refund')) sent.push(JSON.parse(r.postData())); });
+  const row = { payment_status: 'paid', status: 'cancelled', next: [], refund_status: 'requested', refund_reason: 'cancelled' };
+  const buttons = () => box.locator('.rf .acts button').allTextContents();
+  for (const note of ['', 'คุยกับลูกค้าแล้ว']) {
+    await show(row, { ...card, state: 'review', reason: 'merchant', got_ref: REF, received: null }); assert.deepEqual(await buttons(), ['เช็กกับ Payso แล้ว']); assert.equal(await box.locator('.rf .primary').count(), 0, 'not the main orange button');
+    await box.locator('.rf textarea').fill(note); const b = box.locator('.rf .acts button'); await b.click(); assert.equal(sent.length, note ? 1 : 0, 'needs a second tap'); await b.click();
+    await page.locator('[data-toast]', { hasText: 'ปิดเรื่องแล้ว' }).waitFor(); const last = sent.at(-1);
+    assert.equal(last.p_status, 'rejected'); assert.equal(note ? last.p_note === note : /ไม่ได้เข้าร้าน/.test(last.p_note), true);
+  }
+  await show(row, { ...card, state: 'review', reason: 'amount', got_ref: REF, received: 1700 }); assert.deepEqual(await buttons(), ['โอนคืนแล้ว', 'อนุมัติ (ยังไม่โอน)', 'ไม่อนุมัติ']);
 });
