@@ -5,6 +5,7 @@ import { SITE_URL, backend } from './src/data/site.ts';
 import { inlineScriptHashes } from './src/lib/inline-scripts.mjs';
 import { blurImages } from './src/lib/blur-images.mjs';
 import { splitCss } from './src/lib/split-css.mjs';
+import { oldCss } from './src/lib/old-css.mjs';
 import { labPages } from './src/lib/lab-pages.mjs';
 import { preloadScene } from './src/lib/preload-scene.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -25,6 +26,8 @@ for (const [dir, re] of [['./public/models', /\.glb$/], ['./public/images', /^po
   for (const f of readdirSync(dir).filter((n) => re.test(n)).sort()) assetHash.update(f).update(readFileSync(`${dir}/${f}`));
 }
 const ASSET_V = assetHash.digest('hex').slice(0, 8);
+
+const LEGACY = ['ios15', 'safari15', 'chrome87'];
 
 // output 'static' = ทุกหน้า render เป็น HTML ตอน build (เนื้อหาอยู่ใน HTML ครบ ดีที่สุดสำหรับ SEO)
 // ตะกร้า/ชำระเงินจะเปลี่ยนเป็น render บน server (prerender = false) เมื่อเลือกโฮสติ้งและใส่ adapter
@@ -68,12 +71,16 @@ export default defineConfig({
   vite: {
     define: { __ASSET_V__: JSON.stringify(ASSET_V) },
     // ฟอนต์ไฟล์เล็กห้ามฝังเป็น data: ใน CSS เพราะ CSP (font-src 'self') บล็อก ตัวอักษรชุดนั้นจะไม่ขึ้นและมี error ใน console
-    build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+    // target = มือถือเก่าสุดที่ต้องแสดงผลถูก: iPhone ที่ค้างที่ iOS 15 (iPhone 6s/7) และ Chrome/Samsung Internet รุ่นปี 2564
+    // ค่าเดิมของ Vite (Safari 16.4 ขึ้นไป) เขียน @media เป็น (width<=719px) ซึ่งเครื่องพวกนี้ไม่รู้จัก เลยข้ามกฎของมือถือทั้งหมด
+    // และตัด -webkit-backdrop-filter ออก ทำให้กระจกฝ้าหายบน iPhone ทุกเครื่องที่ต่ำกว่า iOS 18
+    build: { target: LEGACY, cssTarget: LEGACY, assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   },
   integrations: [
     labPages(),
     blurImages(),
     splitCss(),
+    oldCss(),
     preloadScene(),
     sitemap({
       filter: (page) => !/\/(cart|checkout|account|login|orders|admin)\//.test(page) && !drafts.some((d) => page.endsWith(d)),

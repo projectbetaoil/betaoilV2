@@ -572,4 +572,11 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   @media (prefers-reduced-motion: reduce) { .ring { animation: none !important; } .zoom[open] { animation: none; } }
   /* มือถือ: รูปเล็ก เลขจุดทับป้าย "ของแท้" ในรูป เลขเดียวกันมีบนแถบ 1-7 และใต้รูปแล้ว */
   @media (max-width: 719px) { .badge { display: none; } }
+
+  /* iOS 15 / Chrome ต่ำกว่า 105 ไม่รู้จัก cqw (เทียบกับกล่องแม่) การ์ดจะยืดเต็มจอ จึงใช้ขนาดจอแทน */
+  @supports not (width: 1cqw) {
+    .anim .card { width: min(100vw - 32px, 44vh * var(--ar), 620px); }
+    @media (min-width: 720px) and (min-aspect-ratio: 5/4) { .anim .card { width: min(50vw - 24px, 60vh * var(--ar), 680px); } }
+    @media (orientation: landscape) and (max-height: 520px) { .anim .card { width: min(50vw - 24px, 298px * var(--ar)); } }
+  }
 </style>

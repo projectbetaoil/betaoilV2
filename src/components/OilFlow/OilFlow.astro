@@ -22,7 +22,7 @@ const {
 const length = Math.max(150, Number.isFinite(scrollHeight) ? scrollHeight : 300);
 ---
 <beta-oil-flow class={className} data-mode={enable3D ? 'auto' : 'canvas'}
-  style={`--oil-length:${length}svh`}>
+  style={`--oil-n:${length}`}>
   <section aria-label={title || 'ภาพจำลองการไหลของน้ำมันมะกอก'}>
     <figure style={`background-image:url("${vessel.src}")`} aria-hidden="true">
       <canvas data-flat></canvas>
@@ -58,7 +58,7 @@ const length = Math.max(150, Number.isFinite(scrollHeight) ? scrollHeight : 300)
   }
 </script>
 <style>
-  beta-oil-flow { display:block; height:var(--oil-length); background:#100406; color:#fff3dd; }
+  beta-oil-flow { display:block; height:calc(var(--oil-n) * 1svh); background:#100406; color:#fff3dd; }
   /* betaoil V2: เว้นที่ให้หัวเว็บ (--hdr ตั้งโดย syncHeaderVar) */
   section { position:sticky; top:var(--hdr,0px); height:calc(100svh - var(--hdr,0px)); margin:0; padding:0; overflow:hidden;
     isolation:isolate; text-align:center; font:16px/1.5 "Noto Sans Thai",sans-serif; }

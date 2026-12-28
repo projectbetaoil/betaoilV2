@@ -3,6 +3,9 @@
 // ⚠ ห้ามฝัง <script is:inline> ที่อื่นโดยไม่ผ่านไฟล์นี้: CSP จะบล็อกสคริปต์ที่ไม่มี hash
 import { createHash } from 'node:crypto';
 
+// คำสั่ง JavaScript ที่ iOS ต่ำกว่า 15.4 / Chrome ต่ำกว่า 97 ยังไม่มี แต่ฉากเปิดหน้าแรกและแชตใช้ (ไม่มีแล้วสคริปต์ทั้งไฟล์หยุด)
+export const oldJsScript = "(function(){var A=Array.prototype;function d(P,n,f){P[n]||Object.defineProperty(P,n,{value:f,writable:true,configurable:true})}function at(i){i=Math.trunc(i)||0;return this[i<0?this.length+i:i]}d(A,'at',at);d(String.prototype,'at',at);d(A,'findLastIndex',function(f,t){for(var i=this.length-1;i>=0;i--)if(f.call(t,this[i],i,this))return i;return -1});d(A,'findLast',function(f,t){return this[this.findLastIndex(f,t)]})})()";
+
 // --vh = 1% ของความสูงจอ (ดูคำอธิบายใน layouts/Base.astro)
 export const vhScript = "(function(){var d=document.documentElement,w=0;function f(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}f();addEventListener('resize',f,{passive:true})})()";
 
@@ -49,4 +52,4 @@ export const blurScript = "document.documentElement.classList.add('lq');document
 export const bodyPrefetchScript = "(function(){var d=0;function w(e){if(d)return;var a=e.target&&e.target.closest&&e.target.closest('a[href^=\"/body/3d/\"]');if(!a)return;var c=navigator.connection;if(c&&c.saveData)return;d=1;var l=document.createElement('link');l.rel='prefetch';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);}document.addEventListener('pointerdown',w,{passive:true});document.addEventListener('pointerover',function(e){if(e.pointerType==='mouse')w(e);},{passive:true});})();";
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, blurScript, bodyPrefetchScript].map(sha);
+export const inlineScriptHashes = [oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, blurScript, bodyPrefetchScript].map(sha);
