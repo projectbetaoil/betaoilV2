@@ -287,7 +287,7 @@ const live = shop.recordOrders;
       li.append(im, t, el('span', 'p', x.lineTotal == null ? '–' : baht(x.lineTotal))); return li;
     }));
     q('[data-d-total]').textContent = o.totalText;
-    q('[data-d-pay]').textContent = [PAY[o.pay] ?? o.pay, PAID[o.payStatus ?? '']].filter(Boolean).join(' · ');
+    q('[data-d-pay]').textContent = [PAY[o.pay] ?? o.pay, o.payCheck ? '' : PAID[o.payStatus ?? '']].filter(Boolean).join(' · ');
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
     q<HTMLAnchorElement>('[data-d-line]').href = lineUrl(askMsg(tx(`คำสั่งซื้อ ${o.id}`, `order ${o.id}`)));
     // มีระบบหลังบ้าน: ปุ่มขึ้นเฉพาะตอนของออกจากร้านแล้ว (ก่อนหน้านั้นยังไม่มีอะไรให้รับ)

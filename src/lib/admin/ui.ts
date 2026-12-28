@@ -73,7 +73,9 @@ export const telFmt = (p: string) => p.replace(/^(\d{3})(\d{3})(\d+)$/, '$1-$2-$
 // ---------- ป้ายสถานะ ----------
 export const STATUS: Record<string, string> = { new: 'ใหม่ รอยืนยัน', confirmed: 'ยืนยันแล้ว', packing: 'กำลังแพ็ก', shipped: 'ส่งแล้ว', delivered: 'ได้รับแล้ว', cancelled: 'ยกเลิก' };
 export const PAY: Record<string, string> = { promptpay: 'พร้อมเพย์/โอน', cod: 'เก็บเงินปลายทาง', card: 'จ่ายออนไลน์ (Payso)', line: 'ตกลงใน LINE' };
-export const PAYST: Record<string, string> = { unpaid: 'ยังไม่ชำระ', slip_uploaded: 'แนบสลิปแล้ว รอตรวจ', paid: 'ชำระแล้ว', refunded: 'คืนเงินแล้ว', failed: 'ชำระไม่สำเร็จ' };
+export const PAYST: Record<string, string> = { unpaid: 'ยังไม่ชำระ', slip_uploaded: 'แนบสลิปแล้ว รอตรวจ', paid: 'ชำระแล้ว', refunded: 'คืนเงินแล้ว', failed: 'ชำระไม่สำเร็จ', review: 'เงินไม่ตรง', late: 'เงินเข้าหลังยกเลิก ต้องคืนเงิน' };
+/** สถานะเงินที่ใช้แสดงและนับยอดทุกหน้า · reason = เหตุผลจาก admin_pay_reviews (มี = เงินเข้าแล้วแต่ไม่ตรง ไม่ใช่ "ชำระแล้ว") */
+export const payKey = (status: string, reason?: string | null) => (status !== 'paid' || !reason ? status : reason === 'cancelled' ? 'late' : 'review');
 export const CHANNEL: Record<string, string> = { web: 'หน้าเว็บ', line: 'LINE', admin: 'แอดมินบันทึก' };
 
 /** ดาวน์โหลด CSV (เปิดใน Excel ภาษาไทยได้: ใส่ BOM) */

@@ -24,7 +24,7 @@ import Icon from '@/components/ui/Icon.astro';
   if (root) {
     const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const go = q<HTMLButtonElement>('[data-cpay-go]'), said = q<HTMLButtonElement>('[data-cpay-said]'), msg = q('[data-cpay-m]');
-    const FAST_MS = 5000, SLOW_MS = 15000, FAST_FOR_MS = 3 * 60_000;
+    const FAST_MS = 5000, SLOW_MS = 15000, FAST_FOR_MS = 3 * 60_000, AGAIN_FOR_MS = 20_000;
     let cur: Order | null = null;
     // unknown = ไม่รู้ว่าจ่ายแล้วหรือยัง (เน็ตหลุด ระบบล่ม หรือเซิร์ฟเวอร์ตอบว่าไม่รู้): ไม่มีปุ่มจ่ายหรือสั่งใหม่ ถามใหม่เองจนได้คำตอบ
     const ASKING: (PayState | null)[] = ['waiting', 'checking', 'unknown']; // ถามต่อเองในสถานะเหล่านี้
@@ -34,6 +34,7 @@ import Icon from '@/components/ui/Icon.astro';
     let busy = false;
     let timer = 0;
     let warned = ''; // เลขออเดอร์ที่บอกเรื่องตะกร้าไปแล้ว
+    let again = 0; // แตะ "สั่งใหม่" แล้วรอผลใหม่อยู่ ตั้งแต่เมื่อไร
     let since = 0; // เริ่มรอผลเมื่อไร: 3 นาทีแรกถามถี่
 
     const TEXT: Partial<Record<PayState, [string, string, string?]>> = {
@@ -87,7 +88,8 @@ import Icon from '@/components/ui/Icon.astro';
       drawn = n;
       if (a.error === undefined) {
         sent = a.sent; set(a.state);
-        if ((a.received ?? null) !== (cur.received ?? null)) updateOrder(o.id, { received: a.received ?? null });
+        const got = { received: a.received ?? null, payCheck: a.state === 'review' };
+        if (got.received !== (cur.received ?? null) || got.payCheck !== !!cur.payCheck) updateOrder(o.id, got);
         if (sent && cur.canCancel) updateOrder(o.id, { canCancel: false }); // เคยได้ลิงก์ = ยกเลิกเองไม่ได้ ปุ่มหายทันที ไม่รอซิงก์
       }
       return a;
@@ -95,6 +97,11 @@ import Icon from '@/components/ui/Icon.astro';
     const poll = async () => {
       if (busy || !cur || document.visibilityState !== 'visible') { plan(); return; }
       try { await ask('status'); } catch { /* เน็ตหลุด: ถามใหม่รอบหน้า */ }
+      if (state !== 'unknown') {
+        const go2 = state === 'again' && Date.now() - again < AGAIN_FOR_MS;
+        again = 0;
+        if (go2) reorder();
+      }
       draw(); plan();
     };
     const run = async (fn: () => Promise<void>) => {
@@ -121,7 +128,10 @@ import Icon from '@/components/ui/Icon.astro';
     };
     const orderAgain = async () => {
       await ask('status'); // เงินอาจเพิ่งเข้า: จ่ายแล้วไม่ต้องสั่งใหม่
-      if (state !== 'again') return;
+      if (state === 'again') reorder();
+      else if (state === 'unknown') again = Date.now(); // เพิ่งถาม Payso ไป: poll() ถามใหม่เมื่อครบ 5 วินาที แล้วพาไปต่อ
+    };
+    const reorder = () => {
       const items = cur!.items.filter((x) => findSku(x.sku)?.variant.price != null);
       const gone = items.length < cur!.items.length;
       const extra = lines().some((l) => !items.some((x) => x.sku === l.sku));
@@ -145,7 +155,7 @@ import Icon from '@/components/ui/Icon.astro';
     addEventListener('order:show', (e) => {
       const o = (e as CustomEvent<Order>).detail;
       const same = cur?.id === o.id && (cur.payStatus ?? 'unpaid') === (o.payStatus ?? 'unpaid') && cur.status === o.status;
-      if (cur?.id !== o.id) { state = null; sent = false; say(); }
+      if (cur?.id !== o.id) { state = null; sent = false; again = 0; say(); }
       cur = o;
       if (o.pay !== 'card' || !o.token) { clearTimeout(timer); state = null; draw(); return; }
       if (same) return;

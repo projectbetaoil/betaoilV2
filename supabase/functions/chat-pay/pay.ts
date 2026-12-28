@@ -8,6 +8,8 @@ export type PayState = 'ready' | 'unknown' | 'waiting' | 'checking' | 'paid' | '
 export type PayView = { order_no: string; total: number; until: string | null; sent: boolean; state: PayState; received?: number | null };
 export type Answer = (PayView & { url?: string }) | { error: 'busy' | 'off' | 'not_found' };
 
+type View = (asked?: boolean) => Promise<PayView>;
+
 export function parseAsk(x: unknown): Ask | null {
   const a = x as Partial<Ask> | null;
   return a && typeof a.order_no === 'string' && /^BO-[A-Z0-9]{6}$/.test(a.order_no)
@@ -17,7 +19,7 @@ export function parseAsk(x: unknown): Ask | null {
 
 export async function answer(ask: Ask, gate: Gate | null, rpc: Rpc): Promise<Answer> {
   const who = { p_order_no: ask.order_no, p_token: ask.token };
-  const view = () => rpc<PayView>('pay_view', who);
+  const view: View = (asked = true) => rpc<PayView>('pay_view', { ...who, p_asked: asked });
   try {
     if (ask.do === 'card') return await card(ask, gate, rpc, view);
     if (ask.do === 'said') await rpc('pay_said', who);
@@ -32,13 +34,13 @@ export async function answer(ask: Ask, gate: Gate | null, rpc: Rpc): Promise<Ans
 }
 
 /** ถามผลเงินแล้วอ่านสถานะเป็นขั้นสุดท้ายเสมอ แม้จองคำถามไม่ได้: งานเบื้องหลังอาจเพิ่งบันทึกเงิน หรือลูกค้าเพิ่งแจ้งว่าจ่าย */
-async function recheck(ask: Ask, gate: Gate, rpc: Rpc, view: () => Promise<PayView>): Promise<PayView> {
+async function recheck(ask: Ask, gate: Gate, rpc: Rpc, view: View): Promise<PayView> {
   const due = await rpc<Due | null>('pay_claim', { p_order_no: ask.order_no }); // ห่าง ≥5 วินาทีต่อออเดอร์
   if (due) await settleOrder(ask.order_no, gate, rpc, due.at);
-  return view();
+  return view(!!due); // ไม่ได้ถาม = บอกฐานข้อมูล ให้ตัดสินว่าคำตอบเดิมยังใช้ได้ไหม
 }
 
-async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: () => Promise<PayView>): Promise<Answer> {
+async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: View): Promise<Answer> {
   if (!gate) return { error: 'off' };
   const b = await rpc<{ state: string; amount?: number; unknown?: boolean }>('pay_begin', { p_order_no: ask.order_no, p_token: ask.token });
   if (b.state === 'off') return { error: 'off' };
@@ -55,12 +57,11 @@ async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: () => Promise<P
       if (send) return { ...v, url: s.url };
       return v.state === 'ready' || v.state === 'waiting' ? { error: 'busy' } : v;
     }
-    case 'paid': {
-      // บริการบอกว่าจ่ายแล้ว แต่ยังอ่านผลไม่ได้: ไม่รู้ผล ไม่ให้ปุ่มจ่าย
-      const got = await settleOrder(ask.order_no, gate, rpc);
-      const v = await view();
-      return (got === 'none' || got === 'unknown') && ['ready', 'waiting', 'again'].includes(v.state) ? { ...v, state: 'unknown' } : v;
-    }
+    case 'paid':
+      // จดลงฐานก่อนถามรายละเอียด: แท็บอื่นที่กำลังรอลิงก์อยู่ต้องไม่ได้ลิงก์ · จดไม่สำเร็จ = โยน error ไม่มีลิงก์
+      await rpc('pay_unsure', { p_order_no: ask.order_no });
+      await settleOrder(ask.order_no, gate, rpc);
+      return view();
     case 'dead':
       await rpc('pay_failed', { p_order_no: ask.order_no });
       return view();

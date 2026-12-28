@@ -3,15 +3,15 @@
 import { authedRpc, RpcError, CARRIERS } from '@/lib/backend';
 import { signIn, signOut, token, email } from '@/lib/admin-auth';
 import { initDashboard } from '@/lib/admin/dashboard';
-import { $, h, baht2 as baht, telFmt, STATUS, PAY, PAYST } from '@/lib/admin/ui';
+import { $, h, baht2 as baht, telFmt, STATUS, PAY, PAYST, payKey } from '@/lib/admin/ui';
 
-type Row = { id: number; order_no: string; status: string; payment_method: string; payment_status: string; customer_name: string; phone: string; province: string; total: number; tracking_no: string | null; carrier: string | null; created_at: string; sets: number; refund_status: string | null; pay_state?: string | null; pay_reason?: string | null };
+type Row = { id: number; order_no: string; status: string; payment_method: string; payment_status: string; customer_name: string; phone: string; province: string; total: number; tracking_no: string | null; carrier: string | null; created_at: string; sets: number; refund_status: string | null };
 type Detail = Row & { subtotal: number; shipping_fee: number; cod_fee: number; discount: number; email: string | null; address_line: string; subdistrict: string; district: string; postcode: string; note: string | null; admin_note: string | null; promo_code: string | null; channel: string; lang: string; cancel_reason: string | null; slip_path: string | null;
   cancelled_by: string | null; refund_reason: string | null; refund_detail: string | null; refund_account: string | null; refund_note: string | null; refund_requested_at: string | null;
   items: { label: string; qty: number; unit_price: number; line_total: number }[]; events: { type: string; payload: Record<string, unknown>; actor: string; at: string }[]; next: string[] };
 
 // ใบจ่ายบัตรของออเดอร์บัตรในเว็บ (supabase/migrations/20261228120000_card_pay.sql)
-type CardPayment = { state: string; said_paid_at: string | null; slow_sent_at: string | null; ref: string | null; amount: number; got_ref: string | null; got_amount: number | null; received: number | null; shop_by: string | null; sent_at: string | null; conflict: { ref: string; amount: number; verdict: string } | null; reason: string | null; expires_at: string };
+type CardPayment = { state: string; said_paid_at: string | null; slow_sent_at: string | null; ref: string | null; amount: number; got_ref: string | null; received: number | null; shop_by: string | null; sent_at: string | null; conflict: { ref: string } | null; reason: string | null; expires_at: string };
 const CARD_ST: Record<string, string> = { creating: 'กำลังสร้างลิงก์', open: 'ส่งลิงก์แล้ว รอเงิน', failed: 'สร้างลิงก์ไม่สำเร็จ', paid: 'ได้รับเงินแล้ว', review: 'ต้องให้คนดู' };
 const CARD_WHY: Record<string, string> = {
   ref: 'เลขอ้างอิงไม่ตรงกับลิงก์', merchant: 'เงินเข้าร้านอื่น', amount: 'ยอดที่จ่ายไม่ตรงกับลิงก์', unissued: 'จ่ายผ่านลิงก์ที่ไม่ได้ส่งให้ลูกค้า', total: 'ร้านแก้ยอดหลังออกลิงก์',
@@ -19,8 +19,7 @@ const CARD_WHY: Record<string, string> = {
   ref_used: 'เลขอ้างอิงนี้เป็นของออเดอร์อื่น ดูในประวัติ', conflict: 'Payso ตอบผลไม่ตรงกับครั้งก่อน เทียบในหน้า Payso',
 };
 
-/** เงินเข้าแล้วแต่ยังไม่ใช่ "ชำระแล้ว" · null = ปกติ */
-const payBad = (state?: string | null, reason?: string | null) => (state !== 'review' ? null : reason === 'cancelled' ? 'เงินเข้าหลังยกเลิก ต้องคืนเงิน' : 'เงินไม่ตรง');
+const NOT_OURS = 'เงินไม่ได้เข้าร้านเรา เช็กกับ Payso';
 
 const ACTION: Record<string, string> = { confirmed: 'ยืนยันออเดอร์', packing: 'เริ่มแพ็ก', shipped: 'ส่งของ (ใส่เลขพัสดุ)', delivered: 'ลูกค้าได้รับแล้ว', cancelled: 'ยกเลิกออเดอร์' };
 const EVT: Record<string, (p: Record<string, unknown>) => string> = {
@@ -31,8 +30,8 @@ const EVT: Record<string, (p: Record<string, unknown>) => string> = {
   'order.cancelled': (p) => `ยกเลิก${p.reason ? `: ${p.reason}` : ''}`,
   'order.amounts_changed': (p) => `ปรับยอด ค่าส่ง ${baht(Number(p.shipping_fee))} ส่วนลด ${baht(Number(p.discount))}`,
   'payment.updated': (p) => `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}`,
-  'payment.paid': (p) => `ได้รับเงิน Payso ${baht(Number(p.amount))} · เลข Payso ${p.ref}${p.other_no ? ` · เบอร์นี้มีออเดอร์ใหม่กว่า ${p.other_no}` : ''}`,
-  'payment.review': (p) => `เงิน Payso เข้า ${baht(Number(p.amount))} ต้องให้คนดู: ${CARD_WHY[String(p.reason)] ?? p.reason}${p.other_no ? ` · ออเดอร์อีกใบ ${p.other_no}` : ''}`,
+  'payment.paid': (p) => `ได้รับเงิน Payso แล้ว${p.ref ? ` · เลข Payso ${p.ref}` : ''}${p.other_no ? ` · เบอร์นี้มีออเดอร์ใหม่กว่า ${p.other_no}` : ''}`,
+  'payment.review': (p) => `เงิน Payso ต้องให้คนดู: ${CARD_WHY[String(p.reason)] ?? p.reason}${p.ref ? ` · เลข Payso ${p.ref}` : ''}${p.other_no ? ` · ออเดอร์อีกใบ ${p.other_no}` : ''}`,
   'payment.slow': (p) => `${p.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ครบ 49 ชม. แล้ว'} แต่ยังไม่พบเงิน`,
   'payment.slip_uploaded': () => 'ลูกค้าแนบสลิป',
   'shipment.failed': (p) => `ขนส่งส่งไม่สำเร็จ ${p.carrier ?? ''} ${p.tracking_no ?? ''}`,
@@ -48,7 +47,7 @@ const ERR: Record<string, string> = {
   invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', invalid_grant: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
   note_required: 'ไม่อนุมัติต้องใส่เหตุผลให้ลูกค้า',
   pay_no_link: 'ยังไม่เคยส่งลิงก์จ่ายเงินของออเดอร์นี้', pay_use_found: 'ออเดอร์จ่ายออนไลน์ เปลี่ยนสถานะเงินเองไม่ได้ (รีเฟรชหน้านี้)', pay_confirmed: 'ออเดอร์นี้ได้รับเงินแล้ว (รีเฟรชหน้านี้)', pay_amount_changed: 'ยอดออเดอร์เปลี่ยนไปแล้ว รีเฟรชหน้านี้แล้วดูยอดใหม่', amount_locked: 'ส่งลิงก์จ่ายเงินไปแล้ว แก้ยอดไม่ได้',
-  pay_unpaid: 'ยังไม่ได้รับเงิน แพ็กไม่ได้', pay_amount: 'ยอดออเดอร์ไม่ตรงกับเงินที่รับจริง แพ็กไม่ได้', pay_review: 'เงิน Payso ไม่ตรง แพ็กไม่ได้ ยกเลิกออเดอร์แล้วคืนเงินใน Payso',
+  pay_unpaid: 'ยังไม่ได้รับเงิน แพ็กไม่ได้', pay_amount: 'ยอดออเดอร์ไม่ตรงกับเงินที่รับจริง แพ็กไม่ได้', pay_review: 'เงิน Payso ไม่ตรง แพ็กไม่ได้ (ดูที่การชำระเงิน)',
 };
 
 const when = (s: string) => new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
@@ -120,7 +119,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.add
 $('[data-refresh]').addEventListener('click', () => { dash.reload(); loadOrders(true); health(); toast('โหลดข้อมูลล่าสุดแล้ว'); });
 
 // ---------- รายการออเดอร์ ----------
-let filter = 'new'; let q = ''; let rows: Row[] = []; let counts: Record<string, number> = {};
+let filter = 'new'; let q = ''; let rows: Row[] = []; let bad: Record<string, string> = {}; let counts: Record<string, number> = {};
 const FILTERS = ['new', 'refund', 'confirmed', 'packing', 'shipped', 'delivered', 'cancelled', ''];
 const drawFilters = () => {
   const all = Object.entries(counts).reduce((s, [k, n]) => (k === 'refund' ? s : s + n), 0); // refund = คำขอคืนเงิน ไม่ใช่สถานะ
@@ -136,7 +135,7 @@ const card = (r: Row) => {
     h('span', { class: 'r1' }, h('strong', {}, r.order_no), h('span', { class: `st s-${r.status}` }, STATUS[r.status] ?? r.status), h('small', {}, when(r.created_at))),
     h('span', { class: 'r2' }, `${r.customer_name} · จ.${r.province}`),
     h('span', { class: 'r3' }, h('b', {}, baht(r.total)), ` · ${r.sets} ชุด · ${PAY[r.payment_method] ?? r.payment_method}`,
-      r.payment_status === 'paid' ? h('span', { class: payBad(r.pay_state, r.pay_reason) ? 'slip' : 'paid' }, payBad(r.pay_state, r.pay_reason) ?? 'ชำระแล้ว') : r.payment_status === 'slip_uploaded' ? h('span', { class: 'slip' }, 'มีสลิป') : null,
+      r.payment_status === 'paid' ? h('span', { class: payKey(r.payment_status, bad[r.order_no]) === 'paid' ? 'paid' : 'slip' }, PAYST[payKey(r.payment_status, bad[r.order_no])]) : r.payment_status === 'slip_uploaded' ? h('span', { class: 'slip' }, 'มีสลิป') : null,
       r.tracking_no ? h('span', { class: 'trk' }, r.tracking_no) : null,
       r.refund_status === 'requested' || r.refund_status === 'approved' ? h('span', { class: 'slip' }, `คืนเงิน: ${REFUND[r.refund_status]}`) : null));
   b.addEventListener('click', () => openOrder(r.order_no));
@@ -145,7 +144,10 @@ const card = (r: Row) => {
 const loadOrders = async (reset = false) => {
   try {
     const before = reset ? null : rows.at(-1)?.id ?? null;
-    const res = await call<{ orders: Row[]; counts: Record<string, number> | null }>('admin_list_orders', { p_status: q ? null : filter || null, p_q: q || null, p_before: before, p_limit: 50 });
+    const [res, reviews] = await Promise.all([
+      call<{ orders: Row[]; counts: Record<string, number> | null }>('admin_list_orders', { p_status: q ? null : filter || null, p_q: q || null, p_before: before, p_limit: 50 }),
+      call<Record<string, string>>('admin_pay_reviews')]);
+    bad = reviews;
     rows = reset ? res.orders : [...rows, ...res.orders]; counts = res.counts ?? {};
     drawFilters();
     const nb = $('[data-badge-new]'); nb.textContent = counts.new ? String(counts.new) : ''; nb.hidden = !counts.new;
@@ -236,7 +238,7 @@ const drawDetail = () => {
     editable ? h('button', { class: 'b sm', type: 'submit' }, 'บันทึกยอด') : null) as HTMLFormElement;
   amounts.addEventListener('submit', (e) => { e.preventDefault(); const d = new FormData(amounts); act('admin_set_amounts', { p_shipping_fee: Number(d.get('ship')), p_discount: Number(d.get('disc')) }, 'บันทึกยอดแล้ว'); });
 
-  const pay = h('div', { class: 'pay' }, h('span', {}, `${PAY[o.payment_method] ?? o.payment_method} · `, h('b', { class: o.payment_status === 'paid' && !review ? 'paid' : undefined }, review && o.payment_status === 'paid' ? payBad(card!.state, card!.reason)! : PAYST[o.payment_status] ?? o.payment_status)));
+  const pay = h('div', { class: 'pay' }, h('span', {}, `${PAY[o.payment_method] ?? o.payment_method} · `, h('b', { class: o.payment_status === 'paid' && !review ? 'paid' : undefined }, PAYST[payKey(o.payment_status, review ? card!.reason : null)] ?? o.payment_status)));
   const live = o.status === 'new' || o.status === 'confirmed';
   // ลูกค้าอาจจ่ายด้วยวิธีที่ระบบมองไม่เห็น เช่น QR: ต้องมีคนเทียบ ระบบไม่ยกเลิกให้
   const canFind = live && card?.state === 'open' && !!card.sent_at && o.payment_status === 'unpaid';
@@ -246,10 +248,11 @@ const drawDetail = () => {
     // บรรทัดละเรื่อง: ต้องทำอะไร / ยอด / เลข Payso
     const todo = unseen ? `${card.said_paid_at ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเคยเปิดหน้า Payso ครบ 49 ชม. แล้ว'} แต่ระบบไม่พบเงิน เทียบในหน้า Payso รวมรายการ QR ถ้าไม่พบให้ยกเลิกออเดอร์`
       : review && o.payment_status !== 'paid' ? `คืนเงินแล้ว: ${CARD_WHY[card.reason ?? ''] ?? card.reason}`
-      : review && card.reason === 'cancelled' ? payBad(card.state, card.reason)!
-      : `${CARD_ST[card.state] ?? card.state}${card.reason ? `: ${CARD_WHY[card.reason] ?? card.reason}` : ''}${review && held ? ' ให้ยกเลิกออเดอร์แล้วคืนเงินใน Payso' : ''}`;
-    const money = [`ยอดลิงก์ ${baht(card.amount)}`, card.got_amount != null ? `Payso ยืนยัน ${baht(card.got_amount)}` : card.state === 'paid' ? 'ร้านกดพบเงินครบ' : '',
-      card.conflict ? `ผลล่าสุด ${baht(card.conflict.amount)} (เลข ${card.conflict.ref})` : ''].filter(Boolean).join(' · ');
+      : review && card.reason === 'cancelled' ? PAYST.late
+      : review && card.reason === 'merchant' ? NOT_OURS
+      : `${CARD_ST[card.state] ?? card.state}${card.reason ? `: ${CARD_WHY[card.reason] ?? card.reason}` : ''}${review && held ? ` ให้ยกเลิกออเดอร์แล้ว${card.received != null ? 'คืนเงินใน Payso' : 'เช็กยอดใน Payso ก่อนคืน'}` : ''}`;
+    const money = [`ยอดลิงก์ ${baht(card.amount)}`, card.received != null ? `Payso รับจริง ${baht(card.received)}` : card.state === 'paid' ? 'ร้านกดพบเงินครบ' : '',
+      card.conflict && card.conflict.ref !== card.got_ref ? `ผลล่าสุดเป็นเลข ${card.conflict.ref}` : ''].filter(Boolean).join(' · ');
     const no = card.got_ref ?? card.ref;
     const cp = h('button', { type: 'button', class: 'link' }, 'คัดลอกเลข'); cp.addEventListener('click', () => copy(no!));
     pay.append(h('div', { class: `payinfo${unseen || review || card.reason ? ' warn' : ''}` }, h('p', {}, todo), h('p', {}, money), no ? h('p', {}, 'เลข Payso ', h('b', {}, no), ' ', cp) : null));
@@ -274,10 +277,11 @@ const drawDetail = () => {
   if (o.refund_status) {
     refund = h('section', { class: `refund r-${o.refund_status}` },
       h('h3', {}, 'คำขอคืนเงิน ', h('span', { class: 'st' }, REFUND[o.refund_status] ?? o.refund_status)),
-      h('p', {}, `${REFUND_WHY[o.refund_reason ?? ''] ?? o.refund_reason ?? ''} · ${!webCard ? `ยอด ${baht(o.total)}` : card?.received != null ? `ยอด ${baht(card.received)} (Payso รับจริง)` : 'เช็กยอดใน Payso ก่อนคืน'}${o.refund_requested_at ? ` · ขอเมื่อ ${when(o.refund_requested_at)}` : ''}`),
+      h('p', {}, `${REFUND_WHY[o.refund_reason ?? ''] ?? o.refund_reason ?? ''} · ${!webCard ? `ยอด ${baht(o.total)}` : card?.received != null ? `ยอด ${baht(card.received)} (Payso รับจริง)` : card?.reason === 'merchant' ? NOT_OURS : 'เช็กยอดใน Payso ก่อนคืน'}${o.refund_requested_at ? ` · ขอเมื่อ ${when(o.refund_requested_at)}` : ''}`),
       o.refund_detail ? h('p', { class: 'warn' }, `ลูกค้าแจ้ง: ${o.refund_detail}`) : null,
       o.refund_account ? h('p', { class: 'acct' }, 'โอนคืนที่: ', h('b', {}, o.refund_account), ' ') : null,
-      !o.refund_account && (o.refund_status === 'requested' || o.refund_status === 'approved') ? h('p', { class: 'warn' }, card?.ref || card?.got_ref ? `คืนเงินในหน้า Payso เลข ${card.got_ref ?? card.ref} ตามยอดที่รับจริง แล้วกด "โอนคืนแล้ว" · ไม่พบเงิน = กด "ไม่อนุมัติ"` : 'ลูกค้ายังไม่ได้แจ้งบัญชี ขอทาง LINE หรือโทรถาม') : null,
+      !o.refund_account && (o.refund_status === 'requested' || o.refund_status === 'approved') ? h('p', { class: 'warn' }, card?.reason === 'merchant' ? `ยังไม่ต้องคืนเงินจากร้านเรา · เลข Payso ${card.got_ref}`
+        : card?.ref || card?.got_ref ? `${card.received != null ? 'คืนเงินในหน้า Payso' : 'เปิดหน้า Payso'} เลข ${card.got_ref ?? card.ref} ${card.received != null ? 'ตามยอดที่รับจริง' : 'ดูยอดที่ร้านรับจริงก่อน แล้วค่อยคืน'} แล้วกด "โอนคืนแล้ว" · ไม่พบเงิน = กด "ไม่อนุมัติ"` : 'ลูกค้ายังไม่ได้แจ้งบัญชี ขอทาง LINE หรือโทรถาม') : null,
       o.refund_note ? h('p', {}, `ข้อความถึงลูกค้า: ${o.refund_note}`) : null);
     if (o.refund_account) { const cb = h('button', { type: 'button', class: 'link' }, 'คัดลอก'); cb.addEventListener('click', () => copy(o.refund_account!)); refund.querySelector('.acct')!.append(cb); }
     if (o.refund_status === 'requested' || o.refund_status === 'approved') {

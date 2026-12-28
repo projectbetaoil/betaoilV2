@@ -42,6 +42,7 @@ export type Order = {
   cancelledBy?: 'customer' | 'admin';
   payStatus?: string;        // unpaid | slip_uploaded | paid | refunded | failed
   received?: number | null;  // ยอดที่จ่ายออนไลน์เข้าจริง (ยอดคืนเงิน) · ไม่มี = ไม่รู้
+  payCheck?: boolean;        // เงินออนไลน์เข้าแล้วแต่ร้านกำลังตรวจสอบ: ยังไม่ขึ้นว่าชำระแล้ว
   refund?: { status: 'requested' | 'approved' | 'rejected' | 'refunded'; reason?: string; note?: string; at?: number; updatedAt?: number };
 };
 

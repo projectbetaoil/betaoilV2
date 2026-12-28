@@ -179,8 +179,14 @@ select public.pay_apply('BO-CCCCH1', '100000000091', 1700, 'wrong_amount'); sele
 select pg_temp.ok(pg_temp.got('BO-CCCCH1') in ('1700 1700 1700', '1700.00 1700.00 1700.00') and pg_temp.got('BO-CCCCH2') = '- - -', 'received: what the gateway confirmed; pressed by the shop = not known');
 select public.pay_apply('BO-CCCCH1', '100000000091', 1600, 'wrong_amount');
 select pg_temp.ok(pg_temp.got('BO-CCCCH1') = '- - -' and pg_temp.got('BO-CCCCD6') = '- - -', 'received: two different answers, or another order''s ref = not known');
-select pg_temp.ok((select jsonb_object_agg(x ->> 'order_no', concat_ws(' ', x ->> 'pay_state', x ->> 'pay_reason')) from jsonb_array_elements(public.admin_list_orders(p_limit => 200) -> 'orders') x)
-  @> '{"BO-CCCCH1": "review conflict", "BO-CCCCH2": "paid", "BO-CCCCB7": "review conflict"}', 'list: the shop sees which orders need a person');
+select pg_temp.ok(public.admin_pay_reviews() @> '{"BO-CCCCH1": "conflict"}' and not public.admin_pay_reviews() ? 'BO-CCCCH2'
+  and (select bool_and(o.payment_status = 'paid') from jsonb_object_keys(public.admin_pay_reviews()) k join public.orders o on o.order_no = k), 'labels: which orders have money that does not match');
+-- เหตุผลทุกแบบ รวมแบบที่ยังไม่มี: ยอดออกเฉพาะที่อนุญาต
+select pg_temp.ok((select string_agg(r || '=' || coalesce(public.pay_received(jsonb_populate_record(null::public.order_payments, jsonb_build_object('ref', '100000000001', 'got_ref', '100000000001', 'got_amount', 1700, 'got_verdict', v, 'reason', nullif(r, 'ok')) || x))::text, 'null'), ' ' order by n)
+  from (values (1, 'ok', 'paid', '{}'::jsonb), (2, 'newer_order', 'paid', '{}'), (3, 'amount', 'wrong_amount', '{}'), (4, 'total', 'paid', '{}'), (5, 'cancelled', 'paid', '{}'), (6, 'unissued', 'unissued', '{}'),
+    (7, 'merchant', 'wrong_merchant', '{}'), (8, 'cancelled', 'wrong_merchant', '{}'), (9, 'ref', 'paid', '{"got_ref": "100000000002"}'), (10, 'ref_used', 'paid', '{"ref": null}'), (11, 'conflict', 'paid', '{"conflict": {"ref": "100000000001"}}'),
+    (12, 'something_new', 'paid', '{}'), (13, 'ok', 'new_verdict', '{}'), (14, 'ok', null, '{"got_ref": null, "got_amount": null}')) t(n, r, v, x))
+  = 'ok=1700.00 newer_order=1700.00 amount=1700.00 total=1700.00 cancelled=1700.00 unissued=1700.00 merchant=null cancelled=null ref=null ref_used=null conflict=null something_new=null ok=null ok=null', 'received: every reason, only what is on the list gives an amount');
 -- ส่งของแล้วเงินไม่ตรง: ลูกค้าเห็นสถานะส่งของตามปกติ
 select public.admin_pay_found('BO-CCCCH3', 1790); select public.admin_set_status('BO-CCCCH3', 'confirmed'); select public.admin_set_status('BO-CCCCH3', 'packing'); select public.admin_set_status('BO-CCCCH3', 'shipped', 'TH3'); select public.pay_apply('BO-CCCCH3', '100000000093', 1700, 'wrong_amount');
 select pg_temp.ok((pg_temp.p('BO-CCCCH3')).state = 'review' and pg_temp.view('BO-CCCCH3') = 'locked', 'view: shipped, then the money does not match = nothing about checking for the customer');

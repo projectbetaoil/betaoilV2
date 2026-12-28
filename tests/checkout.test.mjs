@@ -660,6 +660,24 @@ test('บัตร: ยอดคืนเงินคือยอดที่ร
   const { page } = await openOrder(t, () => ({ status: 'cancelled', cancelled_by: 'admin', payment_status: 'paid', refund_status: 'requested', refund_requested_at: new Date().toISOString() }), () => ({ state: 'cancelled', sent: true, received }));
   const card = page.locator('[data-oh-card]');
   await card.filter({ hasText: 'ยอดคืน ฿1,700' }).waitFor();
-  received = null; await page.reload(); await card.filter({ hasText: 'คืนตามยอดที่ได้รับจริง' }).waitFor();
+  received = null; await page.reload(); await card.filter({ hasText: 'ร้านกำลังเช็กยอดเงินกับ Payso' }).waitFor();
   assert.doesNotMatch(await card.textContent(), /฿/);
+});
+
+test('บัตร: แตะสั่งใหม่ตอนเพิ่งเช็กไป = กำลังเช็กผล แล้วพาไปเองเมื่อได้ผลใหม่ · เงินเพิ่งเข้า = ไม่พาไป', async (t) => {
+  for (const [next, want] of [['again', 'checkout'], ['paid', 'stay']]) {
+    let n = 0; const { page } = await openOrder(t, () => ({ items: [{ sku: 'beta-oil:4', label: 'x', qty: 1, unit_price: 1, line_total: 1 }] }), () => { n++; return { state: n === 1 ? 'again' : n === 2 ? 'unknown' : next, sent: true }; });
+    const go = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }), h = page.locator('[data-cpay-h]');
+    await page.evaluate((k) => localStorage.setItem(k, '[]'), CART); n = 0; await page.reload(); await go.waitFor(); await go.click(); // ตะกร้าว่าง = ไม่มีคำเตือนของอื่นในตะกร้า
+    await h.filter({ hasText: 'กำลังเช็กผล' }).waitFor(); assert.equal(await go.isVisible(), false);
+    if (want === 'checkout') await page.waitForURL(/\/checkout\//, { timeout: 12000 });
+    else { await h.filter({ hasText: 'ได้รับเงินแล้ว' }).waitFor({ timeout: 12000 }); assert.match(page.url(), /\/orders\//); }
+  }
+});
+
+test('บัตร: ร้านกำลังตรวจสอบเงิน = ไม่ขึ้นว่าชำระแล้ว', async (t) => {
+  let state = 'review'; const { page } = await openOrder(t, () => ({ payment_status: 'paid' }), () => ({ state, sent: true }));
+  await page.locator('[data-cpay-h]', { hasText: 'ตรวจสอบ' }).waitFor(); const pay = page.locator('[data-d-pay]');
+  await page.waitForFunction(() => !/ชำระแล้ว/.test(document.querySelector('[data-d-pay]').textContent));
+  state = 'paid'; await page.reload(); await pay.filter({ hasText: 'ชำระแล้ว' }).waitFor();
 });

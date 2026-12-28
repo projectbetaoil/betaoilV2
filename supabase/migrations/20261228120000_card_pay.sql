@@ -78,7 +78,7 @@ begin
   select * into o from public.orders where order_no = p_order_no for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   select * into a from public.order_payments where order_id = o.id for update;
-  if a.state = 'creating' then
+  if a.ref is null and a.state in ('creating', 'open') then
     begin update public.order_payments set state = 'open', ref = p_ref where order_id = o.id returning * into a;
     exception when unique_violation then null; end;   -- เลขซ้ำกับออเดอร์อื่น: ไม่ส่ง
   end if;
@@ -91,6 +91,12 @@ begin
   end if;
   return v || jsonb_build_object('send', v_send);
 end $$;
+--    บริการบอกว่าจ่ายแล้ว: จดก่อนไปถามรายละเอียด ทุกแท็บจึงไม่ได้ลิงก์จนกว่าจะถามใหม่แล้วไม่พบเงิน
+--    มีคนจ่ายได้ = ลิงก์เคยถึงมือคน จึงนับว่าส่งแล้ว (ไม่ยกเลิกเอง ร้านกด "พบเงินครบ" ได้)
+create function public.pay_unsure(p_order_no text) returns void
+language sql security definer set search_path = '' as $$
+  update public.order_payments set state = 'open', sent_at = coalesce(sent_at, now()), last_check_at = now(), next_check_at = now()
+   where order_no = p_order_no and state in ('creating', 'open', 'failed') $$;
 --    ลิงก์ใช้ไม่ได้แล้ว: ไม่ส่งซ้ำ (ใบที่เคยส่งยังถามเงินต่อ)
 create function public.pay_failed(p_order_no text) returns void
 language sql security definer set search_path = '' as $$
@@ -230,12 +236,15 @@ begin
   return true;
 end $$;
 
--- ยอดที่ต้องคืนจริง: เฉพาะยอดที่ Payso ยืนยันเอง · null = ไม่รู้ (ร้านกดพบเงิน ผลขัดกัน หรือเลขเป็นของออเดอร์อื่น) ให้คนเช็กใน Payso ก่อนคืน ห้ามใช้ยอดออเดอร์แทน
+-- ยอดที่ร้านรับจริง ใช้ทุกที่ที่บอกยอดเงินเข้าหรือยอดคืน · อนุญาตเฉพาะ: Payso ยืนยันว่าเข้าร้านเรา เลขตรงกับใบ ผลไม่ขัดกัน และเหตุผลอยู่ในรายการนี้
+-- นอกนั้น null = ไม่รู้ (ผิดร้าน ผลขัดกัน เลขของใบอื่น ร้านกดเอง หรือเหตุผลที่เพิ่มทีหลัง) ให้คนเช็กใน Payso ห้ามใช้ยอดออเดอร์แทน
 create function public.pay_received(a public.order_payments) returns numeric
-language sql immutable set search_path = '' as $$ select case when a.reason in ('conflict', 'ref_used') then null else a.got_amount end $$;
+language sql immutable set search_path = '' as $$ 
+  select case when a.got_verdict in ('paid', 'wrong_amount', 'unissued') and a.got_ref = a.ref and a.conflict is null
+    and (a.reason is null or a.reason in ('newer_order', 'amount', 'total', 'cancelled', 'unissued')) then a.got_amount end $$;
 
--- 7) สถานะการจ่ายให้การ์ดในแชทและหน้า /orders/
-create function public.pay_view(p_order_no text, p_token uuid) returns jsonb
+-- 7) สถานะการจ่ายให้การ์ดในแชทและหน้า /orders/ · p_asked = false: คำขอนี้ถาม gateway ไม่ได้เพราะเพิ่งถามไปไม่ถึง 5 วินาที จึงยังให้สั่งใหม่ไม่ได้
+create function public.pay_view(p_order_no text, p_token uuid, p_asked boolean default true) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare o public.orders; a public.order_payments;
 begin
@@ -252,6 +261,7 @@ begin
       when a.sent_at is not null and not coalesce(a.none_at >= a.last_check_at, false) then 'unknown'
       when (a.order_id is null and o.created_at >= now() - interval '24 hours')
         or (a.state in ('creating', 'open') and a.expires_at > now() and a.amount = o.total) then case when a.sent_at is null then 'ready' else 'waiting' end
+      when not p_asked and a.sent_at is not null and a.last_check_at >= now() - interval '5 seconds' then 'unknown'
       else 'again' end);
 end $$;
 -- สถานะเงินล่าสุด ให้ order-worker อ่านก่อนส่งข้อความทุกครั้ง (เหตุการณ์ในคิวอาจเก่าแล้ว)
@@ -319,37 +329,14 @@ begin
   return public.admin_order_view(o.id);
 end $$;
 
--- ของเดิม + pay_state, pay_reason: รายการออเดอร์ไม่บอกว่า "ชำระแล้ว" เมื่อเงินไม่ตรง
-create or replace function public.admin_list_orders(p_status text default null, p_q text default null, p_before bigint default null, p_limit integer default 50)
-returns jsonb language plpgsql stable security definer set search_path = ''
-as $$
-declare v_q text := nullif(btrim(coalesce(p_q, '')), '');
+--    ออเดอร์ที่มีเงินเข้าแล้วแต่ไม่ตรง {เลขออเดอร์: เหตุผล}: ป้ายในหลังบ้านทุกหน้าใช้แทน "ชำระแล้ว"
+create function public.admin_pay_reviews() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.require_admin();
-  return jsonb_build_object(
-    'orders', coalesce((
-      select jsonb_agg(x order by x.id desc) from (
-        select o.id, o.order_no, o.status, o.payment_method, o.payment_status, o.customer_name, o.phone, o.province,
-               o.total, o.tracking_no, o.carrier, o.created_at, o.refund_status, o.cancelled_by, p.state as pay_state, p.reason as pay_reason,
-               (select sum(qty) from public.order_items where order_id = o.id) as sets
-        from public.orders o left join public.order_payments p on p.order_id = o.id
-        where (p_status is null
-               or (p_status = 'refund' and o.refund_status in ('requested', 'approved'))
-               or o.status = p_status)
-          and (p_before is null or o.id < p_before)
-          and (v_q is null
-               or o.order_no = upper(v_q)
-               or o.phone = regexp_replace(v_q, '[^0-9]', '', 'g')
-               or o.customer_name ilike '%' || v_q || '%')
-        order by o.id desc
-        limit least(greatest(coalesce(p_limit, 50), 1), 200)
-      ) x
-    ), '[]'::jsonb),
-    'counts', coalesce((select jsonb_object_agg(status, n) from (select status, count(*) n from public.orders group by status) c), '{}'::jsonb)
-              || jsonb_build_object('refund', (select count(*) from public.orders where refund_status in ('requested', 'approved')))
-  );
-end;
-$$;
+  return (select coalesce(jsonb_object_agg(p.order_no, p.reason), '{}') from public.order_payments p join public.orders o on o.id = p.order_id
+    where p.state = 'review' and o.payment_status = 'paid');
+end $$;
 
 -- 9) ออเดอร์บัตรของเว็บแพ็กหรือส่งได้ทางเดียว: ใบจ่ายเป็น 'paid' ยังไม่คืนเงิน และยอดออเดอร์ = ยอดลิงก์ · review แพ็กไม่ได้เสมอ
 create function public.orders_pay_guard() returns trigger language plpgsql security definer set search_path = '' as $$
@@ -380,10 +367,10 @@ create or replace function public.handlers_for(p_type text) returns text[] langu
     else array[]::text[]
   end $$;
 
-revoke execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz),
-  public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid),
-  public.pay_now(text), public.admin_payment(text), public.admin_pay_found(text, numeric), public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit(), public.pay_received(public.order_payments) from public, anon, authenticated;
+revoke execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_unsure(text), public.pay_claim(text), public.pay_none(text, timestamptz),
+  public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid, boolean),
+  public.pay_now(text), public.admin_payment(text), public.admin_pay_reviews(), public.admin_pay_found(text, numeric), public.orders_pay_guard(), public.orders_pay_limit(), public.pay_limit(), public.pay_received(public.order_payments) from public, anon, authenticated;
 revoke execute on function public.pay_mark_paid(bigint, text) from public, anon, authenticated, service_role;   -- เรียกจากฟังก์ชันข้างบนเท่านั้น
-grant execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz),
-  public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid), public.pay_now(text), public.pay_limit() to service_role;
-grant execute on function public.admin_payment(text), public.admin_pay_found(text, numeric) to authenticated, service_role;
+grant execute on function public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_unsure(text), public.pay_claim(text), public.pay_none(text, timestamptz),
+  public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid, boolean), public.pay_now(text), public.pay_limit() to service_role;
+grant execute on function public.admin_payment(text), public.admin_pay_reviews(), public.admin_pay_found(text, numeric) to authenticated, service_role;

@@ -38,7 +38,9 @@ async function openAdmin(t) {
   });
   await ctx.route((u) => !u.href.startsWith(base), (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
-    const answers = { is_admin: true, admin_list_orders: { orders: [o], counts: {} }, admin_get_order: o, admin_payment: pay };
+    const answers = { is_admin: true, admin_list_orders: { orders: [o], counts: {} }, admin_get_order: o, admin_payment: pay,
+      admin_pay_reviews: pay?.state === 'review' && o.payment_status === 'paid' ? { [o.order_no]: pay.reason } : {},
+      admin_analytics: { generated_at: new Date().toISOString(), first_seen: {}, packages: [], accounts: 0, accounts_new: 0, orders: [{ no: o.order_no, at: new Date().toISOString(), st: o.status, pm: o.payment_method, ps: o.payment_status, ch: o.channel, pv: 'คค', sub: 1790, ship: 0, cod: 0, disc: 0, tot: 1790, promo: null, cust: 'c', name: 'ลูกค้า สมมติ', acc: false, conf: null, shp: null, dlv: null, items: [['beta-oil:4', 'x', 4, 1]] }] } };
     return r.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(answers[r.request().url().split('/rpc/')[1]] ?? null) });
   });
   const page = await ctx.newPage(); const box = page.locator('[data-detail]');
@@ -78,14 +80,39 @@ test('เงินไม่ตรง: รายการไม่ขึ้นว
   const chips = () => page.locator('[data-list] .row .r3 span').allTextContents();
   const refund = () => box.locator('.refund').innerText();
 
-  await show({ payment_status: 'paid', pay_state: 'review', pay_reason: 'amount' }, bad); assert.deepEqual(await chips(), ['เงินไม่ตรง']);
-  await show({ payment_status: 'paid', pay_state: 'paid' }, { ...card, state: 'paid' }); assert.deepEqual(await chips(), ['ชำระแล้ว']);
+  await show({ payment_status: 'paid' }, bad); assert.deepEqual(await chips(), ['เงินไม่ตรง']);
+  await show({ payment_status: 'paid' }, { ...card, state: 'paid' }); assert.deepEqual(await chips(), ['ชำระแล้ว']);
   await show({ payment_status: 'paid', payment_method: 'promptpay' }, null); assert.deepEqual(await chips(), ['ชำระแล้ว']);
 
   await show(back, bad); assert.match(await refund(), /ยอด ฿1,700/); assert.doesNotMatch(await refund(), /1,790/);
   await show(back, { ...card, state: 'paid', shop_by: 'a', received: null }); assert.match(await refund(), /เช็กยอดใน Payso ก่อนคืน/); assert.doesNotMatch(await refund(), /฿/);
   await show({ ...back, payment_method: 'promptpay', refund_account: 'x' }, null); assert.match(await refund(), /ยอด ฿1,790/);
 
-  await show({ ...back, pay_state: 'review', pay_reason: 'cancelled' }, { ...bad, reason: 'cancelled', got_amount: 1790, received: 1790 });
+  await show(back, { ...bad, reason: 'cancelled', got_amount: 1790, received: 1790 });
   assert.match(await box.locator('.pay').innerText(), /เงินเข้าหลังยกเลิก ต้องคืนเงิน/); assert.doesNotMatch(await box.locator('.pay').innerText(), /ไม่ตรง/); assert.equal((await chips())[0], 'เงินเข้าหลังยกเลิก ต้องคืนเงิน');
+});
+
+test('หน้าภาพรวม: ตารางออเดอร์ใช้ป้ายเงินเดียวกับแท็บออเดอร์', async (t) => {
+  const { page, show } = await openAdmin(t); await page.setViewportSize({ width: 1440, height: 1000 });
+  const label = () => page.locator('[class^="pay-"]').first().evaluate((el) => el.firstChild.textContent);
+  for (const [row, p, want] of [
+    [{ payment_status: 'paid' }, { ...card, state: 'review', reason: 'amount', received: 1700 }, 'เงินไม่ตรง'],
+    [{ payment_status: 'paid', status: 'cancelled', next: [] }, { ...card, state: 'review', reason: 'cancelled', received: 1790 }, 'เงินเข้าหลังยกเลิก ต้องคืนเงิน'],
+    [{ payment_status: 'paid' }, { ...card, state: 'paid', received: 1790 }, 'ชำระแล้ว'],
+  ]) { await show(row, p); await page.locator('[class^="pay-"]').first().waitFor({ state: 'attached' }); assert.equal(await label(), want); }
+});
+
+test('เหตุผลทุกแบบในหลังบ้าน: ยอดมาจากช่อง received เท่านั้น · ผิดร้านไม่สั่งให้คืนเงิน', async (t) => {
+  const { box, show } = await openAdmin(t);
+  for (const reason of ['amount', 'total', 'cancelled', 'unissued', 'ref', 'ref_used', 'conflict', 'merchant', 'something_new']) {
+    const received = ['amount', 'total', 'cancelled', 'unissued'].includes(reason) ? 1700 : null;
+    const p = { ...card, state: 'review', reason, got_ref: REF, got_amount: 999, received, conflict: reason === 'conflict' ? { ref: REF, amount: 999 } : null };
+    for (const row of [{ payment_status: 'paid' }, { payment_status: 'paid', status: 'cancelled', next: [], refund_status: 'requested', refund_reason: 'cancelled', events: [{ type: 'payment.review', payload: { reason, amount: 999, ref: REF }, actor: 'payso', at: order.created_at }] }]) {
+      await show(row, p); const pay = await box.locator('.payinfo').innerText(), refund = row.refund_status ? await box.locator('.refund').innerText() : null, all = await box.innerText();
+      assert.doesNotMatch(all, /999/, reason); assert.equal(/฿1,700/.test(pay), received != null, reason);
+      if (refund) { assert.equal(/฿1,700/.test(refund), received != null, reason); assert.doesNotMatch(refund, /1,790/, reason); }
+      if (reason === 'merchant') for (const x of [pay, refund ?? pay]) { assert.match(x, /เงินไม่ได้เข้าร้านเรา เช็กกับ Payso/); assert.doesNotMatch(x, /แล้วคืนเงิน|ก่อนคืน|คืนเงินในหน้า/); }
+      else if (refund && received == null) assert.match(refund, /เช็กยอดใน Payso ก่อนคืน/, reason);
+    }
+  }
 });

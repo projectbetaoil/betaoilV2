@@ -126,7 +126,7 @@ test('no courier API: shipments are left alone', async () => {
 const web = { ...order, channel: 'web', payment_method: 'card' };
 const P = { status: 'new', payment_status: 'unpaid', refund_status: null, state: 'open', reason: null };
 const PAID = { ...P, payment_status: 'paid', state: 'paid' };
-const REV = { ...PAID, state: 'review', reason: 'amount' };
+const REV = { ...PAID, state: 'review', reason: 'amount', received: 1700 };
 const say = (type: string, pay: PayNow | null, payload = {}) => { const j = job(1, 'notify_admin', type, web); j.event.payload = payload; return adminMessage(j, 'https://x/admin/', pay); };
 
 test('web card order: the text follows the latest state', () => {
@@ -134,10 +134,10 @@ test('web card order: the text follows the latest state', () => {
   assert.match(say('order.placed', PAID)!, /\(ชำระผ่าน Payso แล้ว\)$/); assert.match(say('order.placed', REV)!, /ห้ามแพ็ก\)$/); assert.match(say('order.placed', { ...P, status: 'cancelled' })!, /ยกเลิกแล้ว ห้ามแพ็ก\)$/);
   assert.match(say('payment.paid', PAID)!, /\n\n\(ชำระผ่าน Payso แล้ว\)$/);
   assert.match(say('payment.paid', PAID, { other_no: 'BO-CCCCC2', other_method: 'cod', other_status: 'new' })!, /BO-CCCCC2 \(ชำระแบบเก็บเงินปลายทาง · รอยืนยัน\) เช็กกับลูกค้าก่อนแพ็ก/);
-  const r = say('payment.review', REV, { reason: 'amount', amount: 1700, expected: 1790 })!;
+  const r = say('payment.review', REV, { reason: 'amount', amount: 999, expected: 1790 })!;
   assert.match(r, /฿1,700 · ยอดลิงก์ ฿1,790[\s\S]*ห้ามแพ็กหรือส่ง: ยกเลิกออเดอร์แล้วคืนเงินใน Payso[\s\S]*\?o=BO-24A7K9/);
   assert.match(say('payment.review', { ...REV, status: 'cancelled' }, { reason: 'amount' })!, /คืนเงินใน Payso แล้วกด/); assert.match(say('payment.review', { ...REV, status: 'shipped' }, { reason: 'amount' })!, /ส่งของไปแล้ว/);
-  const slow = say('payment.slow', P, { amount: 1790, said: true, ref: '100000000001' })!;
+  const slow = say('payment.slow', P, { amount: 999, said: true, ref: '100000000001' })!;
   assert.match(slow, /ลูกค้าแจ้งว่าจ่ายแล้ว[\s\S]*QR[\s\S]*ระบบจะไม่ยกเลิกให้/); assert.match(say('payment.slow', P, { amount: 1790, said: false })!, /ครบ 49 ชม\. แล้ว แต่ระบบไม่พบเงิน/);
   assert.equal(/สมชาย|0812345678|รามคำแหง/.test(r + slow), false, 'no customer details');
 });
@@ -174,4 +174,22 @@ test('refund amount is what Payso confirmed, never the order total; not known = 
   }
   const late = say('payment.review', { reason: 'cancelled', amount: 1790, expected: 1790 }, now(1790));
   assert.match(late, /เงินเข้าหลังยกเลิก ต้องคืนเงิน/); assert.doesNotMatch(late, /ไม่ตรง/);
+});
+
+// เหตุผลทุกแบบ x ข้อความทุกแบบ: ยอดมาจาก pay_received() เท่านั้น (999 = ยอดใน event, 1,790 = ยอดออเดอร์)
+const REASONS = ['amount', 'total', 'cancelled', 'unissued', 'ref', 'ref_used', 'conflict', 'merchant', 'something_new'];
+test('every review reason x every money message: the amount is the confirmed one or none at all', () => {
+  const o2 = { ...web, total: 1790 };
+  const text = (type: string, pay: PayNow, payload: Record<string, unknown>) => { const j = job(1, 'notify_admin', type, o2); j.event.payload = payload; return adminMessage(j, 'https://x/admin/', pay)!; };
+  for (const reason of REASONS) for (const received of ['amount', 'total', 'cancelled', 'unissued'].includes(reason) ? [1700] : [null]) for (const status of ['confirmed', 'shipped', 'cancelled']) {
+    const pay = { status, payment_status: 'paid', refund_status: 'requested', state: 'review', reason, received };
+    const all = [text('payment.review', pay, { reason, amount: 999, expected: 1790 }), ...(status === 'cancelled' ? [text('order.cancelled', pay, { by: 'admin', refund: true, amount: 999 }), text('refund.requested', pay, { reason: 'x', amount: 999 })] : [])];
+    all.forEach((m, i) => {
+      const at = `${reason} ${status} ${i}: ${m}`;
+      assert.doesNotMatch(m, /999/, at); assert.equal(/฿1,700/.test(m), received != null, at); assert.doesNotMatch(m.replace('ยอดลิงก์ ฿1,790', ''), /1,790/, at);
+      if (reason === 'merchant') { assert.match(m, /เงินไม่ได้เข้าร้านเรา เช็กกับ Payso/, at); assert.doesNotMatch(m, /ต้องคืนเงิน|คืนเงินใน|โอนคืน/, at); }
+      else if (received == null && status !== 'shipped') assert.match(m, /เช็กยอดใน Payso ก่อนคืน/, at);
+    });
+  }
+  assert.doesNotMatch(text('payment.slow', { status: 'new', payment_status: 'unpaid', refund_status: null, state: 'open', reason: null }, { amount: 999 }), /999/);
 });
