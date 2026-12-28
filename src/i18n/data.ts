@@ -129,12 +129,12 @@ const footerEn = [
 
 const chatEn = {
   ...site.chat,
-  name: 'Nong Nuch, BetaOil team',
+  name: 'Nong Nuch, health assistant',
   label: 'Ask an expert',
   labelLines: ['Ask an', 'expert'],
   barLabel: 'Ask an expert',
   status: 'Online',
-  greet: 'Hello, I am Nuch, the BetaOil chatbot. What would you like to ask about?',
+  greet: 'Hello, I am Nuch, the BetaOil health assistant chatbot. What would you like to ask about?',
   statusLine: 'Our team replies on LINE',
   greetLine: 'Hi! Questions about BetaOil? Message our team on LINE.',
   chips: ['How do I take it?', 'Which set is best value?', 'How do I spot a fake?', 'Can I pay on delivery?'],
