@@ -6,6 +6,7 @@ import { img } from '@/scenes/opening/assets.js';
 import fats from '@/scenes/opening/three-good-fats.svg?raw';      // หัวข้อ "3 ไขมันดี จากธรรมชาติ" ตามต้นฉบับทีมดีไซน์ (DB Helvethaica X แปลงเป็นเส้นแล้ว เว็บไม่ต้องโหลดฟอนต์)
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
+import { openingTapScript } from '@/lib/inline-scripts.mjs';
 import text400 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
 import text700 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
 import mark from '@fontsource/jost/files/jost-latin-600-normal.woff2?url';
@@ -56,6 +57,7 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
   </div>
 </div></div>
 </div>
+<script is:inline set:html={openingTapScript} />
 <div class="opening-info">
   <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
   {from != null && <p class="from">{t('ราคาเริ่มต้น', 'From')} <b>฿{from.toLocaleString(locale)}</b></p>}
@@ -81,41 +83,9 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
     const fetchCode = () => light() || sec.dataset.code?.split(' ').forEach((href, k) => setTimeout(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href })), k * 5));
     const m0 = sec.querySelector<HTMLImageElement>('#m0')!;
     if (m0.complete) fetchCode(); else m0.addEventListener('load', fetchCode, { once: true });
-    // Capture a first action even on a slow connection, before the opening module has loaded.
-    const early = new AbortController();
-    const stage = sec.querySelector<HTMLElement>('#stage')!;
-    let earlyTimer = 0, touchY = 0;
-    const eligible = () => !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      Math.abs(sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(stage).top) || 0)) < 30;
-    const earlyStart = () => {
-      if (!eligible() || sec.dataset.openingReady) return false;
-      if (!sec.dataset.openingIntent) {
-        sec.dataset.openingIntent = '1';
-        sec.querySelector('#next')?.classList.add('wait');
-        document.documentElement.classList.add('opening-scroll-lock');
-        earlyTimer = window.setTimeout(() => {
-          if (!sec.dataset.openingReady) { delete sec.dataset.openingIntent; sec.querySelector('#next')?.classList.remove('wait'); document.documentElement.classList.remove('opening-scroll-lock'); }
-        }, 12000);
-      }
-      return true;
-    };
-    const opt = { signal: early.signal };
-    addEventListener('wheel', e => {
-      if (!e.ctrlKey && e.deltaY > 0 && !(e.target as Element).closest?.('dialog,[role=dialog],header.site nav') && earlyStart() && e.cancelable) e.preventDefault();
-    }, { ...opt, capture: true, passive: false });
-    stage.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? 0; }, { ...opt, passive: true });
-    stage.addEventListener('touchmove', e => {
-      if (e.touches.length === 1 && touchY - e.touches[0]!.clientY > 12 && earlyStart() && e.cancelable) e.preventDefault();
-    }, { ...opt, passive: false });
-    stage.addEventListener('click', e => {
-      const target = e.target as Element;
-      if (target.closest('#next') || !target.closest('a,button,input')) earlyStart();
-    }, opt);
-    addEventListener('keydown', e => {
-      if ([' ', 'PageDown', 'ArrowDown', 'End'].includes(e.key) && !(e.target as Element).closest?.('a,button,input,textarea,select,dialog,[role=dialog]') && earlyStart()) e.preventDefault();
-    }, opt);
+    // การแตะหรือเลื่อนก่อนไฟล์นี้มาถึง รับไว้แล้วโดย openingTapScript (src/lib/inline-scripts.mjs)
     const finishEarly = (failed = false) => {
-      early.abort(); clearTimeout(earlyTimer);
+      sec.dispatchEvent(new Event('opening:loaded'));
       if (failed || !sec.dataset.openingReady) {
         delete sec.dataset.openingIntent; document.documentElement.classList.remove('opening-scroll-lock');
         sec.querySelector<HTMLElement>('#cue')!.hidden = true;

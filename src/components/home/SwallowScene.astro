@@ -5,6 +5,7 @@
 // - หลอดอาหารเป็นภาพจำลองทั่วไป วาดด้วย scripts/bake-throat.mjs เป็นภาพนิ่ง ฉากนี้ไม่ใช้ WebGL
 // - ⚠ กฎ อย.: บอกแค่ทางที่เม็ดผ่าน (คอ → กระเพาะ) ห้ามบอกว่าไปทำอะไรกับอวัยวะ · คำแนะนำการทานตามฉลาก
 // - ช่วงท้าย เม็ดเล็กไหลต่อบนภาพร่างกาย: สคริปต์ใส่เม็ดลงใน .bm-pic ของ BodyMap เอง (ไม่มี .bm-pic ก็แค่ไม่แสดง)
+// - "พิสูจน์ผลลัพธ์ ด้วยตัวคุณเอง" (28 ธ.ค. 2569 ทีมงานขอ) คั่นหลังภาพพี่บินจางหมด ก่อนเม็ดลงคอ ใช้คำตามนี้เท่านั้น ห้ามเติมว่าได้ผลอะไร
 // ภาษาไทยอย่างเดียว เหมือน BodyMap
 import { siteFor } from '@/i18n/data';
 const { product } = siteFor('th');
@@ -36,6 +37,7 @@ const GEL = '/images/design/unbox/gel@3x';
       <a class="swal-btn" href="/products/beta-oil/#how-to">วิธีทาน<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path d="M3 9l6-6M4.5 3H9v4.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <p class="note">{`* คำแนะนำจากร้าน ฉลากเขียนว่า "${product.dosage}"`}</p>
     </div>
+    <p class="swal-prove"><span>พิสูจน์ผลลัพธ์</span> <span>ด้วยตัวคุณเอง</span></p>
     <div class="swal-cap" data-c="1"><b>ไหลผ่านลำคอ</b><span>ภาพจำลอง</span></div>
     <div class="swal-cap" data-c="2"><b>ลงสู่กระเพาะอาหาร</b><span>ภาพจำลอง</span></div>
   </div>
@@ -54,6 +56,9 @@ const GEL = '/images/design/unbox/gel@3x';
   .swal-cap { width: fit-content; margin: 14px auto; padding: 10px 22px 12px; border-radius: 20px; background: rgb(255 253 246 / .9); color: #2b1a0c; text-align: center; box-shadow: 0 6px 22px -8px rgb(90 60 10 / .35); }
   .swal-cap b { display: block; font-size: clamp(24px, 6.6vw, 40px); line-height: 1.3; }
   .swal-cap span { display: block; font-size: 18px; line-height: 1.4; color: #5a4526; }
+  .swal-prove { margin: 0; padding: 36px 20px 28px; text-align: center; font-size: clamp(38px, 11.6vw, 104px); font-weight: 800; line-height: 1.32; color: #2b1a0c; }
+  .swal-prove span { display: block; white-space: nowrap; }
+  .swal-prove span + span { color: #a5121b; }
   .swal:not(.anim) .swal-cap[data-c='1'] { display: none; }
   .swal:not(.anim) .swal-pin { display: flex; flex-direction: column; }
   .swal:not(.anim) .swal-throat { order: 1; -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent); }
@@ -61,8 +66,8 @@ const GEL = '/images/design/unbox/gel@3x';
 
   /* ===== เลื่อนแล้วขยับ (สคริปต์ใส่ .anim) ===== */
   /* --u = 1 หน่วยของภาพหลอดอาหาร (ภาพกว้าง 4 สูง 7 หน่วย) */
-  .anim { --u: min(29svh, 50vw); height: 420svh; }
-  @media (pointer: coarse) { .anim { height: calc(var(--vh, 1vh) * 460); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
+  .anim { --u: min(29svh, 50vw); height: 481svh; }
+  @media (pointer: coarse) { .anim { height: calc(var(--vh, 1vh) * 529); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
   .anim .swal-pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); }
   .anim .swal-photo, .anim .swal-throat { position: absolute; inset: 0; height: auto; }
   .anim .swal-photo picture { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -73,6 +78,9 @@ const GEL = '/images/design/unbox/gel@3x';
   .anim .off { visibility: hidden; }
   .anim .swal-cap { position: absolute; left: 0; right: 0; top: 18px; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); opacity: 0; transform: translateY(14px); transition: opacity .35s, transform .35s; }
   .anim .swal-cap.on { opacity: 1; transform: none; }
+  /* ข้อความคั่น: กลางจอบนพื้นครีม (เผื่อแถบปุ่มด้านล่าง) */
+  .anim .swal-prove { position: absolute; inset: 0; display: grid; align-content: center; padding: 0 16px 72px; opacity: 0; pointer-events: none; }
+  @media (max-height: 480px) { .anim .swal-prove { font-size: clamp(30px, 15svh, 56px); } }
   @media (min-aspect-ratio: 1/1) and (min-width: 720px) {
     .anim .swal-cap { left: 62%; right: auto; margin: 0; top: 42%; translate: 0 -50%; text-align: left; background: none; box-shadow: none; padding: 0; max-width: 36%; }
     .anim .swal-cap b { font-size: clamp(30px, 3.6vw, 60px); line-height: 1.25; text-shadow: 0 0 22px rgb(255 253 246 / .9); }
@@ -125,7 +133,7 @@ const GEL = '/images/design/unbox/gel@3x';
     syncHeaderVar();
     sec.classList.add('anim');
     const $ = <T extends HTMLElement>(s: string) => sec.querySelector<T>(s)!;
-    const pin = $('.swal-pin'), photo = $('.swal-photo'), pic = $('.swal-photo picture'), throat = $('.swal-throat'), tube = $('.swal-tube'), gel = $('.swal-gel');
+    const pin = $('.swal-pin'), photo = $('.swal-photo'), pic = $('.swal-photo picture'), throat = $('.swal-throat'), tube = $('.swal-tube'), gel = $('.swal-gel'), prove = $('.swal-prove');
     const caps = [...sec.querySelectorAll<HTMLElement>('.swal-cap')];
     const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0), mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const span = (a: number, b: number, v: number) => clamp((v - a) / (b - a)), ease = (v: number) => v * v * (3 - 2 * v);
@@ -151,8 +159,14 @@ const GEL = '/images/design/unbox/gel@3x';
     };
     const S = { p: 0 };
     let cap = -1;
+    // ช่วงคั่น: พอถึง AT (ภาพพี่บินจางหมด หลอดอาหารยังไม่ขึ้น) ฉากหยุดรอ HOLD ของระยะเลื่อนทั้งหมด ให้อ่านข้อความจบ แล้วเดินต่อจังหวะเดิม
+    // ⚠ ปรับ HOLD แล้วปรับความสูงของ .anim ด้วย: 100 + 320 / (1 - HOLD) svh (จอสัมผัส 100 + 360 / (1 - HOLD))
+    const AT = .31, HOLD = .16, at = AT * (1 - HOLD);
     const draw = () => {
-      const p = S.p;
+      const p = S.p < at ? S.p / (1 - HOLD) : S.p < at + HOLD ? AT : (S.p - HOLD) / (1 - HOLD);
+      const h = span(at, at + HOLD, S.p), show = ease(span(0, .22, h)) * (1 - ease(span(.8, 1, h)));
+      prove.style.opacity = show.toFixed(3);
+      prove.style.transform = `translate3d(0,${(mix(22, -14, h)).toFixed(1)}px,0)`;
       // 1) พี่บินทานแคปซูล: กล้องค่อยๆ เข้าใกล้ปาก แล้วภาพจางออกก่อนเม็ดในฉากถัดไปจะโผล่
       const compact = portrait.matches;
       // Fade the dosage panel before the mobile camera moves toward the mouth.
@@ -163,7 +177,7 @@ const GEL = '/images/design/unbox/gel@3x';
       photo.style.opacity = (1 - out).toFixed(3);
       photo.classList.toggle('off', out >= 1);
       // 2) ในลำคอ: ภาพหลอดอาหารเลื่อนขึ้น เม็ดอยู่กลางจอ จึงเห็นเป็นเม็ดไหลลง
-      const t = span(.31, 1, p), into = ease(span(.3, .39, p)), end = span(.91, 1, p);      // ภาพพี่บินจางหมดก่อน หลอดอาหารค่อยขึ้น ไม่ซ้อนบนใบหน้า
+      const t = span(.31, 1, p), into = ease(span(AT, .39, p)), end = span(.91, 1, p);      // ภาพพี่บินจางหมดก่อน หลอดอาหารค่อยขึ้น ไม่ซ้อนบนใบหน้า
       throat.classList.toggle('off', into <= 0);
       tube.style.opacity = into.toFixed(3);
       tube.style.transform = `translate3d(0,${(M.h / 2 - mix(.75, 6.2, t) * M.u).toFixed(1)}px,0)`;
@@ -216,7 +230,7 @@ const GEL = '/images/design/unbox/gel@3x';
       if (q !== 'low' || off || sec.getBoundingClientRect().top < innerHeight) return;
       off = true; near.disconnect(); removeEventListener('scroll', kick); cancelAnimationFrame(raf);
       sec.classList.remove('anim');
-      for (const el of [pic, photo, throat, tube, gel]) { el.removeAttribute('style'); el.classList.remove('off'); }
+      for (const el of [pic, photo, throat, tube, gel, prove]) { el.removeAttribute('style'); el.classList.remove('off'); }
     });
   }
 </script>

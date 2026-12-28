@@ -56,5 +56,26 @@ export const blurScript = "document.documentElement.classList.add('lq');document
 // แตะหรือชี้ลิงก์ไปหน้าร่างกาย 3D: เริ่มโหลดไฟล์หุ่นไว้ก่อน (ต้องอยู่ในไฟล์นี้ ไม่อย่างนั้นกฎความปลอดภัยของเว็บ (CSP) ไม่ให้สคริปต์ทำงาน)
 export const bodyPrefetchScript = "(function(){var d=0;function w(e){if(d)return;var a=e.target&&e.target.closest&&e.target.closest('a[href^=\"/body/3d/\"]');if(!a)return;var c=navigator.connection;if(c&&c.saveData)return;d=1;var l=document.createElement('link');l.rel='prefetch';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);}document.addEventListener('pointerdown',w,{passive:true});document.addEventListener('pointerover',function(e){if(e.pointerType==='mouse')w(e);},{passive:true});})();";
 
+// ฉากเปิดหน้าแรก: รับการแตะหรือเลื่อนครั้งแรกตั้งแต่ภาพแรกขึ้น ก่อนไฟล์สคริปต์ของหน้าจะมาถึง (เดิมการแตะช่วงนั้นหายไป ต้องแตะซ้ำ)
+// จำไว้ที่ data-opening-intent แล้ว src/scenes/opening/scene.js เล่นต่อเองเมื่อพร้อม · รอเกิน 12 วินาที (โหลดไม่สำเร็จ) เลิกรับและปลดล็อกการเลื่อน ลูกค้าไม่ติดอยู่หน้านี้
+export const openingTapScript = `(function(){
+var sec=document.querySelector('[data-opening]'),stage=sec&&sec.querySelector('#stage'),next=sec&&sec.querySelector('#next'),root=document.documentElement;
+if(!stage||!next||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var off=new AbortController(),timer=0,y=0;
+function on(el,type,fn,passive,capture){el.addEventListener(type,fn,{signal:off.signal,passive:passive,capture:!!capture})}
+function start(){
+if(sec.dataset.openingReady||Math.abs(sec.getBoundingClientRect().top-(parseFloat(getComputedStyle(stage).top)||0))>=30)return false;
+if(!sec.dataset.openingIntent){sec.dataset.openingIntent='1';next.classList.add('wait');root.classList.add('opening-scroll-lock');
+timer=setTimeout(function(){off.abort();if(sec.dataset.openingReady)return;delete sec.dataset.openingIntent;next.classList.remove('wait');root.classList.remove('opening-scroll-lock')},12000)}
+return true}
+function down(e){if(start()&&e.cancelable)e.preventDefault()}
+on(window,'wheel',function(e){if(!e.ctrlKey&&e.deltaY>0&&!(e.target.closest&&e.target.closest('dialog,[role=dialog],header.site nav')))down(e)},false,true);
+on(stage,'touchstart',function(e){y=e.touches[0]?e.touches[0].clientY:0},true);
+on(stage,'touchmove',function(e){if(e.touches.length===1&&y-e.touches[0].clientY>12)down(e)},false);
+on(stage,'click',function(e){if(e.target.closest('#next')||!e.target.closest('a,button,input'))start()},true);
+on(window,'keydown',function(e){if([' ','PageDown','ArrowDown','End'].indexOf(e.key)>=0&&!(e.target.closest&&e.target.closest('a,button,input,textarea,select,dialog,[role=dialog]')))down(e)},false);
+sec.addEventListener('opening:loaded',function(){off.abort();clearTimeout(timer)},{once:true})
+})()`;
+
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript].map(sha);
+export const inlineScriptHashes = [oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript, openingTapScript].map(sha);
