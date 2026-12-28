@@ -1,6 +1,6 @@
 // ภาพซูมของแต่ละอาการ (กดอาการในแท็บ "อาการ" แล้วภาพเปลี่ยนตาม · จับคู่ที่ pic ใน src/data/body.ts)
 // เป็นภาพจำลองของสาเหตุหนึ่งที่พบได้ อิงข้อความ note/facts ของอาการนั้น ไม่ใช่การวินิจฉัย และไม่มีภาพ "ดีขึ้นหลังทาน"
-// อาการที่ใช้ภาพหลักของอวัยวะ (brain, neck, liver, hand) อยู่ใน organVesselScenes.ts
+// อาการที่ใช้ภาพหลักของอวัยวะ (memory, neck, liver, hand) อยู่ใน organVesselScenes.ts
 import { SCENES, HEX, NERVE, N, blob, filters, hexes, mix, neurons, path, spark, trace, type Scene } from './organVesselScenes';
 type G = CanvasRenderingContext2D;
 type RGB = [number, number, number];
