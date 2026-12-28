@@ -192,7 +192,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
       <ul class="ph-rows">
         <li><Icon name="shield-check" size={20} /><span><b>{t('ของแท้จากตัวแทนจำหน่าย', 'Genuine, from an authorized dealer')}</b><small>{store.name} {t('รหัสตัวแทน', 'dealer ID')} {store.dealerId}</small></span><a href="/about/" aria-label={t('ตรวจสอบตัวแทน', 'Verify our dealership')}><Icon name="chevron-right" size={18} /></a></li>
         <li><Icon name="badge-check" size={20} /><span><b>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber}</b><small>{isBeta ? t('ผลิตภัณฑ์เสริมอาหาร กล่องละ 10 เม็ด ทานวันละ 1 เม็ด', 'Dietary supplement, 10 capsules per box, 1 a day') : [item.category, item.contents && `${item.unit}ละ ${item.contents}`, item.dosage && `ทาน${item.dosage}`].filter(Boolean).join(' ')}</small></span></li>
-        <li><Icon name="truck" size={20} /><span><b>{t('เก็บเงินปลายทางได้', 'Cash on delivery')}</b><small>{t('หรือโอน/พร้อมเพย์ ไม่ต้องสมัครสมาชิก', 'or bank transfer / PromptPay, no account needed')}</small></span><a href="/shipping/" aria-label={t('ดูการจัดส่ง', 'Shipping info')}><Icon name="chevron-right" size={18} /></a></li>
+        <li><Icon name="truck" size={20} /><span><b>{t('ส่งฟรี เก็บเงินปลายทางได้', 'Free shipping, cash on delivery')}</b><small>{t('หรือโอน/พร้อมเพย์ ไม่ต้องสมัครสมาชิก', 'or bank transfer / PromptPay, no account needed')}</small></span><a href="/shipping/" aria-label={t('ดูการจัดส่ง', 'Shipping info')}><Icon name="chevron-right" size={18} /></a></li>
       </ul>
     </div>
   </div>

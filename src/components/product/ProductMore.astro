@@ -1,7 +1,7 @@
 ---
 // ท้ายหน้าสินค้า: เรื่องจากลูกค้า (รูป+จังหวัด) · สั่งซื้อง่าย 3 ขั้น · การจัดส่ง/คืนสินค้า/ข้อมูลส่วนตัว · คำถามที่พบบ่อย · ปุ่มสั่งซื้อปิดท้าย
 // ⚠ กฎ อย.: ส่วนรีวิวในหน้านี้แสดงแค่รูป จำนวนคน และจังหวัด ไม่แสดงอาการ/ชื่อโรค/คำพูดเรื่องสุขภาพ (อ่านเต็มได้ที่ /reviews/)
-//   ไม่ใส่ดาวหรือคะแนนรีวิว · ไม่บอกระยะเวลา/ค่าส่งจนกว่าร้านจะยืนยัน (หน้า /shipping/ /returns/ ยังรอข้อมูล)
+//   ไม่ใส่ดาวหรือคะแนนรีวิว · ไม่บอกระยะเวลาส่งจนกว่าร้านจะยืนยัน (หน้า /shipping/ /returns/ ยังรอข้อมูล)
 import Icon from '@/components/ui/Icon.astro';
 import Disclaimer from '@/components/ui/Disclaimer.astro';
 import { brand, product } from '@/data/site';
@@ -60,7 +60,7 @@ const steps = [
     ))}
   </ol>
   <ul class="assure">
-    <li><a href="/shipping/"><Icon name="truck" size={22} /><span><b>{t('การจัดส่ง', 'Shipping')}</b><small>{t('วิธีจัดส่งและค่าส่ง', 'Delivery methods and fees')}</small></span><Icon name="chevron-right" size={20} /></a></li>
+    <li><a href="/shipping/"><Icon name="truck" size={22} /><span><b>{t('การจัดส่ง', 'Shipping')}</b><small>{t('ส่งฟรีทุกออเดอร์', 'Free on every order')}</small></span><Icon name="chevron-right" size={20} /></a></li>
     <li><a href="/returns/"><Icon name="undo-2" size={22} /><span><b>{t('การคืนสินค้า', 'Returns')}</b><small>{t('เงื่อนไขการคืนและเปลี่ยน', 'Return and exchange conditions')}</small></span><Icon name="chevron-right" size={20} /></a></li>
     <li><a href="/privacy/"><Icon name="shield-check" size={22} /><span><b>{t('ข้อมูลส่วนตัวของคุณ', 'Your personal data')}</b><small>{t('อ่านนโยบายความเป็นส่วนตัว (PDPA)', 'Read our privacy policy (PDPA)')}</small></span><Icon name="chevron-right" size={20} /></a></li>
   </ul>

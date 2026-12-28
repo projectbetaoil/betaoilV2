@@ -248,9 +248,10 @@ export const shop = {
   // แล้วหน้า /orders/ ดึงสถานะจริง + เลขพัสดุที่แอดมินอัปเดตใน /admin/ (ดู docs/BACK-OFFICE.md)
   // เปิดแล้ว 21 ธ.ค. 2026 (ฐานข้อมูล projectbetaoil สิงคโปร์) ปิด = กลับไปส่ง LINE อย่างเดียว
   recordOrders: true,
-  // ค่าส่ง (แสดงในตะกร้า) null = ยังไม่กำหนด หน้าเว็บจะเขียนว่า "ร้านแจ้งยืนยัน" TODO: รอร้านกำหนด
+  // ค่าส่ง: 0 = ส่งฟรีทุกออเดอร์ (ร้านยืนยัน 28 ธ.ค. 2026) · null = ยังไม่กำหนด หน้าเว็บจะเขียนว่า "ร้านแจ้งยืนยัน"
+  // ถ้าเปลี่ยนเป็นเก็บค่าส่ง ต้องแก้ข้อความ "ส่งฟรี" ใน shipping.astro, ProductHero, ProductMore, chat-answers และ checkout.ts ด้วย
   // ⚠ เมื่อเปิดระบบออเดอร์ ค่าที่ใช้คิดเงินจริงอยู่ใน Supabase > shop_settings ต้องตรงกัน
-  shippingFee: null as number | null,
+  shippingFee: 0 as number | null,
   freeShippingMin: null as number | null,
   codFee: 0,
   // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)

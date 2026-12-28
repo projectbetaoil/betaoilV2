@@ -113,7 +113,7 @@ export function answer(q: string, slug: string, lang: Lang): Reply {
     case 'health':
       return R(t(`${name} ไม่ใช่ยา ไม่มีผลในการป้องกันหรือรักษาโรคค่ะ ถ้ามีโรคประจำตัวหรือกังวลเรื่องผลตรวจ ควรถามหมอหรือเภสัชกรที่ดูแลอยู่`, `${name} is not a medicine and does not prevent or treat any disease. If you have a condition or are worried about a test result, ask your doctor or pharmacist.`), { action: { kind: 'link', label: t('อ่านบทความความรู้', 'Articles (Thai)'), href: '/articles/' } });
     case 'ship':
-      return R(t('ร้านจะแจ้งค่าส่งให้ก่อนชำระเงินค่ะ ส่วนวันที่ของจะถึง ถามทีมงานได้เลย', 'The store tells you the shipping fee before you pay. Please ask our team about the delivery date.'), { action: { kind: 'line', q } });
+      return R(t('ส่งฟรีทุกออเดอร์ค่ะ ส่วนวันที่ของจะถึง ถามทีมงานได้เลย', 'Shipping within Thailand is free on every order. Please ask our team about the delivery date.'), { action: { kind: 'line', q } });
     case 'genuine':
       return R(t(`ร้านนี้เป็นตัวแทนของ HOPEFUL รหัส ${store.dealerId} ค่ะ ${name} มีเลข อย. ${beta ? fdaRecord.number : p.fdaNumber}`, `This shop is an authorized HOPEFUL dealer, ID ${store.dealerId}. The Thai FDA number of ${name} is ${beta ? fdaRecord.number : p.fdaNumber}.`), {
         action: { kind: 'link', label: t('ตรวจรหัสกับ HOPEFUL', 'Check with HOPEFUL'), href: store.hopeful.agentUrl + store.dealerId, external: true } });
