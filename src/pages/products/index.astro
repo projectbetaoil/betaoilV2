@@ -9,6 +9,7 @@ import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { activeProducts, priceSummary } from '@/data/products';
+import { concerns } from '@/data/concerns';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t, u, en, locale } = useLang(Astro);
@@ -27,17 +28,16 @@ const items = activeProducts.map((p) => {
     isBeta,
   };
 });
-const cats = [...new Set(items.map((p) => p.category))];
+// หมวดตามอาการ (src/data/concerns.ts) หมวดที่ไม่มีสินค้าขายอยู่จะไม่แสดง
+const cats = concerns
+  .map((c) => ({ id: c.id, name: t(c.name, c.nameEn), items: c.slugs.flatMap((s) => items.find((p) => p.slug === s) ?? []) }))
+  .filter((c) => c.items.length);
+const catsOf = (slug: string) => cats.filter((c) => c.items.some((p) => p.slug === slug)).map((c) => c.id).join(' ');
 // แบนเนอร์สินค้าแนะนำ (ตั้ง featured: true ใน products.ts ไม่ตั้ง = ตัวแรก)
 const hero = items.find((p) => p.featured) ?? items[0] ?? null;
 const heroOff = hero?.compare ? Math.round((1 - hero.from / hero.compare) * 100) : 0;
 // การ์ดหมวด (ซ้อนขอบล่างแบนเนอร์): กดแล้วกรองตารางสินค้าตามหมวด · สีการ์ด = สีของสินค้าตัวแรกในหมวด
-const tiles = cats.map((c) => {
-  const inCat = items.filter((p) => p.category === c);
-  const show = inCat.filter((p) => p !== hero);
-  const pick = (show.length ? show : inCat).slice(0, 3);
-  return { name: c, count: inCat.length, tone: pick[0]?.tone ?? '#7a5010', boxes: pick };
-});
+const tiles = cats.map((c) => ({ id: c.id, name: c.name, count: c.items.length, tone: c.items[0].tone ?? '#7a5010', boxes: c.items.slice(0, 3) }));
 ---
 <Base hideBuyBar title={t('เลือกสินค้า', 'Shop all products')} description={t('สินค้าทั้งหมดของร้าน ของแท้จากตัวแทนจำหน่าย ทุกชิ้นมีเลข อย. เก็บเงินปลายทางได้', 'All products in our store, genuine from an authorized dealer, each with a Thai FDA number. Cash on delivery available.')}>
   <div class="wrap pl">
@@ -74,11 +74,11 @@ const tiles = cats.map((c) => {
           )}
         </a>
         {tiles.length > 1 && (
-          <ul class="hb-tiles" style={`--cols:${tiles.length}`}>
+          <ul class="hb-tiles">
             {tiles.map((c) => (
               <li>
-                <button type="button" class="tile" data-tile={c.name} style={`--t:${c.tone}`}>
-                  <span class="tile-tx"><small>{t('หมวดสินค้า', 'Category')}</small><b>{c.name}</b><i>{t(`${c.count} รายการ`, `${c.count} items`)}<Icon name="chevron-right" size={16} /></i></span>
+                <button type="button" class="tile" data-tile={c.id} style={`--t:${c.tone}`}>
+                  <span class="tile-tx"><small>{t('หมวดตามอาการ', 'By concern')}</small><b>{c.name}</b><i>{t(`${c.count} รายการ`, `${c.count} ${c.count === 1 ? 'item' : 'items'}`)}<Icon name="chevron-right" size={16} /></i></span>
                   <span class="tile-im" aria-hidden="true">{c.boxes.map((p, i) => <img src={p.image} alt="" width="240" height="180" loading="lazy" decoding="async" style={`--i:${i};--n:${c.boxes.length}`} />)}</span>
                 </button>
               </li>
@@ -90,15 +90,15 @@ const tiles = cats.map((c) => {
 
     <h2 class="pl-h2" id="all-h">{t('สินค้าทั้งหมด', 'All products')}</h2>
     {cats.length > 1 && (
-      <div class="pl-cats" role="group" aria-label={t('หมวดสินค้า', 'Categories')} data-cats>
+      <div class="pl-cats" role="group" aria-label={t('หมวดตามอาการ', 'Shop by concern')} data-cats>
         <button type="button" aria-pressed="true" data-cat="">{t('ทั้งหมด', 'All')} <small>{items.length}</small></button>
-        {cats.map((c) => <button type="button" aria-pressed="false" data-cat={c}>{c} <small>{items.filter((p) => p.category === c).length}</small></button>)}
+        {cats.map((c) => <button type="button" aria-pressed="false" data-cat={c.id}>{c.name} <small>{c.items.length}</small></button>)}
       </div>
     )}
 
     <ul class="pl-grid" id="all" data-grid>
       {items.map((p) => (
-        <li data-c={p.category}>
+        <li data-c={catsOf(p.slug)}>
           <a class="pc" href={p.href} style={`--t:${p.tone ?? '#7a5010'}`}>
             <span class="im">
               <img src={p.image} alt={p.name} width="480" height="480" loading="lazy" decoding="async" />
@@ -130,7 +130,10 @@ const tiles = cats.map((c) => {
     const apply = (cat: string, remember = true) => {
       if (!btns.some((b) => b.dataset.cat === cat)) cat = '';
       btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === cat)));
-      cards.forEach((c) => (c.hidden = !!cat && c.dataset.c !== cat));
+      // มือถือ: เลื่อนแถวปุ่มให้เห็นหมวดที่เลือกอยู่
+      const on = btns.find((b) => b.dataset.cat === cat);
+      if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 20;
+      cards.forEach((c) => (c.hidden = !!cat && !(c.dataset.c ?? '').split(' ').includes(cat)));
       if (!remember) return;
       const url = new URL(location.href);
       if (cat) url.searchParams.set('cat', cat); else url.searchParams.delete('cat');
@@ -178,7 +181,7 @@ const tiles = cats.map((c) => {
   .hb-tiles { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 72%); gap: 10px; margin: -26px -20px 0; padding: 0 20px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; position: relative; z-index: 1; }
   .hb-tiles::-webkit-scrollbar { display: none; }
   .hb-tiles li { scroll-snap-align: start; }
-  .tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; width: 100%; min-height: 112px; padding: 14px 8px 14px 16px; border: 0; border-radius: 16px; overflow: hidden; isolation: isolate; color: #fff; font: inherit; text-align: left; cursor: pointer;
+  .tile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; width: 100%; height: 100%; min-height: 112px; padding: 14px 8px 14px 16px; border: 0; border-radius: 16px; overflow: hidden; isolation: isolate; color: #fff; font: inherit; text-align: left; cursor: pointer;
     background: linear-gradient(135deg, color-mix(in srgb, var(--t) 78%, #000) 0%, var(--t) 60%, color-mix(in srgb, var(--t) 65%, #fff) 100%); box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--t) 80%, #000); transition: transform .25s ease, box-shadow .25s ease; }
   .tile::after { content: ''; position: absolute; right: -18%; top: -40%; width: 70%; aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / .12); z-index: -1; }
   .tile:focus-visible { outline: 3px solid var(--t); outline-offset: 3px; }
@@ -198,11 +201,13 @@ const tiles = cats.map((c) => {
     .hb-go { font-size: 18px; padding: 11px 18px 11px 26px; }
     .hb-im { padding: 10px 0 80px; }
     .hb-im img { width: min(100%, 600px); }
-    .hb-tiles { grid-auto-flow: row; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); margin: -72px 0 0; padding: 0; overflow: visible; gap: 16px; }
-    .tile { min-height: 140px; padding: 18px 10px 18px 22px; }
+    .hb-tiles { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: -72px 0 0; padding: 0; overflow: visible; gap: 16px; }
+    .tile { min-height: 120px; padding: 14px 10px 14px 22px; }
     .tile-tx b { font-size: 20px; }
     .tile-im { height: 104px; }
   }
+  /* แท็บเล็ต: การ์ดแคบ ให้ชื่อหมวดได้ที่มากกว่ารูป คำไม่ถูกตัดกลาง */
+  @media (min-width: 720px) and (max-width: 1079px) { .tile { grid-template-columns: minmax(0, 1fr) 36%; padding-left: 16px; } .tile-tx b { font-size: 18px; } .tile-im { height: 76px; } }
   @media (hover: hover) {
     .hb-ban:hover .hb-im img { transform: translateY(-6px) scale(1.03); }
     .hb-ban:hover .hb-go { transform: translateX(2px); box-shadow: 0 8px 18px -8px rgba(0,0,0,.5); }
@@ -248,7 +253,7 @@ const tiles = cats.map((c) => {
   /* หัวข้อตารางสินค้า: ตรงกลาง เส้นทองสั้นด้านล่าง */
   .pl-h2 { margin: 30px 0 14px; text-align: center; font-size: clamp(22px, 4vw, 32px); }
   .pl-h2::after { content: ''; display: block; width: 44px; height: 3px; margin: 8px auto 0; border-radius: 3px; background: var(--gold); }
-  @media (min-width: 720px) { .pl-h2 { margin: 48px 0 18px; } .pl-cats { justify-content: center; } }
+  @media (min-width: 720px) { .pl-h2 { margin: 48px 0 18px; } .pl-cats { flex-wrap: wrap; justify-content: center; } }
 
   .pl-cats { display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px 16px; padding: 2px 20px; scrollbar-width: none; }
   .pl-cats::-webkit-scrollbar { display: none; }
