@@ -27,7 +27,7 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
       {order.map((a, i) => (
         <li class={`m ${a.tone} p${i}`} style={`--d:${i * 0.12}s`}>
           <div class="tilt" data-tilt>
-            <div class="drop"><div class="coin"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={a.tone === 'gold' ? 300 : 220} /><span class="sheen" aria-hidden="true"></span><Flag country={a.country} /></div></div>
+            <div class="drop"><div class="coin"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={a.tone === 'gold' ? 300 : 220} /><span class="sheen" aria-hidden="true"></span><Flag country={a.country} id={a.id} /></div></div>
           </div>
           <div class="ped" aria-hidden="true"></div>
           <div class="plaque">
