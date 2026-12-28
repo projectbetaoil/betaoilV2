@@ -276,6 +276,7 @@ test('ชุดแนะนำในตะกร้า: เปลี่ยน Be
     assert.equal(await page.locator('[data-cd-add="beta-oil:4"]').isVisible(), false);
     await page.locator('[data-up-go]').click();
     seen.push(await cartOf(page));
+    assert.equal(await text(page, '[data-cd-toast] span'), `${name}แล้ว`);
   }
   assert.deepEqual(seen, [4, 8, 15, 24].map((n) => [{ sku: `beta-oil:${n}`, qty: 1 }]));
   assert.equal(await page.locator('[data-up]').isVisible(), false);
