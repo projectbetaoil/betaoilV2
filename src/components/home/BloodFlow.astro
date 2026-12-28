@@ -4,9 +4,9 @@
 //   ภาพตัวอย่างที่เจ้าของงานชอบ: เม็ดไหลผ่านหลอดอาหาร แล้วตัดภาพมาที่เส้นเลือด น้ำมันสีทองเงาไหลเข้ามาจากด้านซ้าย
 // ลำดับตามการเลื่อน: เส้นเลือดที่มีไขมันเลว LDL ลอยอยู่ → น้ำมันไหลเข้ามาจากซ้ายจนสุดขวา แล้วไหลต่อเนื่อง → น้ำมัน 3 ชนิด
 //   → ไขมันเลว LDL ที่ลอยอยู่ค่อยๆ น้อยลง (คราบที่ผนังคงเดิม) → คำแนะนำการดูแลตัวเอง + คำเตือน แล้วต่อด้วยส่วนร่างกาย
-// - ภาพ (27 ธ.ค. 2569 เจ้าของงานเลือก "วาดฉากใหม่ให้คล้ายคลิป" หลอดเลือดที่ทีมส่งมา): ผนังเส้นใยสีแดง คราบก้อนเหลืองเรืองแสง เม็ดเลือดแดง 3 มิติ
-//   LDL ลอย น้ำมันใสไหลเข้ามาจากซ้าย · วาดล่วงหน้าเป็นภาพทีละเฟรม /images/design/flow/v/00–51.webp (scripts/bake-vessel.mjs) แล้ววาดลง canvas ตามการเลื่อน
-//   เฟรม 00–39 = เลือดไหล → น้ำมันไหลเข้ามา (LDL ในแนวน้ำมันหายไป) · 40–51 = เลือดไหลวนหลังน้ำมันผ่าน (เล่นตามเวลา)
+// - ภาพ (28 ธ.ค. 2569): คลิปหลอดเลือดของทีมการตลาด (เจ้าของงานยืนยันว่ามีสิทธิ์ใช้) ตัดเป็นเฟรม 12 เฟรม/วินาที 1280×720
+//   /images/design/flow/v/00–67.webp แล้ววาดลง canvas ตามการเลื่อน · ใช้แค่ 0–5.7 วินาทีแรกของคลิป (เลือด + LDL → น้ำมันไหลเข้ามา)
+//   ⚠ ไม่ใช้ช่วงหลัง 5.7 วิ ที่คราบที่ผนังหลุดออก/เส้นเลือดโล่ง (เอกสารบริษัทไม่ได้เขียน ตัด "ลดการตีบ-ตัน-แตก" ออกแล้ว)
 // - ลดการเคลื่อนไหว / ก่อนสคริปต์ทำงาน: ภาพนิ่งเฟรมสุดท้าย + ข้อความเรียงกันด้านล่าง
 // - ข้อความ: flow / bloodStory ใน src/data/design.ts · สรรพคุณ + ข้อควรระวัง: src/data/benefits.ts · ส่วนประกอบ: src/data/ingredients.ts
 // ⚠ อย.: ไม่มีภาพคราบที่ผนังหลุด / เส้นเลือดกว้างขึ้น (ลดลงแค่ LDL ที่ลอยในเลือด) · ข้อความสรรพคุณยังไม่มีเลข ฆอ. ให้ทีมตรวจก่อนเปิดเว็บจริง
@@ -31,7 +31,7 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
   <div class="track">
   <div class="pin">
     <div class="band">
-      <img class="vessel" src="/images/design/flow/v/51.webp" width="1024" height="512" alt={t('ภาพจำลองเส้นเลือด มีคราบไขมันที่ผนัง เม็ดเลือดแดง และน้ำมันจากเบต้าออยล์ไหลผ่าน', 'Illustration of a blood vessel with plaque, red blood cells and BetaOil oil flowing through')} loading="lazy" decoding="async" />
+      <img class="vessel" src="/images/design/flow/v/67.webp" width="1280" height="720" alt={t('ภาพจำลองเส้นเลือด มีคราบไขมันที่ผนัง เม็ดเลือดแดง และน้ำมันจากเบต้าออยล์ไหลผ่าน', 'Illustration of a blood vessel with plaque, red blood cells and BetaOil oil flowing through')} loading="lazy" decoding="async" />
       <canvas class="vs" aria-hidden="true"></canvas>
     </div>
     <div class="caps">
@@ -111,8 +111,8 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
     const cv = band.querySelector<HTMLCanvasElement>('.vs')!, ctx = cv.getContext('2d')!;
     const clamp = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0);
 
-    // ----- ภาพทีละเฟรม (1024×512) · 00–39 ตามการเลื่อน · 40–51 วนตามเวลา -----
-    const FW = 1024, FH = 512, POUR = 40, LOOP = 12, N = POUR + LOOP;
+    // ----- ภาพทีละเฟรม (1280×720) · 00–67 ตามการเลื่อน แล้วค้างเฟรมสุดท้าย -----
+    const FW = 1280, FH = 720, N = 68;
     const imgs: HTMLImageElement[] = [], ok: boolean[] = [];
     let loading = false, shown = -1;
     const load = () => {
@@ -143,16 +143,16 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
     };
 
     // ช่วงข้อความ (สัดส่วนการเลื่อน): ไม่มีขั้นสรรพคุณ = ขั้นน้ำมัน 3 ชนิดค้างถึงท้าย
-    const RANGE: Record<string, [number, number]> = { enter: [0, 0.18], oil: [0.2, 0.5], inside: [0.52, hasClaim ? 0.68 : 1.01], claim: [0.7, 1.01] };
-    const POUR_END = 0.5; // เลื่อนถึงตรงนี้ น้ำมันไหลถึงขวาสุด
+    // คลิป: น้ำมันเริ่มโผล่ราว 4.6 วิ (เฟรม 55) → ขั้น 'oil' เริ่มตอนเลื่อนถึงเฟรมนั้น
+    const RANGE: Record<string, [number, number]> = { enter: [0, 0.44], oil: [0.46, 0.66], inside: [0.68, hasClaim ? 0.82 : 1.01], claim: [0.84, 1.01] };
+    const CLIP_END = 0.6; // เลื่อนถึงตรงนี้ = เฟรมสุดท้ายของคลิป
     const M = { h: 1 };
     const measure = () => { M.h = pin.clientHeight || 1; size(); };
     const S = { p: 0 };
-    let cap = '', loopAt = 0, visible = false;
-    const draw = (now: number) => {
+    let cap = '', visible = false;
+    const draw = () => {
       const p = S.p;
-      if (p >= POUR_END) { if (!loopAt) loopAt = now; frame(POUR + (Math.floor((now - loopAt) / 90) % LOOP)); }
-      else { loopAt = 0; frame(Math.min(POUR - 1, Math.round((p / POUR_END) * (POUR - 1)))); }
+      frame(Math.min(N - 1, Math.round((p / CLIP_END) * (N - 1))));
       let c = '';
       for (const k in RANGE) { const [a, b] = RANGE[k]!; if (p >= a && p < b) c = k; }
       if (c !== cap) { caps.forEach((el) => el.classList.toggle('on', el.dataset.c === c)); cap = c; }
@@ -165,12 +165,12 @@ const oils = ingredients.filter((g) => g.slug.endsWith('-oil')).map((g) => ({
       const k = 1 - Math.exp(-(last ? Math.min(now - last, 100) : 16) / 110);
       last = now;
       S.p = Math.abs(p - S.p) < 0.0004 ? p : S.p + (p - S.p) * k;
-      draw(now);
-      raf = S.p !== p || (visible && S.p >= POUR_END) ? requestAnimationFrame(step) : 0;
+      draw();
+      raf = S.p !== p ? requestAnimationFrame(step) : 0;
       if (!raf) last = 0;
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
-    measure(); draw(performance.now());
+    measure(); draw();
     new ResizeObserver(() => { measure(); kick(); }).observe(pin);
     new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; if (visible) kick(); }).observe(band);
     new IntersectionObserver(([e]) => {
