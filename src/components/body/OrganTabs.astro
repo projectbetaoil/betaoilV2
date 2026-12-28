@@ -56,7 +56,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
 
   <section class="panel" id={`${pre}p-label`} role="tabpanel" aria-labelledby={`${pre}t-label`}>
     <h2 data-all>ผลิตภัณฑ์แนะนำเรื่อง{p.name}</h2>
-    <div class="pick" hidden><p>อาการ<b></b></p><button type="button">เปลี่ยนอาการ</button></div>
+    <div class="pick" hidden><p>อาการ<b></b></p><button type="button"><span aria-hidden="true">←</span> อาการอื่น</button></div>
     <div aria-live="polite">
       {p.signs.map((x, i) => x.see && (
         <div class:list={['ans', x.see]} data-for={i} hidden>
@@ -119,7 +119,7 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
     const choose = (s = '', name = '') => {
       // ภาพซูมเปลี่ยนตามอาการ (หน้า 3d.astro รับไปวาด)
       const b = s && root.querySelector<HTMLElement>(`button[data-sign="${s}"]`);
-      root.dispatchEvent(new CustomEvent('ib-sign', { bubbles: true, detail: b ? { k: b.dataset.pic, cap: b.dataset.cap!.split('|') } : null }));
+      root.dispatchEvent(new CustomEvent('ib-sign', { bubbles: true, detail: b ? { i: s, k: b.dataset.pic, cap: b.dataset.cap!.split('|') } : null }));
       pick.hidden = !s; pick.querySelector('b')!.textContent = name;
       pane.querySelector<HTMLElement>('[data-all]')!.hidden = !!s;
       pane.querySelectorAll<HTMLElement>('[data-for]').forEach((x) => { x.hidden = x.dataset.for !== s; });
@@ -130,11 +130,15 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
       if (s) pane.querySelector('.keep')!.before(first); else pane.querySelector('[data-picks]')!.before(first); // เลือกอาการแล้ว = เห็นคำตอบก่อน คำเตือนอยู่ถัดลงมา
       pane.toggleAttribute('data-one', !!s);
     };
-    root.querySelectorAll<HTMLButtonElement>('button[data-sign]').forEach((b) => b.addEventListener('click', () => { choose(b.dataset.sign, b.firstChild!.textContent!); show(tabs[1], false, true); }));
-    pick.querySelector('button')!.addEventListener('click', () => { choose(); show(tabs[0], true, true); });
+    const open = (b: HTMLElement) => { choose(b.dataset.sign, b.firstChild!.textContent!); show(tabs[1], false, true); };
+    const list_ = () => { choose(); show(tabs[0], true, true); };
+    root.querySelectorAll<HTMLButtonElement>('button[data-sign]').forEach((b) => b.addEventListener('click', () => open(b)));
+    pick.querySelector('button')!.addEventListener('click', list_);
+    // หน้า 3d.astro สั่งตามปุ่มกลับ/ไปข้างหน้าของเครื่อง: เลข = เปิดอาการนั้น · ไม่มี = กลับไปรายการอาการ
+    root.addEventListener('ib-open', (e) => { const b = root.querySelector<HTMLElement>(`button[data-sign="${(e as CustomEvent<string | undefined>).detail ?? ''}"]`); if (b) open(b); else list_(); });
     show(tabs[0]);
     tabs.forEach((t, i) => {
-      t.addEventListener('click', () => show(t, false, true));
+      t.addEventListener('click', () => { if (!i) choose(); show(t, false, true); }); // แท็บอาการ = เลือกอาการใหม่
       t.addEventListener('keydown', (e) => {
         const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); }
@@ -162,11 +166,14 @@ const ok = (p.approved ?? []).flatMap((a) => { const item = findProduct(a.slug);
   .signs button:hover { background: #fbf6ec; }
   .signs button:focus-visible, .pick button:focus-visible, .call:focus-visible { outline: 3px solid #2b4fb0; outline-offset: 2px; }
   /* แท็บผลิตภัณฑ์: อาการที่เลือกไว้ */
-  .pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  /* ติดอยู่บนสุดของแผงตอนเลื่อนอ่าน กลับไปรายการอาการได้ตลอด */
+  .pick { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px 0 6px; padding: 8px 0; background: #fffdf6; }
   .pick[hidden] { display: none; }
   .pick p { margin: 0; font-size: 16px; line-height: 1.35; color: #6f5f45; }
   .pick b { display: block; font-size: 21px; color: #2b1509; }
-  .pick button { flex: none; min-height: 48px; padding: 6px 14px; border: 1.5px solid #d9c391; border-radius: 12px; background: #fff; color: #3a1d0c; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .pick button { flex: none; min-height: 48px; padding: 6px 16px; border: 2px solid #b3261e; border-radius: 99px; background: #fff; color: #a5121b; font: inherit; font-size: 18px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .pick button:hover { background: #fdf1ef; }
+  [data-one] :global(details) { scroll-margin-top: 80px; }
   .ans { padding: 16px; border-radius: 14px; background: #fbf6ec; font-size: 18px; }
   .ans b { display: block; margin-bottom: 4px; font-size: 20px; }
   .ans p { margin: 0; line-height: 1.6; }

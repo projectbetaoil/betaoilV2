@@ -191,7 +191,7 @@ const reviews = bodyReviews;
   const lens = () => cur !== 'all' && (tab === 'learn' || (tab === 'label' && !!pic));
   const drawPic = () => { const it = byK[cur]; if (!it) return; [$('ib-cap-f').textContent, $('ib-cap-n').textContent] = pic?.cap ?? it.cap; $('ib-cap-w').hidden = !pic; vessel.reset(pic?.k ?? cur, still); mood(); };
   const mood = () => api?.setMood(MOODS[pic?.k ?? ''] ?? null); // อวัยวะ 3D เปลี่ยนสีตามอาการที่กด
-  sheet.addEventListener('ib-sign', (e) => { const d = (e as CustomEvent).detail; if (!d && !pic) return; pic = d; drawPic(); });
+  sheet.addEventListener('ib-sign', (e) => { const d = (e as CustomEvent).detail; if (!d && !pic) return; pic = d; signUrl(d?.i); drawPic(); backLabel(); });
   const syncMotion = () => {
     const on = lens();
     ib.toggleAttribute('data-lens', on);
@@ -200,20 +200,29 @@ const reviews = bodyReviews;
   };
   const setTab = (t: string) => { tab = t; syncMotion(); reInset(); };
   moB.addEventListener('click', () => { moOn = !moOn; if (moOn && still) vessel.reset(pic?.k ?? cur); syncMotion(); });
-  // ประวัติหน้า: ใต้อวัยวะมีหน้าทั้งร่างรออยู่เสมอ กดกลับ (ลูกศรในหน้า หรือปุ่มกลับของเครื่อง) = ทั้งร่างก่อน แล้วค่อยออกจากหน้า (ลูกค้าแจ้ง 25 ธ.ค. 2569)
+  // ประวัติหน้า: ทั้งร่าง > อวัยวะ (รายการอาการ) > อาการที่กด · กดกลับ (ลูกศรในหน้า หรือปุ่มกลับของเครื่อง) = ถอยทีละชั้น แล้วค่อยออกจากหน้า (ลูกค้าแจ้ง 25 และ 28 ธ.ค. 2569)
   // ที่อยู่หน้าเปลี่ยนตามอวัยวะ (แชร์ลิงก์ได้ เช่น /body/3d/?p=heart) · เลื่อนไปอวัยวะอื่นไม่เพิ่มประวัติ
+  // history.back() เปลี่ยนที่อยู่ทีหลัง: ออกจากชั้นอาการแล้วค่อยตั้งที่อยู่ของ after ใน popstate
+  let popping = false, after: string | null = null;
+  const leaveSign = (k: string) => { if (after === null) history.back(); after = k; };
+  const signUrl = (i?: string) => {
+    if (popping || after !== null) return;
+    const at = history.state?.ib;
+    if (i === undefined) { if (at === 'sign') leaveSign(cur); } else if (at === 'sign') history.replaceState({ ib: 'sign', i }, ''); else if (at === 'org') history.pushState({ ib: 'sign', i }, '');
+  };
+  const openSign = (i?: string) => sheet.querySelector('.ib-org:not([hidden]) [data-tabs]')?.dispatchEvent(new CustomEvent('ib-open', { detail: i }));
   const setUrl = (k: string) => {
+    if (after !== null || history.state?.ib === 'sign') { leaveSign(k); return; }
     const deep = history.state?.ib === 'org', it = byK[k];
     if (!it) { if (deep) history.back(); return; }
     if (!deep) { history.replaceState({ ib: 'all' }, '', location.pathname); history.pushState({ ib: 'org' }, '', `?p=${it.id}`); } else history.replaceState({ ib: 'org' }, '', `?p=${it.id}`);
   };
-  let popping = false;
   const back = document.querySelector<HTMLAnchorElement>('[data-back]')!;
+  const backLabel = () => back.setAttribute('aria-label', cur === 'all' ? 'กลับ' : pic ? 'กลับไปดูอาการอื่น' : 'กลับไปดูทั้งร่าง');
   const show = (k: string) => {
     if (k !== cur && !popping) setUrl(k);
     cur = k;
     const it = byK[k];
-    back.setAttribute('aria-label', it ? 'กลับไปดูทั้งร่าง' : 'กลับ');
     ib.dataset.sel = k;
     sheet.querySelectorAll<HTMLElement>('.ib-org').forEach((s) => {
       const was = !s.hidden; s.hidden = s.dataset.k !== k;
@@ -222,6 +231,7 @@ const reviews = bodyReviews;
     });
     sheet.scrollTop = 0;
     if (it) { mini.style.setProperty('--x', `${it.x}%`); mini.style.setProperty('--y', `${it.y}%`); tab = 'learn'; drawPic(); }
+    backLabel();
     syncMotion();
     setReviews(false);
   };
@@ -269,20 +279,24 @@ const reviews = bodyReviews;
   document.querySelectorAll<HTMLAnchorElement>('.ib-pick a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(a.dataset.k!); }));
   addEventListener('keydown', (e) => {
     if (ib.dataset.state !== 'ready') return;
-    if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') { if (!rv.hidden) setReviews(false); else go('all'); }
+    if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') { if (!rv.hidden) setReviews(false); else if (pic) openSign(); else go('all'); }
   });
 
   // กดกลับระหว่างที่หุ่นยังโหลดอยู่ = โหลดเสร็จแล้วเปิดทั้งร่าง
   const toBody = () => { initial = 'all'; delete ib.dataset.direct; };
   addEventListener('popstate', () => {
+    if (after !== null) { const k = after; after = null; setUrl(k); return; }
     const k = items.find((i) => i.id === new URLSearchParams(location.search).get('p'))?.k || 'all';
     if (ib.dataset.state === 'loading') { if (k === 'all') toBody(); else initial = k; }
-    if (k !== cur) { popping = true; go(k); popping = false; }
+    popping = true;
+    if (k !== cur) go(k);
+    if (k !== 'all' && ib.dataset.state !== 'loading') { const s = history.state?.ib === 'sign' ? history.state.i : undefined; if (s !== undefined || pic) { setReviews(false); openSign(s); } }
+    popping = false;
   });
 
-  // ← กลับ: อยู่ที่อวัยวะ = กลับไปทั้งร่าง · อยู่ที่ทั้งร่าง = ออกจากหน้านี้ มาจากหน้าในเว็บเรา = ย้อนกลับไปตำแหน่งเดิม ไม่งั้นไปส่วนร่างกายบนหน้าแรก
+  // ← กลับ: เปิดอาการอยู่ = กลับไปรายการอาการ · อยู่ที่อวัยวะ = กลับไปทั้งร่าง · อยู่ที่ทั้งร่าง = ออกจากหน้านี้ มาจากหน้าในเว็บเรา = ย้อนกลับไปตำแหน่งเดิม ไม่งั้นไปส่วนร่างกายบนหน้าแรก
   back.addEventListener('click', (e) => {
-    if (cur !== 'all') { e.preventDefault(); go('all'); return; }
+    if (cur !== 'all') { e.preventDefault(); if (pic) openSign(); else go('all'); return; }
     if (ib.dataset.state === 'loading' && initial !== 'all') { e.preventDefault(); toBody(); setUrl('all'); return; }
     let same = false;
     try { same = !!document.referrer && new URL(document.referrer).origin === location.origin && !new URL(document.referrer).pathname.startsWith('/body/'); } catch { /* อ่าน referrer ไม่ได้ */ }
@@ -343,6 +357,11 @@ const reviews = bodyReviews;
     if (near && near.d < 26) go(near.k);
   });
 
+  // รีเฟรชตอนเปิดอาการอยู่ = เปิดอาการเดิมให้
+  const enter = (f: () => void) => {
+    if (history.state?.ib !== 'sign') { f(); return; }
+    popping = true; f(); openSign(history.state.i); popping = false;
+  };
   let pending = 'all';
   const boot = async () => {
     pending = cur;
@@ -361,7 +380,7 @@ const reviews = bodyReviews;
           (window as Window & { __ibReadyMs?: number }).__ibReadyMs = Math.round(performance.now() - t0);
           const want = pending !== 'all' ? pending : initial;
           // วางกล้องทันที ไม่บิน (ภาพไม่ซ้อนกันตอนเข้า): เปิดมาที่อวัยวะ = อวัยวะนั้น, ไม่งั้น = ทั้งร่างในพื้นที่ที่แผงไม่บัง
-          go(want, true);
+          enter(() => go(want, true));
         },
         onError: (e) => { clearTimeout(slow); api?.dispose(); api = null; ib.dataset.state = 'failed'; start.disabled = false; status.textContent = 'โหลด 3D ไม่สำเร็จ ลองใหม่ หรือดูรายการด้านล่างแทนได้'; console.error(e); },
       });
@@ -373,8 +392,8 @@ const reviews = bodyReviews;
   };
   start.addEventListener('click', boot);
   // เปิดมาที่อวัยวะเลย: ไม่โชว์ภาพทั้งร่างระหว่างรอ (ไม่งั้นเห็นทั้งร่างแล้วเปลี่ยนเป็นอวัยวะ ดูเหมือนภาพซ้อน)
-  if (initial !== 'all') { ib.dataset.direct = ''; setUrl(initial); }
-  if (gl && !lowData) boot(); else { ib.dataset.ask = ''; if (initial !== 'all') show(initial); }
+  if (initial !== 'all') { ib.dataset.direct = ''; if (history.state?.ib !== 'sign') setUrl(initial); }
+  if (gl && !lowData) boot(); else { ib.dataset.ask = ''; if (initial !== 'all') enter(() => show(initial)); }
 </script>
 
 <style>
