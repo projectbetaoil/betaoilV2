@@ -51,8 +51,12 @@ function actionEl(a: Action): HTMLElement | null {
   return h('a', { class: 'cp-link', href: a.href, ...(a.external ? { target: '_blank', rel: 'noopener' } : {}) }, a.label);
 }
 
-// รูปผู้ช่วย: ใช้อักษรย่อจนกว่าจะมีรูปจริง
-const face = (cls = '') => h('span', { class: `cp-face ${cls}`, 'aria-hidden': 'true', text: tx('น', 'N') });
+// รูปผู้ช่วย: ตราหยดน้ำมันจากโลโก้ BetaOil (public/brand/logo.svg) · ห้ามใช้รูปคน: ผู้ตอบเป็นระบบอัตโนมัติ
+const face = (cls = '') => {
+  const s = h('span', { class: `cp-face ${cls}`, 'aria-hidden': 'true' });
+  s.innerHTML = '<svg viewBox="6 8 32 32"><circle cx="22" cy="24" r="16" fill="#f2b705"/><path d="M22 12c-6 8-9 12-9 16a9 9 0 0 0 18 0c0-4-3-8-9-16z" fill="#3b1d4a"/></svg>';
+  return s;
+};
 const fromBot = (...kids: Parameters<HTMLElement['append']>) => { const d = h('div', { class: 'cp-bot' }, face()); d.append(...kids); return d; };
 const replyEl = (r: Reply) => fromBot(h('div', { class: 'cp-say' }, ...r.text.map((x) => h('p', { text: x })), r.action && actionEl(r.action)));
 
@@ -98,7 +102,7 @@ function build(withMedia: boolean) {
     h('header', { class: 'cp-head' },
       h('button', { type: 'button', class: 'cp-ib cp-back', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('chevron-left', 28)),
       face('cp-face-l'),
-      h('div', { class: 'cp-who' }, title, h('p', { text: chat.status })),
+      h('div', { class: 'cp-who' }, title, h('p', {}, h('span', { class: 'cp-on' }, tx('ออนไลน์', 'Online')), ' ', h('span', { text: chat.status }))),
       moreBtn,
       h('button', { type: 'button', class: 'cp-ib cp-x', 'data-close': true, 'aria-label': tx('ปิดแชต', 'Close chat') }, svg('x', 24))),
     more.list,
