@@ -10,6 +10,7 @@ import DepotOrderButton from '@/components/ui/DepotOrderButton.astro';
 import Base from '@/layouts/Base.astro';
 import { provinces } from '@/data/provinces';
 import { brand, product } from '@/data/site';
+import PrivacyText from '@/components/layout/PrivacyText.astro';
 import PromoField from '@/components/cart/PromoField.astro';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
@@ -89,8 +90,8 @@ const provOptions = en
         <section class="card" aria-labelledby="s2">
           <h2 id="s2"><span class="no">2</span>{t('ที่อยู่จัดส่ง', 'Delivery address')}</h2>
           <div class="f">
-            <label for="f-addr">{t('บ้านเลขที่ หมู่บ้าน/อาคาร ซอย ถนน', 'House no., village/building, soi, road')}</label>
-            <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required minlength="5" maxlength="300" aria-describedby="e-addr"></textarea>
+            <label for="f-addr">{t('บ้านเลขที่', 'House number')} <span class="opt">{t('(หมู่บ้าน ซอย ถนน ใส่ถ้ามี)', '(add village, soi and road if any)')}</span></label>
+            <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required maxlength="300" placeholder={t('เช่น 56 หรือ 56/1 หมู่ 2 ซอยสุขใจ', 'e.g. 56, or 56/1 Moo 2, Soi Sukjai')} aria-describedby="e-addr"></textarea>
             <p class="err" id="e-addr"></p>
           </div>
           <div class="f2">
@@ -164,7 +165,7 @@ const provOptions = en
           </div>
           <label class="ck">
             <input type="checkbox" name="pdpa" required aria-describedby="e-pdpa" />
-            <span>{t(<>ฉันยินยอมให้ร้านเก็บและใช้ชื่อ เบอร์โทร และที่อยู่ เพื่อจัดส่งสินค้าและติดต่อเรื่องคำสั่งซื้อนี้เท่านั้น ตาม<a href="/privacy/" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></>, <>I agree that the store may collect and use my name, phone number and address only to deliver this order and contact me about it, under the <a href="/privacy/" target="_blank" rel="noopener">privacy policy</a>.</>)}</span>
+            <span>{t(<>ฉันยินยอมให้ร้านเก็บและใช้ชื่อ เบอร์โทร และที่อยู่ เพื่อจัดส่งสินค้าและติดต่อเรื่องคำสั่งซื้อนี้เท่านั้น ตาม<a href="/privacy/" target="_blank" rel="noopener" data-pv-open aria-haspopup="dialog">นโยบายความเป็นส่วนตัว</a></>, <>I agree that the store may collect and use my name, phone number and address only to deliver this order and contact me about it, under the <a href="/privacy/" target="_blank" rel="noopener" data-pv-open aria-haspopup="dialog">privacy policy</a>.</>)}</span>
           </label>
           <p class="err" id="e-pdpa"></p>
           <label class="ck">
@@ -248,6 +249,18 @@ const provOptions = en
       </div>
       <ul class="ps-list" id="pk-list" data-pk-list></ul>
       <p class="ps-empty" data-pk-empty hidden></p>
+    </div>
+  </dialog>
+  <!-- นโยบายความเป็นส่วนตัว: อ่านในหน้านี้ได้เลย ไม่ต้องออกจากฟอร์ม (ข้อความเดียวกับหน้า /privacy/) -->
+  <dialog class="ps" aria-labelledby="pv-h" data-pv-sheet>
+    <div class="ps-in pv-in">
+      <span class="ps-grab" aria-hidden="true"></span>
+      <header class="ps-hd">
+        <h2 id="pv-h">{t('นโยบายความเป็นส่วนตัว', 'Privacy policy')}</h2>
+        <button type="button" class="ps-x" data-pv-close aria-label={t('ปิด', 'Close')}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+      </header>
+      <div class="pv-body" data-pv-body tabindex="0" role="region" aria-labelledby="pv-h"><PrivacyText /></div>
+      <div class="pv-ft"><button type="button" class="btn" data-pv-close>{t('ปิด', 'Close')}</button></div>
     </div>
   </dialog>
 </Base>
@@ -341,6 +354,15 @@ const provOptions = en
   .ps-list :global(button:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 10px; }
   .ps-list :global(button[aria-current]) { font-weight: 700; }
   .ps-list :global(button[aria-current]::after) { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  .pv-in { grid-template-rows: auto auto 1fr auto; }
+  .pv-body { margin: 4px -16px 0; padding: 4px 16px 16px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; font-size: 18px; line-height: 1.65; }
+  .pv-body:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .pv-body :global(h2) { margin: 20px 0 6px; font-size: 19px; line-height: 1.4; }
+  .pv-body :global(p) { margin: 0 0 8px; }
+  .pv-body :global(ul) { margin: 0; padding-left: 22px; }
+  .pv-body :global(li + li) { margin-top: 8px; }
+  .pv-ft { margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #f1ede4; }
+  .pv-ft .btn { width: 100%; min-height: 50px; background: #1d1d1d; color: #fff; }
   .ps-empty { margin: 16px 0; color: var(--muted); text-align: center; }
 
   /* ---------- เลือกที่อยู่จากแผนที่: แบบเดียวกับแอปส่งของ/ช้อปปิ้งทั่วไป (หมุดแดง แผนที่สีปกติ ตัวใหญ่ อ่านง่าย) ---------- */
@@ -355,6 +377,7 @@ const provOptions = en
     .ps { width: 440px; margin: auto; border-radius: 24px; }
     .ps-grab { display: none; }
     .ps-in { height: min(70vh, 620px); padding-top: 14px; }
+    .ps:has(.pv-in) { width: 600px; }
   }
   .err { margin: 0; min-height: 0; font-size: 16px; color: #b3261e; }
   .err:empty { display: none; }

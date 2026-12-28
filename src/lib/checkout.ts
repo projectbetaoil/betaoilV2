@@ -78,7 +78,7 @@ const digits = (s: string) => s.replace(/\D/g, '');
 const rules: [name: string, errId: string, check: (v: string, el: HTMLInputElement) => string][] = [
   ['name', 'e-name', (v) => (v.trim().length >= 2 ? '' : tx('กรุณากรอกชื่อ-นามสกุล', 'Please enter your full name'))],
   ['phone', 'e-tel', (v) => (telOk(v) ? '' : v ? tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai mobile number, e.g. 081-234-5678') : tx('กรุณากรอกเบอร์มือถือ', 'Please enter your mobile number'))],
-  ['address', 'e-addr', (v) => (v.trim().length >= 5 ? '' : tx('กรุณากรอกบ้านเลขที่และถนน', 'Please enter your house number and road'))],
+  ['address', 'e-addr', (v) => (v.trim() ? '' : tx('กรุณากรอกบ้านเลขที่', 'Please enter your house number'))],
   ['postcode', 'e-zip', (v) => (/^[1-9]\d{4}$/.test(v.trim()) ? '' : tx('รหัสไปรษณีย์ 5 หลัก', 'Postcode must be 5 digits'))],
   ['province', 'e-prov', (v) => (v ? '' : tx('กรุณาเลือกจังหวัด', 'Please choose a province'))],
   ['district', 'e-dist', (v) => (v.trim().length >= 2 ? '' : tx('กรุณากรอกอำเภอ/เขต', 'Please enter your district'))],
@@ -345,6 +345,18 @@ if (typeof pk.showModal === 'function') {
     syncPick();
   });
 }
+
+// ---------- นโยบายความเป็นส่วนตัว: เปิดเป็น popup ในหน้านี้ ข้อมูลที่กรอกอยู่ครบและไม่ติ๊กยินยอมแทนลูกค้า ----------
+const pv = q<HTMLDialogElement>('[data-pv-sheet]');
+if (typeof pv.showModal === 'function') {
+  q('[data-pv-open]').addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // ตั้งใจเปิดแท็บใหม่
+    e.preventDefault(); // กันทั้งการออกจากหน้าและการติ๊กช่องที่ลิงก์อยู่ข้างใน
+    pv.showModal(); q('[data-pv-body]').scrollTop = 0;
+  });
+  pv.addEventListener('click', (e) => { if (e.target === pv || (e.target as Element).closest('[data-pv-close]')) pv.close(); });
+}
+
 
 // ---------- ยืนยัน ----------
 const data = () => ({
