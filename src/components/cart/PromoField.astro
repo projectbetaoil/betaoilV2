@@ -1,13 +1,11 @@
 ---
-// ช่องโค้ดส่วนลด ใช้ในลิ้นชักตะกร้า หน้าตะกร้า และหน้าชำระเงิน (สถานะใช้ร่วมกันผ่าน src/lib/promo.ts)
+// ช่องโค้ดส่วนลด ใช้ในหน้าตะกร้าและหน้าชำระเงิน (ลิ้นชักตะกร้าไม่มี) (สถานะใช้ร่วมกันผ่าน src/lib/promo.ts)
 // ไม่มีรายการโค้ดในหน้าเว็บ: เก็บโค้ดไว้แล้วส่งไปกับออเดอร์ ร้านตรวจให้ตอนยืนยันยอดทาง LINE
 import Icon from '@/components/ui/Icon.astro';
-interface Props { compact?: boolean }
-const { compact = false } = Astro.props;
 import { useLang } from '@/i18n';
 const { t } = useLang(Astro);
 ---
-<div class:list={['promo', { compact }]} data-promo>
+<div class="promo" data-promo>
   <button type="button" class="pr-tog" aria-expanded="false" data-pr-tog>
     <Icon name="ticket-percent" size={18} />
     <span>{t('มีโค้ดส่วนลด?', 'Have a discount code?')}</span>
@@ -94,7 +92,5 @@ const { t } = useLang(Astro);
   .pr-x:hover { background: rgb(0 0 0 / .05); color: var(--ink); }
   .shake .pr-row { animation: pr-shake .38s ease; }
   @keyframes pr-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
-  .compact { margin: 0 0 8px; }
-  .compact .pr-tog { min-height: 34px; font-size: 16px; }
   @media (prefers-reduced-motion: reduce) { .shake .pr-row { animation: none; } }
 </style>

@@ -21,6 +21,19 @@ set role anon;
 do $$ begin perform place_order(jsonb_set((select v from t where k='p'), '{customer,phone}', '"0899999999"')); raise exception 'FAIL: key reuse'; exception when sqlstate 'P0001' then raise notice 'ok: key reuse with other phone rejected (%)', sqlerrm; end $$;
 -- card via web blocked
 do $$ begin perform place_order(jsonb_set(jsonb_set((select v from t where k='p'), '{channel}', '"web"'), '{idempotency_key}', '"22222222-2222-4222-8222-222222222222"')); raise exception 'FAIL: card web'; exception when sqlstate 'P0001' then raise notice 'ok: card on web blocked (%)', sqlerrm; end $$;
+-- ที่อยู่: บ้านเลขที่ล้วนผ่าน ว่างไม่ผ่าน (ยกเลิกออเดอร์ทดสอบทันที ไม่ให้กระทบข้อถัดไป)
+do $$ declare a text; begin
+  foreach a in array array['56', '7', '56/1'] loop
+    begin
+      perform place_order(jsonb_set(jsonb_set(jsonb_set((select v from t where k='p'), '{customer,address}', to_jsonb(a)), '{idempotency_key}', to_jsonb(gen_random_uuid()::text)), '{order_no}', '""'));
+      raise exception using errcode = 'P0002', message = 'undo';
+    exception when sqlstate 'P0002' then raise notice 'ok: address "%" accepted', a; end;
+  end loop;
+  begin
+    perform place_order(jsonb_set(jsonb_set((select v from t where k='p'), '{customer,address}', '"  "'), '{idempotency_key}', to_jsonb(gen_random_uuid()::text)));
+    raise exception 'FAIL: empty address';
+  exception when sqlstate 'P0001' then if sqlerrm <> 'invalid_address' then raise; end if; raise notice 'ok: empty address refused'; end;
+end $$;
 do $$ begin perform public.order_replay(null::public.orders, '[]'); raise exception 'FAIL: anon replay'; exception when insufficient_privilege then raise notice 'ok: anon cannot call order_replay'; end $$;
 -- anon cannot touch tables or admin fns
 do $$ begin perform 1 from orders; raise exception 'FAIL: anon read'; exception when insufficient_privilege then raise notice 'ok: anon cannot read orders'; end $$;

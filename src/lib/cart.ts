@@ -51,6 +51,26 @@ export const remove = (sku: string) => { const c = lines(); const i = c.findInde
 export const restore = (line: Line, index: number) => { const c = lines().filter((l) => l.sku !== line.sku); c.splice(index, 0, line); write(c); };
 export const clear = () => write([]);
 
+// ---------- อัปเกรดชุด (ชุดแนะนำในลิ้นชักตะกร้า) ----------
+export type Upgrade = { from: number; to: Variant; pay: number }; // from = กล่องที่มีในตะกร้า · pay = จ่ายเพิ่มเท่าไร (ติดลบ = ถูกลง)
+/** ชุดถัดไปของสินค้านี้ แทนที่ทุกแถวของสินค้าเดียวกันในตะกร้า เช่น 1 → 4 → 8 → 15 → 24 กล่อง · ไม่มีชุดที่ใหญ่กว่า = null */
+export const upgradeFor = (slug: string, r = rows()): Upgrade | null => {
+  const mine = r.filter((x) => x.product.slug === slug);
+  if (!mine.length || mine.some((x) => x.lineTotal == null)) return null;
+  const from = mine.reduce((s, x) => s + x.variant.units * x.qty, 0);
+  const now = mine.reduce((s, x) => s + x.lineTotal!, 0);
+  const to = mine[0]!.product.variants.filter((v) => v.price != null && (v.units > from || (v.units === from && v.price < now))).sort((a, b) => a.units - b.units)[0];
+  return to ? { from, to, pay: to.price! - now } : null;
+};
+/** เปลี่ยนทุกแถวของสินค้านี้เป็นชุดใหม่ 1 ชุด (ไม่ใช่เพิ่มอีกชุด) คืนฟังก์ชันเลิกทำ */
+export const swapTo = (slug: string, sku: string) => {
+  const before = lines(); const at = before.findIndex((l) => l.sku.startsWith(`${slug}:`));
+  const c = before.filter((l) => !l.sku.startsWith(`${slug}:`));
+  c.splice(at < 0 ? c.length : at, 0, { sku, qty: 1 });
+  write(c, { added: sku });
+  return () => write(before);
+};
+
 // ฟังการเปลี่ยนแปลง: ทั้งในหน้านี้ และจากแท็บอื่น
 export const onChange = (cb: (detail: Record<string, unknown>) => void) => {
   addEventListener(EVT, (e) => cb((e as CustomEvent).detail ?? {}));

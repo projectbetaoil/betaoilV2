@@ -216,6 +216,41 @@ test('รหัสคาบเกี่ยว 2 จังหวัด: เลื
   assert.equal((await names(page)).length, 50);
 });
 
+test('นโยบายความเป็นส่วนตัวเปิดเป็น popup: ข้อความตรงกับหน้า /privacy/ ไม่ล้างฟอร์มและไม่ติ๊กยินยอมแทน', async (t) => {
+  const { page } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  await page.locator('[name=name]').fill('สมหญิง ใจดี'); await page.locator('[name=note]').fill('โทรก่อนส่ง');
+  const sheet = page.locator('[data-pv-sheet]'), state = () => page.evaluate(() => ['name', 'note'].map((n) => document.querySelector(`#co-form [name=${n}]`).value).concat(document.querySelector('[name=pdpa]').checked, location.pathname));
+  const words = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.textContent.trim()), sel);
+  for (const ticked of [false, true]) {
+    if (ticked) await page.locator('[name=pdpa]').check();
+    for (const close of [() => sheet.locator('.ps-x').click(), () => sheet.locator('.pv-ft button').click(), () => page.keyboard.press('Escape'), () => page.mouse.click(10, 10)]) {
+      await page.locator('[data-pv-open]').click();
+      assert.equal(await sheet.isVisible(), true);
+      await close();
+      await sheet.waitFor({ state: 'hidden' });
+      assert.deepEqual(await state(), ['สมหญิง ใจดี', 'โทรก่อนส่ง', ticked, '/checkout/']);
+    }
+  }
+  assert.equal(page.context().pages().length, 1);
+  const shown = await words('[data-pv-body] :is(h2, p, li)');
+  await page.goto(`${base}/privacy/`);
+  assert.ok(shown.length > 15);
+  assert.deepEqual(shown, (await words('.prose :is(h2, p, li)')).filter((w) => shown.includes(w)));
+  assert.equal(await page.locator('.prose h2').count(), 5);
+});
+
+test('ที่อยู่: บ้านเลขที่ล้วนสั่งซื้อได้ ช่องว่างเท่านั้นที่ไม่ผ่าน', async (t) => {
+  for (const addr of ['56', '7', '56/1']) {
+    const { page, calls } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+    await fill(page, '   '); await submit(page);
+    await page.locator('#e-addr', { hasText: 'กรุณากรอกบ้านเลขที่' }).waitFor();
+    assert.equal(calls.length, 0);
+    await fill(page, addr); await submit(page);
+    await placed(page);
+    assert.equal(calls[0].customer.address, addr);
+  }
+});
+
 test('ปุ่มเลือกซื้อต่อในตะกร้าเห็นครบทุกขนาดจอ รวม iPhone ที่แถบ Safari กินที่', async (t) => {
   const { page } = await open(t, '/products/beta-oil/', (r) => json(r, {}));
   await page.evaluate(() => document.querySelector('[data-cart-open]').click());
@@ -258,4 +293,39 @@ test('แนบสลิป: ส่งรูปเข้าโฟลเดอร
   assert.equal(sent.length, 2);
   assert.match(sent[0].path, new RegExp(`^${token}/[0-9a-f-]{36}\\.jpg$`)); assert.equal(sent[0].type, 'image/jpeg');
   assert.deepEqual(sent[1], { p_token: token, p_path: sent[0].path });
+});
+
+test('ชุดแนะนำในตะกร้า: เปลี่ยน BetaOil เป็นชุดใหญ่ขึ้น ไม่ใช่เพิ่มอีกชุด และเลิกทำได้', async (t) => {
+  const show = async (cart) => {
+    const { page } = await open(t, '/products/beta-oil/', (r) => json(r, {}), cart);
+    await page.evaluate(() => document.querySelector('[data-cart-open]').click());
+    await page.locator('.cd.in').waitFor();
+    return page;
+  };
+  const page = await show([{ sku: 'beta-oil:1', qty: 1 }]);
+  assert.equal(await page.locator('.cd [data-promo]').count(), 0);
+  const seen = [];
+  for (const [name, pay] of [['เปลี่ยนเป็น 4 กล่อง', '1,100'], ['เปลี่ยนเป็น 8 กล่อง', '1,500'], ['เปลี่ยนเป็น 15 กล่อง', '2,400'], ['เปลี่ยนเป็น 24 กล่อง', '2,600']]) {
+    assert.equal(await text(page, '[data-up-name]'), name);
+    assert.equal(await text(page, '[data-up-pay]'), `จ่ายเพิ่ม ฿${pay}`);
+    assert.equal(await page.locator('[data-cd-add="beta-oil:4"]').isVisible(), false);
+    await page.locator('[data-up-go]').click();
+    seen.push(await cartOf(page));
+    assert.equal(await text(page, '[data-cd-toast] span'), `${name}แล้ว`);
+  }
+  assert.deepEqual(seen, [4, 8, 15, 24].map((n) => [{ sku: `beta-oil:${n}`, qty: 1 }]));
+  assert.equal(await page.locator('[data-up]').isVisible(), false);
+  await page.getByRole('button', { name: 'เลิกทำ' }).click();
+  assert.deepEqual(await cartOf(page), [{ sku: 'beta-oil:15', qty: 1 }]);
+
+  // หลายแถว/หลายชิ้น: รวมเป็นชุดเดียว บอกส่วนที่ถูกลงให้ตรง และไม่แตะสินค้าอื่น
+  const three = await show([{ sku: 'beta-life:1', qty: 2 }, { sku: 'beta-oil:1', qty: 3 }]);
+  assert.equal(await text(three, '[data-up-pay]'), 'ถูกลง ฿280');
+  await three.locator('[data-up-go]').click();
+  assert.deepEqual(await cartOf(three), [{ sku: 'beta-life:1', qty: 2 }, { sku: 'beta-oil:4', qty: 1 }]);
+
+  const other = await show([{ sku: 'beta-life:1', qty: 1 }]);
+  assert.equal(await other.locator('[data-up]').isVisible(), false);
+  await other.locator('[data-cd-add="beta-oil:4"]').click();
+  assert.deepEqual((await cartOf(other)).map((l) => l.sku), ['beta-life:1', 'beta-oil:4']);
 });
