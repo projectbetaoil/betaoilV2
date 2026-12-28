@@ -24,7 +24,7 @@ const greet = bot ? chat.greet : chat.greetLine;
     <div class="cc-chips">
       {chat.chips.map((q) => <button type="button" data-chat-open data-q={q} data-where="greet_chip">{q}</button>)}
     </div>
-    {bot && <a class="cc-line" href={brand.line.url} rel="noopener" data-track-line="greet_card">{chat.lineHandoff} <b>{brand.line.id}</b></a>}
+    {bot && <a class="cc-line" href={brand.line.url} rel="noopener" data-track-line="greet_card">{chat.lineHandoff} <b>{brand.line.name}</b></a>}
   </section>
   {bot
     ? <button type="button" class="chat-btn" aria-label={chat.label} data-chat-open data-where="chat_button" data-chat-anchor>
