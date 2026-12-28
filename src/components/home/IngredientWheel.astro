@@ -101,6 +101,7 @@ const PROPS: Record<string, Prop[]> = {
           <p><span class="nnum"><b class="ncount">01</b> / {pad2(N)}</span><span class="ndots" aria-hidden="true">{segs.map((s) => <i style={`--c:${s.color}`}></i>)}</span></p>
           <button type="button" class="next" aria-label={t('สารถัดไป', 'Next ingredient')}>{t('ถัดไป', 'Next')}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
         </div>
+        <p class="nreg">{t('ทานต่อเนื่องเป็นประจำ ควบคู่กับอาหารที่ดีและการออกกำลังกายสม่ำเสมอ', 'Take it regularly, alongside good food and regular exercise.')}</p>
         <p class="nfoot">{t('ปริมาณต่อ 1 ซอฟต์เจลตามฉลาก', 'Amount per capsule, as on the label')} · <a href="/ingredients/">{t('ดูส่วนประกอบทั้งหมด', 'See all ingredients')}</a></p>
       </div>
     </div>
@@ -305,6 +306,7 @@ const PROPS: Record<string, Prop[]> = {
   .js .nmg { display: none; }
   .ncard p { margin: 0; font-size: 18px; line-height: 1.55; color: #5a4620; }
   .ncard .nben { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, #fff); color: #4a3a17; }
+  .nreg { margin: 14px 0 0; text-align: center; font-weight: 600; color: #6b4f12; }
   .ncard .nben b { display: block; margin-bottom: 2px; font-size: 14px; letter-spacing: .02em; color: color-mix(in srgb, var(--c) 60%, #000); }
   .ncard a { display: inline-block; margin-top: 6px; font-size: 16px; font-weight: 600; color: #8a5f0e; text-underline-offset: 3px; padding: 4px 0; }
 
