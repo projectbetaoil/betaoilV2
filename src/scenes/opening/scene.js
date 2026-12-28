@@ -514,7 +514,7 @@ function lockIntro() {
   pinned = true; document.documentElement.classList.add('opening-scroll-lock');
   clearTimeout(lockTimer);
   // Recover if media/3D cannot finish (never trap a shopper on a stalled page).
-  lockTimer = window.setTimeout(() => {
+  lockTimer = setTimeout(() => {
     if (firstDone) return;
     // Do not ask unfinished 3D assets to render the final frame.
     if (clip) drop();
@@ -538,7 +538,7 @@ function resume() {
 }
 function awaitAction() {
   if (!asked || auto || startPoll) return;
-  startPoll = window.setInterval(() => {
+  startPoll = setInterval(() => {
     if (auto) { clearInterval(startPoll); startPoll = 0; return; }
     const s = (performance.now() - askedAt) / 1000;
     if (clip && !clip.on && s < 6) { if (clip.ready(s)) clip.show(); else return; }
@@ -729,12 +729,11 @@ function open(name, primed, lost) {
   el.addEventListener('error', lost);
   // Preload is allowed, but neither a native video nor the tape may play before user intent.
   let priming = false;
-  const prime = () => {
+  el.prime = () => {
     if (priming) return; priming = true;
     el.play().then(primed, e => { if (e.name === 'NotAllowedError') lost(e); else primed(); });
   };
-  Object.assign(el, { prime });
-  if (asked || auto > 0) prime();
+  if (asked || auto > 0) el.prime();
   return el;
 }
 const shut = (el, lost) => { el.removeEventListener('error', lost); el.pause(); el.removeAttribute('src'); el.load(); el.remove(); };
