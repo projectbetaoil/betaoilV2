@@ -70,14 +70,14 @@ const length = Math.max(150, Number.isFinite(scrollHeight) ? scrollHeight : 300)
   figure.ready [data-gl] { opacity:1; }
   .caption,.bottom { position:absolute; width:100%; padding:0 14px; box-sizing:border-box; }
   .caption { top:5%; }
-  .bottom { bottom:4%; }
+  .bottom { bottom:calc(4% + 64px); } /* betaoil V2: เว้นแถบปุ่มถาม/ซื้อเลยด้านล่างจอ (64px) */
   strong { font:600 12px Arial; letter-spacing:3px; color:#efc682; }
   h2 { font-size:clamp(31px,5vw,60px); margin:1vh 0 0; line-height:1.25; color:inherit; }
   p { margin:4px 0; font-size:clamp(17px,2vw,24px); }
   small { display:block; color:#d6c2bc; margin:6px auto 0; font-size:13px; }
   [data-hint] { font-size:15px; color:#ffdf98; }
-  @media(max-aspect-ratio:1) { figure {height:min(66%,150vw)} .caption{top:10%} .bottom{bottom:7%} }
-  @media(max-height:540px) { .caption{top:2%} h2{font-size:23px;margin:0} .bottom{bottom:1%}
+  @media(max-aspect-ratio:1) { figure {height:min(66%,150vw)} .caption{top:10%} .bottom{bottom:calc(3% + 64px)} }
+  @media(max-height:540px) { .caption{top:2%} h2{font-size:23px;margin:0} .bottom{bottom:calc(1% + 56px)}
     strong,[data-hint]{display:none} small{margin:0} }
   @media(prefers-reduced-motion:reduce) { canvas {transition:none} }
 </style>
