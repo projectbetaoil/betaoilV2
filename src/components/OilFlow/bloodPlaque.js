@@ -47,10 +47,8 @@ export const plaqueSites = (wide)=>[
             w: wide ? 0.28 : 0.3
         }
     ];
-// betaoil-journey (28 ธ.ค. 2569): คราบที่ผนังหนาเท่าเดิมตลอดฉาก ไม่บางลงหลังน้ำมันไหลผ่าน (ไม่มีหลักฐานว่าสินค้าลดคราบ · อย.)
-export const KEEP_WALL = true;
 export function remaining(x, site) {
-    if (KEEP_WALL || site.front === undefined) return 1;
+    if (site.front === undefined) return 1;
     const distance = site.front - (0.5 + x * (site.viewScale ?? 0.5));
     return 1 - 0.78 * ease(Math.min(1, Math.max(0, (distance - 0.39) / 0.34)));
 }
