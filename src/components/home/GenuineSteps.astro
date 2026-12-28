@@ -1,10 +1,10 @@
 ---
 // "ระวังสินค้าปลอม!" เช็กของแท้ทีละจุด 7 ข้อ จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.real)
-// เลื่อนจอแล้วเปลี่ยนจุดทีละจุด (ฉากค้างจอด้วย CSS sticky) · แถบความคืบหน้าเส้นต่อจุด แตะเลขเพื่อข้ามไปจุดนั้น
-// การเปลี่ยนภาพเป็น CSS transition ล้วน: JS แค่คำนวณว่าอยู่จุดไหนแล้วสลับ class (ไม่เขียน style ทุกเฟรม) ลื่นบนมือถือ
+// ดูทีละจุดในที่เดิม ไม่ต้องเลื่อนผ่านทั้ง 7 จุด: กดเลขข้ามไปจุดไหนก็ได้ · มือถือปัดรูป · คอมมีปุ่มก่อนหน้า/ถัดไป · เลื่อนหน้าแล้วไปส่วนถัดไปเลย
+// การเปลี่ยนภาพเป็น CSS transition ล้วน: JS แค่สลับ class · เครื่องช้าหรือลดการเคลื่อนไหว = สลับทันที ไม่มีแอนิเมชัน (.calm)
 // เลย์เอาต์: มือถือแนวตั้ง = หัวข้อ / แถบคืบหน้า / รูป / คำอธิบาย · จอกว้าง = รูปใหญ่ด้านซ้าย ข้อความด้านขวา
 // จุดเดียวมีของปลอมได้หลายแบบ: ปุ่มสลับใต้รูป (genuineSteps[].pics) · กรอบเขียวชี้จุดที่ต่างบนฝั่งของแท้ (pics[].ring) · ท้ายฉาก: ปุ่มดูรูปทั้ง 7 จุด + ตรวจเลข อย. + ปุ่มสั่งซื้อ
-// ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps) · ตรวจเลข อย. อยู่ที่เดียวใน DealerTrust (#fda-check)
+// ไม่มี JS = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps) · ตรวจเลข อย. อยู่ที่เดียวใน DealerTrust (#fda-check)
 import Pic from '@/components/ui/Pic.astro';
 import FakeAlert from '@/components/home/FakeAlert.astro';
 import { genuineClip } from '@/data/design';
@@ -57,19 +57,20 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
         </ol>
       </div>
       <div class="side">
-        <div class="rhead"><small>HOPEFUL | RELIFE · {t(`เช็กของแท้ ${n} จุด`, `${n} checks for a genuine box`)}</small><h2 id="real-h">{t('ระวังสินค้าปลอม!', 'Beware of fakes!')}</h2><p class="still">{t('พลิกดูทีละจุด ก่อนทานทุกกล่อง', 'Check each point before you open every box')}</p><p class="tip">{t(<>เลื่อนดู หรือ<strong>กดที่เลข</strong>ได้เลย</>, <>Scroll, or <strong>tap a number</strong></>)}</p></div>
+        <div class="rhead"><small>HOPEFUL | RELIFE · {t(`เช็กของแท้ ${n} จุด`, `${n} checks for a genuine box`)}</small><h2 id="real-h">{t('ระวังสินค้าปลอม!', 'Beware of fakes!')}</h2><p class="still">{t('พลิกดูทีละจุด ก่อนทานทุกกล่อง', 'Check each point before you open every box')}</p><p class="tip">{t(<><strong>กดเลขไหนก็ได้</strong><span class="sw"> หรือปัดรูป</span> ดูได้ทันที</>, <><strong>Tap any number</strong><span class="sw"> or swipe the photo</span></>)}</p></div>
         <nav class="rnav" aria-label={t('จุดเช็กของแท้', 'Genuine checks')}>
           {genuineSteps.map((s, i) => <button type="button" data-go={i}><b>{i + 1}</b><span>{s.short}</span></button>)}
         </nav>
         <div class="caps" aria-live="polite"></div>
+        <div class="pager"><button type="button" data-step="-1">‹ {t('ก่อนหน้า', 'Back')}</button><button type="button" data-step="1">{t('ถัดไป', 'Next')} ›</button></div>
       </div>
     </div>
   </div>
 
   <div class="after">
     <div class="panel">
-      {/* ลูกค้าเพิ่งเลื่อนดูครบทุกจุดแล้ว: ไม่ต้องแจกแจงซ้ำ เหลือปุ่มเดียวเปิดอัลบั้มรูปจากจุดแรก */}
-      <button type="button" class="recap" data-zoom="0">{t(`ดูรูปทั้ง ${n} จุดอีกครั้ง`, `See all ${n} checks again`)} <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      {/* ปุ่มเดียวเปิดอัลบั้มรูปเต็มจอจากจุดแรก */}
+      <button type="button" class="recap" data-zoom="0">{t(`ดูรูปเต็มจอทั้ง ${n} จุด`, `See all ${n} checks full screen`)} <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
       <a class="howclip" href={genuineClip} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--red)"/><path d="m10 7.8 6.4 4.2-6.4 4.2z" fill="#fff"/></svg><span>{t('ดูคลิปวิธีเช็ก', 'Watch how to check')}</span><small class="sr">{t('(YouTube เปิดแท็บใหม่)', '(YouTube, opens in a new tab)')}</small></a>
 
@@ -121,7 +122,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
 </section>
 
 <script>
-  import { reduceMotion, calm, syncHeaderVar, headerH } from '@/lib/motion';
+  import { reduceMotion, calm, syncHeaderVar } from '@/lib/motion';
   const sec = document.querySelector<HTMLElement>('[data-real]');
   if (sec) {
     // หน้าต่างซูมรูป: แตะการ์ดเพื่อเปิด · ถ่างนิ้ว / แตะสองครั้ง / ปุ่ม +− · เลื่อนดูด้วยการลาก (scroll ของเบราว์เซอร์เอง ลื่นบนมือถือ)
@@ -246,52 +247,51 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
       }));
     });
   }
-  if (sec && !calm()) {
+  if (sec) {
+    // ดูทีละจุดในที่เดิม: กดเลข / ปัดรูป / ปุ่มก่อนหน้า-ถัดไป / ลูกศรคีย์บอร์ด · ไม่ผูกกับการเลื่อนหน้า เลื่อนแล้วผ่านไปส่วนถัดไปได้เลย
     syncHeaderVar();
     sec.classList.add('anim');
-    const track = sec.querySelector<HTMLElement>('.track')!;
+    sec.classList.toggle('calm', calm());
+    const stage = sec.querySelector<HTMLElement>('.stage')!, nav = sec.querySelector<HTMLElement>('.rnav')!;
     const slides = [...sec.querySelectorAll<HTMLElement>('.slide')];
-    const navs = [...sec.querySelectorAll<HTMLElement>('.rnav button')];
+    const navs = [...nav.querySelectorAll<HTMLElement>('button')];
+    const pager = [...sec.querySelectorAll<HTMLButtonElement>('[data-step]')];
     // ย้ายคำอธิบายไปไว้ช่องข้อความ (จอกว้างอยู่ด้านขวา มือถืออยู่ใต้รูป)
     const caps = sec.querySelector<HTMLElement>('.caps')!;
     slides.forEach((s) => caps.append(s.querySelector('.cap')!));
     const capEls = [...caps.children] as HTMLElement[];
-    const n = slides.length;
+    const n = slides.length, seen = new Set<number>();
     let cur = -1;
-    // ช่วงเลื่อน: เริ่มเมื่อ track บนสุดชนหัวเว็บ จบเมื่อ track ล่างสุดชนขอบจอล่าง
-    const range = () => { const top = track.getBoundingClientRect().top + scrollY - headerH(); return [top, track.offsetHeight - innerHeight + headerH()] as const; };
+    // คำอธิบายแต่ละจุดยาวไม่เท่ากัน: วัดที่ว่างใต้ข้อความจุดที่ดูอยู่ แล้วดึงส่วนท้ายขึ้นมาปิด (มือถือ)
+    const slack = () => { const c = capEls[cur]; sec.style.setProperty('--slack', `${Math.max(0, Math.round(caps.getBoundingClientRect().bottom - parseFloat(getComputedStyle(caps).paddingBottom) - c.lastElementChild!.getBoundingClientRect().bottom))}px`); };
     const set = (i: number) => {
-      if (i === cur) return;
-      const prev = cur; cur = i;
-      slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('out', k === prev); s.classList.toggle('back', k < i); });
-      capEls.forEach((c, k) => c.classList.toggle('on', k === i));
-      navs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.toggleAttribute('aria-current', k === i); });
-      sec.style.setProperty('--p', String(i / (n - 1)));
+      if (i === cur || i < 0 || i >= n) return;
+      const prev = cur; cur = i; seen.add(i);
+      // เลขที่ใบ้ต่อ: จุดถัดไปที่ยังไม่ได้ดู วนกลับไปจุดที่ข้ามมา · ดูครบแล้วไม่ใบ้
+      const next = navs.map((_, k) => (i + 1 + k) % n).find((k) => !seen.has(k));
+      slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('out', k === prev); s.classList.toggle('back', k < i); s.inert = k !== i; });
+      capEls.forEach((c, k) => { c.classList.toggle('on', k === i); c.inert = k !== i; });
+      navs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k !== i && seen.has(k)); b.classList.toggle('next', k === next); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      pager[0].disabled = i === 0; pager[1].disabled = i === n - 1;
+      slack();
     };
-    let ticking = false;
-    const update = () => {
-      ticking = false;
-      const [a, len] = range();
-      const p = (scrollY - a) / len;
-      set(Math.max(0, Math.min(n - 1, Math.floor(p * n))));
-    };
-    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-    // ฟังการเลื่อนเฉพาะตอนฉากอยู่ใกล้จอ
-    new IntersectionObserver(([en]) => {
-      sec.classList.toggle('live', en.isIntersecting);
-      if (en.isIntersecting) { addEventListener('scroll', onScroll, { passive: true }); update(); }
-      else removeEventListener('scroll', onScroll);
-    }, { rootMargin: '50% 0px' }).observe(track);
-    addEventListener('resize', onScroll, { passive: true });
     set(0);
-    // คำอธิบายจุดสุดท้ายสั้นกว่าจุดอื่น: วัดที่ว่างใต้ข้อความ แล้วดึงส่วนท้ายขึ้นมาปิด (มือถือ)
-    const last = capEls[n - 1], end = last.lastElementChild!;
-    new ResizeObserver(() => sec.style.setProperty('--slack', `${Math.max(0, Math.round(last.getBoundingClientRect().bottom - end.getBoundingClientRect().bottom))}px`)).observe(caps);
-    const goTo = (i: number) => { const [a, len] = range(); scrollTo({ top: a + ((i + 0.5) / n) * len, behavior: 'smooth' }); };
-    sec.addEventListener('click', (ev) => {
-      const b = (ev.target as Element).closest<HTMLElement>('[data-go]');
-      if (b) goTo(+b.dataset.go!);
+    new ResizeObserver(slack).observe(caps);
+    new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(nav);
+    nav.addEventListener('click', (ev) => { const b = (ev.target as Element).closest<HTMLElement>('[data-go]'); if (b) set(+b.dataset.go!); });
+    nav.addEventListener('keydown', (ev) => {
+      const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+      if (d && navs[cur + d]) { ev.preventDefault(); set(cur + d); navs[cur].focus(); }
     });
+    pager.forEach((b) => b.addEventListener('click', () => set(cur + +b.dataset.step!)));
+    // มือถือ: ปัดรูปซ้าย-ขวา (ปัดขึ้น-ลงยังเลื่อนหน้าตามปกติ)
+    let p0: { x: number; y: number } | null = null;
+    stage.addEventListener('touchstart', (e) => { p0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      if (!p0) return;
+      const dx = e.changedTouches[0].clientX - p0.x, dy = e.changedTouches[0].clientY - p0.y; p0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) set(cur + (dx < 0 ? 1 : -1));
+    }, { passive: true });
   }
 </script>
 
@@ -302,7 +302,7 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   .rhead h2 { margin: 6px 0 2px; font-size: var(--size-h2); line-height: 1.2; color: var(--red); letter-spacing: -.01em; }
   .rhead p { margin: 0; font-size: clamp(18px, 1.6vw, 20px); opacity: .85; }
 
-  /* ไม่มี JS / ลดการเคลื่อนไหว: การ์ดเรียงลงมา */
+  /* ไม่มี JS: การ์ดเรียงลงมา */
   .slides { list-style: none; margin: 0; padding: 24px 16px 48px; display: grid; gap: 32px; justify-items: center; }
   .slide { display: grid; gap: 12px; justify-items: center; width: min(92vw, 520px); text-align: center; }
   .card { position: relative; width: 100%; padding: 0; border-radius: 20px; border: 6px solid #fff; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 2px 6px rgb(90 62 10 / .12), 0 24px 48px -12px rgb(90 62 10 / .38); overflow: hidden; }
@@ -328,22 +328,21 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   .alts .say:not(.sel) { visibility: hidden; }
   .alts .card:not(.sel) { display: none; }
 
-  /* แถบความคืบหน้า: จุด 1–7 ต่อด้วยเส้นที่เติมสีตามจุดที่ดูแล้ว */
+  /* แถบเลข 1–7: กดข้ามไปจุดไหนก็ได้ จุดที่ดูแล้วเป็นเครื่องหมายถูกสีเขียว */
   .cap em, .caps em { display: inline-block; }
-  /* บอกว่าเลขกดได้: บรรทัดใต้หัวข้อ (เฉพาะแบบฉากค้างจอที่มีแถบเลข) + แสงเหลืองกระเพื่อมที่เลขถัดไป ย้ายตามไปเรื่อยๆ จนถึงจุดสุดท้าย */
+  /* บอกว่าเลขกดได้: บรรทัดใต้หัวข้อ (เมื่อมีแถบเลข) + แสงเหลืองกระเพื่อมที่เลขถัดไปที่ยังไม่ได้ดู */
   .rhead .tip, .anim .rhead .still { display: none; }
   .anim .rhead .tip { display: block; }
   .rhead strong { font-weight: 700; }
   .rnav b { position: relative; box-shadow: 0 3px 8px -2px rgb(90 62 10 / .4); }
   .rnav button::after { content: ''; position: absolute; inset: -10px 0; } /* พื้นที่กดสูงขึ้น นิ้วกดง่าย */
-  .live .rnav .on + button b::before { content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: 50%; background: #ffbf00; animation: tapme 1.8s ease-out infinite; }
+  .live .rnav .next b::before { content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: 50%; background: #ffbf00; animation: tapme 1.8s ease-out infinite; }
   @keyframes tapme { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.75); opacity: 0; } }
   @media (hover: hover) { .rnav button:not(.on):hover b { transform: scale(1.12); border-color: var(--red); } .rnav button:hover span { opacity: 1; } }
   .rnav button:not(.on):active b { transform: scale(.92); }
   .rnav { position: relative; display: flex; margin: 16px auto 0; padding: 0 12px; width: min(100%, 620px); }
-  .rnav::before, .rnav::after { content: ''; position: absolute; top: 14px; left: calc(12px + (100% - 24px) / (var(--n) * 2)); height: 3px; border-radius: 3px; }
+  .rnav::before { content: ''; position: absolute; top: 14px; left: calc(12px + (100% - 24px) / (var(--n) * 2)); height: 3px; border-radius: 3px; }
   .rnav::before { right: calc(12px + (100% - 24px) / (var(--n) * 2)); background: rgb(61 40 6 / .12); }
-  .rnav::after { width: calc((100% - 24px) * (1 - 1 / var(--n)) * var(--p, 0)); background: linear-gradient(90deg, var(--ok), #46b363); transition: width .5s cubic-bezier(.2, .7, .2, 1); }
   .rnav button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rnav b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; background: #fffaf0; border: 2px solid var(--gold); transition: background .3s, color .3s, border-color .3s, transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s; }
   .rnav span { font-size: 15px; line-height: 1.2; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: opacity .3s; }
@@ -355,15 +354,15 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
   .rnav .on span { opacity: 1; font-weight: 700; }
   .rnav button:focus-visible b { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-  /* ฉากค้างจอ */
-  .anim .track { height: calc(var(--n) * var(--vh, 1vh) * 60); position: relative; }
-  @media (pointer: coarse) { .anim .track { height: calc(var(--n) * var(--vh, 1vh) * 120); } } /* จอสัมผัส: ปัดนิ้วแล้วฉากเดินช้าลง */
-  /* ความสูงฉากค้างจอไม่เกิน 900px และอยู่กลางจอ: จอสูงหรือซูมออกจะไม่มีพื้นที่ว่างเปล่าก้อนใหญ่ก่อนและหลังฉาก */
-  .anim .pin { position: sticky; top: max(var(--hdr, 0px), calc((100svh + var(--hdr, 0px) - 900px) / 2)); height: min(100svh - var(--hdr, 0px), 900px); overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'head' 'nav' 'stage' 'cap'; }
+  /* หนึ่งหน้าจอ สลับจุดในที่เดิม (สูงไม่เกิน 760px จอสูงจะไม่มีที่ว่างก้อนใหญ่) */
+  .anim .pin { position: relative; height: min(100svh - var(--hdr, 0px), 760px); overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'head' 'nav' 'stage' 'cap'; }
   .anim .side { display: contents; }
   .anim .rhead { grid-area: head; }
   .anim .rnav { grid-area: nav; }
-  .anim .stage { grid-area: stage; position: relative; container-type: size; }
+  .anim .stage { grid-area: stage; position: relative; container-type: size; touch-action: pan-y; }
+  .pager { display: none; }
+  .calm :is(.card, .cap, .badge, .ring, .rnav b, .rnav b::before) { transition: none !important; animation: none !important; }
+  @media (hover: hover) and (pointer: fine) { .tip .sw { display: none; } }
   .anim .caps { grid-area: cap; display: grid; padding: 4px 5vw max(18px, 3svh); text-align: center; }
   .anim .slides { position: absolute; inset: 0; padding: 0; display: block; }
   .anim .slide { position: absolute; inset: 0; width: auto; display: grid; place-items: center; pointer-events: none; perspective: 1400px; }
@@ -397,19 +396,26 @@ const box = (b: number[]) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:$
     .anim .rhead { text-align: left; padding: 0; }
     .anim .rhead h2 { font-size: var(--size-h2); }
     .anim .rnav { margin: clamp(14px, 4svh, 36px) 0 0; padding: 0; width: 100%; }
-    .anim .rnav::before, .anim .rnav::after { left: calc(100% / (var(--n) * 2)); }
+    .anim .rnav::before { left: calc(100% / (var(--n) * 2)); }
     .anim .rnav::before { right: calc(100% / (var(--n) * 2)); }
-    .anim .rnav::after { width: calc(100% * (1 - 1 / var(--n)) * var(--p, 0)); }
     .anim .caps { text-align: left; padding: clamp(14px, 4svh, 36px) 0 0; min-height: 0; }
     .anim .cap { padding: 18px 20px; border-radius: 16px; background: rgb(255 255 255 / .6); border: 1px solid rgb(255 255 255 / .8); box-shadow: 0 10px 30px -10px rgb(90 62 10 / .25); }
     .anim .card { width: min(100cqw - 24px, (100cqh - 140px) * var(--ar), 680px); }
+    /* ปุ่มก่อนหน้า/ถัดไป อยู่มุมล่างขวาของกล่องข้อความ ตำแหน่งเดิมทุกจุด กดรัวได้ */
+    .anim .cap { padding-bottom: 74px; }
+    .anim .pager { display: flex; align-self: flex-end; gap: 8px; margin: -62px 16px 16px 0; position: relative; z-index: 1; }
+    .pager button { min-height: 46px; padding: 0 20px; border: 0; border-radius: 999px; background: #fff; color: inherit; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; box-shadow: 0 3px 10px -3px rgb(90 62 10 / .4); }
+    .pager button + button { background: var(--ink); color: #fff; }
+    .pager button:disabled { opacity: .35; cursor: default; box-shadow: none; }
+    .pager button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   }
   /* มือถือแนวนอน: ซ่อนรายละเอียดรอง */
   @media (orientation: landscape) and (max-height: 520px) {
+    .anim .pin { height: 330px; } .anim .card { width: min(100cqw - 24px, (100cqh - 32px) * var(--ar)); }
     .anim .rhead small, .anim .rhead .tip, .anim .rnav span, .anim .cap span, .anim .cap.many > i { display: none; }
-    .anim .rhead h2 { font-size: 24px; } .anim .cap b { font-size: 18px; } .anim .cap { padding: 10px 14px; }
+    .anim .rhead h2 { font-size: 24px; } .anim .cap b { font-size: 18px; } .anim .cap { padding: 10px 14px; } .anim .pager { display: none; }
     .anim .rnav, .anim .caps { margin-top: 8px; padding-top: 0; }
-    .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before, .anim .rnav::after { top: 11px; }
+    .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before { top: 11px; }
   }
 
   /* ท้ายฉาก: ปุ่มดูรูปทั้ง 7 จุด · บัตรเลข อย. · การ์ดสั่งซื้อโทนเข้มเต็มความกว้าง */
