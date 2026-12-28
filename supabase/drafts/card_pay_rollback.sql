@@ -6,17 +6,17 @@ begin;
 set local lock_timeout = '3s';
 lock table public.orders in access exclusive mode;
 do $$ begin
-  if exists (select 1 from public.order_payments)
+  if exists (select 1 from public.order_payments) or exists (select 1 from public.payso_refs)
      or exists (select 1 from public.orders where payso_manual_ref is not null or payso_paid_amount is not null) then
     raise exception 'card payments exist: switch card_enabled off instead';
   end if;
 end $$;
 
 drop trigger orders_pay_guard on public.orders;
-drop function public.orders_pay_guard(), public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text),
+drop function public.orders_pay_guard(), public.pay_begin(text, uuid), public.pay_opened(text, text), public.pay_failed(text), public.pay_claim(text), public.pay_none(text, timestamptz), public.pay_ref_claim(text, bigint),
   public.pay_apply(text, text, numeric, text), public.pay_said(text, uuid), public.pay_sweep(), public.pay_view(text, uuid),
   public.admin_payment(text), public.admin_pay_resolve(text, text), public.admin_set_payment(text, text, text);
-drop table public.order_payments;
+drop table public.payso_refs, public.order_payments;
 alter table public.orders drop column payso_manual_ref, drop column payso_paid_amount;
 
 -- ของเดิมก่อนมีบัตร

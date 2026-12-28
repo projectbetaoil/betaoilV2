@@ -21,8 +21,8 @@ const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const form = q<HTMLFormElement>('[data-co-form]');
 const F = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
 const PAY: Record<string, string> = EN
-  ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card' }
-  : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต' };
+  ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Card / online payment' }
+  : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / จ่ายออนไลน์' };
 const vLabel = (v: { label: string; labelEn: string }) => (EN ? v.labelEn : v.label);
 
 // ---------- สรุปยอด ----------
@@ -485,7 +485,7 @@ const NEXT: Record<string, string> = {
   cod: tx('ร้านจะยืนยันคำสั่งซื้อแล้วจัดส่งให้ ชำระเงินกับพนักงานตอนรับสินค้า', 'The store will confirm and ship your order. Pay the courier when it arrives.'),
   promptpay: tx('ร้านจะยืนยันออเดอร์ แล้วแจ้งเลขบัญชีหรือ QR พร้อมเพย์ให้ทางโทรศัพท์หรือ LINE โอนแล้วแนบสลิปได้ที่ "คำสั่งซื้อของฉัน"', 'The store will confirm your order, then send the PromptPay QR or account by phone or LINE. After paying, attach your slip on "My orders".'),
   // ปกติไปหน้าจ่ายเงินของ /orders/ เลย เห็นข้อความนี้เฉพาะเครื่องที่เก็บออเดอร์ไว้ไม่ได้ (โหมดส่วนตัว)
-  card: tx('เครื่องนี้เปิดหน้าจ่ายบัตรไม่ได้ ทักร้านทาง LINE พร้อมเลขคำสั่งซื้อ', 'This browser cannot open the card payment page. Message the store on LINE with your order number.'),
+  card: tx('เครื่องนี้เปิดหน้าจ่ายเงินไม่ได้ ทักร้านทาง LINE พร้อมเลขคำสั่งซื้อ', 'This browser cannot open the payment page. Message the store on LINE with your order number.'),
 };
 const donePlaced = (rc: Receipt, pay: string) => {
   q('[data-done-h]').textContent = tx('สั่งซื้อสำเร็จ', 'Order placed');

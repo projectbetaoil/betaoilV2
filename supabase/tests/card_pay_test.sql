@@ -49,14 +49,16 @@ select pg_temp.mk('BO-CCCCA5', 'cod'); select pg_temp.mk('BO-CCCCA6', 'card', 'l
 select pg_temp.ok(pg_temp.beg('BO-CCCCA5') = 'locked' and pg_temp.beg('BO-CCCCA6') = 'locked' and pg_temp.view('BO-CCCCA6') = 'locked', 'card: other orders cannot start one');
 
 -- ถาม gateway: ห่าง 5 วินาที
-select pg_temp.ok(public.pay_claim('BO-CCCCA2') = '["BO-CCCCA2"]' and public.pay_claim('BO-CCCCA2') = '[]', 'claim: not twice within 5 seconds');
+select pg_temp.ok(public.pay_claim('BO-CCCCA2') -> 0 ->> 'no' = 'BO-CCCCA2' and public.pay_claim('BO-CCCCA2') = '[]', 'claim: not twice within 5 seconds');
 update public.order_payments set next_check_at = now() - interval '1 second', last_check_at = null;
-select pg_temp.ok(public.pay_claim() @> '["BO-CCCCA2", "BO-CCCCA3"]' and public.pay_claim() = '[]', 'claim: due rows (failed ones too), once');
+select pg_temp.ok(public.pay_claim() @> '[{"no": "BO-CCCCA2"}, {"no": "BO-CCCCA3"}]' and public.pay_claim() = '[]', 'claim: due rows (failed ones too), once');
 
 -- เงินเข้า
 select pg_temp.ok(pg_temp.err($$select public.admin_set_status('BO-CCCCA2', 'confirmed')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCA2', 'packing')$$) = 'pay_unpaid', 'guard: unpaid card order cannot be packed');
 select pg_temp.ok(public.pay_apply('BO-CCCCA2', '100000000001', 1790, 'paid') = 'paid' and public.pay_apply('BO-CCCCA2', '100000000001', 1790, 'paid') = 'seen' and pg_temp.events('BO-CCCCA2', 'payment.paid') = 1, 'apply: paid once, repeat changes nothing');
-select pg_temp.ok(pg_temp.err($$select public.pay_apply('BO-CCCCA2', '100000000001', 1, 'wrong_amount')$$) = 'pay_conflict', 'apply: a different result never overwrites');
+select pg_temp.opened('BO-CCCCA7', '100000000007'); select public.pay_apply('BO-CCCCA7', '100000000007', 1790, 'paid');
+select pg_temp.ok(public.pay_apply('BO-CCCCA7', '100000000007', 1790, 'wrong_merchant') = 'review' and public.pay_apply('BO-CCCCA7', '100000000007', 1790, 'wrong_merchant') = 'seen' and public.pay_apply('BO-CCCCA7', '100000000007', 1790, 'paid') = 'seen', 'conflict: a different result goes to a person, once');
+select pg_temp.ok((pg_temp.p('BO-CCCCA7')).got_verdict = 'paid' and (pg_temp.p('BO-CCCCA7')).conflict ->> 'verdict' = 'wrong_merchant' and pg_temp.events('BO-CCCCA7', 'payment.review') = 1, 'conflict: the first result is kept, one alert');
 select pg_temp.ok(pg_temp.view('BO-CCCCA2') = 'paid' and pg_temp.beg('BO-CCCCA2') = 'paid', 'apply: customer sees paid');
 select pg_temp.ok(pg_temp.err($$select public.admin_set_amounts('BO-CCCCA2', 50, 0)$$) = 'amount_locked', 'amounts: locked once paid');
 update public.orders set total = 1840 where order_no = 'BO-CCCCA2';
@@ -76,7 +78,7 @@ select pg_temp.mk('BO-CCCCC2', 'cod', p_phone => '0811111111');
 select pg_temp.ok(public.pay_apply('BO-CCCCB6', '100000000015', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCB6')).reason = 'newer_order', 'review: the same phone ordered again by COD');
 select pg_temp.ok((select payload ->> 'other_no' = 'BO-CCCCC2' and payload ->> 'other_method' = 'cod' from public.order_events where order_id = (pg_temp.o('BO-CCCCB6')).id and type = 'payment.review'), 'review: the alert names the newer order');
 select public.pay_failed('BO-CCCCA3');
-select pg_temp.ok(public.pay_apply('BO-CCCCA3', '100000000003', 1790, 'unissued') = 'review' and (pg_temp.p('BO-CCCCA3')).reason = 'unissued' and (pg_temp.p('BO-CCCCA3')).ref = '100000000003', 'review: money on a link never handed out');
+select pg_temp.ok(public.pay_apply('BO-CCCCA3', '100000000003', 1790, 'unissued') = 'review' and (pg_temp.p('BO-CCCCA3')).reason = 'unissued' and (pg_temp.p('BO-CCCCA3')).got_ref = '100000000003', 'review: money on a link never handed out');
 select pg_temp.ok(pg_temp.view('BO-CCCCB6') = 'review' and pg_temp.err($$select public.admin_set_status('BO-CCCCB6', 'confirmed')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCB6', 'packing')$$) = 'pay_review', 'review: cannot be packed');
 select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCB6', 'paid', '200000000001')$$) = 'pay_review', 'review: cannot be marked paid by hand');
 
@@ -102,6 +104,24 @@ select pg_temp.ok(public.pay_apply('BO-CCCCD2', '100000000021', 1790, 'paid') = 
 select public.admin_set_payment('BO-CCCCD3', 'paid', '200000000003');
 select pg_temp.ok(public.pay_apply('BO-CCCCD3', '100000000022', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCD3')).reason = 'manual_ref', 'manual: a different ref found later = review');
 
+-- gateway ยืนยันแล้ว คนย้อนหรือเขียนทับไม่ได้ · เลข 1 เลข 1 ออเดอร์
+select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCD2', 'unpaid')$$) = 'pay_confirmed' and pg_temp.err($$select public.admin_set_payment('BO-CCCCD2', 'paid', '100000000021')$$) = 'pay_confirmed' and pg_temp.err($$select public.admin_set_payment('BO-CCCCD2', 'refunded')$$) = 'cancel_first', 'confirmed: cannot be undone or overwritten by hand');
+select pg_temp.mk('BO-CCCCD5'); select pg_temp.mk('BO-CCCCD6'); select pg_temp.beg('BO-CCCCD6');
+select public.admin_set_payment('BO-CCCCD5', 'paid', '100000000025');
+select pg_temp.ok((pg_temp.p('BO-CCCCD5')).state = 'creating', 'manual: a payment row exists for later checks');
+select pg_temp.ok(not public.pay_opened('BO-CCCCD6', '100000000025') and public.pay_apply('BO-CCCCD6', '100000000025', 1790, 'paid') = 'review' and (pg_temp.p('BO-CCCCD6')).reason = 'ref_used', 'ref: money with a ref already used by hand elsewhere = review');
+select pg_temp.ok((select payload ->> 'other_no' = 'BO-CCCCD5' from public.order_events where order_id = (pg_temp.o('BO-CCCCD6')).id and type = 'payment.review') and pg_temp.err($$select public.admin_pay_resolve('BO-CCCCD6', 'accept')$$) = 'payso_ref_used', 'ref: the alert names the other order, accept refused');
+select public.admin_set_payment('BO-CCCCD5', 'unpaid');
+select pg_temp.ok(pg_temp.err($$select public.admin_pay_resolve('BO-CCCCD6', 'accept')$$) is null and pg_temp.err($$select public.admin_set_payment('BO-CCCCD5', 'paid', '100000000025')$$) = 'payso_ref_used', 'ref: a wrong entry undone goes to the right order');
+
+-- ออกลิงก์แล้วออเดอร์เปลี่ยน หรือปิดสวิตช์
+select pg_temp.mk('BO-CCCCD7'); select pg_temp.beg('BO-CCCCD7'); select public.admin_set_amounts('BO-CCCCD7', 50, 0);
+select pg_temp.ok(not public.pay_opened('BO-CCCCD7', '100000000027') and (pg_temp.p('BO-CCCCD7')).ref = '100000000027', 'opened: total changed = not handed out, still checked for money');
+select pg_temp.mk('BO-CCCCD8'); select pg_temp.beg('BO-CCCCD8');
+update public.shop_settings set card_enabled = false where id;
+select pg_temp.ok(pg_temp.beg('BO-CCCCD8') = 'off' and not public.pay_opened('BO-CCCCD8', '100000000028') and jsonb_array_length(public.pay_claim('BO-CCCCD8')) = 1, 'switch off: no link, money still checked');
+update public.shop_settings set card_enabled = true where id;
+
 -- ออเดอร์แบบอื่นเหมือนเดิม
 select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCA6', 'paid')$$) is null and (pg_temp.o('BO-CCCCA6')).payso_manual_ref is null and pg_temp.err($$select public.admin_set_amounts('BO-CCCCA6', 50, 0)$$) is null, 'others: paid without a ref, amounts still editable');
 select public.admin_set_status('BO-CCCCA5', 'confirmed'); select public.admin_set_status('BO-CCCCA6', 'confirmed');
@@ -118,6 +138,21 @@ select pg_temp.ok(pg_temp.events('BO-CCCCE2', 'payment.slow') = 1 and (pg_temp.o
 select pg_temp.ok((pg_temp.o('BO-CCCCE3')).status = 'cancelled' and pg_temp.events('BO-CCCCE3', 'order.cancelled') = 1 and pg_temp.boxes() = (select n + 4 from stock), 'sweep: unpaid after 49 hours cancelled, stock back');
 select pg_temp.ok((pg_temp.o('BO-CCCCE4')).status = 'new' and (pg_temp.o('BO-CCCCE5')).status = 'new', 'sweep: COD and younger orders untouched');
 select pg_temp.ok(not public.pay_sweep() and pg_temp.boxes() = (select n + 4 from stock), 'sweep: again changes nothing');
+
+-- ยกเลิกเองได้เมื่อถามได้ว่าไม่มีเงินหลังครบ 49 ชม. และลูกค้าไม่ได้บอกว่าจ่ายหรือกลับมาเช็กผล
+create or replace function pg_temp.old(p_no text, p_ref text) returns void language plpgsql as $$ begin perform pg_temp.opened(p_no, p_ref); update public.orders set created_at = now() - interval '50 hours' where order_no = p_no; update public.order_payments set expires_at = now() - interval '49 hours' where order_no = p_no; end $$;
+select pg_temp.old('BO-CCCCF2', '100000000041'); select pg_temp.old('BO-CCCCF3', '100000000042'); select pg_temp.old('BO-CCCCF4', '100000000043'); select pg_temp.old('BO-CCCCF5', '100000000044');
+select public.pay_none('BO-CCCCF3', now() - interval '2 hours');
+select public.pay_said('BO-CCCCF4', md5('BO-CCCCF4')::uuid); select public.pay_none('BO-CCCCF4', now());
+select public.pay_claim('BO-CCCCF5'); select public.pay_none('BO-CCCCF5', now());
+do $$ begin while public.pay_sweep() loop null; end loop; end $$;
+select pg_temp.ok((pg_temp.o('BO-CCCCF2')).status = 'new' and (pg_temp.o('BO-CCCCF3')).status = 'new', 'sweep: never asked, or asked too early = not cancelled');
+select pg_temp.ok((pg_temp.o('BO-CCCCF4')).status = 'new' and (pg_temp.o('BO-CCCCF5')).status = 'new' and pg_temp.events('BO-CCCCF5', 'payment.slow') = 1, 'sweep: customer said paid or came back = a person decides');
+select pg_temp.ok(pg_temp.view('BO-CCCCF4') = 'checking' and pg_temp.beg('BO-CCCCF4') = 'checking' and pg_temp.view('BO-CCCCF5') = 'again', 'said: the customer is told the shop is checking, no link to pay twice');
+update public.order_payments set said_paid_at = now() - interval '11 minutes' where order_no = 'BO-CCCCF4'; select public.pay_none('BO-CCCCF2', now());
+do $$ begin while public.pay_sweep() loop null; end loop; end $$;
+select pg_temp.ok(pg_temp.events('BO-CCCCF4', 'payment.slow') = 1 and (pg_temp.o('BO-CCCCF4')).status = 'new' and (pg_temp.o('BO-CCCCF2')).status = 'cancelled', 'sweep: said = one alert, never cancelled; asked and no money = cancelled');
+select pg_temp.ok(pg_temp.err($$select public.admin_set_payment('BO-CCCCF4', 'paid', '100000000043')$$) is null and pg_temp.err($$select public.admin_set_status('BO-CCCCF5', 'cancelled')$$) is null, 'sweep: a person closes it by recording the money or cancelling');
 
 -- สิทธิ์
 select pg_temp.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace, unnest(array['anon', 'authenticated']) r

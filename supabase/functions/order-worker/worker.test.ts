@@ -131,12 +131,14 @@ test('web card order: waiting, paid, needs a person, slow (LINE card orders keep
   const r = say('payment.review', { reason: 'newer_order', amount: 1790, expected: 1790, other_no: 'BO-CCCCC2', other_method: 'cod', other_status: 'new' });
   assert.match(r, /BO-24A7K9 อย่าเพิ่งแพ็ก/); assert.match(r, /BO-CCCCC2 \(ชำระแบบเก็บเงินปลายทาง · รอยืนยัน\)/); assert.match(r, /\?o=BO-24A7K9/);
   assert.equal(/สมชาย|0812345678|รามคำแหง/.test(r + say('payment.slow', { amount: 1790 })), false, 'no customer details');
+  assert.match(say('payment.review', { reason: 'ref_used', other_no: 'BO-CCCCC2' }), /ออเดอร์ที่ใช้เลขนี้อยู่: BO-CCCCC2/);
+  assert.match(say('payment.slow', { amount: 1790, said: true, ref: '100000000001' }), /ลูกค้าแจ้งว่าจ่ายแล้ว[\s\S]*QR[\s\S]*ระบบจะไม่ยกเลิกให้/);
   assert.match(say('order.cancelled', { by: 'system', reason: 'ไม่ได้ชำระ' }), /ระบบยกเลิกให้/);
 });
 
 test('payments: one at a time, stops starting after 10 seconds, one failure does not stop the rest, sweeps until done', async () => {
   let t = 0; let sweeps = 2; const applied: unknown[] = [];
-  const rpc = (async (fn: string, a: unknown) => { if (fn === 'pay_claim') return ['BO-AAAAA2', 'BO-AAAAA3', 'BO-AAAAA4', 'BO-AAAAA5']; if (fn === 'pay_sweep') return sweeps-- > 0; applied.push(a); if (applied.length === 1) throw new Error('pay_conflict'); return 'paid'; }) as never;
+  const rpc = (async (fn: string, a: unknown) => { if (fn === 'pay_claim') return ['BO-AAAAA2', 'BO-AAAAA3', 'BO-AAAAA4', 'BO-AAAAA5'].map((no) => ({ no, at: '2026-12-28T10:00:00Z' })); if (fn === 'pay_sweep') return sweeps-- > 0; applied.push(a); if (applied.length === 1) throw new Error('pay_conflict'); return 'paid'; }) as never;
   const gate = { start: async () => ({ state: 'busy' as const }), check: async () => { t += 4000; return { state: 'paid' as const, ref: '100000000001', amount: 1 }; } };
   assert.deepEqual(await checkPayments(gate, rpc, () => t), { asked: 3, money: 2, failed: 1, swept: 2 });
   assert.equal(await checkPayments(null, (async () => { throw new Error('must not be called'); }) as never), null, 'not configured: nothing is asked or cancelled');

@@ -480,7 +480,7 @@ async function openCard(t, on, pay) {
   await ctx.route('**/functions/v1/chat-pay', (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
     const b = JSON.parse(r.request().postData()); const a = pay(b.do);
-    asked.push({ ...b, paid: a.state === 'paid' }); return json(r, { total: 690, until: null, ...a });
+    asked.push({ ...b, paid: a.state === 'paid' }); return json(r, { total: 690, until: null, sent: a.state !== 'ready', ...a });
   });
   await ctx.route(`${PAY_URL}**`, (r) => r.fulfill({ contentType: 'text/html', body: '<title>pay</title>' }));
   await o.page.reload();
@@ -496,8 +496,8 @@ test('บัตร: สวิตช์ปิดเลือกไม่ได้
 });
 
 test('บัตร: สั่งแล้วไปหน้าสถานะ แตะจ่าย เปิดแท็บใหม่ กลับมาเช็กผล เห็นว่าได้รับเงินแล้ว', async (t) => {
-  let money = false, link = false;
-  const { page, calls, asked } = await openCard(t, true, (what) => { if (what === 'card') { link = true; return { state: 'waiting', url: PAY_URL }; } return { state: money ? 'paid' : link ? 'waiting' : 'ready' }; });
+  let money = false, link = false, said = false;
+  const { page, calls, asked } = await openCard(t, true, (what) => { if (what === 'card') { link = true; return { state: 'waiting', url: PAY_URL }; } if (what === 'said') said = true; return { state: money ? 'paid' : said ? 'checking' : link ? 'waiting' : 'ready' }; });
   await page.locator('input[name=pay][value=card]:enabled').waitFor();
   await fill(page); await pickCard(page); await submit(page);
   await page.waitForURL(/\/orders\/\?id=BO-/);
@@ -510,12 +510,12 @@ test('บัตร: สั่งแล้วไปหน้าสถานะ �
   assert.deepEqual(Object.keys(asked.find((x) => x.do === 'card')).sort(), ['do', 'order_no', 'paid', 'token'], 'the browser never sends an amount');
   await tab.close();
   await page.locator('[data-cpay-said]').click();
-  await page.locator('[data-cpay-m]', { hasText: 'ยังไม่พบเงิน' }).waitFor();
-  money = true;
-  await page.locator('[data-cpay-said]').click();
+  await page.locator('[data-cpay-s]', { hasText: 'อย่าจ่ายซ้ำ' }).waitFor();
+  assert.equal(await page.locator('[data-cpay-go]').isVisible(), false, 'no way to pay twice');
+  money = true; // หน้าถามต่อเอง
   await page.locator('[data-cpay-h]', { hasText: 'ได้รับเงินแล้ว' }).waitFor();
   assert.equal(await page.locator('[data-cpay-go]').isVisible(), false);
-  await page.locator('[data-d-pay]', { hasText: 'บัตรเครดิต · ชำระแล้ว' }).waitFor();
+  await page.locator('[data-d-pay]', { hasText: 'บัตรเครดิต / จ่ายออนไลน์ · ชำระแล้ว' }).waitFor();
 });
 
 test('บัตร: ลิงก์ใช้ไม่ได้แล้วสั่งใหม่ได้ ของเดิมกลับเข้าตะกร้า · จ่ายแล้วไม่ให้สั่งซ้ำ', async (t) => {
@@ -530,4 +530,22 @@ test('บัตร: ลิงก์ใช้ไม่ได้แล้วสั
   await page.goto(url); await again.waitFor(); state = 'paid'; await again.click();
   await page.locator('[data-cpay-h]', { hasText: 'ได้รับเงินแล้ว' }).waitFor();
   assert.match(page.url(), /orders/);
+});
+
+test('บัตร: สั่งใหม่ได้จำนวนเท่าออเดอร์เดิม และบอกก่อนถ้าตะกร้ามีของอื่น · จ่ายแล้วแต่ลิงก์หมดอายุ กดบอกร้านได้', async (t) => {
+  let said = false;
+  const { page } = await openCard(t, true, (what) => { if (what === 'said') said = true; return { state: said ? 'checking' : 'again' }; });
+  await page.locator('input[name=pay][value=card]:enabled').waitFor();
+  await fill(page); await pickCard(page); await submit(page);
+  const again = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }); await again.waitFor();
+  const url = page.url();
+  await page.evaluate(([sku]) => localStorage.setItem('betaoil-cart-v2', JSON.stringify([{ sku: 'beta-oil:4', qty: 2 }, { sku, qty: 5 }])), [SKU]);
+  await page.reload(); await again.waitFor(); await again.click();
+  await page.locator('[data-cpay-m]', { hasText: 'ในตะกร้ามีสินค้าอื่น' }).waitFor();
+  assert.equal(page.url(), url);
+  await again.click(); await page.waitForURL('**/checkout/');
+  assert.deepEqual((await cartOf(page)).map((l) => [l.sku, l.qty]), [[SKU, 1], ['beta-oil:4', 2]]);
+  await page.goto(url); await page.locator('[data-cpay-said]').click();
+  await page.locator('[data-cpay-h]', { hasText: 'ร้านกำลังเช็ก' }).waitFor();
+  assert.equal(await again.isVisible(), false);
 });

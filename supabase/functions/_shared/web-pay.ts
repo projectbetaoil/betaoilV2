@@ -7,7 +7,7 @@
 
 export type StartAnswer = { state: 'open'; ref: string; url: string } | { state: 'paid' | 'busy' | 'dead' | 'off' };
 export type Money = { state: 'paid' | 'wrong_amount' | 'wrong_merchant' | 'unissued'; ref: string; amount: number };
-/** none = ยังไม่พบเงิน · unknown = ถามไม่ได้ · ทั้งคู่ = ถามใหม่รอบหน้า ไม่ใช่หลักฐานว่าไม่มีเงิน */
+/** none = อ่านจาก gateway ได้ และยังไม่มีเงิน · unknown = ถามไม่ได้ (ห้ามใช้เป็นเหตุยกเลิกออเดอร์) */
 export type CheckAnswer = Money | { state: 'none' | 'unknown' };
 export type Gate = { start(orderNo: string, amount: number): Promise<StartAnswer>; check(orderNo: string): Promise<CheckAnswer> };
 export type Rpc = <T>(fn: string, args: Record<string, unknown>) => Promise<T>;
@@ -50,10 +50,14 @@ export function payGate(url: string, token: string, fetcher: typeof fetch = fetc
   };
 }
 
-/** ถามเงินของออเดอร์เดียวแล้วบันทึกผล · ดับก่อนบันทึก = รอบหน้าถามใหม่ได้คำตอบเดิม */
-export async function settleOrder(orderNo: string, gate: Gate, rpc: Rpc): Promise<CheckAnswer['state']> {
+/** ใบที่จองไว้ถามด้วย pay_claim · at = เวลาที่จอง */
+export type Due = { no: string; at: string };
+
+/** ถามเงินของออเดอร์เดียวแล้วบันทึกผล · ดับก่อนบันทึก หรือถามไม่ได้ = รอบหน้าถามใหม่ · ไม่มี at = ไม่จดว่า "ไม่มีเงิน" */
+export async function settleOrder(orderNo: string, gate: Gate, rpc: Rpc, at?: string): Promise<CheckAnswer['state']> {
   const a = await gate.check(orderNo);
   if ('ref' in a) await rpc('pay_apply', { p_order_no: orderNo, p_ref: a.ref, p_amount: a.amount, p_verdict: a.state });
+  else if (a.state === 'none' && at) await rpc('pay_none', { p_order_no: orderNo, p_at: at });
   return a.state;
 }
 

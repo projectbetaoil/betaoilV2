@@ -18,7 +18,7 @@ const { t } = useLang(Astro);
   import { cardPay, RpcError, type PayAnswer, type PayState } from '@/lib/backend';
   import { type Order } from '@/lib/orders';
   import { syncAll } from '@/lib/orders-sync';
-  import { add, lines } from '@/lib/cart';
+  import { lines, restore } from '@/lib/cart';
   import { findSku } from '@/data/catalog';
   import { isEn, lp, tx } from '@/i18n/client';
 
@@ -29,16 +29,19 @@ const { t } = useLang(Astro);
     const FAST_MS = 5000, SLOW_MS = 15000, FAST_FOR_MS = 3 * 60_000;
     let cur: Order | null = null;
     let state: PayState | null = null;
+    let sent = false; // เคยได้ลิงก์แล้ว: อาจจ่ายไปแล้ว ให้กดบอกได้แม้ลิงก์หมดอายุ
     let busy = false;
     let timer = 0;
+    let warned = ''; // เลขออเดอร์ที่บอกเรื่องตะกร้าไปแล้ว
     let since = 0; // เริ่มรอผลเมื่อไร: 3 นาทีแรกถามถี่
 
     const TEXT: Partial<Record<PayState, [string, string, string?]>> = {
-      ready: [tx('ชำระด้วยบัตรเครดิต', 'Pay by credit card'), tx('จ่ายบนหน้าของ Payso ซึ่งเปิดในแท็บใหม่ จ่ายเสร็จแล้วกลับมาหน้านี้', 'You pay on the Payso page, which opens in a new tab. Come back here when you are done.'), tx('ไปหน้าชำระเงิน', 'Go to payment')],
+      ready: [tx('ชำระเงินออนไลน์', 'Pay online'), tx('จ่ายบนหน้าของ Payso ซึ่งเปิดในแท็บใหม่ จ่ายเสร็จแล้วกลับมาหน้านี้', 'You pay on the Payso page, which opens in a new tab. Come back here when you are done.'), tx('ไปหน้าชำระเงิน', 'Go to payment')],
       waiting: [tx('รอผลการชำระเงิน', 'Waiting for your payment'), tx('จ่ายแล้วกลับมาหน้านี้ได้เลย ผลจะขึ้นเอง ไม่ต้องจ่ายซ้ำ', 'After paying, come back here. The result shows by itself. Please do not pay twice.'), tx('เปิดหน้าชำระเงิน', 'Open the payment page')],
+      checking: [tx('ร้านกำลังเช็กการชำระเงิน', 'The store is checking your payment'), tx('ระบบยังไม่พบเงิน ร้านจะเช็กให้ อย่าจ่ายซ้ำ ถ้ายังไม่ได้จ่ายทักร้านทาง LINE ได้เลย', 'We have not found the payment yet. The store will check it. Please do not pay again. If you have not paid, message the store on LINE.')],
       paid: [tx('ได้รับเงินแล้ว', 'Payment received'), tx('ขอบคุณค่ะ ร้านจะเตรียมสินค้าให้', 'Thank you. The store will prepare your order.')],
       review: [tx('ร้านกำลังตรวจสอบการชำระเงิน', 'The store is checking your payment'), tx('ไม่ต้องจ่ายซ้ำ มีคำถามทักร้านทาง LINE ได้', 'Please do not pay again. Questions? Message the store on LINE.')],
-      again: [tx('ลิงก์ชำระเงินนี้ใช้ไม่ได้แล้ว', 'This payment link can no longer be used'), tx('ถ้ายังไม่ได้จ่าย สั่งใหม่ได้เลย และอย่าจ่ายผ่านลิงก์เก่า', 'If you have not paid, place the order again. Do not pay through the old link.'), tx('สั่งใหม่', 'Order again')],
+      again: [tx('ลิงก์ชำระเงินนี้ใช้ไม่ได้แล้ว', 'This payment link can no longer be used'), tx('ถ้ายังไม่ได้จ่าย สั่งใหม่ได้เลย และอย่าจ่ายผ่านลิงก์เก่า ถ้าจ่ายแล้ว อย่าสั่งหรือจ่ายซ้ำ', 'If you have not paid, place the order again and do not use the old link. If you have paid, please do not order or pay again.'), tx('สั่งใหม่', 'Order again')],
     };
     const say = (m = '', bad = false) => { msg.textContent = m; msg.classList.toggle('bad', bad); };
     const draw = () => {
@@ -48,25 +51,25 @@ const { t } = useLang(Astro);
       root.dataset.state = state!;
       q('[data-cpay-h]').textContent = txt[0]; q('[data-cpay-s]').textContent = txt[1];
       go.hidden = !txt[2]; q('[data-cpay-gt]').textContent = txt[2] ? `${txt[2]}${state === 'again' ? '' : ` ${cur!.totalText}`}` : '';
-      said.hidden = state !== 'waiting';
+      said.hidden = !(state === 'waiting' || (state === 'again' && sent));
       go.disabled = said.disabled = busy;
     };
     const plan = () => {
       clearTimeout(timer);
-      if (state === 'waiting') timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
+      if (state === 'waiting' || state === 'checking') timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
     };
     const set = (s: PayState) => {
-      if (s === 'waiting' && state !== 'waiting') since = Date.now();
+      if ((s === 'waiting' && state !== 'waiting') || (s === 'checking' && state !== 'checking')) since = Date.now();
       const news = state !== null && s !== state;
       state = s;
-      if (news && s !== 'waiting') { say(); void syncAll(isEn() ? 'en' : 'th'); } // ป้าย "ชำระแล้ว" ในหน้าเดียวกันขึ้นตาม
+      if (news && s !== 'waiting' && s !== 'checking') { say(); void syncAll(isEn() ? 'en' : 'th'); } // ป้าย "ชำระแล้ว" ในหน้าเดียวกันขึ้นตาม
     };
     /** ถามเซิร์ฟเวอร์ แล้ววาดผลเฉพาะเมื่อยังเปิดออเดอร์เดิมอยู่ */
     const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
       const o = cur!;
       const a = await cardPay(o.id, o.token!, what);
       if (cur?.id !== o.id) return null;
-      if (a.error === undefined) set(a.state); else if (a.error === 'again') set('again');
+      if (a.error === undefined) { sent = a.sent; set(a.state); } else if (a.error === 'again') set('again');
       return a;
     };
     const poll = async () => {
@@ -91,7 +94,7 @@ const { t } = useLang(Astro);
         const a = await ask('card');
         if (a?.error === undefined) url = a?.url;
         else if (a.error === 'busy') say(tx('กำลังสร้างลิงก์ รอสักครู่แล้วแตะอีกครั้ง', 'Creating your link. Wait a moment, then tap again.'));
-        else if (a.error !== 'again') say(tx('ตอนนี้จ่ายบัตรไม่ได้ ทักร้านทาง LINE ได้เลย', 'Card payment is not available right now. Please message the store on LINE.'), true);
+        else if (a.error !== 'again') say(tx('ตอนนี้จ่ายออนไลน์ไม่ได้ ทักร้านทาง LINE ได้เลย', 'Online payment is not available right now. Please message the store on LINE.'), true);
       } finally { if (!url) tab?.close(); }
       if (!url) return;
       if (tab && !tab.closed) tab.location.replace(url); else location.assign(url);
@@ -99,21 +102,28 @@ const { t } = useLang(Astro);
     const orderAgain = async () => {
       await ask('status'); // เงินอาจเพิ่งเข้า: จ่ายแล้วไม่ต้องสั่งใหม่
       if (state !== 'again') return;
-      const have = new Set(lines().map((l) => l.sku));
-      for (const x of cur!.items) if (!have.has(x.sku) && findSku(x.sku)?.variant.price != null) add(x.sku, x.qty);
+      const items = cur!.items.filter((x) => findSku(x.sku)?.variant.price != null);
+      const gone = items.length < cur!.items.length;
+      const extra = lines().some((l) => !items.some((x) => x.sku === l.sku));
+      // ของในออเดอร์ใหม่จะไม่เหมือนเดิม: บอกก่อน แล้วให้แตะอีกครั้ง
+      if ((gone || extra) && warned !== cur!.id) {
+        warned = cur!.id;
+        say([gone && tx('สินค้าบางอย่างในออเดอร์เดิมไม่มีขายแล้ว', 'Some items from this order are no longer sold.'),
+          extra && tx('ในตะกร้ามีสินค้าอื่นอยู่ด้วย จะรวมในออเดอร์ใหม่ เอาออกได้ในตะกร้า', 'Your cart has other items. They will be in the new order unless you remove them from the cart.'),
+          tx('แตะ "สั่งใหม่" อีกครั้งเพื่อไปต่อ', 'Tap "Order again" once more to continue.')].filter(Boolean).join(' · '));
+        return;
+      }
+      items.forEach((x, i) => restore({ sku: x.sku, qty: x.qty }, i)); // จำนวนเท่าออเดอร์เดิม
       location.assign(lp('/checkout/'));
     };
     go.addEventListener('click', () => run(state === 'again' ? orderAgain : openPay));
-    said.addEventListener('click', () => run(async () => {
-      await ask('said');
-      if (state === 'waiting') say(tx('ยังไม่พบเงิน ระบบตรวจต่อให้เอง ไม่ต้องจ่ายซ้ำ', 'Not found yet. We keep checking for you. Please do not pay again.'));
-    }));
-    document.addEventListener('visibilitychange', () => { if (state === 'waiting' && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } });
+    said.addEventListener('click', () => run(async () => { await ask('said'); }));
+    document.addEventListener('visibilitychange', () => { if ((state === 'waiting' || state === 'checking') && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } });
 
     addEventListener('order:show', (e) => {
       const o = (e as CustomEvent<Order>).detail;
       const same = cur?.id === o.id && (cur.payStatus ?? 'unpaid') === (o.payStatus ?? 'unpaid') && cur.status === o.status;
-      if (cur?.id !== o.id) { state = null; say(); }
+      if (cur?.id !== o.id) { state = null; sent = false; say(); }
       cur = o;
       if (o.pay !== 'card' || !o.token) { clearTimeout(timer); state = null; draw(); return; }
       if (same) return;

@@ -155,8 +155,8 @@ const live = shop.recordOrders;
     ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
     : { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
   const PAY: Record<string, string> = EN
-    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card' }
-    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต' };
+    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Card / online payment' }
+    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / จ่ายออนไลน์' };
   const PAID: Record<string, string> = { paid: tx('ชำระแล้ว', 'Paid'), refunded: tx('คืนเงินแล้ว', 'Refunded') };
   const CHIP_KIND: Record<OrderStatus, string> = { placed: 'wait', confirmed: 'go', packed: 'go', shipped: 'go', delivered: 'ok', cancelled: 'off' };
   const chip = (s: OrderStatus) => { const txt = tx(...STATUS_TEXT[s]), k = CHIP_KIND[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };

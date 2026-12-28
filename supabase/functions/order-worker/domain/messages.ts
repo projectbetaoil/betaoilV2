@@ -26,6 +26,7 @@ const webCard = (o: OrderSnapshot) => o.channel === 'web' && o.payment_method ==
 const REVIEW: Record<string, string> = {
   ref: 'เลขอ้างอิงไม่ตรงกับลิงก์ของออเดอร์', merchant: 'เงินเข้าร้านอื่น', amount: 'ยอดที่จ่ายไม่ตรงกับลิงก์', unissued: 'จ่ายผ่านลิงก์ที่ไม่ได้ส่งให้ลูกค้า',
   total: 'ร้านแก้ยอดหลังออกลิงก์', refunded: 'ออเดอร์นี้คืนเงินไปแล้ว', cancelled: 'ออเดอร์ยกเลิกไปแล้ว', manual_ref: 'เลขอ้างอิงที่ร้านบันทึกไว้ไม่ตรง', newer_order: 'เบอร์นี้มีออเดอร์ใหม่กว่า',
+  ref_used: 'เลขอ้างอิงนี้ถูกบันทึกกับออเดอร์อื่น', conflict: 'Payso ตอบผลไม่ตรงกับครั้งก่อน เทียบในหน้า Payso',
 };
 const ST: Record<string, string> = { new: 'รอยืนยัน', confirmed: 'ยืนยันแล้ว', packing: 'กำลังแพ็ก', shipped: 'ส่งแล้ว', delivered: 'ได้รับแล้ว' };
 
@@ -63,15 +64,16 @@ export function adminMessage(job: Job, adminUrl: string): string | null {
       if (!o) return null;
       const p = event.payload;
       return [
-        `⚠ เงินบัตรเข้า ต้องให้คนดู ${o.order_no} อย่าเพิ่งแพ็ก`,
+        `⚠ เงิน Payso เข้า ต้องให้คนดู ${o.order_no} อย่าเพิ่งแพ็ก`,
         `เหตุผล: ${REVIEW[String(p.reason)] ?? p.reason}`,
         `รับจริง ${baht(Number(p.amount))} · ยอดตามลิงก์ ${baht(Number(p.expected))}`,
-        ...(p.other_no ? [`ออเดอร์ใหม่กว่าของเบอร์นี้: ${p.other_no} (${PAY[String(p.other_method)] ?? p.other_method} · ${ST[String(p.other_status)] ?? p.other_status}) ตัดสินก่อนส่ง`] : []),
+        ...(p.other_no ? [`${p.reason === 'ref_used' ? 'ออเดอร์ที่ใช้เลขนี้อยู่' : 'ออเดอร์ใหม่กว่าของเบอร์นี้'}: ${p.other_no} (${PAY[String(p.other_method)] ?? p.other_method} · ${ST[String(p.other_status)] ?? p.other_status}) ตัดสินก่อนส่ง`] : []),
         link,
       ].join('\n');
     }
     case 'payment.slow':
-      return o ? `⏳ ลูกค้าแจ้งว่าจ่ายบัตรแล้ว แต่ 10 นาทียังไม่พบเงิน ${o.order_no} ยอด ${baht(Number(event.payload.amount))}\nอย่าเพิ่งแพ็ก ระบบยังตรวจต่อให้เอง\n${link}` : null;
+      return o ? [`⏳ ${event.payload.said ? 'ลูกค้าแจ้งว่าจ่ายแล้ว' : 'ลูกค้าเปิดหน้า Payso แล้วกลับมาเช็กผล'} แต่ระบบไม่พบเงิน ${o.order_no} ยอด ${baht(Number(event.payload.amount))}`,
+        `เทียบในหน้า Payso รวมรายการ QR${event.payload.ref ? ` (เลข ${event.payload.ref})` : ''} อย่าเพิ่งแพ็ก`, 'พบเงิน = บันทึกเลขอ้างอิงในหลังบ้าน · ไม่พบ = ยกเลิกออเดอร์เอง ระบบจะไม่ยกเลิกให้', link].join('\n') : null;
     case 'order.cancelled': {
       if (!o) return null;
       const who = event.payload.by === 'customer' ? 'ลูกค้ายกเลิกเอง' : event.payload.by === 'system' ? 'ระบบยกเลิกให้' : 'ยกเลิกออเดอร์';
