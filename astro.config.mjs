@@ -51,6 +51,8 @@ export default defineConfig({
         // tile.openstreetmap.org + nominatim = แผนที่ปักหมุดที่อยู่ และแปลงหมุดเป็นชื่อตำบล/อำเภอ (หน้าชำระเงิน, src/scenes/addressMap.ts)
         ["connect-src 'self' blob: data: https://www.gstatic.com https://tile.openstreetmap.org https://nominatim.openstreetmap.org", backend.url, ...ga].join(' '),
         "worker-src 'self' blob:",
+        // youtube-nocookie = คลิปจากทีมรีไลฟ์บนหน้าแรก (DealerTrust.astro) โหลดเมื่อลูกค้ากดเล่นเท่านั้น
+        "frame-src 'self' https://www.youtube-nocookie.com",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

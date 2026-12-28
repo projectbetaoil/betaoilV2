@@ -237,6 +237,12 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 .opening #steps button:focus-visible{outline:3px solid #2B2114;outline-offset:-5px;border-radius:26px}
 @media (max-width:379px){.opening #price,.opening #skip{padding-inline:14px;font-size:18px}.opening #price b{font-size:20px}}
 .opening #steps svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* จอตั้ง: ฉากจบไม่มีปุ่มเลือกสินค้า (ปุ่มดูราคาอยู่ใต้ฉากแล้ว) · ปุ่มขึ้นลงเล็กลง แต่พื้นที่แตะเลยขอบออกไปรอบด้าน ยังกดง่าย */
+.tall .opening #copy .cta{display:none}
+.tall .opening #steps{width:40px;border-radius:20px;overflow:visible}.tall .opening #skip{right:66px}
+.tall .opening #steps button{position:relative;height:39px;border-radius:19px 19px 0 0}.tall .opening #steps #fwd{border-radius:0 0 19px 19px}
+.tall .opening #steps button::after{content:'';position:absolute;inset:-10px -9px 0}.tall .opening #steps #fwd::after{inset:0 -9px -12px}
+.tall .opening #steps button:focus-visible{outline-offset:-3px}.tall .opening #steps svg{width:19px;height:19px}
 @media (max-width:380px){.opening #cue>*{font-size:22px;padding-inline:16px}}
 
 .opening img{max-width:none}
@@ -258,6 +264,4 @@ html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;point
 .opening #stage{container-type:size;--u:calc(100cqh/4.4)}
 .opening #m1{aspect-ratio:1000/1461;--p:calc(100cqh/4.4);width:calc(3.35*var(--p));transform:translate(calc(50cqw - 1.777175*var(--p)),calc(50cqh - 1.98*var(--p)))}
 .tall .opening #m1{--p:min(100cqh/4.4,100cqw/3.1);width:calc(3.05*var(--p));transform:translate(calc(50cqw - 1.618025*var(--p)),calc(50cqh - min(11cqh + 1.5*var(--p),47cqh - 38px - 18.5cqw)))}
-/* จอแคบ: ปุ่มเลือกสินค้าขยับซ้าย ไม่ให้ปุ่มขึ้น/ลงทับ */
-@media (max-width:349px){.tall .opening #copy .cta{margin-right:60px}.opening .go{padding-inline:26px;font-size:25px}}
 </style>
