@@ -1,7 +1,7 @@
 // ดึงสถานะจริงจากระบบหลังบ้านมาอัปเดตคำสั่งซื้อในเครื่อง (ใช้เมื่อ shop.recordOrders = true)
 import { shop } from '@/data/site';
 import { findSku } from '@/data/catalog';
-import { list, putMany, type Order, type OrderStatus } from '@/lib/orders';
+import { list, putMany, isDone, type Order, type OrderStatus } from '@/lib/orders';
 import { trackOrders, trackOrder, cancelOrder, requestRefund, type PublicOrder, type DbStatus } from '@/lib/backend';
 import { baht } from '@/lib/cart';
 
@@ -51,6 +51,8 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
   };
 };
 
+const same = (a: Order, b: Order) => JSON.stringify({ ...a, syncedAt: 0 }) === JSON.stringify({ ...b, syncedAt: 0 });
+
 let busy: Promise<void> | null = null;
 /** อัปเดตทุกออเดอร์ในเครื่องที่มี token (ครั้งเดียวต่อการเรียก ไม่ยิงซ้อน) */
 export const syncAll = (lang: 'th' | 'en' = 'th') => (busy ??= (async () => {
@@ -59,9 +61,24 @@ export const syncAll = (lang: 'th' | 'en' = 'th') => (busy ??= (async () => {
     const mine = list().filter((o) => o.token);
     if (!mine.length) return;
     const got = await trackOrders(mine.map((o) => ({ no: o.id, token: o.token! })));
-    putMany(got.map((r) => merge(r, mine.find((o) => o.id === r.order_no) ?? null, lang)));
+    // อ่านในเครื่องใหม่หลังได้คำตอบ: ระหว่างรอ ลูกค้าอาจลบหรือกดได้รับแล้ว · เขียนเฉพาะออเดอร์ที่เปลี่ยน หน้าจอไม่วาดซ้ำทุกรอบ
+    const now = new Map(list().map((o) => [o.id, o]));
+    const next = got.flatMap((r) => { const o = now.get(r.order_no); if (!o) return []; const n = merge(r, o, lang); return same(n, o) ? [] : [n]; });
+    if (next.length) putMany(next);
   } catch { /* เน็ตหลุด: ใช้ข้อมูลเดิมในเครื่อง */ } finally { busy = null; }
 })());
+
+const REFRESH_MS = 15000;
+/** ร้านยังเปลี่ยนอะไรได้อีก: ยังไม่จบ หรือรอคืนเงินอยู่ */
+const active = (o: Order) => !!o.token && (!isDone(o) || o.refund?.status === 'requested' || o.refund?.status === 'approved');
+/** ให้หน้าที่เปิดค้างไว้ตามสถานะจากร้านเอง: ทันทีที่เปิดหรือกลับมาที่แท็บ และทุก 15 วินาทีระหว่างที่มองอยู่ */
+export const keepFresh = (lang: 'th' | 'en' = 'th') => {
+  if (!enabled) return;
+  const seen = () => document.visibilityState === 'visible';
+  syncAll(lang);
+  document.addEventListener('visibilitychange', () => { if (seen()) syncAll(lang); });
+  setInterval(() => { if (seen() && list().some(active)) syncAll(lang); }, REFRESH_MS);
+};
 
 /** ค้นออเดอร์ด้วยเลข + เบอร์ (สั่งจากเครื่องอื่น) เจอแล้วเก็บไว้ในเครื่องนี้ด้วย token */
 export const lookup = async (id: string, phone: string, lang: 'th' | 'en' = 'th'): Promise<Order | null> => {
