@@ -70,7 +70,7 @@ const cartOf = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)
 
 test('กดใส่ตะกร้าแล้วเปลี่ยนหน้าทันที สินค้าไม่หาย', async (t) => {
   const { page } = await open(t, '/products/beta-oil/', (r) => json(r, {}), null);
-  await page.evaluate(() => { document.querySelector('[data-cta]').click(); location.href = '/cart/'; });
+  await page.evaluate(() => { document.querySelector('[data-bar-cta]').click(); location.href = '/cart/'; });
   await page.waitForURL('**/cart/');
   assert.equal((await cartOf(page)).length, 1);
 });
