@@ -16,6 +16,7 @@ const { store, chat } = siteFor(lang);
 <ul>
   <li>{t('เมื่อคุณกดยืนยันคำสั่งซื้อ เว็บจะส่งข้อมูลเข้าระบบของร้านทันที ไม่ต้องส่งทาง LINE ก่อน', 'When you confirm an order, the site sends it to the store\'s system straight away. You do not need to send it on LINE first.')}</li>
   <li>{t('ข้อมูลที่ส่ง: ชื่อ เบอร์โทร ที่อยู่จัดส่ง หมายเหตุ รายการสินค้า วิธีชำระเงิน โค้ดส่วนลด และการให้ความยินยอมของคุณ', 'What is sent: name, phone, delivery address, note, items, payment method, discount code and your consent choices.')}</li>
+  <li>{t('ถ้าคุณแนบสลิปโอนเงิน ร้านจะเก็บรูปสลิปไว้กับคำสั่งซื้อเพื่อตรวจยอด', 'If you attach a transfer slip, the store keeps the picture with your order to check the payment.')}</li>
   <li>{t('ถ้าคุณขอคืนเงิน ร้านจะเก็บบัญชีหรือเลขพร้อมเพย์ที่คุณแจ้งไว้สำหรับโอนคืน', 'If you ask for a refund, the store keeps the bank account or PromptPay number you give for the transfer.')}</li>
   <li>{t('ร้านใช้ข้อมูลนี้เพื่อยืนยันคำสั่งซื้อ รับชำระเงิน จัดส่ง ติดต่อเรื่องคำสั่งซื้อ และดูแลการยกเลิกหรือคืนเงิน ร้านจะส่งข่าวสารและโปรโมชันเฉพาะเมื่อคุณเลือกรับไว้', 'The store uses this to confirm your order, take payment, deliver it, contact you about it and handle cancellations or refunds. News and promotions are sent only if you opted in.')}</li>
   <li>{t('ถ้าคุณเลือกส่งคำสั่งซื้อทาง LINE แทน ข้อความเดียวกันจะอยู่ในแชต LINE กับร้านด้วย', 'If you choose to send the order on LINE instead, the same details are also in your LINE chat with the store.')}</li>
@@ -25,6 +26,7 @@ const { store, chat } = siteFor(lang);
 <h2 id="providers">{t('ผู้ให้บริการที่เกี่ยวข้อง', 'Service providers')}</h2>
 <ul>
   <li>{t('ระบบคำสั่งซื้อและบัญชีเก็บอยู่กับ Supabase บนเซิร์ฟเวอร์ในสิงคโปร์ และตัวเว็บให้บริการผ่าน Vercel', 'Orders and accounts are stored with Supabase on servers in Singapore. The website itself is hosted by Vercel.')}</li>
+  <li>{t('ข้อมูลคำสั่งซื้อ ชื่อ เบอร์โทร ที่อยู่จัดส่ง และสลิปโอนเงิน จะถูกส่งไปที่กลุ่มแชตของทีมงานในแอป Lark เพื่อเตรียมและจัดส่งสินค้า', 'Order details, name, phone, delivery address and transfer slip are sent to our team\'s group chat in the Lark app so the team can prepare and ship the order.')}</li>
   <li>{t('ร้านส่งชื่อ เบอร์โทร และที่อยู่ผู้รับให้บริษัทขนส่งเพื่อจัดส่งสินค้า', 'The store gives the recipient\'s name, phone and address to the courier for delivery.')}</li>
   <li>{t('ถ้าคุณกดเล่นคลิปบนหน้าแรก คลิปจะโหลดจาก YouTube (Google) ซึ่งจะได้รับข้อมูลการเชื่อมต่อของคุณ เช่น IP ถ้าไม่กดเล่น เว็บจะไม่โหลดอะไรจาก YouTube', 'If you play the clip on the home page, it loads from YouTube (Google), which receives connection data such as your IP address. Nothing loads from YouTube unless you press play.')}</li>
 </ul>

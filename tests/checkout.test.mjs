@@ -223,3 +223,35 @@ test('ปุ่มเลือกซื้อต่อในตะกร้า�
     assert.ok(body.h >= 150, `${width}x${height}: เหลือที่ให้รายการสินค้าแค่ ${body.h}px`);
   }
 });
+
+test('แนบสลิป: ส่งรูปเข้าโฟลเดอร์ของออเดอร์แล้วผูกกับออเดอร์ · ล้มแล้วลองใหม่ได้', async (t) => {
+  const token = '00000000-0000-4000-8000-000000000001', id = 'BO-24A7K9';
+  const { page } = await open(t, '/orders/', (r) => json(r, {}));
+  const sent = []; let down = true;
+  await page.route(/storage\/v1\/object\/payment-slips|rpc\/attach_slip/, (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (down) return route.abort();
+    sent.push(req.url().includes('/storage/') ? { path: req.url().split('payment-slips/')[1], type: req.headers()['content-type'] } : JSON.parse(req.postData()));
+    return json(route, {});
+  });
+  const show = async (o) => {
+    await page.evaluate((x) => localStorage.setItem('betaoil-orders-v1', JSON.stringify([x])), { id, at: Date.now(), status: 'placed', pay: 'promptpay', province: 'กรุงเทพมหานคร', token, total: 690, totalText: '฿690', items: [], ...o });
+    await page.goto(`${base}/orders/?id=${id}`); await page.locator('[data-d-id]').waitFor();
+  };
+  await show({ pay: 'cod' });
+  assert.equal(await page.locator('[data-sl]').isVisible(), false);
+  await show({});
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 30; c.height = 40; return c.toDataURL('image/png').split(',')[1]; });
+  const pick = (buffer) => page.locator('[data-sl-file]').setInputFiles({ name: 'slip.png', mimeType: 'image/png', buffer });
+  await pick(Buffer.from('not an image'));
+  await page.locator('[data-sl-msg].bad', { hasText: 'เปิดรูปนี้ไม่ได้' }).waitFor();
+  await pick(Buffer.from(png, 'base64'));
+  await page.locator('[data-sl-msg].bad', { hasText: 'ส่งสลิปไม่สำเร็จ' }).waitFor();
+  down = false;
+  await pick(Buffer.from(png, 'base64'));
+  await page.locator('[data-sl].sent').waitFor();
+  assert.equal(sent.length, 2);
+  assert.match(sent[0].path, new RegExp(`^${token}/[0-9a-f-]{36}\\.jpg$`)); assert.equal(sent[0].type, 'image/jpeg');
+  assert.deepEqual(sent[1], { p_token: token, p_path: sent[0].path });
+});

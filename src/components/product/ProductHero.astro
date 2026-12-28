@@ -448,6 +448,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-track::-webkit-scrollbar { display: none; }
   .ph-track:focus-visible { box-shadow: inset 0 0 0 3px var(--color-link); }
   .ph-slide { position: relative; flex: 0 0 100%; margin: 0; aspect-ratio: 1; max-height: min(90cqw, 460px); scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; }
+  @supports not (width: 1cqw) { .ph-slide { max-height: min(90vw, 460px); } }
   .ph-grid { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: clamp(4px, 1.4%, 10px); width: 86%; align-items: center; justify-items: center; }
   .ph-grid img { width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .18)); }
   .ph-slide picture, .ph-stack { position: absolute; inset: 0; display: grid; place-items: center; }

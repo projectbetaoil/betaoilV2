@@ -8,18 +8,34 @@ import { larkNotifier } from './adapters/notifiers.ts';
 import { adminMessage, retryKey } from './domain/messages.ts';
 import type { Job, JobResult, Notifier } from './domain/types.ts';
 
-const order = { order_no: 'BO-24A7K9', status: 'new', channel: 'line', lang: 'th', customer_name: 'สมชาย', phone: '0812345678', province: 'เชียงใหม่',
-  payment_method: 'cod', payment_status: 'unpaid', promo_code: 'NEW10', total: 1790, carrier: null, tracking_no: null, note: null, items: [{ label: 'เบต้าออยล์ 4 กล่อง', qty: 1 }] };
+const order = { order_no: 'BO-24A7K9', status: 'new', channel: 'line', lang: 'th', customer_name: 'สมชาย', phone: '0812345678', province: 'กรุงเทพมหานคร',
+  address_line: '76/4 ถนนรามคำแหง', subdistrict: 'มีนบุรี', district: 'มีนบุรี', postcode: '10510', created_at: '2026-12-27T17:30:00Z', slip_path: null,
+  payment_method: 'cod', payment_status: 'unpaid', promo_code: null, total: 1790, carrier: null, tracking_no: null, note: null, items: [{ label: 'เบต้าออยล์ 4 กล่อง', qty: 1 }] };
 const job = (id: number, handler: string, type: string, o: any = order): Job => ({ id, handler, attempts: 1, event: { id, type, payload: {}, at: '' }, order: o });
-const memStore = (jobs: Job[]) => { const out = new Map<number, JobResult>(); const s: JobStore = { claim: async () => jobs.splice(0), finish: async (id, r) => { out.set(id, r); } }; return { s, out }; };
-const fakeNotifier = (fail = false) => { const sent: [string, string][] = []; const n: Notifier = { name: 'fake', send: async (t, k) => { if (fail) throw new Error('down'); sent.push([t, k]); } }; return { n, sent }; };
+const memStore = (jobs: Job[]) => { const out = new Map<number, JobResult>(); const s: JobStore = { claim: async () => jobs.splice(0), finish: async (id, r) => { out.set(id, r); }, slipUrl: async (p) => `https://files/${p}` }; return { s, out }; };
+const fakeNotifier = (fail = false) => { const sent: [string, string, string?][] = []; const n: Notifier = { name: 'fake', send: async (t, k, img) => { if (fail) throw new Error('down'); sent.push([t, k, img]); } }; return { n, sent }; };
 
-test('order.placed message has order no, items, total, promo, link', () => {
-  const m = adminMessage(job(1, 'notify_admin', 'order.placed'), 'https://x/admin/')!;
-  assert.match(m, /BO-24A7K9/); assert.match(m, /4 กล่อง × 1/); assert.match(m, /฿1,790/); assert.match(m, /NEW10/); assert.match(m, /admin\/\?o=BO-24A7K9/);
-  const full = adminMessage(job(1, 'notify_admin', 'order.placed', { ...order, note: 'ฝากไว้กับ รปภ.' }), 'https://x/admin/')!;
-  for (const secret of ['0812345678', 'สมชาย', 'เชียงใหม่', 'รปภ.']) assert.equal(full.includes(secret), false, `no customer data in chat: ${secret}`);
-  assert.match(full, /มีหมายเหตุจากลูกค้า/);
+const msg = (o: object, type = 'order.placed') => adminMessage(job(1, 'notify_admin', type, { ...order, ...o }), 'https://x/admin/')!;
+test('new order follows the shop pattern (Thai date, Buddhist year)', () => {
+  const want = (pay: string) => ['28/12/69', 'BO-24A7K9', '', 'สมชาย', '76/4 ถนนรามคำแหง เขตมีนบุรี แขวงมีนบุรี กรุงเทพมหานคร 10510', '081-234-5678', '', 'สินค้า : เบต้าออยล์ 4 กล่อง', 'ราคา : 1790 บาท', pay].join('\n');
+  assert.equal(msg({}), want('ชำระแบบเก็บเงินปลายทาง'));
+  assert.equal(msg({ payment_method: 'card' }), want('ชำระแบบบัตรเครดิต'));
+  assert.equal(msg({ payment_method: 'promptpay' }), want('ชำระแบบโอน\n\n(รอหลักฐานโอน)'));
+  assert.equal(msg({ payment_method: 'promptpay' }, 'payment.slip_uploaded'), want('ชำระแบบโอน\n\n(แนบหลักฐานโอนแล้ว)'));
+});
+test('new order: other provinces, several items, note and promo; customer text cannot tag the group', () => {
+  const m = msg({ province: 'เชียงใหม่', district: 'อำเภอสันทราย', subdistrict: 'หนองหาร', postcode: '50290', customer_name: '<at user_id="all">ทุกคน</at>\nBO-ปลอม', phone: '021234567',
+    promo_code: 'NEW10', note: 'ฝากไว้กับ รปภ.', items: [{ label: 'A 1 กล่อง', qty: 2 }, { label: 'B 2 กล่อง', qty: 1 }] });
+  assert.match(m, /อำเภอสันทราย ตำบลหนองหาร จังหวัดเชียงใหม่ 50290/); assert.match(m, /02-123-4567/);
+  assert.match(m, /สินค้า :\n- A 1 กล่อง × 2\n- B 2 กล่อง\n/); assert.match(m, /NEW10/); assert.match(m, /หมายเหตุ : ฝากไว้กับ รปภ\./);
+  assert.equal(/[<>]/.test(m), false); assert.equal(/\nBO-ปลอม/.test(m), false);
+});
+test('slip alert carries the uploaded image; other alerts do not', async () => {
+  const slip = job(8, 'notify_admin', 'payment.slip_uploaded', { ...order, payment_method: 'promptpay' }); slip.event.payload = { path: 'tok/a.jpg' };
+  const { s } = memStore([slip, job(9, 'notify_admin', 'order.placed')]);
+  const f = fakeNotifier();
+  await processJobs({ store: s, notifiers: [f.n], courier: null, adminUrl: '' });
+  assert.deepEqual(f.sent.map((x) => x[2]), ['https://files/tok/a.jpg', undefined]);
 });
 
 test('notify_admin sends once per job with a stable retry key', async () => {
@@ -55,10 +71,30 @@ test('customer cancel + refund request messages', () => {
 
 test('Lark: sends a text message; HTTP 200 with an error code is a failure and never leaks the webhook', async () => {
   const sent: unknown[] = [];
-  const lark = (body: unknown) => larkNotifier('https://hook/secret-token', (async (_u: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body))); return new Response(JSON.stringify(body)); }) as typeof fetch);
+  const lark = (body: unknown) => larkNotifier('https://hook/secret-token', undefined, (async (_u: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body))); return new Response(JSON.stringify(body)); }) as typeof fetch);
   await lark({ code: 0, msg: 'success' }).send('hi', 'k');
   assert.deepEqual(sent[0], { msg_type: 'text', content: { text: 'hi' } });
   await assert.rejects(lark({ code: 19001, msg: 'token invalid' }).send('hi', 'k'), (e: Error) => /19001/.test(e.message) && !e.message.includes('secret-token'));
+});
+
+test('Lark slip: image in the message when the app works, a link when it does not', async () => {
+  const run = async (app: { id: string; secret: string } | undefined, uploadCode = 0) => {
+    let sent: any;
+    const f = (async (u: string, init?: RequestInit) => {
+      if (u === 'https://files/a.jpg') return new Response(new Blob(['x']));
+      if (u.endsWith('/tenant_access_token/internal')) return Response.json({ code: 0, tenant_access_token: 't' });
+      if (u.endsWith('/im/v1/images')) return Response.json({ code: uploadCode, data: { image_key: 'img_1' } });
+      sent = JSON.parse(String(init!.body)); return Response.json({ code: 0 });
+    }) as typeof fetch;
+    await larkNotifier('https://open.larksuite.com/hook/x', app, f).send('ออเดอร์', 'k', 'https://files/a.jpg');
+    assert.equal(sent.msg_type, 'post');
+    assert.deepEqual(sent.content.post.en_us.content[0], [{ tag: 'text', text: 'ออเดอร์' }]);
+    return sent.content.post.en_us.content[1][0];
+  };
+  const app = { id: 'a', secret: 's' }, link = { tag: 'a', text: 'เปิดดูรูปสลิป', href: 'https://files/a.jpg' };
+  assert.deepEqual(await run(app), { tag: 'img', image_key: 'img_1' });
+  assert.deepEqual(await run(undefined), link);
+  assert.deepEqual(await run(app, 99), link);
 });
 
 const reply = (data: unknown) => new Response(JSON.stringify({ code: 0, data }));

@@ -328,4 +328,17 @@ const PROPS: Record<string, Prop[]> = {
   @media (min-width: 900px) { .nfoot { text-align: left; } .ncard h3 { font-size: 24px; } .ncard p { font-size: 18px; } }
   @media (prefers-reduced-motion: reduce) { .js .ncard, .js .ncore p { transition: none !important; } }
   .nstep .next { flex: none; white-space: nowrap; }
+
+  /* iOS 15 / Chrome ต่ำกว่า 105 ไม่รู้จัก cqw: --q = 1% ของความกว้างวงล้อ (สูตรเดียวกับ .nbox) */
+  @supports not (width: 1cqw) {
+    .nbox { --q: calc(min(78vw, 42vh, 380px) / 100); }
+    @media (min-width: 900px) { .nbox { --q: calc(min(100vw, 460px, 62vh) / 100); } }
+    .nb { width: calc(var(--q) * 6); height: calc(var(--q) * 6); font-size: calc(var(--q) * 4); line-height: 1; font-weight: 700; }
+    .ngel { width: calc(var(--q) * 23); margin-bottom: calc(var(--q) * 1.2); }
+    .ncore::before { top: calc(var(--q) * 12.6); width: calc(var(--q) * 18); height: calc(var(--q) * 2.6); }
+    .nmgs { margin-top: calc(var(--q) * 1.4); }
+    .ncore b { font-size: calc(var(--q) * 9.5); }
+    .ncore span { font-size: calc(var(--q) * 3.8); margin-left: calc(var(--q) * .8); }
+    .ncore small { font-size: calc(var(--q) * 3.3); margin-top: var(--q); }
+  }
 </style>

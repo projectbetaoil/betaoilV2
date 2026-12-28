@@ -1,0 +1,79 @@
+---
+// แนบสลิปโอนเงิน (หน้ารายละเอียดของ /orders/) เฉพาะออเดอร์แบบโอนที่ร้านยังไม่ยืนยันเงิน ภายใน 7 วัน
+// รูปเข้า bucket ส่วนตัว payment-slips → attach_slip() → order-worker ส่งเข้ากลุ่ม Lark พร้อมข้อมูลออเดอร์
+// กฎจริงอยู่ในฐานข้อมูล (can_upload_slip / attach_slip ใน supabase/migrations/20261228072803_order_alert_format_slip.sql)
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<div class="sl" data-sl hidden>
+  <p class="h" data-sl-h></p>
+  <p class="s" data-sl-s></p>
+  <input class="sr" type="file" accept="image/*" id="sl-file" data-sl-file aria-describedby="sl-msg" />
+  <label class="btn go" for="sl-file"><Icon name="camera" size={20} /><span data-sl-btn>{t('แนบสลิปโอนเงิน', 'Attach transfer slip')}</span></label>
+  <p class="m" id="sl-msg" data-sl-msg role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  import { update, type Order } from '@/lib/orders';
+  import { uploadSlip, RpcError } from '@/lib/backend';
+  import { slipImage } from '@/lib/slip';
+  import { tx } from '@/i18n/client';
+
+  const root = document.querySelector<HTMLElement>('[data-sl]');
+  if (root) {
+    const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const file = q<HTMLInputElement>('[data-sl-file]'), msg = q('[data-sl-msg]');
+    let cur: Order | null = null;
+    let busy = false;
+    const say = (m: string, bad = false) => { msg.textContent = m; msg.classList.toggle('bad', bad); };
+    const draw = (o: Order | null) => {
+      if (o?.id !== cur?.id) say('');
+      cur = o;
+      const sent = o?.payStatus === 'slip_uploaded';
+      root.hidden = !o?.token || o.pay !== 'promptpay' || !['unpaid', 'slip_uploaded'].includes(o.payStatus ?? 'unpaid')
+        || o.status === 'cancelled' || Date.now() - o.at > 7 * 864e5;
+      root.classList.toggle('sent', sent);
+      q('[data-sl-h]').textContent = sent ? tx('ร้านได้รับสลิปแล้ว', 'The store has your slip') : tx('โอนเงินแล้ว?', 'Already paid?');
+      q('[data-sl-s]').textContent = sent
+        ? tx('ร้านกำลังตรวจยอด แนบผิดรูปส่งใหม่ได้', 'The store is checking the payment. Wrong picture? You can send another.')
+        : tx('แนบรูปสลิปที่นี่ ร้านจะเห็นพร้อมคำสั่งซื้อนี้ทันที ไม่ต้องส่งทาง LINE ซ้ำ', 'Attach the slip here. The store gets it with this order, so there is no need to send it on LINE too.');
+      if (!busy) q('[data-sl-btn]').textContent = sent ? tx('ส่งสลิปใหม่', 'Send another slip') : tx('แนบสลิปโอนเงิน', 'Attach transfer slip');
+    };
+    addEventListener('order:show', (e) => draw((e as CustomEvent<Order | null>).detail));
+
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0]; const o = cur;
+      if (!f || !o?.token || busy) return;
+      busy = true; file.disabled = true; root.setAttribute('aria-busy', 'true');
+      q('[data-sl-btn]').textContent = tx('กำลังส่งสลิป', 'Sending'); say('');
+      let done = false;
+      try {
+        await uploadSlip(o.token, await slipImage(f));
+        done = true;
+      } catch (e) {
+        const code = e instanceof RpcError ? e.code : 'network';
+        say(code === 'bad_image' ? tx('เปิดรูปนี้ไม่ได้ ลองใช้ภาพหน้าจอของสลิป (ไม่เกิน 5 MB)', 'This picture could not be used. Try a screenshot of the slip (up to 5 MB).')
+          : code === 'invalid_slip' ? tx('แนบสลิปกับคำสั่งซื้อนี้ไม่ได้แล้ว ส่งให้ร้านทาง LINE ได้เลย', 'A slip can no longer be attached to this order. Please send it to the store on LINE.')
+            : tx('ส่งสลิปไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 'Could not send the slip. Check your connection and try again.'), true);
+      } finally { busy = false; file.disabled = false; file.value = ''; root.removeAttribute('aria-busy'); }
+      if (done) { update(o.id, { payStatus: 'slip_uploaded' }); say(tx('ส่งสลิปแล้ว', 'Slip sent')); }
+      else draw(cur);
+    });
+  }
+</script>
+
+<style>
+  .sl { margin-top: 14px; padding: 16px; border: 1px solid #efdcb4; border-radius: var(--radius-lg, 20px); background: #fdf6e7; }
+  .sl[hidden] { display: none !important; }
+  .sl.sent { background: #e8f3ec; border-color: #c4e0cf; }
+  .h { margin: 0; font-weight: 800; font-size: 18px; }
+  .s { margin: 2px 0 12px; font-size: 16px; color: #5d574c; }
+  .go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; background: #fff; border: 1.5px solid var(--color-ink); color: var(--color-ink); cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .sr:focus-visible + .go { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+  .sr:disabled + .go { opacity: .6; cursor: progress; }
+  .m { margin: 8px 0 0; font-size: 16px; color: #1f6b41; }
+  .m:empty { display: none; }
+  .m.bad { color: #a13b25; }
+</style>

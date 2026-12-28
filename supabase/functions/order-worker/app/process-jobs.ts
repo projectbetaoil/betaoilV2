@@ -6,6 +6,8 @@ import { adminMessage, retryKey } from '../domain/messages.ts';
 export type JobStore = {
   claim(limit: number): Promise<Job[]>;
   finish(id: number, r: JobResult): Promise<void>;
+  /** ลิงก์ชั่วคราวสำหรับเปิดรูปสลิป (bucket ส่วนตัว) */
+  slipUrl(path: string): Promise<string>;
 };
 export type Deps = { store: JobStore; notifiers: Notifier[]; courier: CourierTracker | null; adminUrl: string };
 type Handler = (job: Job, d: Deps) => Promise<JobResult>;
@@ -15,9 +17,11 @@ const handlers: Record<string, Handler> = {
     const text = adminMessage(job, d.adminUrl);
     if (!text) return { result: 'skipped', error: `no message for ${job.event.type}` };
     if (!d.notifiers.length) return { result: 'skipped', error: 'no notifier configured' };
+    const path = job.event.type === 'payment.slip_uploaded' ? String(job.event.payload.path ?? job.order?.slip_path ?? '') : '';
+    const image = path ? await d.store.slipUrl(path) : undefined;
     const errors: string[] = [];
     for (const n of d.notifiers) {
-      try { await n.send(text, retryKey(job.id)); } catch (e) { errors.push(`${n.name}: ${(e as Error).message}`); }
+      try { await n.send(text, retryKey(job.id), image); } catch (e) { errors.push(`${n.name}: ${(e as Error).message}`); }
     }
     // ส่งได้อย่างน้อย 1 ช่องทาง = สำเร็จ (ไม่ส่งซ้ำช่องที่สำเร็จแล้ว)
     return errors.length === d.notifiers.length ? { result: 'retry', error: errors.join('; ') } : { result: 'done', error: errors.join('; ') || undefined };
