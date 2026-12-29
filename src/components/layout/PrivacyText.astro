@@ -17,7 +17,7 @@ const id = (v: string) => (ids ? v : undefined);
 <h2 id={id('orders')}>{t('ข้อมูลการสั่งซื้อ', 'Order data')}</h2>
 <ul>
   <li>{t('เมื่อคุณกดยืนยันคำสั่งซื้อ เว็บจะส่งข้อมูลเข้าระบบของร้านทันที ไม่ต้องส่งทาง LINE ก่อน', 'When you confirm an order, the site sends it to the store\'s system straight away. You do not need to send it on LINE first.')}</li>
-  <li>{t('ข้อมูลที่ส่ง: ชื่อ เบอร์โทร ที่อยู่จัดส่ง หมายเหตุ รายการสินค้า วิธีชำระเงิน โค้ดส่วนลด และการให้ความยินยอมของคุณ', 'What is sent: name, phone, delivery address, note, items, payment method, discount code and your consent choices.')}</li>
+  <li>{t('ข้อมูลที่ส่ง: ชื่อ เบอร์โทร ที่อยู่จัดส่ง หมายเหตุ รายการสินค้า วิธีชำระเงิน และการให้ความยินยอมของคุณ', 'What is sent: name, phone, delivery address, note, items, payment method and your consent choices.')}</li>
   <li>{t('ถ้าคุณแนบสลิปโอนเงิน ร้านจะเก็บรูปสลิปไว้กับคำสั่งซื้อเพื่อตรวจยอด', 'If you attach a transfer slip, the store keeps the picture with your order to check the payment.')}</li>
   <li>{t('ถ้าคุณขอคืนเงิน ร้านจะเก็บบัญชีหรือเลขพร้อมเพย์ที่คุณแจ้งไว้สำหรับโอนคืน', 'If you ask for a refund, the store keeps the bank account or PromptPay number you give for the transfer.')}</li>
   <li>{t('ร้านใช้ข้อมูลนี้เพื่อยืนยันคำสั่งซื้อ รับชำระเงิน จัดส่ง ติดต่อเรื่องคำสั่งซื้อ และดูแลการยกเลิกหรือคืนเงิน ร้านจะส่งข่าวสารและโปรโมชันเฉพาะเมื่อคุณเลือกรับไว้', 'The store uses this to confirm your order, take payment, deliver it, contact you about it and handle cancellations or refunds. News and promotions are sent only if you opted in.')}</li>
