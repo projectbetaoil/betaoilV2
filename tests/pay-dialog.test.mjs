@@ -369,6 +369,32 @@ test('สั่งใหม่: ไม่มีคำตอบหรือเห
   await refocus(page); s.state = 'paid'; n = s.count('status'); await boxGo.click(); await page.locator('[data-cpay][data-state=paid]').waitFor(); assert.equal(s.count('status'), n + 1, 'a confirmation from before leaving is not used'); await stays('paid');
 });
 
+test('สั่งใหม่: คำตอบหมดอายุมาถึงตอนอยู่นอกหน้า ใช้ไปต่อไม่ได้ กลับมาแตะแล้วต้องถามใหม่', async (t) => {
+  const show = (v) => `Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => '${v}' }); document.dispatchEvent(new Event('visibilitychange'));`;
+  for (const [out, back] of [["dispatchEvent(new Event('blur'))", "dispatchEvent(new Event('focus'))"], [show('hidden'), show('visible')]]) {
+    const { s, page, boxGo, m, stays } = await expired(t);
+    const old = s.hold('status'); await boxGo.click(); await old.arrived; await page.evaluate(out); old.release();
+    await page.locator('[data-cpay-go]:enabled').waitFor(); assert.equal(await m.textContent(), '', 'nothing to confirm yet');
+    await page.evaluate(back); await stays('back'); const n = s.count('status'), next = s.hold('status');
+    await boxGo.click(); await next.arrived; await stays('asks first'); next.release(); await has(m, 'อีกครั้งเพื่อไปต่อ'); assert.equal(s.count('status'), n + 1);
+    await page.evaluate(out); assert.equal(await m.textContent(), '', 'leaving takes the confirmation back');
+    await page.evaluate(back); await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('asked again after leaving'); assert.equal(s.count('status'), n + 2);
+    await boxGo.click(); await page.waitForURL('**/checkout/');
+  }
+});
+
+test('สั่งใหม่: ผลเช็กใช้ได้ 20 วินาทีนับจากตอนถาม ไม่ใช่ตอนได้คำตอบ', async (t) => {
+  for (const [wait, goes] of [[3000, true], [6000, false]]) {
+    const { s, page, boxGo, m, stays } = await expired(t);
+    await page.evaluate(() => { const real = Date.now; window.__skew = 0; Date.now = () => real() + window.__skew; });
+    const later = (ms) => page.evaluate((x) => { window.__skew += x; }, ms);
+    const held = s.hold('status'); await boxGo.click(); await held.arrived; await later(15000); held.release(); await has(m, 'อีกครั้งเพื่อไปต่อ');
+    await later(wait); const n = s.count('status'); await boxGo.click();
+    if (goes) { await page.waitForURL('**/checkout/'); assert.equal(s.count('status'), n); }
+    else { await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('21 seconds after asking'); assert.equal(s.count('status'), n + 1); }
+  }
+});
+
 test('สั่งใหม่: ในโค้ดมีทางไปหน้าสั่งซื้อทางเดียว คือในตัวรับการแตะปุ่ม', async () => {
   const src = await readFile(new URL('../src/components/orders/CardPay.astro', import.meta.url), 'utf8');
   assert.equal(src.split("lp('/checkout/')").length - 1, 1); assert.equal(src.split('reorder()').length - 1, 1);
