@@ -42,6 +42,9 @@ export const ordersBtnScript = "try{var o=JSON.parse(localStorage.getItem('betao
 // ปุ่มบัญชีบนหัวเว็บ: ปกติ = "เข้าสู่ระบบ" ไป /login/ · มี session ในเครื่อง (src/lib/auth.ts) = "บัญชีของฉัน" ไป /account/ (ทำก่อนวาดหน้า ไม่กระพริบ)
 export const acctBtnScript = "try{if(localStorage.getItem('betaoil-session')||localStorage.getItem('betaoil-admin-session'))document.querySelectorAll('[data-acct]').forEach(function(a){a.setAttribute('href',a.getAttribute('href').replace('/login/','/account/'));var l=a.querySelector('[data-acct-l]');if(l)l.textContent=a.getAttribute('data-in')})}catch(e){}";
 
+// ปุ่มหัวใจบนหัวเว็บ: แสดงเมื่อเคยกดหัวใจไว้ พร้อมจำนวน (คีย์เดียวกับ src/lib/favs.ts) ทำก่อนวาดหน้า ไม่กระพริบ
+export const favBtnScript = "try{var o=JSON.parse(localStorage.getItem('betaoil-fav-sets')||'[]');if(Array.isArray(o)&&o.length){document.querySelector('[data-fav-link]').hidden=false;document.querySelectorAll('[data-fav-count]').forEach(function(b){b.textContent=o.length;b.hidden=false})}}catch(e){}";
+
 // หน้าแรก: เปิดใหม่จากบนสุด ให้เบราว์เซอร์จัดวางเฉพาะส่วนที่เห็นก่อน ส่วนที่เหลือค่อยจัดทีละส่วน (ดู src/lib/lay-later.ts)
 // ไม่ใช้ตอนย้อนกลับ รีเฟรช หรือมี #หัวข้อ เพราะต้องรู้ความสูงจริงเพื่อไปตำแหน่งเดิมทันที
 export const layLaterScript = "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='navigate'&&!location.hash&&!sessionStorage.getItem('scroll-mem-back')){var c=document.documentElement.classList,f=function(){c.remove('hold')};c.add('lay','hold');['scroll','wheel','touchstart','keydown'].forEach(function(t){addEventListener(t,f,{once:true,passive:true,capture:true})});setTimeout(f,15e3)}}catch(e){}";
@@ -83,4 +86,4 @@ sec.addEventListener('opening:loaded',function(){off.abort();clearTimeout(timer)
 })()`;
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [chatTrialScript, oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript, openingTapScript].map(sha);
+export const inlineScriptHashes = [chatTrialScript, oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, favBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript, openingTapScript].map(sha);

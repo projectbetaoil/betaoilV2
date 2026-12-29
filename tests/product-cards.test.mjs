@@ -95,9 +95,10 @@ test('เปิดลิงก์ที่จำชุดไว้ และร�
   await waitBoxes(page, 8);
 });
 
-test('คอม: กดซื้อเลยใต้การ์ดได้ชุดที่เลือก และปุ่มจากส่วนอื่นของหน้าเลือกชุดให้', async (t) => {
-  const page = await open(t, '/products/beta-oil/', DESK);
-  await page.evaluate(() => document.querySelector('[data-goto-buy="2"]').click());
+test('คอม: กดซื้อเลยใต้การ์ดได้ชุดที่เลือก และปุ่มจากส่วนอื่นของหน้าพากลับมาที่ชุดเดิม', async (t) => {
+  const page = await open(t, '/products/beta-oil/?pack=8', DESK);
+  await waitBoxes(page, 8);
+  await page.evaluate(() => document.querySelector('[data-goto-buy]').click());
   await waitBoxes(page, 8);
   assert.ok(await centred(page));
   await page.locator('[data-main-cta] [data-buy-now]').click();

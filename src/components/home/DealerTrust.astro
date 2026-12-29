@@ -118,7 +118,6 @@ const ext = { target: '_blank', rel: 'noopener' };
             <Pic class="ltr" data-rv="tilt" style="--d:.35s" name={ap.letterImg} w={136} h={192} sizes="80px" alt="" />
             <span><b>{t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}</b>{ap.period}<u>{t('กดเพื่ออ่านเต็มจอ', 'Read it full screen')}</u></span>
           </button>
-          <small class="note">{store.dealerProof}</small>
         </figcaption>
       </figure>
       <figure class="card clip" data-rv="card" style="--d:.12s">
@@ -473,7 +472,6 @@ const ext = { target: '_blank', rel: 'noopener' };
   .ltr :global(img) { border-radius: 2px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
   .letter > span { display: grid; font-size: 16px; color: #6b665d; line-height: 1.35; }
   .letter b { color: var(--red); font-size: 16px; }
-  .note { margin-top: auto; padding-top: 8px; border-top: 1px solid #eee7da; font-size: 15px; line-height: 1.45; color: #6b665d; }
   /* แผ่นคลิป: ภาพปกของคลิป + ปุ่มเล่น · กดแล้ว iframe มาแทนภาพในกรอบเดิม */
   .vimg { position: relative; display: block; overflow: hidden; border-radius: 10px; background: #2b2622; }
   a.vimg:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
@@ -580,7 +578,6 @@ const ext = { target: '_blank', rel: 'noopener' };
     .ltr :global(img) { border-radius: 3px; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
     .letter > span { font-size: 18px; }
     .letter b { font-size: 18px; }
-    .note { padding-top: 12px; font-size: 16px; }
     .chip { min-height: 64px; padding: 0 28px; font-size: 18px; }
     .ct { font-size: 18px; }
     .cs { font-size: 16px; }

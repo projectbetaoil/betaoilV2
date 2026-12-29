@@ -9,6 +9,7 @@ import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
 import MoreProducts from '@/components/orders/MoreProducts.astro';
+import OrderReview from '@/components/orders/OrderReview.astro';
 import OrderHelp from '@/components/orders/OrderHelp.astro';
 import SlipUpload from '@/components/orders/SlipUpload.astro';
 import CardPay from '@/components/orders/CardPay.astro';
@@ -88,6 +89,8 @@ const live = shop.recordOrders;
         <div class="r-lbl" aria-hidden="true"><span style="--x:0">{t('ร้าน', 'Store')}</span><span style="--x:.3333">{t('แพ็ก', 'Packed')}</span><span style="--x:.6667">{t('ขนส่ง', 'Courier')}</span><span style="--x:1">{t('บ้านคุณ', 'Home')}</span></div>
       </div>
 
+      {live && <OrderReview />}
+
       <div class="box"><h2>{t('ความคืบหน้า', 'Progress')}</h2><ol class="tl" data-d-tl></ol></div>
       </div>
 
@@ -134,7 +137,7 @@ const live = shop.recordOrders;
 </Base>
 
 <script>
-  import { list, find, update, isDone, onChange, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
+  import { list, find, update, isDone, unreviewed, onChange, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
   import { baht } from '@/lib/cart';
   import { addAllToCart } from '@/lib/cart-add';
   import { findSku } from '@/data/catalog';
@@ -212,7 +215,10 @@ const live = shop.recordOrders;
       body.append(top, el('span', 'oc-n', `${o.items[0]?.name ?? ''}${more} · ${o.totalText}`), chip(o.status), bar);
       const ar = el('span', 'oc-ar'); ar.innerHTML = icon('chevron-right', 20);
       a.append(img, body, ar); li.append(a);
-      if (canAgain(o)) { const b = el('button', 'btn ghost oc-again', tx('ซื้ออีกครั้ง', 'Buy again')) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', tx(`ซื้ออีกครั้ง คำสั่งซื้อ ${o.id}`, `Buy again, order ${o.id}`)); b.addEventListener('click', () => again(o)); li.append(b); }
+      const acts = el('div', 'oc-acts');
+      if (unreviewed(o).length) { const b = el('a', 'btn oc-rv') as HTMLAnchorElement; b.innerHTML = icon('star', 18); b.append(tx('เขียนรีวิว', 'Write a review')); b.href = lp(`/orders/?id=${o.id}`); b.setAttribute('aria-label', tx(`เขียนรีวิว คำสั่งซื้อ ${o.id}`, `Write a review, order ${o.id}`)); b.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); show(o.id, true); dispatchEvent(new CustomEvent('review:open')); }); acts.append(b); }
+      if (canAgain(o)) { const b = el('button', 'btn ghost oc-again', tx('ซื้ออีกครั้ง', 'Buy again')) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', tx(`ซื้ออีกครั้ง คำสั่งซื้อ ${o.id}`, `Buy again, order ${o.id}`)); b.addEventListener('click', () => again(o)); acts.append(b); }
+      if (acts.childElementCount) li.append(acts);
       return li;
     }));
   };
@@ -419,7 +425,10 @@ const live = shop.recordOrders;
   .op :global(.chip.off i) { background: #b4533f; }
   .ol :global(.oc-bar) { width: 100%; height: 4px; margin-top: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
   .ol :global(.oc-bar i) { display: block; height: 100%; border-radius: 4px; background: var(--color-ink); }
-  .ol :global(.oc-again) { width: 100%; min-height: 48px; margin-top: 8px; border-width: 1.5px; }
+  .ol :global(.oc-acts) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ol :global(.oc-acts .btn) { flex: 1 1 140px; min-height: 48px; gap: 8px; padding: 0 12px; border-width: 1.5px; }
+  .ol :global(.oc-rv) { background: var(--color-cream); border-color: var(--color-accent); color: var(--color-ink); }
+  .ol :global(.oc-rv svg) { color: #e0a11b; fill: currentColor; }
   .tab-empty { padding: 24px 0; color: var(--muted); text-align: center; }
 
   .o-empty { padding: 28px 20px; border: 1px dashed #d9d3c6; border-radius: var(--radius-lg, 20px); text-align: center; }

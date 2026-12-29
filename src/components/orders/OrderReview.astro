@@ -1,0 +1,338 @@
+---
+// เขียนรีวิวหลังได้รับสินค้า (หน้ารายละเอียดของ /orders/)
+// - การ์ด "ได้ของแล้วเป็นยังไงบ้าง": แตะดาวแล้วแผ่นเขียนรีวิวเปิดพร้อมดาวที่เลือก · รีวิวแล้วเห็นดาวของตัวเองและแก้ได้
+// - บังคับแค่ดาว ที่เหลือไม่บังคับ: ป้ายแตะเลือก ข้อความ รูปไม่เกิน 3 ชื่อที่แสดง
+// - หลายสินค้าในออเดอร์เดียว: เลือกสินค้าด้านบนแผ่น เสร็จแล้วชวนรีวิวชิ้นถัดไป
+// - หน้า /orders/ ส่งออเดอร์มาทาง event "order:show" · ปุ่ม "เขียนรีวิว" ในรายการส่ง "review:open"
+import '@/styles/reviews.css';
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<section class="rv" data-rv hidden aria-labelledby="rv-h">
+  <h2 id="rv-h" data-rv-h></h2>
+  <p class="rv-s" data-rv-s></p>
+  <div data-rv-body></div>
+</section>
+
+<dialog class="rv-sheet" data-rv-sheet aria-labelledby="rv-t">
+  <form class="rv-f" data-rv-form novalidate>
+    <header><h2 id="rv-t" data-rv-t></h2><button type="button" class="rv-x" data-rv-close aria-label={t('ปิด', 'Close')}><Icon name="x" size={20} /></button></header>
+    <div class="rv-b" data-rv-fields>
+      <div class="rv-items" data-rv-items role="group" aria-label={t('เลือกสินค้าที่จะรีวิว', 'Choose the item to review')}></div>
+      <fieldset class="rv-rate">
+        <legend>{t('ให้กี่ดาว', 'Your rating')}</legend>
+        <div class="rv-row">
+          {[1, 2, 3, 4, 5].map((n) => <label><input type="radio" name="rating" value={n} aria-label={t(`${n} ดาว`, `${n} ${n > 1 ? 'stars' : 'star'}`)} /><Icon name="star" size={42} stroke={1.6} /></label>)}
+        </div>
+        <output data-rv-word></output>
+      </fieldset>
+      <div class="rv-help" data-rv-help hidden>
+        <p>{t('ของมีปัญหาใช่ไหม แจ้งร้านให้ช่วยแก้หรือขอคืนเงินได้', 'Something wrong with the order? The store can fix it or refund you.')}</p>
+        <button type="button" class="btn ghost" data-rv-problem>{t('แจ้งปัญหาสินค้า', 'Report a problem')}</button>
+      </div>
+      <fieldset class="rv-tags"><legend>{t('แตะข้อที่ตรงใจ', 'Tap what fits')}</legend><div data-rv-tags></div></fieldset>
+      <label class="rv-l" for="rv-text">{t('เล่าเพิ่มอีกนิด', 'Tell us more')} <small>{t('ไม่บังคับ', 'Optional')}</small></label>
+      <textarea id="rv-text" name="body" rows="3" maxlength="1000" placeholder={t('เช่น ส่งกี่วันถึง กล่องเรียบร้อยไหม ทานง่ายไหม', 'e.g. how long delivery took, how it was packed, how easy it is to take')} aria-describedby="rv-rule"></textarea>
+      <p class="rv-n" id="rv-rule">{t('ช่วยเลี่ยงข้อความว่ารักษาหรือบรรเทาโรค ร้านต้องซ่อนรีวิวแบบนี้ตามกฎโฆษณาอาหาร', 'Please avoid saying it treats or eases an illness. Food advertising rules mean the store has to hide such reviews.')}</p>
+      <p class="rv-l">{t('รูปสินค้า', 'Photos')} <small>{t('ไม่บังคับ สูงสุด 3 รูป', 'Optional, up to 3')}</small></p>
+      <div class="rv-ph" data-rv-photos>
+        <label class="rv-add" data-rv-add><input type="file" accept="image/*" multiple data-rv-file /><Icon name="camera" size={24} /><span>{t('เพิ่มรูป', 'Add')}</span></label>
+      </div>
+      <label class="rv-l" for="rv-name">{t('ชื่อที่ให้คนอื่นเห็น', 'Name to show')} <small>{t('ไม่บังคับ', 'Optional')}</small></label>
+      <input id="rv-name" name="name" maxlength="40" autocomplete="off" placeholder={t('ไม่ใส่จะขึ้นว่า ลูกค้า BetaOil', 'Shown as "BetaOil customer" if empty')} />
+      <p class="rv-n">{t('รีวิวจะขึ้นหน้าสินค้าทันที พร้อมจังหวัดของคุณ ไม่แสดงชื่อผู้รับ เบอร์ หรือที่อยู่', 'Your review appears on the product page straight away with your province. The recipient name, phone and address are never shown.')}</p>
+    </div>
+    <div class="rv-done" data-rv-done hidden>
+      <span class="rv-ok"><Icon name="check" size={32} stroke={2.6} /></span>
+      <p class="h" data-rv-done-h tabindex="-1"></p>
+      <p data-rv-done-s></p>
+      <a class="rv-link" data-rv-see>{t('ดูรีวิวในหน้าสินค้า', 'See it on the product page')}</a>
+    </div>
+    <p class="rv-e" data-rv-err role="alert" hidden></p>
+    <footer><button type="submit" class="btn buy" data-rv-go></button></footer>
+  </form>
+</dialog>
+
+<script>
+  import { tx, isEn, lp } from '@/i18n/client';
+  import { catalog } from '@/data/catalog';
+  import { thumb } from '@/lib/thumb';
+  import { icon } from '@/lib/icons';
+  import { track } from '@/lib/track';
+  import { RpcError, trackOrders, type PublicOrder } from '@/lib/backend';
+  import { slipImage } from '@/lib/slip';
+  import { merge } from '@/lib/orders-sync';
+  import { putMany, find, reviewable, unreviewed, type Order } from '@/lib/orders';
+  import { MAX_PHOTOS, RATING_TEXT, starsEl, tagsFor, tagText, reviewPhoto, saveReview, setReviewPhotos, uploadReviewPhoto } from '@/lib/reviews';
+
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const LANG = isEn() ? 'en' : 'th';
+  const root = q('[data-rv]'), sheet = q<HTMLDialogElement>('[data-rv-sheet]'), form = q<HTMLFormElement>('[data-rv-form]');
+  const fields = q('[data-rv-fields]'), done = q('[data-rv-done]'), err = q('[data-rv-err]'), go = q<HTMLButtonElement>('[data-rv-go]');
+  const photosBox = q('[data-rv-photos]'), add = q('[data-rv-add]'), file = q<HTMLInputElement>('[data-rv-file]');
+  const text = form.elements.namedItem('body') as HTMLTextAreaElement, nameIn = form.elements.namedItem('name') as HTMLInputElement;
+
+  let cur: Order | null = null;
+  let slug = '';
+  let busy = false;
+  let turn = 0;                // เปลี่ยนสินค้าหรือปิดแผ่นระหว่างโหลด: ผลที่มาช้าไม่ทับของใหม่
+  let next = '';               // รีวิวเสร็จแล้วยังเหลือสินค้านี้
+  type Photo = { path?: string; blob?: Blob; url?: string };
+  let photos: Photo[] = [];
+  let oldPaths: string[] = [];
+  const tags = new Set<string>();
+  const productOf = (s: string) => catalog.find((p) => p.slug === s);
+  const nameOf = (s: string) => productOf(s)?.name ?? cur?.items.find((x) => x.sku.startsWith(`${s}:`))?.name ?? s;
+  const mine = (o: Order, s: string) => o.reviews?.find((r) => r.slug === s);
+  const rating = () => Number(new FormData(form).get('rating') ?? 0);
+  const setErr = (m = '') => { err.hidden = !m; err.textContent = m; };
+
+  // ---------- การ์ดในหน้ารายละเอียด ----------
+  const tapStars = (s: string) => {
+    const box = el('div', 'rv-tap'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', tx('แตะเพื่อให้ดาว', 'Tap to rate'));
+    for (let n = 1; n <= 5; n++) {
+      const b = el('button'); b.type = 'button'; b.innerHTML = icon('star', 38, 1.6); b.setAttribute('aria-label', tx(`ให้ ${n} ดาว`, `${n} out of 5 stars`));
+      b.addEventListener('click', () => open(s, n)); box.append(b);
+    }
+    return box;
+  };
+  const draw = (o: Order | null) => {
+    cur = o;
+    const all = o ? reviewable(o) : [];
+    root.hidden = !all.length;
+    if (!o || !all.length) return;
+    const left = unreviewed(o), hid = o.reviews!.some((r) => r.status === 'hidden');
+    q('[data-rv-h]').textContent = left.length ? tx('ได้ของแล้ว เป็นยังไงบ้าง', 'How was your order?') : tx('ขอบคุณสำหรับรีวิว', 'Thanks for your review');
+    q('[data-rv-s]').textContent = left.length ? tx('แตะดาวเพื่อรีวิว ใช้เวลาไม่ถึงนาที', 'Tap a star to review. It takes under a minute.') : hid ? '' : tx('คนอื่นเห็นรีวิวของคุณในหน้าสินค้าแล้ว', 'Others can now see it on the product page.');
+    root.classList.toggle('all', !left.length);
+    q('[data-rv-body]').replaceChildren(...all.map((s) => {
+      const r = mine(o, s), row = el('div', 'rv-p');
+      if (all.length > 1) { const im = new Image(44, 44); im.alt = ''; im.src = thumb(o.items.find((x) => x.sku.startsWith(`${s}:`))?.image); const h = el('p', 'rv-pn'); h.append(im, nameOf(s)); row.append(h); }
+      if (!r) { row.append(tapStars(s)); return row; }
+      const line = el('div', 'rv-mine'); const b = el('button', 'rv-edit'); b.type = 'button'; b.innerHTML = icon('pencil', 16); b.append(tx('แก้ไข', 'Edit'));
+      b.setAttribute('aria-label', tx(`แก้ไขรีวิว ${nameOf(s)}`, `Edit review of ${nameOf(s)}`)); b.addEventListener('click', () => open(s));
+      line.append(starsEl(r.rating, 24), b); row.append(line);
+      if (r.status === 'hidden') row.append(el('p', 'rv-hid', tx(`ร้านซ่อนรีวิวนี้ไว้${r.note ? ` เพราะ ${r.note}` : ''} แก้แล้วร้านจะดูให้ใหม่`, `The store has hidden this review${r.note ? `: ${r.note}` : ''}. Edit it and the store will look again.`)));
+      return row;
+    }));
+  };
+  addEventListener('order:show', (e) => { if (!busy) draw((e as CustomEvent<Order | null>).detail); });
+  addEventListener('review:open', () => { const s = cur && unreviewed(cur)[0]; if (s) open(s); });
+
+  // ---------- แผ่นเขียนรีวิว ----------
+  const drawTags = () => {
+    const n = rating(), keys = tagsFor(n || 5);
+    [...tags].forEach((k) => { if (!keys.includes(k)) tags.delete(k); });
+    q('[data-rv-tags]').replaceChildren(...keys.map((k) => {
+      const b = el('button', '', tagText(k)); b.type = 'button'; b.setAttribute('aria-pressed', String(tags.has(k)));
+      b.addEventListener('click', () => { if (tags.has(k)) tags.delete(k); else tags.add(k); b.setAttribute('aria-pressed', String(tags.has(k))); });
+      return b;
+    }));
+  };
+  const drawRating = () => {
+    const n = rating();
+    form.querySelectorAll<HTMLInputElement>('[name="rating"]').forEach((i) => i.parentElement!.classList.toggle('on', Number(i.value) <= n));
+    q('[data-rv-word]').textContent = n ? tx(...RATING_TEXT[n - 1]) : tx('แตะดาวเพื่อเลือก', 'Tap a star');
+    q('[data-rv-help]').hidden = !(n && n <= 2 && cur?.canRefund);
+    drawTags();
+  };
+  form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'rating') { setErr(); drawRating(); } });
+
+  const drawPhotos = () => {
+    photosBox.querySelectorAll('.rv-pic').forEach((x) => x.remove());
+    photos.forEach((p, i) => {
+      const d = el('div', 'rv-pic');
+      if (p.url) { const im = new Image(); im.src = p.url; im.alt = tx(`รูปที่ ${i + 1}`, `Photo ${i + 1}`); d.append(im); } else d.innerHTML = icon('image', 24);
+      const x = el('button'); x.type = 'button'; x.innerHTML = icon('x', 16, 2.6); x.setAttribute('aria-label', tx(`ลบรูปที่ ${i + 1}`, `Remove photo ${i + 1}`));
+      x.addEventListener('click', () => { if (busy) return; if (p.url) URL.revokeObjectURL(p.url); photos = photos.filter((y) => y !== p); drawPhotos(); file.focus(); });
+      d.append(x); add.before(d);
+    });
+    add.hidden = photos.length >= MAX_PHOTOS;
+  };
+  const clearPhotos = () => { photos.forEach((p) => p.url && URL.revokeObjectURL(p.url)); photos = []; };
+  file.addEventListener('change', async () => {
+    const got = [...(file.files ?? [])], my = turn; file.value = ''; setErr();
+    for (const f of got.slice(0, MAX_PHOTOS - photos.length)) {
+      try {
+        const blob = await slipImage(f); // ย่อและลบข้อมูลตำแหน่งที่ติดมากับรูป
+        if (my !== turn) return;
+        if (photos.length < MAX_PHOTOS) { photos.push({ blob, url: URL.createObjectURL(blob) }); drawPhotos(); }
+      } catch { setErr(tx('เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น', 'This picture could not be used. Try another one.')); }
+    }
+    if (got.length && photos.length >= MAX_PHOTOS && got.length > MAX_PHOTOS) setErr(tx('ใส่ได้สูงสุด 3 รูป ใช้ 3 รูปแรกให้แล้ว', 'Up to 3 photos. The first 3 were added.'));
+  });
+
+  const drawItems = () => {
+    const all = cur ? reviewable(cur) : [];
+    q('[data-rv-items]').replaceChildren(...all.map((s) => {
+      const b = el(all.length > 1 ? 'button' : 'div', 'rv-it'); const im = new Image(44, 44); im.alt = ''; im.src = thumb(cur!.items.find((x) => x.sku.startsWith(`${s}:`))?.image);
+      b.append(im, el('span', '', nameOf(s)));
+      if (b instanceof HTMLButtonElement) { b.type = 'button'; b.setAttribute('aria-pressed', String(s === slug)); if (mine(cur!, s)) b.insertAdjacentHTML('beforeend', icon('check', 16, 3)); b.addEventListener('click', () => { if (s !== slug && !busy) load(s); }); }
+      return b;
+    }));
+  };
+  const load = async (s: string, stars = 0) => {
+    const o = cur!, old = mine(o, s), my = ++turn;
+    slug = s; next = ''; form.reset(); tags.clear(); clearPhotos(); oldPaths = []; setErr();
+    fields.hidden = false; done.hidden = true;
+    q('[data-rv-t]').textContent = old ? tx('แก้ไขรีวิว', 'Edit your review') : tx('เขียนรีวิว', 'Write a review');
+    go.textContent = old ? tx('บันทึกรีวิว', 'Save review') : tx('ส่งรีวิว', 'Post review');
+    const pick = (n: number) => { const i = form.querySelector<HTMLInputElement>(`[name="rating"][value="${n}"]`); if (i) i.checked = true; };
+    pick(stars || old?.rating || 0);
+    drawItems(); drawRating(); drawPhotos();
+    go.disabled = false; fields.inert = false;
+    if (!old) return;
+    // ข้อความเดิมไม่ได้เก็บในเครื่อง ขอจากร้านก่อนให้แก้ (ไม่ได้มา = ไม่ให้บันทึก กันทับของเดิมด้วยช่องว่าง)
+    go.disabled = true; fields.inert = true;
+    try {
+      const r = (await trackOrders([{ no: o.id, token: o.token! }]))[0]?.reviews?.find((x) => x.slug === s);
+      if (my !== turn) return;
+      if (!r) throw new RpcError('not_found', 0);
+      pick(r.rating); r.tags.forEach((k) => tags.add(k)); text.value = r.body ?? ''; nameIn.value = r.name ?? '';
+      oldPaths = r.photos; photos = r.photos.map((path) => ({ path }));
+      go.disabled = false; fields.inert = false; drawRating(); drawPhotos();
+      if (r.status === 'public') for (const p of [...photos]) { p.url = (await reviewPhoto(p.path!)) ?? undefined; if (my !== turn) return; drawPhotos(); }
+    } catch { if (my === turn) setErr(tx('โหลดรีวิวเดิมไม่สำเร็จ ปิดแล้วลองใหม่', 'Could not load your review. Close this and try again.')); }
+  };
+  const open = (s: string, stars = 0) => {
+    if (!cur?.token) return;
+    load(s, stars);
+    if (!sheet.open) sheet.showModal();
+    fields.scrollTop = 0;
+    track('review_open', {});
+  };
+  const close = () => { if (!busy) sheet.close(); };
+  q('[data-rv-close]').addEventListener('click', close);
+  sheet.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
+  // แตะพื้นหลังปิดเฉพาะตอนยังไม่ได้เขียนอะไร กันข้อความหาย
+  sheet.addEventListener('click', (e) => { if (e.target === sheet && (!done.hidden || (!text.value && !photos.length))) close(); });
+  sheet.addEventListener('close', () => { turn++; clearPhotos(); });
+  q('[data-rv-problem]').addEventListener('click', () => { close(); document.querySelector<HTMLButtonElement>('[data-oh-open="refund"]')?.click(); });
+
+  const ERR: Record<string, string> = {
+    not_delivered: tx('รีวิวได้หลังได้รับสินค้าแล้ว', 'You can review once the order is received.'),
+    too_long: tx('ข้อความยาวเกินไป', 'The text is too long.'),
+    timeout: tx('ระบบตอบช้า ลองอีกครั้ง', 'That took too long. Please try again.'),
+    network: tx('ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 'Could not send. Check your connection and try again.'),
+  };
+  const keep = (r: PublicOrder) => { const n = merge(r, find(r.order_no) ?? cur, LANG); putMany([n]); return n; };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!cur || busy) return;
+    if (!done.hidden) { if (next) load(next); else close(); return; }
+    const n = rating();
+    if (!n) { setErr(tx('แตะดาวก่อนส่ง', 'Tap a star first')); form.querySelector<HTMLInputElement>('[name="rating"]')!.focus(); return; }
+    const o = cur, token = o.token!, s = slug;
+    busy = true; go.disabled = true; go.setAttribute('aria-busy', 'true'); fields.inert = true; setErr();
+    const label = go.textContent; go.textContent = tx('กำลังส่ง', 'Posting');
+    try {
+      let r = await saveReview(o.id, token, { slug: s, rating: n, tags: [...tags], body: text.value.trim(), name: nameIn.value.trim() });
+      let photoFail = false;
+      if (photos.some((p) => p.blob && !p.path) || photos.length !== oldPaths.length) {
+        try {
+          const key = r.reviews!.find((x) => x.slug === s)!.photo_key;
+          for (const p of photos) if (p.blob && !p.path) p.path = await uploadReviewPhoto(key, p.blob);
+          r = await setReviewPhotos(o.id, token, s, photos.map((p) => p.path!));
+        } catch { photoFail = true; }
+      }
+      cur = keep(r);
+      const hidden = mine(cur, s)?.status === 'hidden';
+      next = unreviewed(cur)[0] ?? '';
+      track('review_sent', {});
+      q('[data-rv-t]').textContent = '';
+      q('[data-rv-done-h]').textContent = tx('ขอบคุณสำหรับรีวิว', 'Thanks for your review');
+      q('[data-rv-done-s]').textContent = photoFail ? tx('รีวิวส่งแล้ว แต่รูปส่งไม่สำเร็จ กด "แก้ไข" เพื่อแนบรูปใหม่', 'Your review is posted, but the photos did not go through. Use "Edit" to add them again.')
+        : hidden ? tx('บันทึกแล้ว ร้านจะดูแล้วเปิดให้แสดงอีกครั้ง', 'Saved. The store will look at it before showing it again.')
+          : tx('รีวิวของคุณขึ้นหน้าสินค้าแล้ว', 'It is now on the product page.');
+      const see = q<HTMLAnchorElement>('[data-rv-see]'), url = productOf(s)?.url; see.hidden = hidden || !url; if (url) see.href = `${lp(url)}#buyer-reviews`;
+      go.textContent = next ? tx(`รีวิว ${nameOf(next)} ต่อ`, `Review ${nameOf(next)} next`) : tx('เสร็จแล้ว', 'Done');
+      fields.hidden = true; done.hidden = false; q('[data-rv-done-h]').focus();
+    } catch (x) {
+      go.textContent = label;
+      setErr(ERR[x instanceof RpcError ? x.code : 'network'] ?? ERR.network);
+    } finally { busy = false; go.disabled = false; go.removeAttribute('aria-busy'); fields.inert = false; draw(cur); }
+  });
+</script>
+
+<style is:global>
+  .rv { margin-top: 14px; padding: 20px; border: 1px solid #efdcb4; border-radius: var(--radius-lg, 20px); background: linear-gradient(160deg, #fffaf0, #fdf1d8); }
+  .rv [hidden], .rv-sheet [hidden] { display: none !important; }
+  .rv.all { background: #fff; border-color: var(--line); }
+  .rv h2 { margin: 0; font-size: 20px; }
+  .rv .rv-s { margin: 2px 0 0; font-size: 16px; color: #5d574c; }
+  .rv .rv-s:empty { display: none; }
+  .rv-p { margin-top: 12px; }
+  .rv-p + .rv-p { padding-top: 12px; border-top: 1px dashed #e5d3ab; }
+  .rv-pn { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-weight: 700; font-size: 16px; }
+  .rv-pn img { object-fit: contain; }
+  .rv-tap { display: flex; justify-content: space-between; max-width: 320px; margin-inline: -6px; }
+  .rv-tap button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; background: none; color: #d6a436; cursor: pointer; }
+  .rv-tap svg { fill: #fff; transition: fill .15s, transform .15s; }
+  @media (hover: hover) { .rv-tap:hover button svg { fill: #f3bf4b; } .rv-tap button:hover ~ button svg { fill: #fff; } }
+  .rv-tap button:active svg { transform: scale(.88); }
+  .rv :focus-visible, .rv-sheet :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 12px; }
+  .rv-mine { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .rv-edit { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--color-ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .rv-hid { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #f9eeeb; font-size: 16px; }
+
+  /* แผ่นเขียนรีวิว: มือถือขึ้นจากด้านล่าง จอใหญ่อยู่กลาง */
+  .rv-sheet { overflow: hidden; width: 100%; max-width: 520px; max-height: min(94vh, 820px); max-height: min(94dvh, 820px); margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: #fff; color: var(--color-ink); box-shadow: 0 -8px 40px rgb(0 0 0 / .18); }
+  .rv-sheet::backdrop { background: rgb(20 18 14 / .5); }
+  .rv-sheet[open] { animation: rv-up .22s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes rv-up { from { transform: translateY(40px); opacity: 0; } }
+  @media (min-width: 640px) { .rv-sheet { margin: auto; border-radius: 24px; } }
+  .rv-f { display: flex; flex-direction: column; max-height: inherit; }
+  .rv-f header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 8px; }
+  .rv-f header h2 { margin: 0; font-size: 20px; }
+  .rv-x { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -8px -6px auto; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+  .rv-b { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 18px; }
+  .rv-b[inert] { opacity: .55; }
+  .rv-items { display: flex; gap: 8px; overflow-x: auto; padding: 3px; margin: -3px; }
+  .rv-it { display: flex; align-items: center; gap: 10px; flex: none; max-width: 100%; min-height: 56px; padding: 4px 14px 4px 6px; border: 1.5px solid transparent; border-radius: 14px; background: var(--color-cream); color: inherit; font: inherit; font-size: 16px; font-weight: 700; }
+  div.rv-it { width: 100%; }
+  .rv-it img { object-fit: contain; } .rv-it svg { color: #1f6b41; }
+  button.rv-it { cursor: pointer; } .rv-it[aria-pressed='true'] { border-color: var(--color-ink); background: #fff; }
+  .rv-sheet fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .rv-rate { text-align: center; }
+  .rv-rate legend { float: left; width: 100%; margin: 18px 0 2px; padding: 0; font-size: 18px; font-weight: 800; }
+  .rv-row { clear: both; display: flex; justify-content: center; }
+  .rv-row label { position: relative; display: grid; place-items: center; width: 60px; height: 58px; color: #cfc4ad; cursor: pointer; }
+  .rv-row input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .rv-row svg { fill: #fff; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+  .rv-row label.on { color: #e0a11b; } .rv-row label.on svg { fill: currentColor; transform: scale(1.06); }
+  .rv-row label:has(:focus-visible) { outline: 3px solid var(--color-accent); border-radius: 14px; }
+  .rv-rate output { display: block; min-height: 1.5em; font-size: 18px; font-weight: 700; color: #7a5a14; }
+  .rv-help { margin-top: 12px; padding: 14px; border-radius: 14px; background: #f9eeeb; }
+  .rv-help p { margin: 0 0 10px; font-size: 16px; } .rv-help .btn { width: 100%; background: #fff; border-width: 1.5px; }
+  .rv-sheet .rv-tags { margin-top: 18px; }
+  .rv-tags legend { margin: 0 0 8px; padding: 0; font-size: 18px; font-weight: 800; }
+  .rv-tags div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rv-tags button { min-height: 44px; padding: 0 16px; border: 1.5px solid #e2ddd2; border-radius: 999px; background: #fff; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+  .rv-tags button[aria-pressed='true'] { border-color: #c5a059; background: #fdf1d8; font-weight: 700; }
+  .rv-l { display: block; margin: 20px 0 8px; font-size: 18px; font-weight: 800; }
+  .rv-l small { margin-left: 4px; font-size: 16px; font-weight: 400; color: var(--muted); }
+  .rv-b textarea, .rv-b > input { box-sizing: border-box; display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 1.5px solid #e2ddd2; border-radius: 14px; background: #fff; font: inherit; font-size: 18px; color: inherit; }
+  .rv-b textarea { min-height: 96px; resize: vertical; }
+  .rv-b textarea:focus, .rv-b > input:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px rgb(197 160 89 / .35); border-radius: 14px; }
+  .rv-n { margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
+  .rv-ph { display: grid; grid-template-columns: repeat(auto-fill, 88px); gap: 10px; }
+  .rv-add, .rv-pic { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; box-sizing: border-box; width: 88px; height: 88px; border-radius: 14px; }
+  .rv-add { border: 1.5px dashed #cdbf9f; background: #fffaf0; color: #7a5a14; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .rv-add input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+  .rv-add:has(:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+  .rv-pic { background: var(--color-cream); color: #9b958a; }
+  .rv-pic img { width: 88px; height: 88px; object-fit: cover; border-radius: 14px; }
+  .rv-pic button { position: absolute; top: -9px; right: -9px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: radial-gradient(circle, var(--color-ink) 13px, transparent 14px); color: #fff; cursor: pointer; }
+  .rv-done { display: grid; justify-items: center; gap: 4px; padding: 8px 24px 26px; text-align: center; }
+  .rv-done p { margin: 0; font-size: 18px; color: #5d574c; } .rv-done .h { font-size: 22px; font-weight: 800; color: var(--color-ink); outline: none; }
+  .rv-ok { display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 8px; border-radius: 50%; background: #e8f3ec; color: #1f6b41; }
+  .rv-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--color-link); }
+  .rv-e { margin: 0 18px 12px; padding: 10px 12px; border-radius: 12px; background: #fbeceb; color: #a1261c; font-size: 16px; font-weight: 600; }
+  .rv-f footer { padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .rv-f footer .btn { width: 100%; min-height: 54px; font-size: 18px; }
+  .rv-f footer .btn:disabled { opacity: .5; }
+  @media (max-width: 359px) { .rv-row label { width: 52px; } .rv-tap button { width: 46px; } }
+  @media (prefers-reduced-motion: reduce) { .rv-sheet[open] { animation: none; } .rv-row svg, .rv-tap svg { transition: none; } }
+</style>

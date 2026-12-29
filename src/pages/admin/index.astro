@@ -6,6 +6,7 @@
 // เพิ่มแอดมิน: ดู docs/BACK-OFFICE.md หัวข้อ "เพิ่มแอดมิน"
 // ภาษาไทยอย่างเดียว ไม่ขึ้น Google (noindex + robots.txt + X-Robots-Tag)
 import '@/styles/global.css';
+import '@/styles/reviews.css';
 import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
 import { icon } from '@/lib/icons';
 const NAV = [
@@ -13,6 +14,7 @@ const NAV = [
   { id: 'analytics', label: 'วิเคราะห์ราคา/ยอดขาย', icon: 'chart-no-axes-combined' },
   { id: 'orders', label: 'ออเดอร์', icon: 'shopping-bag', badge: true },
   { id: 'customers', label: 'ลูกค้า', icon: 'users' },
+  { id: 'reviews', label: 'รีวิว', icon: 'star', badgeReview: true },
   { id: 'stock', label: 'สต็อก', icon: 'warehouse' },
 ] as const;
 ---
@@ -57,6 +59,7 @@ const NAV = [
             <Fragment set:html={icon(n.icon, 18)} />
             <span class="nl">{n.label}</span>
             {'badge' in n && <span class="nb" data-badge-new hidden aria-label="ออเดอร์ใหม่รอยืนยัน"></span>}
+            {'badgeReview' in n && <span class="nb" data-badge-review hidden></span>}
           </button>
         ))}
       </nav>
@@ -103,6 +106,15 @@ const NAV = [
       </section>
 
       <section class="view" data-v="customers" hidden></section>
+
+      <section class="view" data-v="reviews" hidden>
+        <div class="card">
+          <header class="card-h"><div><h2>รีวิวจากผู้ซื้อ</h2><p class="legend">รีวิวขึ้นหน้าสินค้าทันทีที่ลูกค้าส่ง ซ่อนรีวิวที่อ้างว่ารักษาโรค มีข้อมูลส่วนตัว หรือไม่สุภาพ รีวิวดาวน้อยที่เล่าตามจริงควรแสดงไว้</p></div></header>
+          <div class="chips" role="group" aria-label="กรองรีวิว" data-rv-filters></div>
+          <p class="empty" data-rv-empty hidden></p>
+          <ul class="list" data-rv-list></ul>
+        </div>
+      </section>
 
       <section class="view" data-v="stock" hidden>
         <div class="card">
@@ -451,6 +463,14 @@ const NAV = [
   .pay { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .payinfo { flex: 1 0 100%; display: grid; gap: 4px; }
   .payinfo.warn { margin: 0; }
+  /* รีวิว */
+  .rcard { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--k-border); border-radius: 14px; background: var(--k-surface); }
+  .rcard .r1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .rcard .r1 small { margin-left: auto; color: var(--k-muted); }
+  .rcard p { margin: 0; } .rbody { font-size: 16px; white-space: pre-line; overflow-wrap: anywhere; } .rtags, .rby { font-size: 13.5px; color: var(--k-muted); }
+  .rby .link { padding: 0; } .rcard .tag.warn { margin: 0; padding: 1px 9px; border-radius: 999px; font-size: 12px; }
+  .rpics { display: flex; gap: 8px; } .rpics img { display: block; width: 84px; height: 84px; object-fit: cover; border-radius: 10px; }
+  .racts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rhide { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--k-surface-active); } .rhide label { display: grid; gap: 4px; font-size: 13.5px; font-weight: 700; } .rhide > :is(select, input), .rhide select { width: 100%; }
   .payinfo p { margin: 0; }
   .pay b.paid { color: var(--k-good); background: none; }
   .note label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; margin-bottom: 8px; }

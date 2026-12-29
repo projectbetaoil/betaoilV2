@@ -49,7 +49,7 @@ src/
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
 │  │   OpeningScene (ฉากเปิดตัว V2) · GenuineSteps (+ FakeAlert ประกาศและหลักฐานของปลอม) · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
-│  │   JourneyPath (อยากดูเรื่องไหนก่อน ภาพ 6 จุด) · JourneyMenu (ปุ่มเลือกดูบนหัวเว็บ รายการที่ src/data/journey.ts)
+│  │   JourneyPath (อยากดูเรื่องไหนก่อน การ์ด 6 ใบ) · JourneyArt (ตัวแบบ) · JourneyCard (ตัวการ์ด) · JourneyMenu (ปุ่มเลือกดูบนหัวเว็บ รายการที่ src/data/journey.ts)
 │  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · RealSitePopup (ป๊อปอัปยืนยันเว็บจริง) · Articles · Faq
 │  │   Hero · UnboxScene (ฉากเปิดตัวของเว็บเดิม ใช้ในหน้าทดสอบ) · BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
 │  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)
@@ -95,6 +95,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | ภาพสินค้าหน้าสินค้า | `public/images/product/` สร้างใหม่ด้วย `node scripts/product-shots/render.cjs` แล้ว `python3 scripts/product-shots/export.py` และ `python3 scripts/product-shots/compose.py` (ภาพแกลเลอรีที่วางคู่ส่วนผสม `*-hero-*`) |
 | ภาพส่วนวิธีรับประทาน | `public/images/product/howto-scene-*` เรนเดอร์ด้วย Blender: `pip install bpy pillow` แล้ว `python scripts/product-shots/howto_scene.py out.png` ตามด้วย `python3 scripts/product-shots/howto_export.py out.png` |
 | ไอคอน (เพิ่ม/เปลี่ยน) | ใส่ชื่อไอคอน Lucide ใน `scripts/build-icons.mjs` แล้วรัน `npm run icons` ใช้ในหน้าด้วย `<Icon name="..." />` (เลือกดูได้ที่ lucide.dev หรือ 21st.dev/community/icons ตระกูล Lucide, license ISC) |
+| รายการที่ชอบ (กดหัวใจ) | หน้า `src/pages/favorites.astro` · ที่เก็บ `src/lib/favs.ts` (ในเครื่องลูกค้า) · ล็อกอินแล้วเก็บในบัญชีด้วย `src/lib/favs-sync.ts` + ตาราง `customer_favorites` · แถบแจ้งและตัวเลขบนหัวเว็บ `src/components/layout/FavToast.astro` |
 | หน้าตาตะกร้า / หน้าชำระเงิน | `src/components/cart/CartDrawer.astro` (ลิ้นชักตะกร้า) · `src/pages/cart.astro` · `src/pages/checkout.astro` |
 | ข้อความในส่วนใดส่วนหนึ่งของหน้าแรก | `src/components/home/<ชื่อส่วน>.astro` (ข้อความฉากจากทีมดีไซน์อยู่ที่ `src/data/design.ts`) |
 | สลับลำดับ / ซ่อน / เพิ่มส่วนในหน้าแรก | `src/pages/index.astro` |
@@ -157,6 +158,11 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 
 ที่มา: incluud/astro-agent-skills, emiliodominguez/threejs-skills, greensock/gsap-skills, vercel-labs/agent-skills, openai/plugins, openai/skills (ลิขสิทธิ์ตามไฟล์ LICENSE ในแต่ละโฟลเดอร์)
 
+## กฎข้อมูลซ้ำ (เจ้าของขอ 29 ธ.ค. 2569)
+- ข้อมูลเรื่องเดียวกันบอกลูกค้าแค่ 1-2 จุดต่อหน้า (ไม่นับแถบซื้อ เมนู และท้ายเว็บที่มีทุกหน้า) ก่อนเพิ่มข้อความใหม่ ดูก่อนว่ามีบอกอยู่แล้วหรือยัง
+- เจ้าของขอเก็บไว้ทั้งที่ซ้ำ (29 ธ.ค. 2569): เลข อย. ใน ProductFacts · แผงแชตลูกค้าใน FakeAlert · ลิงก์คลิปวิธีเช็กใน GenuineSteps · RealSitePopup · บรรทัดตัวแทนจำหน่ายท้ายเว็บ
+- ห้ามตัด: คำเตือนบังคับของ อย. (หน้าแรกอยู่ใน ProductFacts หน้าอื่นอยู่ใน Disclaimer) และขั้นตอนที่ต้องใช้ตอนจ่ายเงิน
+
 ## กฎเนื้อหา (อย. 2569) อ่านก่อนแก้ข้อความ
 - หน้าสินค้า หน้าแรก title meta alt และ schema **ห้าม** มีคำว่า ลดไขมัน / คอเลสเตอรอล / ความดัน / บำรุงหัวใจ / ป้องกันโรค / รักษา
 - ปริมาณที่ทานต้องตรงฉลาก ("วันละ 1 แคปซูล")
@@ -167,7 +173,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 ## แผนผัง URL
 / · /products/ · /products/beta-oil/ · /ingredients/ · /ingredients/{slug}/ · /articles/ · /articles/{slug}/ · /authors/{id}/ ·
 /reviews/ · /faq/ · /about/ · /certifications/ · /editorial-policy/ · /contact/ · /shipping/ · /returns/ · /privacy/ ·
-/cart/ (noindex) · /checkout/ (noindex) · /lab/3d/ (noindex หน้าทดสอบ)
+/cart/ (noindex) · /favorites/ (noindex) · /checkout/ (noindex) · /lab/3d/ (noindex หน้าทดสอบ)
 
 ## ยังไม่ได้ทำ
 - ตะกร้า/ชำระเงินจริง: ต้องเลือกระบบชำระเงิน + โฮสติ้ง แล้วเพิ่ม adapter และตั้ง `prerender = false` ให้หน้า cart/checkout

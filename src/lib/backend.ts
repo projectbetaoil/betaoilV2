@@ -1,6 +1,7 @@
 // ตัวเชื่อมฐานข้อมูล (Supabase) ฝั่งหน้าเว็บ: เรียกฟังก์ชันในฐานข้อมูล (RPC) ผ่าน fetch ล้วน ไม่ต้องโหลดไลบรารี
 // หน้าเว็บแตะตารางตรงๆ ไม่ได้ ทุกอย่างผ่านฟังก์ชันที่ตรวจสิทธิ์ในฐานข้อมูล (ดู supabase/migrations/*_back_office.sql)
 import { backend } from '@/data/site';
+import type { OrderReview } from '@/lib/reviews';
 
 export class RpcError extends Error {
   constructor(public code: string, public status: number) { super(code); }
@@ -66,6 +67,7 @@ export type PublicOrder = {
   can_cancel?: boolean; can_refund?: boolean;
   courier_status?: CourierStatus | null; // จากขนส่ง (null = ยังไม่มีข้อมูล)
   auto_deliver_at?: string | null; // วันที่ระบบปิดเป็น "ได้รับแล้ว" ให้เอง (migration 20261222035602)
+  reviews?: OrderReview[]; // รีวิวของออเดอร์นี้ (migration 20261229035341) ไม่มีช่องนี้ = ฐานข้อมูลยังไม่เปิดรีวิว
   items: { sku: string; label: string; qty: number; line_total: number }[];
 };
 export type CourierStatus = 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered';

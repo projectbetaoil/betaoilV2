@@ -1,19 +1,28 @@
 ---
-// ปุ่ม "เลือกดู" บนหัวเว็บ (หน้าแรกเท่านั้น): บอกว่ากำลังดูส่วนไหน กดแล้วเห็นทุกส่วนของหน้าเรียงบนเส้นน้ำมัน เลือกไปได้เลย
-// อยู่ในหัวเว็บเดิม ไม่เพิ่มปุ่มลอยบังจอ · รายการส่วนแก้ที่ src/data/journey.ts
+// ปุ่ม "เลือกดู" บนหัวเว็บ (หน้าแรกเท่านั้น): บอกว่ากำลังดูส่วนไหน กดแล้วเห็น 6 เรื่องเดียวกับใต้ฉากเปิด เป็นรายการมีภาพ ชื่อ และคำอธิบายสั้น
+// อยู่ในหัวเว็บเดิม ไม่เพิ่มปุ่มลอยบังจอ · รายการแก้ที่ src/data/journey.ts
 import Icon from '@/components/ui/Icon.astro';
 import { stops } from '@/data/journey';
 import { useLang } from '@/i18n';
 const { t, en } = useLang(Astro);
-const list = stops.filter((s) => !(en && s.th));
+const list = stops.filter((s) => !(en ? s.th : s.en));
 ---
 <button type="button" class="hbtn jn-btn" data-jn-btn aria-expanded="false" aria-controls="jn-panel" aria-label={t('เลือกส่วนที่อยากดูในหน้านี้', 'Choose a part of this page')}>
   <Icon name="route" size={18} /><span data-jn-now>{t('เลือกดู', 'Explore')}</span><Icon name="chevron-down" size={16} />
 </button>
-<div class="jn-panel" id="jn-panel" data-jn-panel role="navigation" aria-label={t('ส่วนต่างๆ ของหน้านี้', 'Parts of this page')}>
-  <ol>
-    {list.map((s) => <li><a href={`#${s.at}`} data-jn={s.at} data-short={t(...(s.short ?? s.label))}>{t(...s.label)}</a></li>)}
-  </ol>
+<button type="button" class="hbtn jn-back" data-jn-back aria-label={t('กลับไปเลือกเรื่องอื่น', 'Back to choose another topic')}>
+  <Icon name="undo-2" size={18} /><span>{t(<>กลับ<i>ไปเลือก</i></>, <>Back<i> to topics</i></>)}</span>
+</button>
+<div class="jn-panel" id="jn-panel" data-jn-panel role="navigation" aria-label={t('เรื่องที่เลือกดูได้ในหน้านี้', 'Topics on this page')}>
+  <ul>
+    {list.map((s) => { const name = t(...s.name).replace('\n', ' '), src = `/images/design/journey/pic-${s.img}`; return (
+      <li><a href={`#${s.at}`} data-jn={s.at} data-short={name}>
+        <picture><source type="image/avif" srcset={`${src}.avif`} /><img src={`${src}.webp`} alt="" width="264" height="176" loading="lazy" decoding="async" /></picture>
+        <span><b>{name}</b><small>{t(...s.sub)}</small></span>
+        <Icon name="chevron-right" size={20} />
+      </a></li>
+    ); })}
+  </ul>
 </div>
 <script>
   import { initJourney } from '@/lib/journey';
@@ -25,25 +34,41 @@ const list = stops.filter((s) => !(en && s.th));
   .jn-btn :global(svg) { flex: none; color: var(--color-oil); }
   .jn-btn :global(svg:last-child) { transition: rotate .2s; }
   :global(.jn-open) .jn-btn :global(svg:last-child) { rotate: 180deg; }
-  .jn-panel { position: absolute; top: 100%; right: max(20px, calc((100vw - 1240px) / 2 + 20px)); width: 320px; max-height: calc(100svh - var(--hdr, 115px) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 10px 20px 12px; background: #fff; border-radius: 0 0 18px 18px; box-shadow: 0 16px 32px rgb(60 40 10 / .16); display: none; }
+  /* ปุ่มกลับมาแทนปุ่มเลือกดูในที่เดิม สีเข้มให้เห็นชัดว่าเพิ่งเปลี่ยน */
+  .jn-back { display: none; border: 0; background: var(--color-ink); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .jn-back i { font-style: normal; }
+  .jn-back :global(svg) { flex: none; color: #f3cf7a; }
+  :global(.jn-away) .jn-back { display: inline-flex; }
+  :global(.jn-away) .jn-btn { display: none; }
+  .jn-panel { position: absolute; top: 100%; right: max(20px, calc((100vw - 1240px) / 2 + 20px)); width: 400px; max-height: calc(100svh - var(--hdr, 115px) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px 12px; background: #fff; border-radius: 0 0 18px 18px; box-shadow: 0 16px 32px rgb(60 40 10 / .16); display: none; }
   :global(.jn-open) .jn-panel { display: block; }
-  ol { list-style: none; margin: 0; padding: 0; }
-  li { position: relative; }
-  /* เส้นน้ำมันสีทองร้อยทุกจุด จากจุดแรกถึงจุดสุดท้าย */
-  li::before { content: ''; position: absolute; left: 9px; top: 0; bottom: 0; width: 3px; background: var(--color-accent-2); }
-  li:first-child::before { top: 50%; border-radius: 3px 3px 0 0; }
-  li:last-child::before { bottom: 50%; border-radius: 0 0 3px 3px; }
-  a { position: relative; display: flex; align-items: center; min-height: 46px; padding-left: 38px; font-size: 18px; line-height: 1.4; color: #333; text-decoration: none; }
-  a::before { content: ''; position: absolute; left: 4px; top: 50%; width: 13px; height: 13px; translate: 0 -50%; box-sizing: border-box; border: 3px solid var(--color-accent); border-radius: 50%; background: #fff; }
-  a:hover { color: var(--color-oil); }
-  a[aria-current] { font-weight: 700; color: var(--color-ink); }
-  a[aria-current]::before { left: 0; width: 21px; height: 21px; border-color: #fff; background: #d99a1c; box-shadow: 0 0 0 2px #d99a1c; }
-  a:focus-visible { outline: 3px solid var(--color-ink); outline-offset: -3px; border-radius: 10px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li + li { border-top: 1px solid #f0e9da; }
+  .jn-panel a { display: flex; align-items: center; gap: 14px; padding: 7px 8px; border-radius: 12px; color: var(--color-ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .jn-panel img { display: block; width: 78px; height: 52px; flex: none; }
+  .jn-panel a span { flex: 1; min-width: 0; }
+  .jn-panel b { display: block; font-size: 19px; line-height: 1.35; }
+  .jn-panel small { display: block; font-size: 14px; line-height: 1.4; color: #6f6153; }
+  .jn-panel a > :global(svg) { flex: none; color: #b57a12; }
+  /* เรื่องที่กำลังดูอยู่ */
+  .jn-panel a[aria-current] { background: var(--color-cream); }
+  .jn-panel a[aria-current] img, .jn-panel a:hover img { mix-blend-mode: multiply; }
+  .jn-panel a:active { background: var(--color-cream); }
+  @media (hover: hover) { .jn-panel a:hover { background: var(--color-cream); } }
+  .jn-panel a:focus-visible { outline: 3px solid var(--color-ink); outline-offset: -3px; }
   @media (max-width: 719px) {
+    .jn-back { min-height: 40px; padding: 0 13px; border-radius: 99px; }
+    :global(.top:has([data-orders-link]:not([hidden]))) .jn-back i { display: none; }
     .jn-btn { min-height: 40px; padding: 0 10px; border-radius: 99px; gap: 5px; }
-    .jn-panel { left: 0; right: 0; width: auto; padding: 8px var(--space-page) 12px; border-radius: 0; max-height: calc(100svh - 56px); }
+    .jn-panel { left: 0; right: 0; width: auto; padding: 6px 10px 12px; border-radius: 0; max-height: calc(100svh - 56px); }
   }
-  @media (max-width: 374px) { .jn-btn { padding: 0 8px; } .jn-btn :global(svg:last-child) { display: none; } }
+  /* มีปุ่มคำสั่งซื้อด้วย: ตัดลูกศรท้ายปุ่ม ให้คำว่าเลือกดูแสดงเต็ม · อังกฤษคำยาวกว่า */
+  @media (max-width: 430px) {
+    :global(.top:has([data-orders-link]:not([hidden]))) .jn-btn { padding: 0 8px; }
+    :global(.top:has([data-orders-link]:not([hidden]))) .jn-btn :global(svg:last-child) { display: none; }
+    :global(:lang(en)) .jn-back i { display: none; }
+  }
+  @media (max-width: 374px) { .jn-back i { display: none; } .jn-btn { padding: 0 8px; } .jn-btn :global(svg:last-child) { display: none; } }
   :global(.jn-veil) { position: fixed; inset: 0; z-index: 9; background: var(--cv, #faf6ea); pointer-events: none; }
   :global(main > :focus:not(:focus-visible)) { outline: none; }
 </style>
