@@ -305,7 +305,7 @@ const live = shop.recordOrders;
     if (push) history.pushState(null, '', lp(o ? `/orders/?id=${o.id}` : '/orders/'));
     q('[data-o-list]').hidden = !!o; q('[data-o-detail]').hidden = !o;
     if (o) { drawDetail(o); scrollTo({ top: 0 }); q('[data-o-detail]').focus({ preventScroll: true }); }
-    else { cur = null; drawList(); }
+    else { cur = null; drawList(); dispatchEvent(new CustomEvent('order:show', { detail: null })); }
   };
   const fromUrl = () => { const id = new URLSearchParams(location.search).get('id'); show(id && ID_RE.test(id) ? id : null); };
 

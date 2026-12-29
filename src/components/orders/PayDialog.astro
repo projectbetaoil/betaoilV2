@@ -45,10 +45,21 @@ const { t } = useLang(Astro);
     /** ปุ่มใน popup → ปุ่มจริงในกล่องเดิม */
     const PAIRS = (['go', 'said', 'alt'] as const).map((k) => [q<HTMLButtonElement>(`[data-pd-${k}]`), real<HTMLButtonElement | HTMLAnchorElement>(`[data-cpay-${k}]`)] as const);
     const now = () => `${box.dataset.order ?? ''}|${box.dataset.state ?? ''}`;
-    const shown = (e: HTMLElement) => e.getClientRects().length > 0;
+    const shown = (e: HTMLElement) => e.getClientRects().length > 0 && e.style.visibility !== 'hidden';
     const locked = (e: HTMLElement) => e instanceof HTMLButtonElement && e.disabled;
     const put = (e: HTMLElement, text: string) => { e.hidden = !text; if (e.textContent !== text) e.textContent = text; };
     let drawn = now(); // ออเดอร์และสถานะที่ลูกค้าเห็นอยู่บน popup
+    const close = q('[data-pd-x]');
+    let parked = false; // โฟกัสถูกย้ายมาพักที่ปุ่มปิดระหว่างปุ่มอื่นใช้ไม่ได้
+    /** ปุ่มที่โฟกัสอยู่ถูกล็อกหรือหายไป คนใช้คีย์บอร์ดต้องไม่หลุดออกจาก popup */
+    const keepFocus = () => {
+      const at = document.activeElement as HTMLElement | null;
+      const usable = (e: HTMLElement) => shown(e) && !locked(e);
+      if (!dlg.open || !(at === document.body || !at || dlg.contains(at) && !usable(at) || parked && at === close)) return;
+      const next = [...PAIRS.slice(0, 2).map(([mine]) => mine), done].find(usable) ?? close;
+      parked = next === close;
+      if (next !== at) next.focus();
+    };
 
     const draw = () => {
       const { order: on, state, fail } = box.dataset;
@@ -63,13 +74,14 @@ const { t } = useLang(Astro);
       put(no, paid ? tx(`คำสั่งซื้อ ${id}`, `Order ${id}`) : '');
       put(sub, off ? tx('ตอนนี้จ่ายออนไลน์ไม่ได้ ทักร้านทาง LINE ได้เลย', 'Online payment is not available right now. Please message the store on LINE.') : real('[data-cpay-s]').textContent!);
       for (const [mine, theirs] of PAIRS) {
-        put(mine, off || !shown(theirs) ? '' : theirs.textContent!.trim());
+        put(mine, off || !theirs.getClientRects().length ? '' : theirs.textContent!.trim()); mine.style.visibility = theirs.style.visibility;
         if (mine.matches('.btn')) mine.classList.toggle('told', !theirs.matches('.btn'));
         mine.disabled = locked(theirs);
       }
       const m = real('[data-cpay-m]');
       put(msg, off ? '' : m.textContent!); msg.classList.toggle('bad', m.classList.contains('bad'));
       done.hidden = !paid; line.hidden = paid || state === 'ready' && !off;
+      keepFocus();
     };
 
     line.href = lineUrl(order ? tx(`สอบถามการชำระเงิน คำสั่งซื้อ ${id}`, `Question about payment for order ${id}`) : undefined);

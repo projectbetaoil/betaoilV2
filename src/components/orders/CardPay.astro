@@ -36,7 +36,7 @@ import Icon from '@/components/ui/Icon.astro';
     let sent = false; // เคยได้ลิงก์แล้ว: อาจจ่ายไปแล้ว ให้กดบอกได้แม้ลิงก์หมดอายุ
     let asked = 0, drawn = 0; // ลำดับคำถาม / คำถามล่าสุดที่วาดแล้ว
     let busy = false;
-    let gen = 0; // เลขรุ่น: เพิ่มเมื่อออกจากหน้าและเมื่อกลับมา คำตอบของรุ่นเก่าทิ้งทั้งหมด
+    let gen = 0; // เลขรุ่น: เพิ่มเมื่อออกจากหน้า กลับมา หรือเปลี่ยนออเดอร์ คำตอบของรุ่นเก่าทิ้งทั้งหมด
     let fail = ''; // เซิร์ฟเวอร์ตอบว่าทำไม่ได้: busy | off | not_found
     let link = ''; // ลิงก์ที่ได้มาแล้วของออเดอร์นี้
     let freshAt = 0, linkTimer = 0; // คำตอบล่าสุดคือ "รอผล" ตั้งแต่เมื่อไร (0 = ไม่ใช่): ลิงก์สำรองขึ้นได้เฉพาะช่วงนี้
@@ -70,8 +70,9 @@ import Icon from '@/components/ui/Icon.astro';
     const paint = () => {
       const txt = state && TEXT[state];
       mark('order', state || fail ? cur?.id : ''); mark('state', state); mark('fail', fail);
-      const open = state === 'waiting' && !!link && fresh();
-      alt.hidden = !open; if (open) alt.href = link; else alt.removeAttribute('href');
+      // ลิงก์สำรองล็อกพร้อมปุ่มจ่าย · ระหว่างถามผลซ่อนแต่คงที่ว่างไว้ ปุ่มอื่นจะได้ไม่ขยับใต้นิ้ว
+      const open = state === 'waiting' && !!link && !busy && fresh();
+      alt.hidden = state !== 'waiting' || !link; alt.style.visibility = open ? '' : 'hidden'; if (open) alt.href = link; else alt.removeAttribute('href');
       root.hidden = !txt;
       if (!txt) return;
       const sentOut = state === 'paid' && (cur!.status === 'shipped' || cur!.status === 'delivered'); // ส่งของแล้ว ไม่บอกว่าจะเตรียมสินค้า
@@ -99,20 +100,20 @@ import Icon from '@/components/ui/Icon.astro';
     const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
       const o = cur!;
       const n = ++asked, g = gen;
+      if (freshAt) { setLink(false); draw(); } // กำลังถาม = ยังไม่รู้ว่าจ่ายไปแล้วหรือยัง ลิงก์สำรองต้องหายก่อน
       let a: PayAnswer;
       try { a = await cardPay(o.id, o.token!, what); }
       catch (e) {
         if (g !== gen) throw e;
-        if (cur?.id === o.id) setLink(false);
         const live = (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed');
-        if (cur?.id === o.id && n >= drawn && live && (state === null || state === 'ready' || state === 'waiting' || state === 'again')) { drawn = n; set('unknown'); }
+        if (n >= drawn && live && (state === null || state === 'ready' || state === 'waiting' || state === 'again')) { drawn = n; set('unknown'); }
         throw e;
       }
-      if (g !== gen || cur?.id !== o.id) return null;
+      if (g !== gen || !cur) return null;
       if (n < drawn) return null; // คำตอบของคำถามที่ถามก่อน: ไม่ทับผลที่ใหม่กว่า
       drawn = n;
       fail = a.error ?? '';
-      setLink(a.error === undefined && a.state === 'waiting');
+      setLink(n === asked && a.error === undefined && a.state === 'waiting'); // มีคำถามใหม่กว่าค้างอยู่ = รอคำตอบนั้น
       if (a.error === undefined) {
         if (a.url) link = a.url;
         sent = a.sent; set(a.state);
@@ -186,7 +187,8 @@ import Icon from '@/components/ui/Icon.astro';
     said.addEventListener('click', () => run(async () => { await ask('said'); }));
     alt.addEventListener('click', (e) => { if (!fresh()) { e.preventDefault(); draw(); } }); // เครื่องพักจอไว้ ตัวจับเวลายังไม่ทันซ่อน
     const now = () => { if (ASKING.includes(state) && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } };
-    document.addEventListener('visibilitychange', now);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && freshAt) { setLink(false); draw(); } now(); });
+    addEventListener('focus', () => { if (freshAt) now(); }); // กลับจากหน้าต่างเล็กบนคอม: หน้านี้ไม่เคยถูกซ่อน จึงไม่มี visibilitychange
     addEventListener('online', now);
     addEventListener('offline', () => { setLink(false); draw(); });
     // ออกจากหน้า (ไป Payso ในหน้าเดิม) แล้วย้อนกลับ เบราว์เซอร์อาจคืนหน้าเดิมทั้งหน้า: ปุ่มจ่ายต้องหายจนกว่าจะรู้ผลใหม่ · แค่สลับแท็บไม่นับ
@@ -196,18 +198,19 @@ import Icon from '@/components/ui/Icon.astro';
       draw();
     };
     const refresh = () => {
-      const o = cur!, g = gen;
-      ask('status').catch(() => { /* ask() ตั้งเป็น "กำลังเช็กผล" แล้ว plan() ถามใหม่ */ }).finally(() => { if (g === gen && cur?.id === o.id) { draw(); plan(); } });
+      const g = gen;
+      ask('status').catch(() => { /* ask() ตั้งเป็น "กำลังเช็กผล" แล้ว plan() ถามใหม่ */ }).finally(() => { if (g === gen) { draw(); plan(); } });
     };
     addEventListener('pagehide', renew);
     addEventListener('pageshow', (e) => { if (!e.persisted) return; renew(); if (cur?.pay === 'card' && cur.token) refresh(); });
 
     addEventListener('order:show', (e) => {
-      const o = (e as CustomEvent<Order>).detail;
-      const same = cur?.id === o.id && (cur.payStatus ?? 'unpaid') === (o.payStatus ?? 'unpaid') && cur.status === o.status;
-      const other = cur?.id !== o.id;
-      if (other) { state = null; sent = false; again = 0; fail = link = ''; setLink(false); say(); }
+      const o = (e as CustomEvent<Order | null>).detail; // null = กลับไปหน้ารวม เลิกถามผล
+      const same = !!o && cur?.id === o.id && (cur.payStatus ?? 'unpaid') === (o.payStatus ?? 'unpaid') && cur.status === o.status;
+      const other = cur?.id !== o?.id;
+      if (other) { gen++; clearTimeout(timer); state = null; sent = busy = false; again = 0; fail = link = ''; setLink(false); say(); }
       cur = o;
+      if (!o) { draw(); return; }
       if (o.pay !== 'card' || !o.token) { clearTimeout(timer); state = null; draw(); return; }
       if (other) draw(); // ปุ่มของออเดอร์ก่อนหน้าต้องหายก่อนได้คำตอบ
       if (same) return;

@@ -40,7 +40,7 @@ after(async () => { await browser?.close(); server?.close(); });
 const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
 const order = (id = NO, more = {}) => ({ id, at: Date.now(), items: [], total: 1790, totalText: '฿1,790', pay: 'card', province: 'กรุงเทพมหานคร', status: 'placed', token: TOKEN, ...more });
 
-/** ร้านจำลอง: ออเดอร์เดียวมีลิงก์ได้ใบเดียว · s.hold(do) = ค้างคำตอบถัดไปของคำถามนั้นไว้จนเรียกฟังก์ชันที่ได้คืน */
+/** ร้านจำลอง: ออเดอร์เดียวมีลิงก์ได้ใบเดียว · s.hold(do) = ค้างคำตอบถัดไปของคำถามนั้นไว้จนเรียก release() · release('net') = เน็ตหลุดแทนคำตอบ */
 async function shop(t, { device = PHONE, ua, init, initArg, state = 'ready', orders = [order()], use = browser } = {}) {
   const ctx = await use.newContext({ ...device, locale: 'th-TH', ...(ua && { userAgent: ua }) });
   ctx.setDefaultTimeout(6000);
@@ -70,7 +70,7 @@ async function shop(t, { device = PHONE, ua, init, initArg, state = 'ready', ord
       return { ...v, sent: true, state: 'waiting', url: `${PAYSO}link-${s.links}` };
     };
     const i = s.holds.findIndex((h) => h.what === what);
-    if (i >= 0) { const [h] = s.holds.splice(i, 1); const a = answer(); h.seen(); await h.until; return json(r, a).catch(() => {}); }
+    if (i >= 0) { const [h] = s.holds.splice(i, 1); const a = answer(); h.seen(); const how = await h.until; return how === 'net' ? r.abort().catch(() => {}) : json(r, a).catch(() => {}); }
     if (s.down === 'net') return r.abort();
     if (s.down) return json(r, {}, 500);
     return json(r, answer());
@@ -230,12 +230,62 @@ test('5. ลิงก์สำรอง: มีเฉพาะตอนคำต
 test('5. ลิงก์สำรอง: คำตอบเก่าเกิน 20 วินาทีแล้วหาย · เปลี่ยนออเดอร์แล้วหาย', async (t) => {
   const { s, ctx, page, go, alt, boxAlt, x } = await shop(t, { orders: [order(), order(NO2)] });
   await page.clock.install(); await visit(page); await go.waitFor(); await (await pays(ctx, go)).close(); await alt.waitFor();
-  const stuck = s.hold('status'); await poll(page); await stuck.arrived; await page.clock.runFor(19000); await alt.waitFor();
+  await poll(page); await alt.waitFor(); await page.evaluate(() => Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })); // หยุดถามผลเอง
+  await page.clock.runFor(19000); await alt.waitFor();
   await page.clock.runFor(2000); await gone(alt); assert.equal(await boxAlt.getAttribute('href'), null);
-  stuck.release(); await alt.waitFor(); await x.click();
+  await page.evaluate(() => { delete document.visibilityState; }); await poll(page); await alt.waitFor(); await x.click();
   const next = s.hold('status');
   await page.evaluate((id) => { history.pushState(null, '', `/orders/?id=${id}`); dispatchEvent(new PopStateEvent('popstate')); }, NO2);
   await next.arrived; assert.equal(await boxAlt.getAttribute('href'), null); next.release();
+});
+
+/** ออเดอร์ที่ได้ลิงก์แล้ว รอผลอยู่ และลิงก์สำรองขึ้นแล้ว */
+async function waiting(t, o) {
+  const a = await shop(t, o); await visit(a.page); await a.go.waitFor(); await (await pays(a.ctx, a.go)).close(); await poll(a.page); await a.alt.waitFor();
+  a.noLink = async (why) => { for (const e of [a.alt, a.boxAlt]) assert.equal(await e.isVisible(), false, why); assert.equal(await a.boxAlt.getAttribute('href'), null, why); };
+  return a;
+}
+
+test('5. ลิงก์สำรอง: กลับจากแท็บหรือหน้าต่างจ่ายเงิน หายทันทีระหว่างถามผล ขึ้นใหม่เมื่อยังรอผล ไม่ขึ้นเมื่อจ่ายแล้ว', async (t) => {
+  for (const [target, event] of [['document', 'visibilitychange'], ['window', 'focus']]) {
+    const { s, page, alt, h, noLink } = await waiting(t);
+    const back = () => page.evaluate(([w, e]) => window[w].dispatchEvent(new Event(e)), [target, event]);
+    let held = s.hold('status'); await back(); await held.arrived; await noLink(event); held.release(); await alt.waitFor();
+    s.state = 'paid'; held = s.hold('status'); await back(); await held.arrived; await noLink(event); held.release(); await has(h, 'ได้รับเงินแล้ว'); await noLink('paid');
+  }
+});
+
+test('5. ลิงก์สำรอง: ใช้ไม่ได้ระหว่างแจ้งร้านว่าจ่ายแล้ว และระหว่างขอลิงก์', async (t) => {
+  const { s, page, alt, go, said, h, noLink, ctx } = await waiting(t);
+  let held = s.hold('card'); const opening = ctx.waitForEvent('page'); await go.click(); await held.arrived; await noLink('card'); held.release(); await (await opening).waitForURL(`${PAYSO}link-1`); await alt.waitFor();
+  held = s.hold('said'); await said.click(); await held.arrived; await noLink('said'); held.release(); await has(h, 'ร้านกำลังเช็ก'); await noLink('checking'); assert.match(page.url(), /orders/);
+});
+
+test('5. ลิงก์สำรอง: error ของคำถามเก่าไม่ล้างลิงก์ของคำตอบที่ใหม่กว่า · ยังมีคำถามค้างอยู่ = ยังไม่ขึ้น', async (t) => {
+  const { s, page, alt, h, noLink } = await waiting(t);
+  const old = s.hold('status'); await poll(page); await old.arrived; await poll(page); await alt.waitFor();
+  old.release('net'); await page.waitForTimeout(300); assert.equal(await alt.isVisible(), true); await has(h, 'รอผลการชำระเงิน');
+  const one = s.hold('status'), two = s.hold('status'); await poll(page); await one.arrived; await poll(page); await two.arrived;
+  one.release(); await page.waitForTimeout(300); await noLink('the newest question is still open'); two.release(); await alt.waitFor();
+});
+
+test('ออกจากหน้าออเดอร์ไปหน้ารวม: หยุดถามผล · กลับมาเปิดออเดอร์เดิมแล้วถามใหม่', async (t) => {
+  for (const how of ['link', 'popstate']) {
+    const a = await shop(t, { state: 'waiting' }); await a.page.clock.install(); await visit(a.page, { pay: '' }); await has(a.boxH, 'รอผลการชำระเงิน');
+    if (how === 'link') await a.page.locator('[data-o-back]').click(); else await a.page.evaluate(() => { history.pushState(null, '', '/orders/'); dispatchEvent(new PopStateEvent('popstate')); });
+    await a.page.locator('[data-o-list]').waitFor(); const n = a.s.asks.length;
+    for (let i = 0; i < 4; i++) { await a.page.clock.runFor(16000); await poll(a.page); await a.page.waitForTimeout(50); }
+    assert.equal(a.s.asks.length, n, how); assert.equal(await a.box.getAttribute('data-order'), null);
+    await a.page.locator(`a[data-id="${NO}"]`).click(); await has(a.boxH, 'รอผลการชำระเงิน'); assert.ok(a.s.asks.length > n);
+  }
+});
+
+test('เปลี่ยนออเดอร์ระหว่างขอลิงก์: คำขอเก่าไม่ล็อกปุ่มและไม่ขึ้นข้อความบนออเดอร์ใหม่', async (t) => {
+  const { s, page, boxGo, box } = await shop(t, { ua: UA.LINE, orders: [order(), order(NO2)] });
+  await visit(page, { pay: '' }); await boxGo.waitFor(); const old = s.hold('card'); await boxGo.click(); await old.arrived; s.state = 'ready';
+  await page.evaluate((id) => { history.pushState(null, '', `/orders/?id=${id}`); dispatchEvent(new PopStateEvent('popstate')); }, NO2);
+  await page.waitForFunction((id) => document.querySelector('[data-cpay]').dataset.order === id, NO2); assert.equal(await boxGo.isEnabled(), true);
+  old.release('net'); await page.waitForTimeout(300); assert.equal(await page.locator('[data-cpay-m]').textContent(), ''); assert.equal(await box.getAttribute('data-state'), 'ready');
 });
 
 test('6. รีเฟรชระหว่างขอลิงก์: ถามผลก่อนแล้วได้ใบเดิม · กดรัว 5 ครั้งขอครั้งเดียว', async (t) => {
@@ -316,12 +366,12 @@ test('9. ข้อมูลบนกล่องเดิมไม่ตรง�
   for (const [key, value] of [['order', NO2], ['state', 'paid']]) for (const b of ['go', 'said', 'alt', 'line']) {
     const all = await shop(t); const { s, ctx, page, dlg, go, box } = all;
     await visit(page); await go.waitFor(); await (await pays(ctx, go)).close(); await all.alt.waitFor();
-    const quiet = s.hold('status'); // หยุดการถามผลเอง ให้นับได้เฉพาะคำขอจากการแตะ
-    await poll(page); await quiet.arrived; const n = s.asks.length, opened = s.opened;
+    await poll(page); await all.alt.waitFor(); // เพิ่งถามผล รอบถัดไปอีก 5 วินาที: คำขอที่นับได้มาจากการแตะเท่านั้น
+    const n = s.asks.length, opened = s.opened;
     await box.evaluate((e, [k, v]) => { e.dataset[k] = v; }, [key, value]);
     await all[b].click(); await gone(dlg); await page.waitForTimeout(150);
     assert.equal(s.asks.length, n, `${b} ${key}`); assert.equal(s.opened, opened); assert.equal(ctx.pages().length, 1); assert.equal(await box.isVisible(), true);
-    assert.equal(await page.evaluate(() => document.activeElement?.matches('[data-cpay]')), true, 'focus goes to the box'); quiet.release();
+    assert.equal(await page.evaluate(() => document.activeElement?.matches('[data-cpay]')), true, 'focus goes to the box');
   }
 });
 
@@ -395,4 +445,14 @@ test('11. ใช้คีย์บอร์ดล้วน: Tab ถึงปุ�
   assert.equal(await at(), true); const [tab] = await Promise.all([ctx.waitForEvent('page'), page.keyboard.press('Enter')]); await tab.waitForURL(`${PAYSO}link-1`); await tab.close();
   await page.bringToFront(); await page.keyboard.press('Escape'); await gone(dlg);
   await page.waitForFunction(() => document.activeElement?.matches('[data-cpay]'));
+});
+
+test('11. ปุ่มที่โฟกัสอยู่ถูกล็อกหรือหายไป: โฟกัสย้ายไปปุ่มที่ใช้ได้ใน popup และกลับมาปุ่มหลักเมื่อปลดล็อก', async (t) => {
+  const { s, ctx, page, go, said } = await shop(t, { device: PC }); await visit(page); await go.waitFor();
+  const on = (name) => page.waitForFunction((n) => { const e = document.activeElement; return e?.closest('[data-pd]') && e.hasAttribute(`data-pd-${n}`) && !e.disabled && e.getClientRects().length > 0; }, name);
+  await go.focus(); let held = s.hold('card'); const opening = ctx.waitForEvent('page'); await page.keyboard.press('Enter'); await held.arrived; await on('x');
+  held.release(); await (await opening).close(); await on('go');
+  s.state = 'unknown'; await poll(page); await on('x'); s.state = 'waiting'; await poll(page); await on('go');
+  await said.focus(); await poll(page); await page.waitForTimeout(200); await on('said');
+  s.state = 'paid'; await poll(page); await on('done');
 });
