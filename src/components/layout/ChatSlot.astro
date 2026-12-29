@@ -186,5 +186,7 @@ const greet = bot ? chat.greet : chat.greetLine;
 
   @media (max-width: 899px) { .chat-fab { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); } }
   @media (min-width: 900px) { .chat-fab { right: 24px; bottom: 24px; } }
+  /* หน้าสินค้าบนจอคอมที่แคบกว่า 1440px: คอลัมน์ราคาชิดขอบขวา ย้ายไอคอนไปซ้าย (ใต้ภาพสินค้า) ไม่ให้ทับราคา */
+  @media (min-width: 960px) and (max-width: 1439px) { :global(body:has(.ph-bar)) .chat-fab { right: auto; left: 24px; align-items: flex-start; } }
   @media (prefers-reduced-motion: reduce) { .chat-fab, .chat-card, .chat-btn, .lbl { transition: none !important; } .chat-btn:active { transform: none; } .chat-fab.ping .ava::after { animation: none; } }
 </style>

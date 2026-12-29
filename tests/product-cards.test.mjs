@@ -125,16 +125,20 @@ test('คอม: เห็นครบทุกชุดเป็นรายก
   assert.equal(await page.locator('[data-p-qty]').innerText(), '1');
 });
 
-test('คอม: เปลี่ยนชุดแล้วจำนวนเริ่มใหม่ที่ 1 กดหัวใจไม่เปลี่ยนชุดที่เลือก และใช้คีย์บอร์ดเลือกได้', async (t) => {
+test('คอม: เปลี่ยนชุดแล้วจำนวนเริ่มใหม่ที่ 1 หัวใจอันเดียวเก็บชุดที่เลือก และใช้คีย์บอร์ดเลือกได้', async (t) => {
   const page = await open(t, '/products/beta-oil/', DESK);
   await page.locator('[data-step="1"]').click();
-  await page.locator('[data-card][data-boxes="8"] [data-fav]').click();
-  assert.equal(await boxesOn(page), '1');
+  assert.equal(await page.locator('[data-pack-cards] [data-fav]:visible').count(), 0); // ไม่มีหัวใจซ้ำทุกแถว
   await page.locator('[data-card][data-boxes="8"] [data-pick]').focus();
   await page.keyboard.press('Enter');
   await waitBoxes(page, 8);
   assert.equal(await page.locator('[data-p-qty]').innerText(), '1');
+  const fav = page.locator('[data-panel-fav]');
+  await fav.click();
+  assert.equal(await fav.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('betaoil-fav-sets'))), ['beta-oil:8']);
   await page.locator('[data-card][data-boxes="1"] [data-pick]').click();
+  assert.equal(await fav.getAttribute('aria-pressed'), 'false');
   assert.equal(await page.locator('[data-p-qty]').innerText(), '1');
 });
 

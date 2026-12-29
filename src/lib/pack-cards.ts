@@ -4,9 +4,9 @@ import { addToCart, cartFull } from '@/lib/cart-add';
 import { favs, addFav, removeFav, onFavs } from '@/lib/favs';
 import { track, itemOf } from '@/lib/track';
 
-type Options = { location: string; defer?: boolean; onChange?: (i: number, card: HTMLElement) => void; onQty?: (card: HTMLElement, qty: number, max: number) => void };
+type Options = { location: string; defer?: boolean; onChange?: (i: number, card: HTMLElement) => void; onState?: (card: HTMLElement, qty: number, max: number) => void };
 
-export function initPackCards(f: HTMLElement, { location: where, defer, onChange, onQty }: Options) {
+export function initPackCards(f: HTMLElement, { location: where, defer, onChange, onState }: Options) {
   const max = Number(f.dataset.max) || 20;
   const unit = f.dataset.unit || 'กล่อง';
   const isEn = document.documentElement.lang.startsWith('en');
@@ -24,9 +24,9 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
   // แจ้งหน้าที่เรียกใช้เมื่อหยุดปัดแล้ว ปัดผ่านหลายใบจึงแจ้งครั้งเดียว · flush = แจ้งทันที (ก่อนใส่ตะกร้า)
   const flush = () => { clearTimeout(wait); if (told !== cur) { told = cur; onChange?.(cur, cards[cur]); } };
 
-  // จำนวนของใบที่เลือกอยู่ (แผงสั่งซื้อบนคอมใช้แสดงจำนวนและยอดรวม)
+  // จำนวน ยอดรวม หรือหัวใจของใบที่เลือกอยู่เปลี่ยน (แผงสั่งซื้อบนคอมแสดงตาม)
   const qtyOf = (i: number) => Number(cards[i].querySelector('output')!.value) || 1;
-  const tell = () => onQty?.(cards[cur], qtyOf(cur), max);
+  const tell = () => onState?.(cards[cur], qtyOf(cur), max);
 
   const mark = (i: number) => {
     cur = i;
@@ -64,7 +64,6 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
   // แตะการ์ดใบข้างที่โผล่มาครึ่งใบ = เลื่อนมาตรงกลางก่อน ไม่ใส่ตะกร้าโดยไม่ตั้งใจ (คีย์บอร์ดและโปรแกรมอ่านจอ detail = 0 กดปุ่มได้ทันที)
   row.addEventListener('click', (e) => {
     const i = cards.findIndex((c) => c.contains(e.target as Node));
-    if (!('wide' in f.dataset) && wide.matches && (e.target as Element).closest('[data-fav]')) return; // รายการ: กดหัวใจ ไม่เปลี่ยนชุดที่เลือก
     // คอม: กดตรงไหนของการ์ดก็เลือกใบนั้น (กรอบทองย้ายตาม) ปุ่มในการ์ดยังทำงานตามปกติ
     if (wide.matches) { if (i >= 0 && i !== cur) { mark(i); picked(); } return; }
     if (!e.detail) return;
@@ -76,7 +75,7 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
   }, true);
 
   // หัวใจ: เก็บที่ src/lib/favs.ts ดูรายการได้ที่ /favorites/
-  const paintFavs = () => { const l = favs(); cards.forEach((c) => c.querySelector('[data-fav]')!.setAttribute('aria-pressed', String(l.includes(c.dataset.sku!)))); };
+  const paintFavs = () => { const l = favs(); cards.forEach((c) => c.querySelector('[data-fav]')!.setAttribute('aria-pressed', String(l.includes(c.dataset.sku!)))); tell(); };
   paintFavs(); onFavs(paintFavs);
   const paints: ((n: number) => void)[] = [], adds: (() => void)[] = [];
   cards.forEach((c, i) => {
