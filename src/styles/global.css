@@ -81,8 +81,10 @@ header.site .nav-lang, header.site .nav-acct, header.site .nav-ord { display: no
 .btn.line { background: var(--color-line-btn); color: #fff; }
 .btn.ghost { border-color: currentColor; background: transparent; color: inherit; }
 /* ปุ่มแชตผู้ช่วยบนแถบซื้อ (เมื่อมีแชตบอต ดู src/data/site.ts → chat) */
-.btn.ask { gap: 8px; background: var(--color-cream); border-color: var(--color-accent); color: var(--color-ink); }
-.btn.ask svg { color: var(--color-oil); flex: none; }
+/* ปุ่มปรึกษา: เหลืองของกล่องและโลโก้ BetaOil ให้เห็นชัดข้างปุ่มซื้อสีดำ (ร้านขอ 29 ธ.ค. 2569) · ไม่ใช้เขียว เพราะเป็นสีปุ่ม LINE */
+.btn.ask { gap: 8px; background: #f6bd16; border-color: #f6bd16; color: var(--color-ink); font-weight: 700; }
+.btn.ask svg { flex: none; }
+@media (hover: hover) { .btn.ask:hover { background: #ffcb33; border-color: #ffcb33; } }
 .btn.ask .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: none; }
 
 .buybar { position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
