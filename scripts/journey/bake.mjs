@@ -14,7 +14,7 @@ const only = process.argv[2]?.split(',');
 const range = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
 const SETS = {
   hand: { times: range(0, 1, 21), q: 58 },                               // มือยกแคปซูล: lift 0-1
-  film: { times: [...range(2.6, 7, 80), ...range(7, 11.099, 73).slice(1)], q: 42 }, // ในลำคอ → หยดน้ำมัน (หยุดก่อน 11.1 เพราะหลังจากนั้นต้นฉบับย้ายหยดน้ำมันไปวาดในชุด blood)
+  film: { times: range(5.5, 11.099, 92), q: 42 }, // เม็ด → หยดน้ำมัน (หยุดก่อน 11.1 เพราะหลังจากนั้นต้นฉบับย้ายหยดน้ำมันไปวาดในชุด blood)
   'blood-wide': { times: range(11.1, 20, 104), q: 42, view: [1650, 600, 1] },
   'blood-tall': { times: range(11.1, 20, 104), q: 42, view: [390, 630, 2] },
 };
@@ -27,8 +27,9 @@ const src = (await readFile(new URL('source-v65.js', here), 'utf8')).replace(
     view(t){render(t)}
   };
 const reset=()=>`,
-).replace('function render(){', 'function render(fixed){').replace("t=track-1.6*S(1.43,3.94,track);", "t=typeof fixed==='number'?fixed:track-1.6*S(1.43,3.94,track);");
-if (!src.includes('window.bake') || !src.includes('function render(fixed)') || !src.includes('typeof fixed')) throw new Error('ต่อเข้ากับ source-v65.js ไม่ได้ โค้ดต้นฉบับเปลี่ยน');
+).replace('function render(){', 'function render(fixed){').replace('macro=S(5.8,7.01,t)', 'macro=1') // ตัดฉากลำคอออก (เจ้าของงานสั่ง 29 ธ.ค. 2569) เม็ดเริ่มบนพื้นหลังของฉากน้ำมันเลย
+  .replace("t=track-1.6*S(1.43,3.94,track);", "t=typeof fixed==='number'?fixed:track-1.6*S(1.43,3.94,track);");
+if (!src.includes('window.bake') || !src.includes('function render(fixed)') || !src.includes('typeof fixed') || !src.includes('macro=1')) throw new Error('ต่อเข้ากับ source-v65.js ไม่ได้ โค้ดต้นฉบับเปลี่ยน');
 
 const browser = await chromium.launch();
 await mkdir(out, { recursive: true });

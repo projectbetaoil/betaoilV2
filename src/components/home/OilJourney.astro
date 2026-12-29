@@ -20,12 +20,11 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
         <div class="oj-t oj-first"><h2 class="big">วันละ 1 เม็ด</h2><p class="mid">ก่อนนอนทุกวัน</p><p class="oj-water"><Icon name="glass-water" size={26} />{brief.water}</p><a href="/products/beta-oil/#how-to">ดูวิธีทาน</a></div>
         {/* คำของทีมงาน (28 ธ.ค. 2569) ใช้ตามนี้เท่านั้น ห้ามเติมว่าได้ผลอะไร */}
         <p class="oj-t oj-proof mid">พิสูจน์ผลลัพธ์<br /><span>ด้วยตัวคุณเอง</span></p>
-        <div class="oj-t oj-second"><p class="tag">ภาพจำลอง</p><p class="mid">ไหลผ่านลำคอ</p></div>
         <div class="oj-t oj-third"><p class="tag">ภาพจำลอง</p><p class="mid">จากแคปซูล<br />สู่น้ำมันสีทอง</p><p class="sub">ภาพเพื่อสื่อแนวคิด<br />ไม่แสดงกลไกจริงในร่างกาย</p></div>
       </div>
       <div class="oj-blood"><p class="mid">น้ำมันจากเบต้าออยล์<br />ไหลมากับเลือด</p><p class="sub">ภาพจำลองเพื่อสื่อแนวคิด<br />ไม่แสดงกลไกจริงหรือยืนยันผลการรักษา</p></div>
       <div class="oj-hint" aria-hidden="true">เลื่อนลงเพื่อดูภาพจำลอง ↓</div>
-      <div class="oj-nav" role="group" aria-label="ข้ามไปช่วงของฉาก"><button type="button">วิธีทาน</button><button type="button">ผ่านลำคอ</button><button type="button">น้ำมันสีทอง</button><button type="button">หลอดเลือด</button></div>
+      <div class="oj-nav" role="group" aria-label="ข้ามไปช่วงของฉาก"><button type="button">วิธีทาน</button><button type="button">น้ำมันสีทอง</button><button type="button">หลอดเลือด</button></div>
       <div class="oj-meter"></div>
     </div>
   </div>
@@ -55,7 +54,9 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
   }
   section { background: #fff9ed; }
   .scrollable { height: calc(var(--len) * 1svh); }
-  .scrollable .journey-pin { position: sticky; top: var(--hdr,0px); height: calc(100svh - var(--hdr,0px) - 69px - env(safe-area-inset-bottom,0px)); min-height: 200px; }
+  .scrollable .journey-pin { position: sticky; top: var(--hdr,0px); height: calc(100lvh - var(--hdr,0px) - 69px - env(safe-area-inset-bottom,0px)); min-height: 200px;
+    /* มือถือ: แถบของเบราว์เซอร์หดแล้วจอสูงขึ้น ภาพจึงสูงเท่าจอตอนสูงสุดไว้เลย (ไม่เหลือช่องว่างเหนือปุ่มล่าง) ส่วนปุ่มและข้อความด้านล่างขยับตาม --bar */
+    --bar: calc(100lvh - 100dvh); }
   [data-oil-view] { position:absolute; inset:0; container-type:size; visibility:hidden; overflow:hidden; font-family:BetaOilDB65,sans-serif; font-synthesis:none; color:#38210f; }
   section:not(.ready) [data-oil-view] * { visibility:hidden !important; }
   .ready [data-oil-view] { visibility:visible; }
@@ -84,15 +85,15 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
   .oj-copy .oj-proof { font-size:clamp(32px,5vw,74px); line-height:1.18; background:radial-gradient(ellipse,#fffaf2e6 8%,transparent 72%); }
   .oj-proof span { color:#94651f; font-size:.87em; }
   .oj-proof::after { content:''; display:block; width:58px; height:2px; margin:14px auto; background:#c4984e; transform:scaleX(var(--line,0)); }
-  .oj-blood { position:absolute; inset:0; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:6cqh 12px max(72px,14cqh); text-align:center; color:#fff3de; text-shadow:0 2px 12px #260300; opacity:0; pointer-events:none; }
+  .oj-blood { position:absolute; inset:0; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:6cqh 12px calc(max(72px,14cqh) + var(--bar,0px)); text-align:center; color:#fff3de; text-shadow:0 2px 12px #260300; opacity:0; pointer-events:none; }
   .oj-blood .mid { font-size:clamp(30px,min(6vw,8cqh),74px); }
   .oj-blood .mid br { display:none; }
   .oj-blood .sub { color:#fff6e9; line-height:1.1; }
-  .oj-hint { position:absolute; left:50%; bottom:72px; transform:translateX(-50%); padding:2px 16px; border-radius:20px; background:#fffaf2d9; font-size:21px; line-height:1.4; white-space:nowrap; color:#583817; pointer-events:none; }
-  .oj-nav { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; padding:5px; border-radius:32px; background:#302011ef; white-space:nowrap; }
+  .oj-hint { position:absolute; left:50%; bottom:calc(72px + var(--bar,0px)); transform:translateX(-50%); padding:2px 16px; border-radius:20px; background:#fffaf2d9; font-size:21px; line-height:1.4; white-space:nowrap; color:#583817; pointer-events:none; }
+  .oj-nav { position:absolute; left:50%; bottom:calc(8px + var(--bar,0px)); transform:translateX(-50%); display:flex; padding:5px; border-radius:32px; background:#302011ef; white-space:nowrap; }
   button { cursor:pointer; padding:7px 15px; border:0; border-radius:30px; background:none; color:#fff; font:clamp(17px,2vw,23px)/1.4 BetaOilDB65,sans-serif; }
   button[aria-current=true] { color:#37210a; background:#f8dfad; }
-  .oj-meter { position:absolute; left:0; bottom:0; width:100%; height:3px; background:#b17e2e; transform:scaleX(0); transform-origin:left; }
+  .oj-meter { position:absolute; left:0; bottom:var(--bar,0px); width:100%; height:3px; background:#b17e2e; transform:scaleX(0); transform-origin:left; }
 
   /* แนวตั้ง: ข้อความอยู่บน ภาพอยู่ล่าง */
   @media (max-aspect-ratio: 1/1) {
@@ -113,7 +114,7 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
     .oj-proof::after { margin-top:6px; }
     .oj-blood .mid { font-size:clamp(29px,9vw,51px); }
     .oj-blood .mid br { display:block; }
-    .oj-hint { bottom:58px; font-size:19px; }
+    .oj-hint { bottom:calc(58px + var(--bar,0px)); font-size:19px; }
     button { padding:6px 12px; }
   }
   @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
@@ -124,7 +125,7 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
   @container (max-height: 460px) {
     .oj-hint { display:none; }
     button { padding:3px 8px; }
-    .oj-blood { padding:3cqh 6px 48px; }
+    .oj-blood { padding:3cqh 6px calc(48px + var(--bar,0px)); }
     .oj-blood .sub { font-size:16px; }
   }
   @container (max-height: 300px) {
