@@ -1,0 +1,181 @@
+---
+// จ่ายบัตร (หน้ารายละเอียดของ /orders/): ปุ่มไปหน้าจ่ายเงิน รอผล เช็กผล และสั่งใหม่เมื่อลิงก์ใช้ไม่ได้แล้ว
+// สถานะเงินมาจากฐานข้อมูลที่เดียว (pay_view ใน supabase/migrations/20261228120000_card_pay.sql) ผ่าน Edge Function chat-pay
+// หน้าจ่ายเงินเปิดแท็บใหม่ หน้านี้จึงรอผลอยู่ ลูกค้าปิดแท็บนั้นแล้วเห็นผลทันที
+import Icon from '@/components/ui/Icon.astro';
+---
+<section class="cpay" data-cpay hidden aria-labelledby="cpay-h">
+  <p class="h" id="cpay-h" data-cpay-h role="status"></p>
+  <p class="s" data-cpay-s></p>
+  <button type="button" class="btn buy go" data-cpay-go><Icon name="credit-card" size={20} /><span data-cpay-gt></span></button>
+  <button type="button" class="btn ghost go" data-cpay-said></button>
+  <p class="m" data-cpay-m role="status" aria-live="polite"></p>
+</section>
+
+<script>
+  import { cardPay, RpcError, type PayAnswer, type PayState } from '@/lib/backend';
+  import { update as updateOrder, type Order } from '@/lib/orders';
+  import { syncAll } from '@/lib/orders-sync';
+  import { lines, restore } from '@/lib/cart';
+  import { findSku } from '@/data/catalog';
+  import { isEn, lp, tx } from '@/i18n/client';
+
+  const root = document.querySelector<HTMLElement>('[data-cpay]');
+  if (root) {
+    const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const go = q<HTMLButtonElement>('[data-cpay-go]'), said = q<HTMLButtonElement>('[data-cpay-said]'), msg = q('[data-cpay-m]');
+    const FAST_MS = 5000, SLOW_MS = 15000, FAST_FOR_MS = 3 * 60_000, AGAIN_FOR_MS = 20_000;
+    let cur: Order | null = null;
+    // unknown = ไม่รู้ว่าจ่ายแล้วหรือยัง (เน็ตหลุด ระบบล่ม หรือเซิร์ฟเวอร์ตอบว่าไม่รู้): ไม่มีปุ่มจ่ายหรือสั่งใหม่ ถามใหม่เองจนได้คำตอบ
+    const ASKING: (PayState | null)[] = ['waiting', 'checking', 'unknown']; // ถามต่อเองในสถานะเหล่านี้
+    let state: PayState | null = null;
+    let sent = false; // เคยได้ลิงก์แล้ว: อาจจ่ายไปแล้ว ให้กดบอกได้แม้ลิงก์หมดอายุ
+    let asked = 0, drawn = 0; // ลำดับคำถาม / คำถามล่าสุดที่วาดแล้ว
+    let busy = false;
+    let timer = 0;
+    let warned = ''; // เลขออเดอร์ที่บอกเรื่องตะกร้าไปแล้ว
+    let again = 0; // แตะ "สั่งใหม่" แล้วรอผลใหม่อยู่ ตั้งแต่เมื่อไร
+    let since = 0; // เริ่มรอผลเมื่อไร: 3 นาทีแรกถามถี่
+
+    const TEXT: Partial<Record<PayState, [string, string, string?]>> = {
+      ready: [tx('ชำระเงินออนไลน์', 'Pay online'), tx('จ่ายบนหน้าของ Payso ซึ่งเปิดในแท็บใหม่ จ่ายเสร็จแล้วกลับมาหน้านี้', 'You pay on the Payso page, which opens in a new tab. Come back here when you are done.'), tx('ไปหน้าชำระเงิน', 'Go to payment')],
+      waiting: [tx('รอผลการชำระเงิน', 'Waiting for your payment'), tx('จ่ายแล้วกลับมาหน้านี้ได้เลย ผลจะขึ้นเอง ไม่ต้องจ่ายซ้ำ', 'After paying, come back here. The result shows by itself. Please do not pay twice.'), tx('เปิดหน้าชำระเงิน', 'Open the payment page')],
+      checking: [tx('ร้านกำลังเช็กการชำระเงิน', 'The store is checking your payment'), tx('ระบบยังไม่พบเงิน ร้านจะเช็กให้ อย่าจ่ายซ้ำ ถ้ายังไม่ได้จ่ายทักร้านทาง LINE ได้เลย', 'We have not found the payment yet. The store will check it. Please do not pay again. If you have not paid, message the store on LINE.')],
+      unknown: [tx('กำลังเช็กผลการชำระเงิน', 'Checking your payment'), tx('ยังไม่ได้คำตอบเรื่องเงิน กำลังเช็กใหม่ให้เอง ถ้าจ่ายแล้ว อย่าจ่ายซ้ำ', 'We do not have an answer yet and keep checking. If you have paid, please do not pay again.')],
+      paid: [tx('ได้รับเงินแล้ว', 'Payment received'), tx('ขอบคุณค่ะ ร้านจะเตรียมสินค้าให้', 'Thank you. The store will prepare your order.')],
+      review: [tx('ร้านกำลังตรวจสอบการชำระเงิน', 'The store is checking your payment'), tx('ไม่ต้องจ่ายซ้ำ มีคำถามทักร้านทาง LINE ได้', 'Please do not pay again. Questions? Message the store on LINE.')],
+      again: [tx('ลิงก์ชำระเงินนี้ใช้ไม่ได้แล้ว', 'This payment link can no longer be used'), tx('ถ้ายังไม่ได้จ่าย สั่งใหม่ได้เลย และอย่าจ่ายผ่านลิงก์เก่า ถ้าจ่ายแล้ว อย่าสั่งหรือจ่ายซ้ำ', 'If you have not paid, place the order again and do not use the old link. If you have paid, please do not order or pay again.'), tx('สั่งใหม่', 'Order again')],
+    };
+    const say = (m = '', bad = false) => { msg.textContent = m; msg.classList.toggle('bad', bad); };
+    const draw = () => {
+      const txt = state && TEXT[state];
+      root.hidden = !txt;
+      if (!txt) return;
+      root.dataset.state = state!;
+      const sentOut = state === 'paid' && (cur!.status === 'shipped' || cur!.status === 'delivered'); // ส่งของแล้ว ไม่บอกว่าจะเตรียมสินค้า
+      q('[data-cpay-h]').textContent = sentOut ? tx('ชำระเงินแล้ว', 'Paid') : txt[0]; q('[data-cpay-s]').textContent = sentOut ? '' : txt[1];
+      go.hidden = !txt[2]; q('[data-cpay-gt]').textContent = txt[2] ? `${txt[2]}${state === 'again' ? '' : ` ${cur!.totalText}`}` : '';
+      said.hidden = !(state === 'waiting' || (state === 'again' && sent));
+      // ลิงก์หมดอายุ: สั่งใหม่เป็นปุ่มหลัก คนที่จ่ายไปแล้วใช้ลิงก์เล็ก
+      const small = state === 'again';
+      said.textContent = small ? tx('จ่ายไปแล้ว แจ้งร้าน', 'Already paid? Tell the store') : tx('จ่ายแล้ว แจ้งร้าน', 'I have paid, tell the store');
+      said.className = small ? 'told' : 'btn ghost go';
+      go.disabled = said.disabled = busy;
+    };
+    const plan = () => {
+      clearTimeout(timer);
+      if (ASKING.includes(state)) timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
+    };
+    const set = (s: PayState) => {
+      if (ASKING.includes(s) && s !== state) since = Date.now();
+      const news = state !== null && s !== state;
+      state = s;
+      if (news && s !== 'waiting') say();
+      if (news && s !== 'waiting' && s !== 'unknown') void syncAll(isEn() ? 'en' : 'th'); // ป้าย "ชำระแล้ว" ในหน้าเดียวกันเปลี่ยนตาม
+    };
+    /** ถามเซิร์ฟเวอร์ แล้ววาดผลเฉพาะเมื่อยังเปิดออเดอร์เดิมอยู่ */
+    const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
+      const o = cur!;
+      const n = ++asked;
+      let a: PayAnswer;
+      try { a = await cardPay(o.id, o.token!, what); }
+      catch (e) {
+        const live = (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed');
+        if (cur?.id === o.id && n >= drawn && live && (state === null || state === 'ready' || state === 'waiting' || state === 'again')) { drawn = n; set('unknown'); }
+        throw e;
+      }
+      if (cur?.id !== o.id) return null;
+      if (n < drawn) return null; // คำตอบของคำถามที่ถามก่อน: ไม่ทับผลที่ใหม่กว่า
+      drawn = n;
+      if (a.error === undefined) {
+        sent = a.sent; set(a.state);
+        const got = { received: a.received ?? null, payCheck: a.state === 'review' };
+        if (got.received !== (cur.received ?? null) || got.payCheck !== !!cur.payCheck) updateOrder(o.id, got);
+        if (sent && cur.canCancel) updateOrder(o.id, { canCancel: false }); // เคยได้ลิงก์ = ยกเลิกเองไม่ได้ ปุ่มหายทันที ไม่รอซิงก์
+      }
+      return a;
+    };
+    const poll = async () => {
+      if (busy || !cur || document.visibilityState !== 'visible') { plan(); return; }
+      try { await ask('status'); } catch { /* เน็ตหลุด: ถามใหม่รอบหน้า */ }
+      if (state !== 'unknown') {
+        const go2 = state === 'again' && Date.now() - again < AGAIN_FOR_MS;
+        again = 0;
+        if (go2) reorder();
+      }
+      draw(); plan();
+    };
+    const run = async (fn: () => Promise<void>) => {
+      if (busy || !cur) return;
+      busy = true; say(); draw();
+      try { await fn(); }
+      catch (e) { say(e instanceof RpcError && e.code === 'network' ? tx('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', 'No connection. Check your internet and try again.') : tx('ระบบตอบช้า ลองอีกครั้ง', 'The system is slow. Please try again.'), true); }
+      finally { busy = false; draw(); plan(); }
+    };
+
+    const openPay = async () => {
+      // เปิดแท็บตั้งแต่ตอนแตะ (รอเซิร์ฟเวอร์ก่อนแล้วค่อยเปิด เบราว์เซอร์จะบล็อก) · เปิดไม่ได้ เช่นในแอป LINE = ไปในแท็บเดิม
+      const tab = window.open('', '_blank');
+      if (tab) { tab.opener = null; tab.document.title = 'Payso'; tab.document.body.textContent = tx('กำลังเปิดหน้าชำระเงิน…', 'Opening the payment page…'); }
+      let url: string | undefined;
+      try {
+        const a = await ask('card');
+        if (a?.error === undefined) url = a?.url;
+        else if (a.error === 'busy') say(tx('กำลังสร้างลิงก์ รอสักครู่แล้วแตะอีกครั้ง', 'Creating your link. Wait a moment, then tap again.'));
+        else say(tx('ตอนนี้จ่ายออนไลน์ไม่ได้ ทักร้านทาง LINE ได้เลย', 'Online payment is not available right now. Please message the store on LINE.'), true);
+      } finally { if (!url) tab?.close(); }
+      if (!url) return;
+      if (tab && !tab.closed) tab.location.replace(url); else location.assign(url);
+    };
+    const orderAgain = async () => {
+      await ask('status'); // เงินอาจเพิ่งเข้า: จ่ายแล้วไม่ต้องสั่งใหม่
+      if (state === 'again') reorder();
+      else if (state === 'unknown') again = Date.now(); // เพิ่งถาม Payso ไป: poll() ถามใหม่เมื่อครบ 5 วินาที แล้วพาไปต่อ
+    };
+    const reorder = () => {
+      const items = cur!.items.filter((x) => findSku(x.sku)?.variant.price != null);
+      const gone = items.length < cur!.items.length;
+      const extra = lines().some((l) => !items.some((x) => x.sku === l.sku));
+      // ของในออเดอร์ใหม่จะไม่เหมือนเดิม: บอกก่อน แล้วให้แตะอีกครั้ง
+      if ((gone || extra) && warned !== cur!.id) {
+        warned = cur!.id;
+        say([gone && tx('สินค้าบางอย่างในออเดอร์เดิมไม่มีขายแล้ว', 'Some items from this order are no longer sold.'),
+          extra && tx('ในตะกร้ามีสินค้าอื่นอยู่ด้วย จะรวมในออเดอร์ใหม่ เอาออกได้ในตะกร้า', 'Your cart has other items. They will be in the new order unless you remove them from the cart.'),
+          tx('แตะ "สั่งใหม่" อีกครั้งเพื่อไปต่อ', 'Tap "Order again" once more to continue.')].filter(Boolean).join(' · '));
+        return;
+      }
+      items.forEach((x, i) => restore({ sku: x.sku, qty: x.qty }, i)); // จำนวนเท่าออเดอร์เดิม
+      location.assign(lp('/checkout/'));
+    };
+    go.addEventListener('click', () => run(state === 'again' ? orderAgain : openPay));
+    said.addEventListener('click', () => run(async () => { await ask('said'); }));
+    const now = () => { if (ASKING.includes(state) && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } };
+    document.addEventListener('visibilitychange', now);
+    addEventListener('online', now);
+
+    addEventListener('order:show', (e) => {
+      const o = (e as CustomEvent<Order>).detail;
+      const same = cur?.id === o.id && (cur.payStatus ?? 'unpaid') === (o.payStatus ?? 'unpaid') && cur.status === o.status;
+      if (cur?.id !== o.id) { state = null; sent = false; again = 0; say(); }
+      cur = o;
+      if (o.pay !== 'card' || !o.token) { clearTimeout(timer); state = null; draw(); return; }
+      if (same) return;
+      clearTimeout(timer);
+      ask('status').catch(() => { /* ask() ตั้งเป็น "กำลังเช็กผล" แล้ว plan() ถามใหม่ */ }).finally(() => { if (cur?.id === o.id) { draw(); plan(); } });
+    });
+  }
+</script>
+
+<style>
+  .cpay { margin-bottom: 14px; padding: 16px; border: 1px solid #efdcb4; border-radius: var(--radius-lg, 20px); background: #fdf6e7; }
+  .cpay[hidden], .cpay [hidden] { display: none !important; }
+  .cpay[data-state='paid'] { background: #e8f3ec; border-color: #c4e0cf; }
+  .h { margin: 0; font-weight: 800; font-size: 20px; }
+  .s { margin: 2px 0 0; font-size: 16px; line-height: 1.5; color: #5d574c; }
+  .go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 12px; }
+  .go:disabled { opacity: .6; cursor: progress; }
+  .told { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: none; color: #5d574c; font: inherit; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .m { margin: 10px 0 0; font-size: 16px; color: #5d574c; }
+  .m:empty { display: none; }
+  .m.bad { color: #a13b25; }
+</style>

@@ -21,8 +21,8 @@ const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const form = q<HTMLFormElement>('[data-co-form]');
 const F = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
 const PAY: Record<string, string> = EN
-  ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
-  : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+  ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Card / online payment' }
+  : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / จ่ายออนไลน์' };
 const vLabel = (v: { label: string; labelEn: string }) => (EN ? v.labelEn : v.label);
 
 // ---------- สรุปยอด ----------
@@ -46,8 +46,20 @@ const totals = () => {
     shipT: ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship),
     totT: total == null ? tx('รอราคา', 'Price pending') : baht(total) };
 };
+// จ่ายออนไลน์: เปิดตามสวิตช์ card_enabled ของร้าน (อ่านไม่ได้ = ปิดไว้) และยอดก่อนส่วนลดไม่เกินที่ออกลิงก์ได้ (pay_limit() ในฐานข้อมูล)
+const CARD_MAX = 100_000;
+let cardOn = false;
+const drawCard = (sum: number) => {
+  if (!cardOn) return;
+  const r = form.querySelector<HTMLInputElement>('input[name=pay][value=card]')!;
+  const over = sum > CARD_MAX;
+  r.disabled = over; r.closest('.pm')!.classList.toggle('off', over);
+  if (over && r.checked) form.querySelector<HTMLInputElement>('input[name=pay][value=promptpay]')!.click();
+  q('[data-card-note]').textContent = over ? tx('จ่ายออนไลน์ได้ไม่เกิน ฿100,000 ต่อออเดอร์', 'Online payment is limited to ฿100,000 per order') : tx('จ่ายบนหน้าของ Payso หลังยืนยันคำสั่งซื้อ', 'Pay on the Payso page after you confirm');
+};
 const draw = () => {
   const r = rows(); const t = totals();
+  drawCard((t.sub ?? 0) + (t.ship ?? 0));
   q('[data-co-empty]').hidden = r.length > 0 || !q('[data-co-done]').hidden;
   q('[data-co-main]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
   q('[data-co-bar]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
@@ -484,7 +496,8 @@ q('[data-co-edit]').addEventListener('click', () => {
 const NEXT: Record<string, string> = {
   cod: tx('ร้านจะยืนยันคำสั่งซื้อแล้วจัดส่งให้ ชำระเงินกับพนักงานตอนรับสินค้า', 'The store will confirm and ship your order. Pay the courier when it arrives.'),
   promptpay: tx('ร้านจะยืนยันออเดอร์ แล้วแจ้งเลขบัญชีหรือ QR พร้อมเพย์ให้ทางโทรศัพท์หรือ LINE โอนแล้วแนบสลิปได้ที่ "คำสั่งซื้อของฉัน"', 'The store will confirm your order, then send the PromptPay QR or account by phone or LINE. After paying, attach your slip on "My orders".'),
-  card: tx('ร้านจะส่งลิงก์ชำระเงินด้วยบัตรให้ทางโทรศัพท์หรือ LINE', 'The store will send a card payment link by phone or LINE.'),
+  // ปกติไปหน้าจ่ายเงินของ /orders/ เลย เห็นข้อความนี้เฉพาะเครื่องที่เก็บออเดอร์ไว้ไม่ได้ (โหมดส่วนตัว)
+  card: tx('เครื่องนี้เปิดหน้าจ่ายเงินไม่ได้ ทักร้านทาง LINE พร้อมเลขคำสั่งซื้อ', 'This browser cannot open the payment page. Message the store on LINE with your order number.'),
 };
 const donePlaced = (rc: Receipt, pay: string) => {
   q('[data-done-h]').textContent = tx('สั่งซื้อสำเร็จ', 'Order placed');
@@ -531,9 +544,11 @@ const submitOrder = async () => {
     });
     track('order_recorded', { value: rc.total, currency: 'THB' });
     track('order_placed', { currency: 'THB', value: Number(rc.total), cart_items: rows().reduce((s, x) => s + x.qty, 0), items: gaItems(), order_ref: rc.order_no });
-    showReview(rc);
+    const payNow = data().pay === 'card' && !!findOrder(rc.order_no);
+    if (!payNow) showReview(rc);
     resetOrder(); // สั่งรอบใหม่ได้เลขใหม่
     clearCart();
+    if (payNow) location.assign(lp(`/orders/?id=${rc.order_no}`)); // จ่ายบัตรต่อที่หน้าสถานะ (CardPay.astro)
   } catch (e) {
     const code = e instanceof RpcError ? e.code : 'network';
     track('order_record_failed', { reason: code });
@@ -559,6 +574,10 @@ const submitOrder = async () => {
     err.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } finally { sending = false; }
 };
+
+if (shop.recordOrders) rpc<{ card_enabled?: boolean }>('checkout_config').then((c) => {
+  cardOn = c?.card_enabled === true; draw();
+}).catch(() => { /* บัตรปิดไว้ วิธีอื่นใช้ได้ปกติ */ });
 
 onChange(draw);
 onPromoChange(draw);
@@ -603,8 +622,7 @@ const record = (id: string, key: string, payload: Record<string, unknown>, attem
 const payloadOf = (id: string, key: string) => {
   const d = data(); const pr = promo();
   return {
-    // บัตร: ร้านส่งลิงก์ชำระเงินให้เอง (ยังไม่มี gateway) จึงนับเป็นช่องทาง line · อื่นๆ = สั่งในเว็บ
-    idempotency_key: key, order_no: id, channel: d.pay === 'card' || !shop.recordOrders ? 'line' : 'web', lang: EN ? 'en' : 'th',
+    idempotency_key: key, order_no: id, channel: shop.recordOrders ? 'web' : 'line', lang: EN ? 'en' : 'th',
     payment_method: d.pay, note: d.note.slice(0, 500), promo_code: pr.status === 'none' ? null : pr.code,
     pdpa_consent: F('pdpa').checked, pdpa_version: shop.pdpaVersion, marketing_consent: F('marketing').checked,
     customer: { name: d.name, phone: d.phone, address: d.address, subdistrict: d.subdistrict, district: d.district, province: d.province, postcode: d.postcode },

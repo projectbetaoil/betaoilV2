@@ -11,6 +11,7 @@ import Icon from '@/components/ui/Icon.astro';
 import MoreProducts from '@/components/orders/MoreProducts.astro';
 import OrderHelp from '@/components/orders/OrderHelp.astro';
 import SlipUpload from '@/components/orders/SlipUpload.astro';
+import CardPay from '@/components/orders/CardPay.astro';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 import { shop } from '@/data/site';
@@ -70,6 +71,7 @@ const live = shop.recordOrders;
       <!-- จอ ≥ 760px แบ่ง 2 คอลัมน์: ซ้าย = สถานะ, ขวา = สินค้า + ปุ่ม (มือถือเรียงต่อกันตามลำดับเดิม) -->
       <div class="od-cols">
       <div class="od-col">
+      {live && <CardPay />}
       <!-- เส้นทางพัสดุ: รถเลื่อนตามสถานะ (เมื่อมีระบบหลังบ้าน + ข้อมูลขนส่ง สถานะจะอัปเดตเอง) -->
       <div class="route" data-d-route>
         <p class="r-k">{t('สถานะตอนนี้', 'Current status')}</p>
@@ -154,8 +156,8 @@ const live = shop.recordOrders;
     ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
     : { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
   const PAY: Record<string, string> = EN
-    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
-    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Card / online payment' }
+    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / จ่ายออนไลน์' };
   const PAID: Record<string, string> = { paid: tx('ชำระแล้ว', 'Paid'), refunded: tx('คืนเงินแล้ว', 'Refunded') };
   const CHIP_KIND: Record<OrderStatus, string> = { placed: 'wait', confirmed: 'go', packed: 'go', shipped: 'go', delivered: 'ok', cancelled: 'off' };
   const chip = (s: OrderStatus) => { const txt = tx(...STATUS_TEXT[s]), k = CHIP_KIND[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };
@@ -286,7 +288,7 @@ const live = shop.recordOrders;
       li.append(im, t, el('span', 'p', x.lineTotal == null ? '–' : baht(x.lineTotal))); return li;
     }));
     q('[data-d-total]').textContent = o.totalText;
-    q('[data-d-pay]').textContent = [PAY[o.pay] ?? o.pay, PAID[o.payStatus ?? '']].filter(Boolean).join(' · ');
+    q('[data-d-pay]').textContent = [PAY[o.pay] ?? o.pay, o.payCheck ? '' : PAID[o.payStatus ?? '']].filter(Boolean).join(' · ');
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
     q<HTMLAnchorElement>('[data-d-line]').href = lineUrl(askMsg(tx(`คำสั่งซื้อ ${o.id}`, `order ${o.id}`)));
     // มีระบบหลังบ้าน: ปุ่มขึ้นเฉพาะตอนของออกจากร้านแล้ว (ก่อนหน้านั้นยังไม่มีอะไรให้รับ)
