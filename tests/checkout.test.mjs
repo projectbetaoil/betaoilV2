@@ -954,3 +954,33 @@ test('เขียน sessionStorage ไม่ได้: ยังสั่ง�
   await fill(b.page); await submit(b.page); await failed(b.page);
   assert.deepEqual(Object.keys(await b.page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)), PEND)).sort(), ['id', 'key']);
 });
+
+test('แท็บสำเนาถือกุญแจของรอบที่จบแล้ว: สั่งเพิ่มได้ออเดอร์ใหม่ ไม่ใช่ใบเดิม', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n === 1 ? r.abort('connectionreset') : json(r, receipt(p))), [{ sku: FOUR, qty: 1 }]);
+  await fill(page); await submit(page); await failed(page);
+  const copy = await tabOf(page, '/checkout/');
+  await submit(page); await placed(page);
+  await addFour(page);
+  await fill(copy); await submit(copy); await placed(copy);
+  assert.equal(calls[1].idempotency_key, calls[0].idempotency_key);
+  assert.notEqual(calls[2].idempotency_key, calls[0].idempotency_key); assert.notEqual(calls[2].order_no, calls[0].order_no);
+  assert.equal((await ordersOf(copy)).length, 2); assert.deepEqual(await cartOf(copy), []);
+});
+
+test('ปุ่มสั่งเป็นออเดอร์ใหม่จากหน้าเก่า: ไม่ทิ้งกุญแจของรอบอื่นที่ค้างในแท็บ', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n === 1 ? json(r, { code: 'P0001', message: 'already_placed' }, 400) : json(r, receipt(p))));
+  await fill(page); await submit(page); await failed(page);
+  const other = { id: 'BO-35B8M2', key: '00000000-0000-4000-8000-0000000000bb' };
+  await page.evaluate(([k, v]) => sessionStorage.setItem(k, JSON.stringify(v)), [PEND, other]);
+  await comeBack(page);
+  await page.getByRole('button', { name: 'สั่งเป็นออเดอร์ใหม่อีก 1 รายการ' }).click(); await placed(page);
+  assert.equal(calls[1].idempotency_key, other.key); assert.equal(calls[1].order_no, other.id);
+});
+
+test('เก็บตะกร้าลงเครื่องไม่ได้ แล้วกลับมาหน้าที่พักไว้: ของในหน้านี้ไม่หาย', async (t) => {
+  const { page } = await open(t, '/cart/', (r) => json(r, {}));
+  await page.evaluate((key) => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === key) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; }, CART);
+  const row = page.locator(`li[data-sku="${SKU}"]:visible`);
+  await row.locator('[data-act=inc]').click(); assert.equal(await row.locator('output').textContent(), '2');
+  await comeBack(page); assert.equal(await row.locator('output').textContent(), '2');
+});

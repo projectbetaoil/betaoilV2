@@ -25,8 +25,9 @@ const read = (): Line[] => {
     return out.slice(0, MAX_LINES);
   } catch { return []; }
 };
+let unsaved = false; // เขียนครั้งล่าสุดไม่สำเร็จ: ของครบอยู่ใน mem เท่านั้น
 const store = (lines: Line[]) => {
-  try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch { /* โหมดส่วนตัวบางเครื่องเขียนไม่ได้: ตะกร้ายังใช้ได้ในหน้านี้ */ }
+  try { localStorage.setItem(KEY, JSON.stringify(lines)); unsaved = false; } catch { unsaved = true; /* โหมดส่วนตัวบางเครื่องเขียนไม่ได้: ตะกร้ายังใช้ได้ในหน้านี้ */ }
   mem = lines;
 };
 const write = (lines: Line[], detail: Record<string, unknown> = {}) => {
@@ -95,7 +96,7 @@ export const swapTo = (slug: string, sku: string) => {
 export const onChange = (cb: (detail: Record<string, unknown>) => void) => {
   addEventListener(EVT, (e) => cb((e as CustomEvent).detail ?? {}));
   addEventListener('storage', (e) => { if (e.key === KEY) { mem = null; cb({}); } });
-  addEventListener('pageshow', (e) => { if (e.persisted) { mem = null; cb({}); } }); // กดย้อนกลับมาหน้าที่เบราว์เซอร์พักไว้
+  addEventListener('pageshow', (e) => { if (e.persisted) { if (!unsaved) mem = null; cb({}); } }); // กดย้อนกลับมาหน้าที่เบราว์เซอร์พักไว้
 };
 
 // ย้ายตะกร้าเวอร์ชันเก่า (id = จำนวนกล่อง) มารูปแบบ SKU ครั้งเดียว

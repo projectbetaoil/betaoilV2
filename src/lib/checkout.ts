@@ -457,13 +457,16 @@ const pending = (): Round | null => {
   if (held) return held;
   try { const o = JSON.parse(sessionStorage.getItem(PEND) || 'null'); return o?.id && o?.key ? { id: String(o.id), key: String(o.key) } : null; } catch { return null; }
 };
+const resetOrder = () => { held = null; try { sessionStorage.removeItem(PEND); } catch { /* โหมดส่วนตัว */ } };
+/** ออเดอร์ในเครื่องมี token = ร้านรับแล้ว · ทาง LINE จดไว้ก่อนส่งสำเร็จ จึงยังไม่มี token และใช้กุญแจเดิมต่อ */
+const received = (id: string) => !!findOrder(id)?.token;
 const needOrder = (): Round => {
-  const old = pending(); if (old) return old;
+  const old = pending(); if (old && !received(old.id)) return old;
+  resetOrder(); // แท็บสำเนาอาจถือกุญแจของรอบที่อีกแท็บสั่งจบไปแล้ว
   const made = { id: newId(), key: uuid() };
   try { sessionStorage.setItem(PEND, JSON.stringify(made)); } catch { held = made; }
   return made;
 };
-const resetOrder = () => { held = null; try { sessionStorage.removeItem(PEND); } catch { /* โหมดส่วนตัว */ } };
 
 /** สำเนาตอนกดยืนยัน: ทุกอย่างหลังส่งใช้ชุดนี้ ไม่กลับไปอ่านตะกร้าหรือฟอร์มที่ลูกค้าอาจแก้ระหว่างรอ */
 type Shot = Round & { d: ReturnType<typeof data>; t: ReturnType<typeof totals>; rows: Row[]; payload: Record<string, unknown> };
@@ -635,7 +638,7 @@ const submitOrder = async () => {
     // ออเดอร์รอบก่อนเข้าระบบแล้ว แต่ข้อมูลรอบนี้เปลี่ยน: ให้ลูกค้าเลือกเอง (แก้ออเดอร์เดิม หรือสั่งเพิ่มอีกออเดอร์)
     if (code === 'already_placed') {
       alt(tx('ส่งข้อมูลใหม่ให้ร้านแก้ทาง LINE', 'Send the changes to the store on LINE'), () => showReview(shoot(shot), undefined, true));
-      alt(tx('สั่งเป็นออเดอร์ใหม่อีก 1 รายการ', 'Place it as a separate new order'), () => { resetOrder(); submitOrder(); });
+      alt(tx('สั่งเป็นออเดอร์ใหม่อีก 1 รายการ', 'Place it as a separate new order'), () => { if (pending()?.key === shot.key) resetOrder(); submitOrder(); }); // กุญแจของรอบอื่นที่ยังไม่รู้ผล ห้ามทิ้ง
     }
     // ระบบล่ม/เน็ตมีปัญหา: เสนอทางสำรองส่งทาง LINE (ไม่ให้เสียออเดอร์)
     if (!ORDER_ERR[code] && !code.startsWith('invalid_')) {
@@ -707,7 +710,7 @@ const payloadOf = (id: string, key: string) => {
 // กุญแจเดิมใช้ต่อจนกว่าระบบยืนยันว่ารับแล้ว: กลับจาก LINE มากดซ้ำ ไม่ได้ออเดอร์ที่สอง
 q('[data-line-go]').addEventListener('click', () => {
   // แก้ออเดอร์เดิม: ส่งข้อความอย่างเดียว ร้านเป็นคนแก้ในระบบ · รอบที่จบแล้วไม่ส่งซ้ำ
-  if (review?.kind !== 'line' || pending()?.key !== review.shot.key) return;
+  if (review?.kind !== 'line' || pending()?.key !== review.shot.key || received(review.shot.id)) return;
   const { shot } = review;
   saveOrder({ id: shot.id, at: Date.now(), status: 'placed', pay: shot.d.pay, province: shot.d.province, total: shot.t.total, totalText: shot.t.totT, items: itemsOf(shot) });
   if (shop.recordOrders) record(shot);
