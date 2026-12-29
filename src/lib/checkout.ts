@@ -1,6 +1,6 @@
 // หน้าชำระเงิน /checkout/ (และ /en/checkout/): ฟอร์มที่อยู่ สรุปยอด ส่งคำสั่งซื้อ (แยกออกจาก src/pages/checkout.astro)
 // ราคาและยอดรวมที่ใช้คิดเงินจริงคำนวณในฐานข้อมูล (place_order) ตัวเลขในหน้านี้เป็นแค่ตัวแสดงผล
-import { rows, onChange, baht, clear as clearCart } from '@/lib/cart';
+import { rows, onChange, baht, markRound, takeRound, type Row } from '@/lib/cart';
 import { fmtTel, telOk, bindTel } from '@/lib/phone';
 import { totals as promoTotals } from '@/lib/promo';
 import { provinceFromZip } from '@/data/provinces';
@@ -11,6 +11,7 @@ import { placeOrder, rpc, RpcError, type Receipt } from '@/lib/backend';
 import { depotButtons } from '@/lib/depotButton';
 import { track, itemOf } from '@/lib/track';
 import { provinceNameEn } from '@/i18n/provinces-en';
+import { uuid } from '@/lib/compat';
 import { newId, save as saveOrder, update as updateOrder, find as findOrder } from '@/lib/orders';
 import { token as authToken, signedIn } from '@/lib/auth';
 import { byZip, load as loadPlaces, type Place } from '@/lib/thaiAddress';
@@ -27,8 +28,8 @@ const PAY: Record<string, string> = EN
 const vLabel = (v: { label: string; labelEn: string }) => (EN ? v.labelEn : v.label);
 
 // ---------- สรุปยอด ----------
-const miniHtml = (ul: HTMLElement, rc?: Receipt) => {
-  ul.replaceChildren(...rows().map((r) => {
+const miniHtml = (ul: HTMLElement, list = rows(), rc?: Receipt) => {
+  ul.replaceChildren(...list.map((r) => {
     const li = document.createElement('li');
     li.innerHTML = '<span class="m-img"><img alt="" width="48" height="48" loading="lazy" /><b></b></span><span class="m-t"><span class="n"></span><small></small></span><span class="m-p"></span>';
     li.querySelector('img')!.src = thumb(r.variant.image);
@@ -58,7 +59,9 @@ const drawCard = (sum: number) => {
   if (over && r.checked) form.querySelector<HTMLInputElement>('input[name=pay][value=promptpay]')!.click();
   q('[data-card-note]').textContent = over ? tx('จ่ายออนไลน์ได้ไม่เกิน ฿100,000 ต่อออเดอร์', 'Online payment is limited to ฿100,000 per order') : tx('จ่ายบนหน้าของ Payso หลังยืนยันคำสั่งซื้อ', 'Pay on the Payso page after you confirm');
 };
+let leaving = false; // ร้านรับออเดอร์แล้ว รถกำลังออกตัว: ตะกร้าว่างแล้วแต่ฟอร์มต้องอยู่จนภาพจบ
 const draw = () => {
+  if (leaving) return;
   const r = rows(); const t = totals();
   drawCard((t.sub ?? 0) + (t.ship ?? 0));
   q('[data-co-empty]').hidden = r.length > 0 || !q('[data-co-done]').hidden;
@@ -441,21 +444,44 @@ form.addEventListener('submit', (e) => {
     return;
   }
   err.hidden = true;
-  if (shop.recordOrders) submitOrder(); else showReview();
+  if (shop.recordOrders) submitOrder(); else showReview(shoot());
 });
 
 // เลขคำสั่งซื้อ + กุญแจกันส่งซ้ำ (idempotency key): กดซ้ำ/เน็ตหลุด/รีเฟรช/กลับมาจาก LINE แล้วส่งใหม่ ได้ออเดอร์เดิม
 // เก็บไว้ในแท็บนี้จนกว่าระบบยืนยันว่ารับออเดอร์แล้ว (ไม่มีข้อมูลลูกค้า)
 const PEND = 'betaoil-pending-order-v1';
-let orderId = '';
-let orderKey = '';
-try { const o = JSON.parse(sessionStorage.getItem(PEND) || 'null'); if (o?.id && o?.key) { orderId = String(o.id); orderKey = String(o.key); } } catch { /* อ่านไม่ได้ = เริ่มใหม่ */ }
-const needOrder = () => {
-  if (orderId) return;
-  orderId = newId(); orderKey = crypto.randomUUID();
-  try { sessionStorage.setItem(PEND, JSON.stringify({ id: orderId, key: orderKey })); } catch { /* โหมดส่วนตัว */ }
+// อ่านจากแท็บใหม่ทุกครั้ง ไม่จำไว้ในหน้า: หน้าที่เบราว์เซอร์พักไว้แล้วกดย้อนกลับมา ต้องเห็นกุญแจล่าสุด
+type Round = { id: string; key: string };
+let held: Round | null = null; // เฉพาะเครื่องที่เก็บลงแท็บไม่ได้
+const pending = (): Round | null => {
+  if (held) return held;
+  try { const o = JSON.parse(sessionStorage.getItem(PEND) || 'null'); return o?.id && o?.key ? { id: String(o.id), key: String(o.key) } : null; } catch { return null; }
 };
-const resetOrder = () => { orderId = ''; orderKey = ''; try { sessionStorage.removeItem(PEND); } catch { /* โหมดส่วนตัว */ } };
+const resetOrder = () => { held = null; try { sessionStorage.removeItem(PEND); } catch { /* โหมดส่วนตัว */ } };
+/** ออเดอร์ในเครื่องมี token = ร้านรับแล้ว · ทาง LINE จดไว้ก่อนส่งสำเร็จ จึงยังไม่มี token และใช้กุญแจเดิมต่อ */
+const received = (id: string) => !!findOrder(id)?.token;
+const needOrder = (): Round => {
+  const old = pending(); if (old && !received(old.id)) return old;
+  resetOrder(); // แท็บสำเนาอาจถือกุญแจของรอบที่อีกแท็บสั่งจบไปแล้ว
+  const made = { id: newId(), key: uuid() };
+  try { sessionStorage.setItem(PEND, JSON.stringify(made)); } catch { held = made; }
+  return made;
+};
+
+/** สำเนาตอนกดยืนยัน: ทุกอย่างหลังส่งใช้ชุดนี้ ไม่กลับไปอ่านตะกร้าหรือฟอร์มที่ลูกค้าอาจแก้ระหว่างรอ */
+type Shot = Round & { d: ReturnType<typeof data>; t: ReturnType<typeof totals>; rows: Row[]; payload: Record<string, unknown> };
+const shoot = ({ id, key }: Round = needOrder()): Shot => {
+  markRound(id);
+  return { id, key, d: data(), t: totals(), rows: rows(), payload: payloadOf(id, key) };
+};
+const setsIn = (s: Shot) => s.rows.reduce((n, x) => n + x.qty, 0);
+const itemsOf = (s: Shot, rc?: Receipt) => s.rows.map((x) => ({ sku: x.sku, name: `${x.product.name} ${vLabel(x.variant)}`, qty: x.qty, image: x.variant.image, lineTotal: lineTotalOf(rc, x.sku, x.lineTotal) }));
+/** ร้านรับออเดอร์แล้ว: ทิ้งกุญแจและหักของที่สั่งออกจากตะกร้า ครั้งเดียวต่อรอบ · false = จบไปแล้วหรือลูกค้าเริ่มรอบอื่น ไม่แตะ */
+const settle = (s: Shot) => {
+  if (pending()?.key !== s.key) return false;
+  resetOrder(); takeRound(s.id, s.rows);
+  return true;
+};
 
 // ยอดที่ระบบร้านบันทึกจริง (ใช้แทนยอดที่หน้าเว็บคำนวณ ทันทีที่สั่งสำเร็จ)
 const lineTotalOf = (rc: Receipt | undefined, sku: string, shown: number | null) => {
@@ -476,14 +502,13 @@ const drawReceipt = (rc: Receipt, shown: number | null) => {
     : tx(`ยอดที่ร้านบันทึกคือ ${baht(total)} ไม่ตรงกับ ${baht(shown)} ที่หน้าเว็บแสดงก่อนกดยืนยัน ถ้าไม่ต้องการยอดนี้ ทักร้านทาง LINE หรือยกเลิกได้ที่ "คำสั่งซื้อของฉัน"`, `The store recorded ${baht(total)}, not the ${baht(shown)} shown before you confirmed. If you do not want this total, message the store on LINE or cancel on "My orders".`);
 };
 /** placed = ใบสรุปจากระบบ (สั่งสำเร็จ) · edit = มีออเดอร์เลขนี้อยู่แล้ว ส่งข้อมูลใหม่ให้ร้านแก้ทาง LINE */
-let editing = false;
-const showReview = (placed?: Receipt, edit = false) => {
-  editing = edit;
-  const d = data(); const t = totals(); const r = rows();
-  if (!placed) needOrder();
+let review: { shot: Shot; kind: 'line' | 'edit' | 'placed' } | null = null;
+const showReview = (shot: Shot, placed?: Receipt, edit = false) => {
+  review = { shot, kind: placed ? 'placed' : edit ? 'edit' : 'line' };
+  const { id: orderId, d, t, rows: r } = shot;
   q('[data-r-id]').textContent = placed?.order_no ?? orderId;
   q('[data-r-orders]').hidden = true;
-  miniHtml(q('[data-review-items]'), placed);
+  miniHtml(q('[data-review-items]'), r, placed);
   q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; q('[data-r-disc]').hidden = true;
   q('[data-r-cod]').hidden = true; q('[data-r-diff]').hidden = true;
   if (placed) drawReceipt(placed, t.total);
@@ -522,19 +547,21 @@ const showReview = (placed?: Receipt, edit = false) => {
   q<HTMLAnchorElement>('[data-line-go]').href = lineUrl(msg);
   q('[data-done-h]').textContent = edit ? tx('ส่งข้อมูลใหม่ให้ร้านทาง LINE', 'Send your changes on LINE') : tx('อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE', 'One more step: send your order on LINE');
   q('[data-line-txt]').textContent = edit ? tx('ส่งข้อมูลใหม่ทาง LINE', 'Send changes on LINE') : tx('ส่งคำสั่งซื้อทาง LINE', 'Send order on LINE');
-  if (placed) donePlaced(placed, d.pay);
+  if (placed) donePlaced(placed, shot);
   q('[data-co-main]').hidden = true; q('[data-co-bar]').hidden = true;
   const done = q('[data-co-done]'); done.hidden = false;
   q('[data-step-confirm]').classList.add('now'); q('.co-steps .now[aria-current]')?.classList.replace('now', 'done');
   scrollTo({ top: 0 }); done.focus({ preventScroll: true });
 };
-q('[data-co-edit]').addEventListener('click', () => {
+const backToForm = () => {
+  review = null;
   q('[data-co-done]').hidden = true;
   depotButtons().forEach((d) => d.reset());
   q('[data-step-confirm]').classList.remove('now');
   const s = document.querySelectorAll('.co-steps li')[1]; s.classList.remove('done'); s.classList.add('now');
   draw(); scrollTo({ top: 0 });
-});
+};
+q('[data-co-edit]').addEventListener('click', backToForm);
 
 // ---------- สั่งซื้อจบในเว็บ (shop.recordOrders) ----------
 const NEXT: Record<string, string> = {
@@ -543,9 +570,9 @@ const NEXT: Record<string, string> = {
   // ปกติไปหน้าจ่ายเงินของ /orders/ เลย เห็นข้อความนี้เฉพาะเครื่องที่เก็บออเดอร์ไว้ไม่ได้ (โหมดส่วนตัว)
   card: tx('เครื่องนี้เปิดหน้าจ่ายเงินไม่ได้ ทักร้านทาง LINE พร้อมเลขคำสั่งซื้อ', 'This browser cannot open the payment page. Message the store on LINE with your order number.'),
 };
-const donePlaced = (rc: Receipt, pay: string) => {
+const donePlaced = (rc: Receipt, shot: Shot) => {
   q('[data-done-h]').textContent = tx('สั่งซื้อสำเร็จ', 'Order placed');
-  q('[data-done-lead]').textContent = NEXT[pay] ?? NEXT.promptpay;
+  q('[data-done-lead]').textContent = NEXT[shot.d.pay] ?? NEXT.promptpay;
   q('[data-done-note]').textContent = tx('ยังไม่มีการตัดเงิน ดูสถานะล่าสุดได้ตลอดที่ "คำสั่งซื้อของฉัน" มีคำถามทักร้านทาง LINE ได้ ไม่ต้องส่งคำสั่งซื้อซ้ำ', 'Nothing has been charged. Follow the latest status on "My orders". Questions? Message the store on LINE. No need to send the order again.');
   const line = q<HTMLAnchorElement>('[data-line-go]');
   line.href = lineUrl(tx(`สอบถามคำสั่งซื้อ ${rc.order_no}`, `Question about order ${rc.order_no}`));
@@ -554,7 +581,7 @@ const donePlaced = (rc: Receipt, pay: string) => {
   // จอแรกต้องเห็นปุ่มหลักทันที: พับรายละเอียด (ยอด ที่อยู่) ไว้ แตะเพื่อดู
   q('[data-co-done]').classList.add('placed');
   const rv = q<HTMLDetailsElement>('[data-rv]'); rv.open = false;
-  const n = rows().reduce((s2, x) => s2 + x.qty, 0);
+  const n = setsIn(shot);
   const sum = q('[data-rv-sum]'); const sp = document.createElement('span');
   sp.textContent = `${n} ${tx('ชุด', n > 1 ? 'sets' : 'set')} · ${q('[data-r-total]').textContent ?? ''}`;
   sum.replaceChildren(tx('รายละเอียดคำสั่งซื้อ', 'Order details'), sp);
@@ -573,25 +600,28 @@ let sending = false;
 const shownDepots = () => depotButtons().filter((d) => d.root.getClientRects().length > 0);
 const submitOrder = async () => {
   if (sending) return;
-  needOrder();
-  const id = orderId; const key = orderKey; // ลองใหม่ = กุญแจเดิม ไม่ได้ออเดอร์ซ้ำ
+  const shot = shoot(); // ลองใหม่ = กุญแจเดิม ไม่ได้ออเดอร์ซ้ำ
   const err = q('[data-form-err]');
   sending = true; err.hidden = true;
   try {
-    const work = (async () => placeOrder(payloadOf(id, key), await authToken().catch(() => null)))();
+    const work = (async () => {
+      const rc = await placeOrder(shot.payload, await authToken().catch(() => null));
+      saveOrder({
+        id: rc.order_no, at: Date.now(), status: 'placed', pay: shot.d.pay, province: shot.d.province, token: rc.token,
+        total: Number(rc.total), totalText: baht(Number(rc.total)), items: itemsOf(shot, rc),
+      });
+      // จบรอบทันที ไม่รอภาพรถออกตัว (รีเฟรชช่วงนั้นต้องไม่ได้สั่งซ้ำ) · เครื่องเก็บออเดอร์ไม่ได้ = ถือกุญแจไว้จนลูกค้าเห็นเลข รีเฟรชแล้วได้ใบเดิม
+      const saved = findOrder(rc.order_no)?.token === rc.token;
+      if (saved) { leaving = true; settle(shot); }
+      return { rc, saved };
+    })();
     const vans = shownDepots();
-    const rc = vans.length ? (await Promise.all(vans.map((d) => d.play(work))))[0] : await work;
-    saveOrder({
-      id: rc.order_no, at: Date.now(), status: 'placed', pay: data().pay, province: data().province, token: rc.token,
-      total: Number(rc.total), totalText: baht(Number(rc.total)),
-      items: rows().map((x) => ({ sku: x.sku, name: `${x.product.name} ${vLabel(x.variant)}`, qty: x.qty, image: x.variant.image, lineTotal: lineTotalOf(rc, x.sku, x.lineTotal) })),
-    });
+    const { rc, saved } = vans.length ? (await Promise.all(vans.map((d) => d.play(work))))[0] : await work;
     track('order_recorded', { value: rc.total, currency: 'THB' });
-    track('order_placed', { currency: 'THB', value: Number(rc.total), cart_items: rows().reduce((s, x) => s + x.qty, 0), items: gaItems(), order_ref: rc.order_no });
-    const payNow = data().pay === 'card' && !!findOrder(rc.order_no);
-    if (!payNow) showReview(rc);
-    resetOrder(); // สั่งรอบใหม่ได้เลขใหม่
-    clearCart();
+    track('order_placed', { currency: 'THB', value: Number(rc.total), cart_items: setsIn(shot), items: gaItems(shot.rows), order_ref: rc.order_no });
+    const payNow = shot.d.pay === 'card' && saved;
+    if (!payNow) showReview(shot, rc);
+    if (!saved) settle(shot);
     if (payNow) location.assign(lp(`/orders/?id=${rc.order_no}&pay=1`)); // จ่ายบัตรต่อที่หน้าสถานะ (CardPay.astro) · pay=1 = เปิด popup (PayDialog.astro)
   } catch (e) {
     const code = e instanceof RpcError ? e.code : 'network';
@@ -607,16 +637,16 @@ const submitOrder = async () => {
     };
     // ออเดอร์รอบก่อนเข้าระบบแล้ว แต่ข้อมูลรอบนี้เปลี่ยน: ให้ลูกค้าเลือกเอง (แก้ออเดอร์เดิม หรือสั่งเพิ่มอีกออเดอร์)
     if (code === 'already_placed') {
-      alt(tx('ส่งข้อมูลใหม่ให้ร้านแก้ทาง LINE', 'Send the changes to the store on LINE'), () => showReview(undefined, true));
-      alt(tx('สั่งเป็นออเดอร์ใหม่อีก 1 รายการ', 'Place it as a separate new order'), () => { resetOrder(); submitOrder(); });
+      alt(tx('ส่งข้อมูลใหม่ให้ร้านแก้ทาง LINE', 'Send the changes to the store on LINE'), () => showReview(shoot(shot), undefined, true));
+      alt(tx('สั่งเป็นออเดอร์ใหม่อีก 1 รายการ', 'Place it as a separate new order'), () => { if (pending()?.key === shot.key) resetOrder(); submitOrder(); }); // กุญแจของรอบอื่นที่ยังไม่รู้ผล ห้ามทิ้ง
     }
     // ระบบล่ม/เน็ตมีปัญหา: เสนอทางสำรองส่งทาง LINE (ไม่ให้เสียออเดอร์)
     if (!ORDER_ERR[code] && !code.startsWith('invalid_')) {
-      alt(tx('หรือส่งคำสั่งซื้อทาง LINE แทน', 'Or send the order on LINE instead'), () => showReview());
+      alt(tx('หรือส่งคำสั่งซื้อทาง LINE แทน', 'Or send the order on LINE instead'), () => showReview(shoot()));
     }
     err.hidden = false;
     err.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  } finally { sending = false; }
+  } finally { sending = false; if (leaving) { leaving = false; draw(); } }
 };
 
 if (shop.recordOrders) rpc<{ card_enabled?: boolean }>('checkout_config').then((c) => {
@@ -624,6 +654,8 @@ if (shop.recordOrders) rpc<{ card_enabled?: boolean }>('checkout_config').then((
 }).catch(() => { /* บัตรปิดไว้ วิธีอื่นใช้ได้ปกติ */ });
 
 onChange(draw);
+// กดย้อนกลับมาหน้าส่ง LINE ที่เบราว์เซอร์พักไว้ แต่รอบนั้นจบไปแล้วจากหน้าอื่น: กลับไปที่ฟอร์ม
+addEventListener('pageshow', (e) => { if (e.persisted && review?.kind === 'line' && pending()?.key !== review.shot.key) backToForm(); });
 draw();
 // ---------- ลูกค้าที่ล็อกอิน: เติมชื่อ/ที่อยู่จากบัญชี (เฉพาะช่องที่ยังว่าง) ----------
 if (signedIn()) (async () => {
@@ -638,26 +670,27 @@ if (signedIn()) (async () => {
 })();
 // วัดผล: เริ่มกรอกข้อมูลสั่งซื้อ / ส่งต่อไป LINE (ยังไม่ใช่ยอดขาย: ยอดขายจริงนับจากออเดอร์ที่ร้านยืนยันแล้วเท่านั้น)
 // ไม่ส่งชื่อ เบอร์ ที่อยู่ หรือข้อความออเดอร์เข้า GA
-const gaItems = () => rows().map((x) => itemOf(x.sku, x.variant.price ?? null, x.qty));
+const gaItems = (list = rows()) => list.map((x) => itemOf(x.sku, x.variant.price ?? null, x.qty));
 if (rows().length) track('begin_checkout', { currency: 'THB', value: totals().sub ?? undefined, items: gaItems() });
 // ---------- บันทึกลงระบบหลังบ้าน (shop.recordOrders) ----------
 // ส่งพร้อมกับตอนลูกค้ากดไป LINE: ร้านได้ทั้งข้อความใน LINE และออเดอร์ในระบบ (ระบบล่ม = ยังมีข้อความ LINE เป็นสำรอง)
 // keepalive = ส่งต่อให้จบแม้หน้าเปลี่ยนไปแอป LINE · ไม่สำเร็จลองใหม่ 3 ครั้ง (กุญแจเดิม ฐานข้อมูลไม่สร้างซ้ำ)
-const record = (id: string, key: string, payload: Record<string, unknown>, attempt = 0) => {
-  authToken().catch(() => null).then((tk) => placeOrder(payload, tk)).then((rc) => {
+const record = (shot: Shot, attempt = 0) => {
+  const { id } = shot;
+  authToken().catch(() => null).then((tk) => placeOrder(shot.payload, tk)).then((rc) => {
     const local = findOrder(id);
     if (local) updateOrder(id, { token: rc.token, total: Number(rc.total), totalText: baht(Number(rc.total)), ...(rc.order_no !== id ? { id: rc.order_no } : {}) });
     track('order_recorded', { value: rc.total, currency: 'THB' });
-    // ร้านรับออเดอร์แล้ว: ล้างตะกร้าและปิดปุ่มแก้ไข ไม่ให้กลับมากดสั่งซ้ำ (ถ้าลูกค้าเริ่มออเดอร์อื่นไปแล้ว ไม่แตะ)
-    if (orderKey !== key) return;
-    resetOrder(); q('[data-co-edit]').hidden = true;
+    // ร้านรับออเดอร์แล้ว: หักของที่สั่งและปิดปุ่มแก้ไข ไม่ให้กลับมากดสั่งซ้ำ
+    if (!settle(shot)) return;
+    if (review?.shot === shot) review.kind = 'placed';
+    q('[data-co-edit]').hidden = true;
     q<HTMLAnchorElement>('[data-r-orders]').href = lp(`/orders/?id=${rc.order_no}`);
-    clearCart();
   }).catch((e: unknown) => {
     const code = e instanceof RpcError ? e.code : 'network';
     // ข้อมูลไม่ผ่านกฎ/สต็อกหมด: ไม่ลองซ้ำ (ร้านเห็นข้อความใน LINE และตอบลูกค้าเอง)
     if (['network', 'timeout', 'try_again'].includes(code) || code.startsWith('http_5')) {
-      if (attempt < 3) setTimeout(() => record(id, key, payload, attempt + 1), [3000, 10000, 30000][attempt]);
+      if (attempt < 3) setTimeout(() => record(shot, attempt + 1), [3000, 10000, 30000][attempt]);
     }
     track('order_record_failed', { reason: code });
   });
@@ -676,15 +709,16 @@ const payloadOf = (id: string, key: string) => {
 // เก็บคำสั่งซื้อไว้ในเครื่อง (ไม่เก็บชื่อ เบอร์ ที่อยู่) ให้ติดตามได้ที่ /orders/
 // กุญแจเดิมใช้ต่อจนกว่าระบบยืนยันว่ารับแล้ว: กลับจาก LINE มากดซ้ำ ไม่ได้ออเดอร์ที่สอง
 q('[data-line-go]').addEventListener('click', () => {
-  if (!orderId || editing) return; // แก้ออเดอร์เดิม: ส่งข้อความอย่างเดียว ร้านเป็นคนแก้ในระบบ
-  const t = totals();
-  saveOrder({
-    id: orderId, at: Date.now(), status: 'placed', pay: data().pay, province: data().province,
-    total: t.total, totalText: t.totT,
-    items: rows().map((x) => ({ sku: x.sku, name: `${x.product.name} ${vLabel(x.variant)}`, qty: x.qty, image: x.variant.image, lineTotal: x.lineTotal })),
-  });
-  if (shop.recordOrders) record(orderId, orderKey, payloadOf(orderId, orderKey));
-  const a = q<HTMLAnchorElement>('[data-r-orders]'); a.href = lp(`/orders/?id=${orderId}`); a.hidden = false;
+  // แก้ออเดอร์เดิม: ส่งข้อความอย่างเดียว ร้านเป็นคนแก้ในระบบ · รอบที่จบแล้วไม่ส่งซ้ำ
+  if (review?.kind !== 'line' || pending()?.key !== review.shot.key || received(review.shot.id)) return;
+  const { shot } = review;
+  saveOrder({ id: shot.id, at: Date.now(), status: 'placed', pay: shot.d.pay, province: shot.d.province, total: shot.t.total, totalText: shot.t.totT, items: itemsOf(shot) });
+  if (shop.recordOrders) record(shot);
+  const a = q<HTMLAnchorElement>('[data-r-orders]'); a.href = lp(`/orders/?id=${shot.id}`); a.hidden = false;
   if (!shop.recordOrders) resetOrder(); // ไม่มีระบบบันทึก: สั่งรอบใหม่ได้เลขใหม่
 });
-q('[data-line-go]').addEventListener('click', () => track('line_order_handoff', { currency: 'THB', value: totals().total ?? undefined, cart_items: rows().reduce((s, x) => s + x.qty, 0), items: gaItems() }));
+q('[data-line-go]').addEventListener('click', () => {
+  if (!review) return;
+  const { shot, kind } = review, asking = kind === 'placed'; // สั่งไปแล้ว แค่ทักถามร้าน: ยอดเป็น 0 ไม่นับซ้ำ
+  track('line_order_handoff', { currency: 'THB', value: asking ? 0 : shot.t.total ?? undefined, cart_items: asking ? 0 : setsIn(shot), items: asking ? [] : gaItems(shot.rows) });
+});

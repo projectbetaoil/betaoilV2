@@ -2,6 +2,7 @@
 // กฎจริงอยู่ในฐานข้อมูล (supabase/migrations/20261229035341_order_reviews.sql) · ส่งแล้วขึ้นหน้าสินค้าทันที ร้านซ่อนทีหลังได้
 import { backend } from '@/data/site';
 import { rpc, RpcError, type PublicOrder } from '@/lib/backend';
+import { timeout, uuid } from '@/lib/compat';
 import { tx } from '@/i18n/client';
 
 export type OrderReview = { slug: string; rating: number; tags: string[]; body: string | null; name: string | null; photo_key: string; photos: string[]; status: 'public' | 'hidden'; note: string | null };
@@ -37,10 +38,11 @@ export const productReviews = (slug: string, before: number | null = null) => rp
 const objectUrl = (path: string) => `${backend.url}/storage/v1/object/review-photos/${path}`;
 /** อัปโหลดรูปเข้าโฟลเดอร์ของรีวิว คืนที่อยู่รูป */
 export const uploadReviewPhoto = async (key: string, img: Blob) => {
-  const path = `${key}/${crypto.randomUUID()}.jpg`;
+  const path = `${key}/${uuid()}.jpg`;
+  const signal = timeout(60000);
   let res: Response;
-  try { res = await fetch(objectUrl(path), { method: 'POST', headers: { apikey: backend.key, 'Content-Type': 'image/jpeg' }, body: img, signal: AbortSignal.timeout(60000) }); }
-  catch (e) { throw new RpcError((e as Error).name === 'TimeoutError' ? 'timeout' : 'network', 0); }
+  try { res = await fetch(objectUrl(path), { method: 'POST', headers: { apikey: backend.key, 'Content-Type': 'image/jpeg' }, body: img, signal }); }
+  catch { throw new RpcError(signal.aborted ? 'timeout' : 'network', 0); }
   if (!res.ok) throw new RpcError('invalid_photo', res.status);
   return path;
 };

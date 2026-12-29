@@ -141,3 +141,12 @@ test('หลังบ้าน: เห็นรีวิวใหม่ ป้�
   await page.click('.rcard:nth-child(1) .rhide button'); await page.waitForFunction(() => document.querySelectorAll('.rcard').length === 1);
   const c = sent('admin_set_review')[0]; assert.equal(c.p_status, 'hidden'); assert.match(c.p_note, /รักษา/); assert.equal(c.p_seen, '2026-12-27T10:00:02Z'); assert.deepEqual(errors, []);
 });
+
+test('เครื่องเก่าที่ไม่มี randomUUID และ AbortSignal.timeout: แนบรูปรีวิวได้', async (t) => {
+  const { page, sent, errors } = await open(t, '/orders/');
+  await page.context().addInitScript(() => { delete Crypto.prototype.randomUUID; delete AbortSignal.timeout; }); await page.reload();
+  await page.click('.oc-rv'); await page.waitForSelector(`${sheet}[open]`); await page.check('[name="rating"][value="5"]', { force: true });
+  await page.setInputFiles('[data-rv-file]', PIC); await page.waitForSelector('.rv-pic img'); await page.click('[data-rv-go]'); await page.waitForSelector('[data-rv-done]:visible');
+  assert.doesNotMatch(await page.textContent('[data-rv-done-s]'), /รูปส่งไม่สำเร็จ/);
+  assert.match(sent('upload')[0], new RegExp(`^${KEY}/[0-9a-f-]{36}\\.jpg$`)); assert.deepEqual(errors, []);
+});
