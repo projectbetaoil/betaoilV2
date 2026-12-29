@@ -13,6 +13,7 @@ import OrderReview from '@/components/orders/OrderReview.astro';
 import OrderHelp from '@/components/orders/OrderHelp.astro';
 import SlipUpload from '@/components/orders/SlipUpload.astro';
 import CardPay from '@/components/orders/CardPay.astro';
+import PayDialog from '@/components/orders/PayDialog.astro';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 import { shop } from '@/data/site';
@@ -125,6 +126,7 @@ const live = shop.recordOrders;
       : t('ข้อมูลคำสั่งซื้อเก็บไว้ในเครื่องนี้เท่านั้น ไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์รายการจะหายไป แต่เลขคำสั่งซื้อยังอยู่ในแชต LINE', 'Orders are kept on this device only, without your name, phone or address. Clearing browser data removes this list, but your order number stays in the LINE chat.')}</p>
     <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อดูคำสั่งซื้อ หรือสอบถามทาง LINE', 'Please enable JavaScript to see your orders, or ask us on LINE.')}</p></noscript>
   </div>
+  {live && <PayDialog />}
   <!-- ยืนยันก่อนปิดออเดอร์ (ย้อนกลับไม่ได้) -->
   <dialog class="ask" data-ask aria-labelledby="ask-h" aria-describedby="ask-p">
     <h2 id="ask-h">{t('ได้รับสินค้าแล้วใช่ไหม?', 'Have you received your order?')}</h2>
@@ -309,7 +311,7 @@ const live = shop.recordOrders;
     if (push) history.pushState(null, '', lp(o ? `/orders/?id=${o.id}` : '/orders/'));
     q('[data-o-list]').hidden = !!o; q('[data-o-detail]').hidden = !o;
     if (o) { drawDetail(o); scrollTo({ top: 0 }); q('[data-o-detail]').focus({ preventScroll: true }); }
-    else { cur = null; drawList(); }
+    else { cur = null; drawList(); dispatchEvent(new CustomEvent('order:show', { detail: null })); }
   };
   const fromUrl = () => { const id = new URLSearchParams(location.search).get('id'); show(id && ID_RE.test(id) ? id : null); };
 
