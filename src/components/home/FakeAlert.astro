@@ -1,7 +1,8 @@
 ---
 // ประกาศและหลักฐานของปลอม ท้ายส่วน "ระวังสินค้าปลอม!" (อยู่ใน GenuineSteps เหนือการ์ด "ซื้อของแท้")
-// มาจากโปสเตอร์ของทีมการตลาด (27 ธ.ค. 2569): 1) ประกาศไม่มีจำหน่ายในช่องทางนี้  2) ข่าวตำรวจยึดของปลอม
-// แผงแชตลูกค้า ตัวอย่างรายการขาย และการ์ดเช็กรหัสตัวแทน เอาออก 29 ธ.ค. 2569 เพราะบอกเรื่องเดียวกับประกาศและการ์ด "ซื้อของแท้" ข้างล่าง (เจ้าของขอให้แต่ละเรื่องบอกแค่ 1-2 จุด)
+// มาจากโปสเตอร์ 3 ใบของทีมการตลาด (27 ธ.ค. 2569) ใบละ 1 แผง: 1) ประกาศไม่มีจำหน่ายในช่องทางนี้  2) แชตลูกค้ารอบมือถือ  3) ของปลอมที่ถูกยึด
+// ตัวอย่างรายการขายและการ์ดเช็กรหัสตัวแทน เอาออก 29 ธ.ค. 2569 เพราะซ้ำกับจุดอื่น ส่วนแผงแชตเจ้าของขอเก็บไว้
+// ⚠ แชต: พิมพ์ข้อความใหม่เป็นตัวหนังสือ ใช้เฉพาะรูปสินค้าที่ลูกค้าส่งมา ไม่มีรูปโปรไฟล์ ชื่อ หรือเลขพัสดุ
 // ⚠ ภาพ raid: เบลอหน้าคนไว้ในไฟล์ภาพแล้ว เป็นงานแถลงของตำรวจสอบสวนกลาง 19 พ.ค. 2568 ของกลางมีหลายยี่ห้อ จำนวนชิ้นเป็นยอดรวมทุกยี่ห้อ ห้ามเขียนให้เข้าใจว่าเป็น BETA OIL ทั้งหมด
 // ⚠ ไม่ใช้พื้นหลังรูปหัวใจ/เครื่องวัดความดันจากโปสเตอร์ (กฎ อย. ห้ามสื่อสรรพคุณ)
 import Icon from '@/components/ui/Icon.astro';
@@ -62,7 +63,45 @@ const news = [
   </div>
 </div>
 
-{/* แผง 2: โทนดำแดง ภาพ 2 ช่องคั่นด้วยเส้นแดงเฉียง ละลายลงพื้นดำ */}
+{/* แผง 2: มือถือกลาง กรอบแชตล้อมรอบ */}
+<div class="chat">
+  <h3>
+    <span><em>{t('ระวัง!', 'Beware!')}</em> <span class="nb">{t('สินค้าปลอมระบาด', 'Fakes on sale')}</span></span>
+    <strong>{t(<><span class="nb">อย่าเห็นแก่ของถูก</span> <span class="nb">เพื่อความปลอดภัย</span></>, 'Don’t risk your safety for a low price')}</strong>
+  </h3>
+  <div class="stage">
+    <div class="phone">
+      <div class="scr">
+        <p class="q">{t('มีขายใน ตต มั๊ยคะ', 'Is it sold on TikTok?')}</p>
+        <Pic dir="design/fake" name="sent-hand" w={360} h={400} sizes="220px" alt={t('แผงแคปซูลที่ลูกค้าถ่ายส่งมาให้ช่วยดู', 'A blister pack a customer photographed for us to check')} />
+        <p class="q">{t('เหมือนได้ของปลอมมาเลย', 'Looks like I got a fake')}</p>
+      </div>
+    </div>
+    <div class="fr f1">
+      <p class="q">{t('ที่กินอยู่ 10 เม็ด 390 ในช้อปปี้', 'Mine was 390 baht for 10, on Shopee')}</p>
+      <p class="a">{t(<>ใน Shopee <b>ของปลอมนะคะ</b></>, <>On Shopee, <b>it’s a fake</b></>)}</p>
+    </div>
+    <div class="fr f3">
+      <p class="q">{t('เคยโดนหลอกจ้า', 'I got tricked before')}</p>
+      <p class="q">{t('สั่งใน ตต.', 'Ordered on TikTok')}</p>
+    </div>
+    <div class="fr f2">
+      <Pic dir="design/fake" name="sent-foil" w={320} h={304} sizes="200px" alt={t('ด้านหลังแผงแคปซูลที่ลูกค้าส่งมา', 'The back of a blister pack sent by a customer')} />
+      <p class="q">{t('ไม่ค่อยมั่นใจค่ะ', 'I’m not so sure about it')}</p>
+    </div>
+    <div class="fr f4">
+      <Pic dir="design/fake" name="sent-two" w={360} h={177} sizes="240px" alt={t('แผงแคปซูล 2 แผงที่ลูกค้ากินไปบางส่วนแล้ว', 'Two partly used blister packs sent by a customer')} />
+      <p class="q">{t('อันนี้คือกินหมดไปแล้ว 4 กล่อง', 'I’ve already finished 4 boxes of this')}</p>
+    </div>
+  </div>
+  <div class="sum">
+    <p>{t(<>ของถูกเกินจริงใน <span class="nb">Shopee, Lazada</span> และ TikTok</>, 'Too-cheap offers on Shopee, Lazada and TikTok')}</p>
+    <p class="big"><span>{t('ที่หลายท่านส่งมาให้ช่วยดู', 'Of those customers sent us to check,')}</span> {t(<>ยังไม่เคยเจอเคสไหน<span class="nb">เป็นของแท้เลย</span></>, 'not one has been genuine')}</p>
+    <a href="#dealer-check">{t(<>แนะนำเช็กตัวแทน<span class="nb">ก่อนสั่งซื้อทุกครั้ง ›</span></>, 'Always check the dealer before you order ›')}</a>
+  </div>
+</div>
+
+{/* แผง 3: โทนดำแดง ภาพ 2 ช่องคั่นด้วยเส้นแดงเฉียง ละลายลงพื้นดำ */}
 <div class="evi">
   <div class="cut">
     <Pic class="c1" dir="design/fake" name="fake-notes" w={720} h={668} sizes="(max-width: 719px) 60vw, 560px" alt={t('กล่อง BETA OIL ของปลอมหลายกล่อง มีกระดาษเขียนว่า ปลอม แปะไว้', 'Several counterfeit BETA OIL boxes with handwritten notes saying fake')} />
@@ -143,9 +182,33 @@ const news = [
   .why em { font-style: normal; color: #c4150b; }
   .if { padding: 5px 18px; border-radius: 999px; background: #c4150b; color: #fff; font-size: 18px; font-weight: 700; line-height: 1.5; }
 
+  /* 2) แชตลูกค้า: มือถือกลางจอ กรอบแชตซ้อนรอบ ๆ แล้วการ์ดสรุปขอบแดงทับขอบล่าง */
+  .chat { position: relative; overflow: hidden; padding: 26px 14px 18px; border-radius: 24px; background: radial-gradient(80% 50% at 50% 45%, #fffbee 0%, #fbe5ab 60%, #f3cf7c 100%); box-shadow: 0 0 0 1px #ecd08a inset, 0 18px 40px -26px rgb(90 62 10 / .6); }
+  .chat h3 { display: grid; justify-items: center; gap: 6px; text-align: center; font-weight: 700; }
+  .chat h3 > span { font-size: clamp(27px, 4.4vw, 50px); line-height: 1.3; color: #1d0f0c; }
+  .chat h3 em { font-style: normal; font-size: 1.35em; color: #d4140a; }
+  .chat h3 strong { padding: 5px 18px; background: linear-gradient(100deg, #a81a1f, #e0120a); color: #fff; font-size: clamp(20px, 2.8vw, 32px); line-height: 1.45; transform: rotate(-.6deg); }
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .phone { grid-column: 1 / -1; justify-self: center; position: relative; width: min(74%, 262px); padding: 9px; border-radius: 38px; background: #0f0f11; box-shadow: 0 0 0 2px #3b3b40 inset, 0 22px 40px -18px rgb(60 35 0 / .7); }
+  .phone::before { content: ''; position: absolute; z-index: 1; top: 18px; left: 50%; width: 72px; height: 19px; margin-left: -36px; border-radius: 99px; background: #0f0f11; }
+  .scr { display: grid; justify-items: start; gap: 9px; padding: 44px 13px 50px; border-radius: 30px; background: #fff; }
+  .chat picture { display: block; width: 100%; }
+  .chat :global(img) { display: block; width: 100%; height: auto; border-radius: 12px; }
+  .q, .a { width: fit-content; padding: 6px 14px; border-radius: 4px 18px 18px 18px; background: #eff0f3; color: #2b2c30; font-size: 16px; line-height: 1.5; }
+  .a { justify-self: end; border-radius: 18px 4px 18px 18px; background: #9db2ea; color: #14182a; }
+  .fr { position: relative; z-index: 1; display: grid; align-content: start; justify-items: start; gap: 8px; padding: 11px; border-radius: 18px; background: #fff; box-shadow: 0 12px 26px -12px rgb(90 55 0 / .55); }
+  .f1 { grid-column: 1 / -1; justify-self: end; width: min(94%, 300px); margin-top: -46px; }
+  .f3 { grid-column: 1 / -1; justify-self: start; }
+  .f2 :global(img), .f4 :global(img) { aspect-ratio: 1.15; object-fit: cover; }
+  .sum { position: relative; z-index: 2; display: grid; justify-items: center; gap: 10px; margin-top: 16px; padding: 16px 12px 8px; border: 7px solid #b21f24; border-radius: 26px; background: linear-gradient(#fff 65%, #ececec); text-align: center; box-shadow: 0 18px 34px -18px rgb(90 20 0 / .8); }
+  .sum p { font-size: clamp(18px, 2.4vw, 26px); font-weight: 700; line-height: 1.45; color: #1d0f0c; }
+  .sum .big { width: 100%; padding: 12px 10px; border-radius: 16px; background: linear-gradient(#9b1a1d, #2a0606 75%, #000); color: #ffe92e; font-size: clamp(22px, 3.2vw, 36px); line-height: 1.4; }
+  .sum .big span:first-child { display: block; color: #fff; font-size: .8em; }
+  .sum a { display: grid; place-items: center; min-height: 48px; padding: 4px 8px; color: #c4150b; font-size: clamp(18px, 2.2vw, 24px); font-weight: 700; line-height: 1.4; text-underline-offset: 5px; text-decoration-thickness: 1px; text-wrap: balance; }
+  .chat a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .from, figcaption { margin-top: 10px; font-size: 16px; line-height: 1.5; }
 
-  /* 2) ของปลอมที่ถูกยึด: พื้นดำ ภาพ 2 ช่องตัดเฉียง */
+  /* 3) ของปลอมที่ถูกยึด: พื้นดำ ภาพ 2 ช่องตัดเฉียง */
   .evi { display: grid; gap: 20px; padding: 0 18px 20px; background: #0a0605; color: #fff; }
   .cut { position: relative; aspect-ratio: 1.12; margin: 0 -18px -74px; -webkit-mask-image: linear-gradient(#000 60%, transparent 97%); mask-image: linear-gradient(#000 60%, transparent 97%); }
   .cut picture { position: absolute; inset: 0 auto 0 0; }
@@ -201,6 +264,17 @@ const news = [
     .msg h3.m { display: none; }
     .who { width: 112%; max-width: 460px; margin-left: -4%; padding-top: 28px; }
     .msg { align-content: center; gap: 14px; padding: 36px 40px 36px 12px; background: none; }
+    .chat { padding: 38px 40px 26px; }
+    .stage { grid-template-columns: minmax(0, 1fr) 290px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 22px 0; margin-top: 26px; }
+    .phone { grid-area: 1 / 2 / 3 / 3; width: 290px; }
+    .scr { padding-bottom: 96px; }
+    .f1 { grid-area: 1 / 1; width: 300px; margin: 0 -18px 0 0; }
+    .f2 :global(img), .f4 :global(img) { aspect-ratio: auto; }
+    .f2 { grid-area: 2 / 1; justify-self: end; width: 220px; margin: 0 24px 100px 0; }
+    .f3 { grid-area: 1 / 3; margin: 0 0 0 -14px; }
+    .f4 { grid-area: 2 / 3; width: 270px; margin: 0 0 90px 22px; }
+    .sum { width: min(100%, 800px); margin: -92px auto 0; padding: 20px 24px 10px; border-width: 9px; }
+    .sum .big { width: 86%; padding: 14px 16px; }
     .evi { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 28px 36px; padding: 0 40px 40px; }
     .cut { grid-column: 1 / -1; aspect-ratio: 2.05; margin: 0 -40px -150px; }
     .cut .c1 :global(img) { object-position: 50% 12%; } .cut .c2 :global(img) { object-position: 50% 62%; }
@@ -210,5 +284,5 @@ const news = [
     .ntx { padding: 22px 30px 8px; } .nh { padding-left: 30px; } .nf { padding-inline: 30px; }
     .ntx dl div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; align-items: baseline; }
   }
-  @media (min-width: 720px) and (max-width: 859px) { .msg { padding-right: 24px; } }
+  @media (min-width: 720px) and (max-width: 859px) { .chat { padding-inline: 20px; } .stage { grid-template-columns: minmax(0, 1fr) 250px minmax(0, 1fr); } .phone { width: 250px; } .f1 { width: 214px; } .f2 { width: 176px; margin-right: 18px; } .f4 { width: 184px; margin-left: 14px; } .msg { padding-right: 24px; } }
 </style>
