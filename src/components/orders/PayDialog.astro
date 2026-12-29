@@ -1,0 +1,118 @@
+---
+// popup จ่ายเงินที่ขึ้นเองหลังสั่งซื้อแบบบัตร (/orders/?id=…&pay=1)
+// เป็นจอแสดงผลที่วางทับกล่อง CardPay.astro เท่านั้น: ข้อความ สถานะ และปุ่มมาจากกล่องนั้น ที่นี่ไม่คุยกับเซิร์ฟเวอร์และไม่มีช่องกรอกบัตร
+// popup พังหรือเปิดไม่ได้ ลูกค้ายังจ่ายที่กล่องเดิมได้: ปุ่มปิดเป็น form method="dialog" และข้อความเมื่อค้างนานขึ้นด้วย CSS จึงไม่พึ่งสคริปต์
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<dialog class="pd" data-pd aria-labelledby="pd-h">
+  <form method="dialog">
+    <header>
+      <h2 id="pd-h" data-pd-h role="status">{t('กำลังเตรียมการชำระเงิน', 'Getting your payment ready')}</h2>
+      <button class="x" data-pd-x aria-label={t('ปิด', 'Close')}><Icon name="x" size={20} /></button>
+    </header>
+    <p class="slow" data-pd-slow>{t('ถ้าหน้านี้ไม่ขยับ กดปิด แล้วจ่ายที่กล่อง "ชำระเงิน" ในหน้าออเดอร์', 'If this does not move, close it and pay from your order page.')}</p>
+    <p class="no" data-pd-no hidden></p>
+    <p class="s" data-pd-s hidden></p>
+    <button type="button" class="btn buy" data-pd-go hidden></button>
+    <button type="button" class="btn ghost" data-pd-said hidden></button>
+    <button class="btn buy" data-pd-done hidden>{t('ดูคำสั่งซื้อ', 'View order')}</button>
+    <button type="button" class="link" data-pd-alt hidden></button>
+    <p class="m" data-pd-m role="status" aria-live="polite" hidden></p>
+    <a class="link" data-pd-line data-track-line="pay" target="_blank" rel="noopener" hidden>{t('ทักร้านทาง LINE', 'Message the store on LINE')}</a>
+  </form>
+</dialog>
+
+<script>
+  import { find } from '@/lib/orders';
+  import { lineUrl } from '@/lib/line';
+  import { tx } from '@/i18n/client';
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-pd]'), box = document.querySelector<HTMLElement>('[data-cpay]');
+  const url = new URL(location.href);
+  /** ลบ pay=1 ออกจากที่อยู่ก่อนเสมอ รีเฟรชหรือย้อนกลับจะไม่เด้งซ้ำ · ลบไม่ได้ = ไม่เปิด */
+  const claim = () => {
+    if (url.searchParams.get('pay') !== '1') return false;
+    url.searchParams.delete('pay');
+    try { history.replaceState(history.state, '', url); return true; } catch { return false; }
+  };
+  if (claim() && dlg && box && typeof dlg.showModal === 'function') {
+    const q = <T extends HTMLElement = HTMLElement>(s: string) => dlg.querySelector<T>(s)!;
+    const real = <T extends HTMLElement = HTMLElement>(s: string) => box.querySelector<T>(s)!;
+    const id = url.searchParams.get('id') ?? '', order = find(id);
+    const head = q('[data-pd-h]'), slow = q('[data-pd-slow]'), no = q('[data-pd-no]'), sub = q('[data-pd-s]'), msg = q('[data-pd-m]'), done = q('[data-pd-done]'), line = q<HTMLAnchorElement>('[data-pd-line]');
+    /** ปุ่มใน popup → ปุ่มจริงในกล่องเดิม */
+    const PAIRS = (['go', 'said', 'alt'] as const).map((k) => [q<HTMLButtonElement>(`[data-pd-${k}]`), real<HTMLButtonElement | HTMLAnchorElement>(`[data-cpay-${k}]`)] as const);
+    const now = () => `${box.dataset.order ?? ''}|${box.dataset.state ?? ''}`;
+    const shown = (e: HTMLElement) => e.getClientRects().length > 0;
+    const locked = (e: HTMLElement) => e instanceof HTMLButtonElement && e.disabled;
+    const put = (e: HTMLElement, text: string) => { e.hidden = !text; if (e.textContent !== text) e.textContent = text; };
+    let drawn = now(); // ออเดอร์และสถานะที่ลูกค้าเห็นอยู่บน popup
+
+    const draw = () => {
+      const { order: on, state, fail } = box.dataset;
+      const lost = !order;
+      if (!lost && !on) { if (drawn !== '|') dlg.close(); return; } // ยังไม่มีคำตอบแรก: อยู่หน้าโหลด
+      if (on && on !== id || state === 'cancelled' || state === 'locked') { dlg.close(); return; } // หน้าออเดอร์บอกเอง
+      drawn = now();
+      const off = lost || (!!fail && (!state || (state === 'ready' && fail !== 'busy')));
+      const paid = state === 'paid';
+      slow.hidden = true;
+      put(head, off ? tx('ชำระเงินออนไลน์', 'Pay online') : real('[data-cpay-h]').textContent!);
+      put(no, paid ? tx(`คำสั่งซื้อ ${id}`, `Order ${id}`) : '');
+      put(sub, off ? tx('ตอนนี้จ่ายออนไลน์ไม่ได้ ทักร้านทาง LINE ได้เลย', 'Online payment is not available right now. Please message the store on LINE.') : real('[data-cpay-s]').textContent!);
+      for (const [mine, theirs] of PAIRS) {
+        put(mine, off || !shown(theirs) ? '' : theirs.textContent!.trim());
+        if (mine.matches('.btn')) mine.classList.toggle('told', !theirs.matches('.btn'));
+        mine.disabled = locked(theirs);
+      }
+      const m = real('[data-cpay-m]');
+      put(msg, off ? '' : m.textContent!); msg.classList.toggle('bad', m.classList.contains('bad'));
+      done.hidden = !paid; line.hidden = paid || state === 'ready' && !off;
+    };
+
+    line.href = lineUrl(order ? tx(`สอบถามการชำระเงิน คำสั่งซื้อ ${id}`, `Question about payment for order ${id}`) : undefined);
+    // ที่จอวาดไว้ต้องยังตรงกับกล่องเดิม ไม่ตรง = ไม่สั่งอะไร ปิดให้เห็นกล่องเดิม
+    for (const [mine, theirs] of PAIRS) mine.addEventListener('click', () => {
+      if (drawn !== now() || !shown(theirs)) dlg.close();
+      else if (!locked(theirs)) theirs.click();
+    });
+    line.addEventListener('click', (e) => { if (drawn !== now()) { e.preventDefault(); dlg.close(); } });
+    dlg.addEventListener('close', () => { (shown(box) ? box : document.querySelector<HTMLElement>('[data-o-detail]'))?.focus(); });
+    const shut = () => dlg.close();
+    addEventListener('popstate', shut);
+    addEventListener('pagehide', shut); // ไปหน้าจ่ายเงินในหน้าเดิมแล้วย้อนกลับ: เห็นหน้าออเดอร์ popup ไม่เด้งซ้ำ
+    addEventListener('cpay:state', () => { if (dlg.open) draw(); });
+    const again = setInterval(() => { if (slow.hidden || !dlg.open) clearInterval(again); else draw(); }, 1000); // พลาด event แรก: อ่านจากกล่องเอง
+
+    // วาดให้เสร็จก่อน เปิดเป็นขั้นสุดท้าย · เปิดไม่ได้ = ใช้กล่องเดิม
+    if (!order || order.pay === 'card' && order.token) {
+      try { draw(); if (!['cancelled', 'locked'].includes(box.dataset.state ?? '')) dlg.showModal(); } catch { /* กล่องเดิมยังอยู่ */ }
+    }
+  }
+</script>
+
+<style>
+  .pd { overflow: hidden auto; width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: #fff; color: var(--color-ink); box-shadow: 0 -8px 40px rgb(0 0 0 / .18); }
+  .pd [hidden] { display: none !important; }
+  .pd::backdrop { background: rgb(20 18 14 / .5); }
+  .pd[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  @media (min-width: 640px) { .pd { margin: auto; border-radius: 24px; } }
+  @media (prefers-reduced-motion: reduce) { .pd[open] { animation: none; } }
+  form { display: grid; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h2 { margin: 0; font-size: 22px; }
+  .x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; border-radius: 50%; background: none; color: var(--color-ink); cursor: pointer; }
+  .s, .no, .slow { margin: 8px 0 0; font-size: 18px; line-height: 1.5; color: #5d574c; }
+  .no { font-weight: 700; color: var(--color-ink); }
+  .slow { visibility: hidden; animation: late 0s 8s forwards; }
+  @keyframes late { to { visibility: visible; } }
+  .btn { width: 100%; min-height: 52px; margin-top: 14px; font-size: 18px; }
+  .btn + .btn { margin-top: 10px; }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .link, .btn.told { display: flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; margin: 8px auto 0; padding: 0 12px; border: 0; background: none; color: #5d574c; font: inherit; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .m { margin: 12px 0 0; font-size: 16px; color: #5d574c; }
+  .m.bad { color: #a13b25; }
+</style>
