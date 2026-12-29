@@ -14,7 +14,7 @@ const db = (r: Record<string, unknown>) => {
   return { rpc, calls };
 };
 const view = (state: string) => ({ order_no: 'BO-24A7K9', total: 1790, until: null, sent: state !== 'ready', state });
-const gate = (start: unknown, check: unknown = { state: 'none' }): Gate & { asked: unknown[] } => { const asked: unknown[] = []; return { asked, start: async (n, a) => { asked.push([n, a]); return start as never; }, check: async (n) => { asked.push(n); return check as never; } }; };
+const gate = (start: unknown, check: unknown = { state: 'none' }): Gate & { asked: unknown[] } => { const asked: unknown[] = []; return { asked, start: async (n, a, d) => { asked.push(d === undefined ? [n, a] : [n, a, d]); return start as never; }, check: async (n) => { asked.push(n); return check as never; } }; };
 
 test('card: the amount comes from the database, the link only after pay_opened says yes', async () => {
   const d = db({ pay_begin: { state: 'ok', amount: 1790 }, pay_opened: { ...view('waiting'), send: true } });
@@ -45,8 +45,8 @@ test('status: said paid while the gateway was being asked -> the newer state is 
 test('card: dead link, or one that can no longer be sent -> the state from the database; off and busy give no link', async () => {
   const dead = db({ pay_begin: { state: 'ok', amount: 1 }, pay_failed: null, pay_view: view('again') });
   assert.deepEqual(await answer(ask('card'), gate({ state: 'dead' }), dead.rpc), view('again'));
-  assert.deepEqual(dead.calls, ['pay_begin', 'pay_failed', 'pay_view']);
-  for (const s of ['off', 'busy']) { const d = db({ pay_begin: { state: 'ok', amount: 1 } }); assert.deepEqual(await answer(ask('card'), gate({ state: s }), d.rpc), { error: s }); assert.deepEqual(d.calls, ['pay_begin']); }
+  assert.deepEqual(dead.calls, ['pay_begin', 'track_orders', 'pay_failed', 'pay_view']);
+  for (const s of ['off', 'busy']) { const d = db({ pay_begin: { state: 'ok', amount: 1 } }); assert.deepEqual(await answer(ask('card'), gate({ state: s }), d.rpc), { error: s }); assert.deepEqual(d.calls, ['pay_begin', 'track_orders']); }
   const off = gate(null); assert.deepEqual(await answer(ask('card'), off, db({ pay_begin: { state: 'off' } }).rpc), { error: 'off' }); assert.equal(off.asked.length, 0);
   for (const s of ['again', 'unknown']) { const g = gate(null); assert.deepEqual(await answer(ask('card'), g, db({ pay_begin: { state: 'again' }, pay_view: view(s) }).rpc), view(s)); assert.equal(g.asked.length, 0); }
   assert.deepEqual(await answer(ask('card'), gate(null), db({ pay_begin: { state: 'paid' }, pay_view: view('paid') }).rpc), view('paid'));
@@ -64,7 +64,7 @@ test('not known is passed on as it is, never turned into a state with a pay butt
 test('card: the gateway already has the money -> it is recorded', async () => {
   const d = db({ pay_begin: { state: 'ok', amount: 1790 }, pay_apply: 'paid', pay_view: view('paid') });
   assert.deepEqual(await answer(ask('card'), gate({ state: 'paid' }, { state: 'paid', ref: REF, amount: 1790 }), d.rpc), view('paid'));
-  assert.deepEqual(d.calls, ['pay_begin', 'pay_unsure', 'pay_apply', 'pay_view'], 'written down before the details are asked for');
+  assert.deepEqual(d.calls, ['pay_begin', 'track_orders', 'pay_unsure', 'pay_apply', 'pay_view'], 'written down before the details are asked for');
 });
 
 test('status: asks only when due, also for expired and cancelled orders; money goes through pay_apply', async () => {
@@ -129,4 +129,35 @@ test('status: the database is told whether the gateway was asked by this request
     const seen: unknown[] = []; const rpc: Rpc = async (fn, a) => { if (fn === 'pay_view') { seen.push(a.p_asked); return view('again') as never; } return (fn === 'pay_claim' ? claim : null) as never; };
     await answer(ask('status'), gate(null), rpc); assert.equal(seen.at(-1), !!claim);
   }
+});
+
+const open = { state: 'open', ref: REF, url: URL_ }, items = [{ sku: 'beta-oil:4', label: 'เบต้าออยล์ 4 กล่อง', qty: 1 }];
+const okDb = (track: unknown) => db({ pay_begin: { state: 'ok', amount: 1790 }, track_orders: track, pay_opened: { ...view('waiting'), send: true } });
+
+test('card: the item list comes from the order in the database and goes along with the amount', async () => {
+  const seen: unknown[] = []; const d = okDb([{ order_no: 'BO-24A7K9', items, province: 'x' }]); const g = gate(open);
+  const spy: Rpc = (fn, args) => { if (fn === 'track_orders') seen.push(args); return d.rpc(fn, args); };
+  assert.deepEqual(await answer({ ...ask('card'), detail: 'from the browser' } as Ask, g, spy), { ...view('waiting'), url: URL_ });
+  assert.deepEqual(g.asked, [['BO-24A7K9', 1790, 'BetaOil x 4 กล่อง BO-24A7K9']]);
+  assert.deepEqual(seen, [{ p: [{ no: 'BO-24A7K9', token: ask('card').token }] }]);
+});
+
+test('card: items that cannot be read -> no detail, and the link is given as before', async () => {
+  for (const track of [new Error('down'), null, [], [{}], [{ order_no: 'BO-24A7K9', items: null }], [{ order_no: 'BO-ZZZZZZ', items }], [{ order_no: 'BO-24A7K9', items: [{ sku: 'x', label: 'y', qty: 1 }] }]]) {
+    const g = gate(open); assert.deepEqual(await answer(ask('card'), g, okDb(track).rpc), { ...view('waiting'), url: URL_ }); assert.deepEqual(g.asked, [['BO-24A7K9', 1790]]);
+  }
+});
+
+test('card: a database that never answers the item list does not hold the payment', { timeout: 5000 }, async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const d = okDb(null), g = gate(open); let reached = () => {}; const at = new Promise<void>((z) => { reached = z; });
+  const got = answer(ask('card'), g, ((fn: string, args: Record<string, unknown>) => { if (fn !== 'track_orders') return d.rpc(fn, args); reached(); return new Promise(() => {}); }) as Rpc);
+  await at; t.mock.timers.tick(3000); assert.deepEqual(await got, { ...view('waiting'), url: URL_ }); assert.deepEqual(g.asked, [['BO-24A7K9', 1790]]);
+});
+
+test('gate: detail is one more field; without it, or with a service that does not know it, everything is as before', async () => {
+  const bodies: unknown[] = [];
+  const old = payGate('https://gate.example', 'tok', (async (_: string, i: RequestInit) => { const { order_no, amount, ...rest } = JSON.parse(String(i.body)); bodies.push({ order_no, amount, rest }); return Response.json(open); }) as typeof fetch)!;
+  assert.deepEqual(await old.start('BO-24A7K9', 1790, 'BetaOil x 4 กล่อง BO-24A7K9'), open); assert.deepEqual(await old.start('BO-24A7K9', 1790), open);
+  assert.deepEqual(bodies, [{ order_no: 'BO-24A7K9', amount: 1790, rest: { detail: 'BetaOil x 4 กล่อง BO-24A7K9' } }, { order_no: 'BO-24A7K9', amount: 1790, rest: {} }]);
 });

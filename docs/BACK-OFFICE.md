@@ -142,7 +142,7 @@ node --test supabase/functions/order-worker/worker.test.ts
 node --test supabase/functions/chat-nuch/chat-nuch.test.ts
 node --test supabase/functions/chat-notify/message.test.ts
 # จ่ายบัตร (ไม่ต่อเน็ต)
-node --test supabase/functions/chat-pay/pay.test.ts
+node --test supabase/functions/chat-pay/pay.test.ts supabase/functions/chat-pay/detail.test.ts
 ```
 
 ## ความปลอดภัย / PDPA

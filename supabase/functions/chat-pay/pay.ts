@@ -1,5 +1,6 @@
 // จ่ายบัตรของออเดอร์เดียว: ขอลิงก์ / กดว่าจ่ายแล้ว / ถามสถานะ · ไม่ผูกกับ Supabase หรือ HTTP ทดสอบด้วย node ล้วน
 // หน้าเว็บไม่ส่งยอดเงิน: ยอดมาจากฐานข้อมูล และส่งลิงก์ได้เมื่อ pay_opened ตอบ send: true เท่านั้น
+import { orderDetail } from './detail.ts';
 import { settleOrder, type Due, type Gate, type Rpc } from '../_shared/web-pay.ts';
 
 export type Ask = { order_no: string; token: string; do: 'card' | 'said' | 'status' };
@@ -40,6 +41,17 @@ async function recheck(ask: Ask, gate: Gate, rpc: Rpc, view: View): Promise<PayV
   return view(!!due); // ไม่ได้ถาม = บอกฐานข้อมูล ให้ตัดสินว่าคำตอบเดิมยังใช้ได้ไหม
 }
 
+const DETAIL_WAIT_MS = 3000;
+/** รายการสินค้าสำหรับหน้าจ่ายเงิน อ่านจากฐานข้อมูล · อ่านไม่ได้หรือช้า = ไม่ส่ง การจ่ายเงินไปต่อเหมือนเดิม */
+async function readDetail(ask: Ask, rpc: Rpc): Promise<string | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const late = new Promise<null>((done) => { timer = setTimeout(() => done(null), DETAIL_WAIT_MS); });
+    const rows = await Promise.race([rpc<{ order_no: string; items: unknown }[] | null>('track_orders', { p: [{ no: ask.order_no, token: ask.token }] }), late]);
+    return orderDetail(ask.order_no, rows?.find((r) => r.order_no === ask.order_no)?.items) ?? undefined;
+  } catch { return undefined; } finally { clearTimeout(timer); }
+}
+
 async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: View): Promise<Answer> {
   if (!gate) return { error: 'off' };
   const b = await rpc<{ state: string; amount?: number; unknown?: boolean }>('pay_begin', { p_order_no: ask.order_no, p_token: ask.token });
@@ -49,7 +61,7 @@ async function card(ask: Ask, gate: Gate | null, rpc: Rpc, view: View): Promise<
     const v = await recheck(ask, gate, rpc, view);
     if (v.state !== 'waiting') return v;
   }
-  const s = await gate.start(ask.order_no, Number(b.amount));
+  const s = await gate.start(ask.order_no, Number(b.amount), await readDetail(ask, rpc));
   switch (s.state) {
     case 'open': {
       // ระหว่างรอลิงก์ ออเดอร์อาจถูกยกเลิกหรือแก้ยอด: ฐานข้อมูลตรวจและจดว่าส่งแล้วในคำสั่งเดียว
