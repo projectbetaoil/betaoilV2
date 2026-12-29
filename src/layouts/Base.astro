@@ -5,6 +5,7 @@ import '@/styles/global.css';
 import Icon from '@/components/ui/Icon.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import ChatSlot from '@/components/layout/ChatSlot.astro';
+import FavToast from '@/components/layout/FavToast.astro';
 import CartDrawer from '@/components/cart/CartDrawer.astro';
 import ConsentBanner from '@/components/layout/ConsentBanner.astro';
 import JourneyMenu from '@/components/home/JourneyMenu.astro';
@@ -15,7 +16,7 @@ import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, localize, stripLang, hasTwin } from '@/i18n';
-import { oldJsScript, vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript } from '@/lib/inline-scripts.mjs';
+import { chatTrialScript, oldJsScript, vhScript, qualityScript, speculationRules, ordersBtnScript, acctBtnScript, favBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
@@ -38,7 +39,7 @@ import { isPending } from '@/lib/pending';
 const { brand, store, nav, footerGroups, fdaRecord, chat } = siteFor(lang);
 const bot = chat.mode !== 'line';
 // ค่าที่ src/lib/chat.ts ใช้ (ปุ่มแชตทุกจุด) ไม่มีความลับ
-const chatCfg = JSON.stringify({ mode: chat.mode, media: chat.media, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
+const chatCfg = JSON.stringify({ mode: chat.mode, brain: chat.brain, media: chat.media, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
 // ข้อมูลบริษัทที่ยังเป็น "รอข้อมูล" ไม่ทำเป็นปุ่มโทร/อีเมล
 const phone = isPending(brand.company.phone) ? null : brand.company.phone;
 const email = isPending(brand.company.email) ? null : brand.company.email;
@@ -70,6 +71,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
 <html lang={htmlLang[lang]}>
 <head>
   <meta charset="utf-8" />
+  <script is:inline set:html={chatTrialScript} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- --vh = 1% ของความสูงจอ (px) วัดครั้งเดียว เปลี่ยนเฉพาะตอนความกว้างเปลี่ยน (หมุนจอ/ย่อหน้าต่าง)
        ฉากเลื่อนยาวๆ ใช้ค่านี้แทน vh: แอปอย่าง Lark/LINE/Facebook ซ่อน-โชว์แถบเครื่องมือตอนเลื่อน ทำให้ vh เปลี่ยน
@@ -117,6 +119,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       <a class="hbtn dealer" href={lang === "en" ? "/en/#dealer-check" : "/#dealer-check"}><Icon name="check" size={16} /> <span>{t(<>ตรวจ<span class="long">สอบ</span>ตัวแทน</>, <>Verify<span class="long"> dealer</span></>)}</span></a>
       <a class="hbtn lang" href={switchHref} data-lang-switch hreflang={other} lang={other} aria-label={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย')}><Icon name="languages" size={16} />{t('EN', 'ไทย')}</a>
       <a class="hbtn ord" href="/orders/" data-orders-link hidden aria-label={t('คำสั่งซื้อของฉัน', 'My orders')} title={t('คำสั่งซื้อของฉัน', 'My orders')}><Icon name="package" size={18} /><span class="lbl" aria-hidden="true">{t('คำสั่งซื้อ', 'Orders')}</span></a>
+      <a class="hbtn fav" href="/favorites/" data-fav-link hidden aria-label={t('รายการที่ชอบ', 'Favorites')} title={t('รายการที่ชอบ', 'Favorites')}><Icon name="heart" size={20} /><span class="hbadge" data-fav-count aria-hidden="true"></span></a>
       <a class="hbtn acct" href="/login/" data-acct data-in={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /><span class="lbl" data-acct-l>{t('เข้าสู่ระบบ', 'Sign in')}</span></a>
       <a class="hbtn cart" href="/cart/" data-cart-open><Icon name="shopping-bag" size={18} /><span class="lbl">{t('ตะกร้า', 'Cart')}</span><span class="hbadge" data-cart-count hidden></span></a>
       <button type="button" class="hbtn menu" data-menu-btn aria-expanded="false" aria-controls="site-nav" aria-label={t('เมนู', 'Menu')}><Icon name="menu" size={20} /><span class="mlbl">{t('เมนู', 'Menu')}</span></button>
@@ -125,6 +128,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
     <nav id="site-nav" aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
       <a class="nav-ord nav-dealer" href={lang === 'en' ? '/en/#dealer-check' : '/#dealer-check'}><Icon name="badge-check" size={20} /><span>{t('ตรวจสอบตัวแทน', 'Verify dealer')}<small>{t('เช็กรหัสตัวแทนของร้านนี้', "Check this shop's dealer ID")}</small></span><Icon name="chevron-right" size={18} /></a>
       <a class="nav-ord" href={u('/orders/')}><Icon name="package" size={20} /><span>{t('คำสั่งซื้อของฉัน', 'My orders')}<small>{t('ติดตามสถานะและเลขพัสดุ', 'Status and tracking number')}</small></span><Icon name="chevron-right" size={18} /></a>
+      <a class="nav-ord" href={u('/favorites/')}><Icon name="heart" size={20} /><span>{t('รายการที่ชอบ', 'Favorites')}<small>{t('ชุดที่กดหัวใจไว้', 'Sets you have liked')}</small></span><b class="hbadge" data-fav-count hidden></b><Icon name="chevron-right" size={18} /></a>
       {nav.map((n) => { const shop = n.href.startsWith('/products/'); const href = shop ? shopHref : n.href; return <a href={href} aria-current={stripLang(path).startsWith(shop ? '/products/' : n.href) ? 'page' : undefined}>{n.label}</a>; })}
       <a class="nav-acct" href="/login/" data-acct data-in={t('บัญชีของฉัน', 'My account')}><Icon name="user-round" size={18} /><span data-acct-l>{t('เข้าสู่ระบบ / สมัครสมาชิก', 'Sign in / Create account')}</span></a>
       <a class="nav-lang" href={switchHref} data-lang-switch hreflang={other} lang={other}><Icon name="languages" size={18} />{t('English', 'ภาษาไทย')}</a>
@@ -132,6 +136,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   </header>
   <script is:inline set:html={ordersBtnScript} />
   <script is:inline set:html={acctBtnScript} />
+  <script is:inline set:html={favBtnScript} />
   <main>
     <slot />
   </main>
@@ -209,6 +214,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   {!hideChat && <ChatSlot />}
   <ConsentBanner />
   <CartDrawer />
+  <FavToast />
   {/* หน้าต่างลอยของแต่ละหน้า: อยู่นอก <main> เพราะ far-rest/lay-later พักหรือซ่อนลูกของ main ที่อยู่ไกลจอ */}
   <slot name="overlay" />
   <script>

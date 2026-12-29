@@ -1,6 +1,6 @@
 // แดชบอร์ดแอดมิน: ภาพรวม / วิเคราะห์ราคาและยอดขาย / ลูกค้า
 // ข้อมูลจากฐานข้อมูล (admin_analytics, admin_customers, admin_get_customer) หรือข้อมูลตัวอย่างเมื่อเปิดโหมดสาธิต
-import { $, h, baht, bahtShort, num, pct, change, dLong, dTime, dShort, ago, telFmt, STATUS, PAY, PAYST, CHANNEL, TH_DOW, TH_DOW_LONG, DAY, downloadCsv } from './ui';
+import { $, h, baht, bahtShort, num, pct, change, dLong, dTime, dShort, ago, telFmt, STATUS, PAY, PAYST, payKey, CHANNEL, TH_DOW, TH_DOW_LONG, DAY, downloadCsv } from './ui';
 import { RANGES, buckets, fetchFrom, series, totals, insights, packageStats, priceBands, groupBy, heat, fulfilment, hoursText, boxesOf, live, demoData, type Range, type Analytics, type AOrder, type Customer, type CustomerDetail, type Point, type Insight } from './data';
 import { sparkline, areaChart, columns, hbars, priceLadder, heatmap } from './charts';
 import { ICONS, type IconName } from '@/lib/icons';
@@ -93,7 +93,10 @@ export const initDashboard = (ctx: Ctx) => {
   const load = async (r: Range): Promise<Analytics> => {
     if (demo) return getDemo().analytics;
     const k = r;
-    if (!cache.has(k)) cache.set(k, await ctx.call<Analytics>('admin_analytics', { p_from: new Date(fetchFrom(r)).toISOString() }));
+    if (!cache.has(k)) {
+      const [a, bad] = await Promise.all([ctx.call<Analytics>('admin_analytics', { p_from: new Date(fetchFrom(r)).toISOString() }), ctx.call<Record<string, string>>('admin_pay_reviews')]);
+      cache.set(k, { ...a, orders: a.orders.map((o) => ({ ...o, ps: payKey(o.ps, bad[o.no]) })) });
+    }
     return cache.get(k)!;
   };
   const loadCustomers = async () => (demo ? getDemo().customers : (customers ??= await ctx.call<Customer[]>('admin_customers')));
@@ -472,6 +475,7 @@ export const initDashboard = (ctx: Ctx) => {
     'order.placed': 'สั่งซื้อ', 'order.status_changed': `เปลี่ยนสถานะเป็น "${STATUS[String(p.to)] ?? p.to}"`, 'order.shipped': `ส่งของ ${p.carrier ?? ''} ${p.tracking_no ?? ''}`,
     'order.tracking_updated': `แก้เลขพัสดุ ${p.tracking_no}`, 'order.cancelled': `ยกเลิก${p.reason ? `: ${p.reason}` : ''}`, 'order.amounts_changed': 'ปรับยอด',
     'payment.updated': `การชำระเงิน: ${PAYST[String(p.payment_status)] ?? p.payment_status}`, 'payment.slip_uploaded': 'แนบสลิป',
+    'payment.paid': 'ได้รับเงิน Payso แล้ว', 'payment.review': 'เงิน Payso ไม่ตรง ต้องให้คนดู', 'payment.slow': 'ยังไม่พบเงิน Payso',
   } as Record<string, string>)[t] ?? t;
 
   // ------------------------------------------------------------

@@ -57,7 +57,7 @@ const { t, u } = useLang(Astro);
 </script>
 
 <style>
-  /* ปุ่มกลับทั้ง 3 จุด (คอม · บนภาพ · บนหัวเว็บ) ใช้สีเดียวกัน: พื้นดำ ตัวขาว ลูกศรทอง ให้เห็นชัดทันที */
+  /* ปุ่มกลับในหน้า (คอม · บนภาพ): พื้นดำ ตัวขาว ลูกศรทอง ให้เห็นชัดทันที · ปุ่มบนหัวเว็บ (.hback) เป็นแบบเบา อยู่ใน global.css ใช้ร่วมกับหน้าใบรับรอง */
   .pt { display: flex; align-items: center; gap: 16px; }
   .pt-back { display: none; }
   @media (min-width: 960px) {
@@ -70,11 +70,4 @@ const { t, u } = useLang(Astro);
   }
   /* มือถือ: ซ่อนเส้นทางหน้า (ยังมีในข้อมูลให้ Google) เพื่อให้ภาพและการเลือกชุดขึ้นมาในจอแรก */
   @media (max-width: 599px) { .pt { display: none; } }
-
-  :global(.hback) { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 12px 0 6px; margin-right: auto; border-radius: 999px; background: #1d1d1d; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-  :global(.hback svg) { color: #e3c88c; }
-  :global(.hback[hidden]) { display: none; }
-  :global(.hback:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
-  @media (max-width: 959px) { :global(header.site .home:has(+ .hback:not([hidden]))) { margin-right: 6px; } }
-  @media (min-width: 960px) { :global(.hback) { display: none; } }
 </style>

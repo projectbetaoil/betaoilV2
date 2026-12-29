@@ -4,12 +4,13 @@
 // ⚠ กฎ อย.: รางวัลบอกแค่ชื่อ ผู้มอบ เวที ปี · ไม่ยกชื่อผลงานบนใบรางวัล · ไม่ใส่ผลทดลองในสัตว์ (ดู src/data/awards.ts)
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
+import Icon from '@/components/ui/Icon.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import MedalImg from './MedalImg.astro';
 import { awardList, nrct, research } from '@/data/awards';
 interface Props { hero?: 'dark' | 'light'; body?: 'dark' | 'light'; title: string; path: string }
 const { hero = 'dark', body = 'dark', title, path } = Astro.props;
-const { lang, t, en } = useLang(Astro);
+const { lang, t, en, u } = useLang(Astro);
 const L = (p: readonly string[]) => (en ? p[1] : p[0]);
 const { product, labReport } = siteFor(lang);
 const fan = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find((a) => a.id === id)!);
@@ -30,6 +31,7 @@ const badges = [
 ];
 ---
 <div class={`cp hero-${hero} body-${body}`}>
+  <a class="hback wide" href={u('/')} data-cp-back data-home={t('กลับหน้าแรก', 'Back to home')} data-prev={t('กลับหน้าเดิม', 'Back')} hidden><Icon name="chevron-left" size={20} /><span class="s">{t('กลับ', 'Back')}</span><span class="l"></span></a>
   <header class="hero">
     <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap">
@@ -92,7 +94,7 @@ const badges = [
           <li><span>{t('ผู้วิจัย', 'Research by')}</span><b>{L(research.partner)}</b><small>{L(research.unit)}</small></li>
           <li><span>{t('วัตถุดิบตั้งต้น', 'Starting material')}</span><b>{L(research.source)}</b></li>
           <li><span>{t('ถ่ายทอดเทคโนโลยี', 'Technology transfer')}</span><b>{L(research.what)}</b><small>{t('ให้', 'to')} {L(research.to)} · {L(research.date)}</small></li>
-          <li><span>{t('ต่อยอดเป็นสูตร', 'Developed into')}</span><b>{t('ผลิตภัณฑ์เสริมอาหาร BetaOil', 'BetaOil dietary supplement')}</b><small>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber}</small></li>
+          <li><span>{t('ต่อยอดเป็นสูตร', 'Developed into')}</span><b>{t('ผลิตภัณฑ์เสริมอาหาร BetaOil', 'BetaOil dietary supplement')}</b></li>
         </ol>
       </div>
     </section>
@@ -140,6 +142,7 @@ const badges = [
 </div>
 
 <script>
+  import { markBack } from '@/lib/scroll-memory';
   // แถบหัวข้อติดใต้หัวเว็บ + ไฮไลต์หัวข้อที่กำลังอ่าน + เผยการ์ดเมื่อเลื่อนถึง
   const root = document.querySelector<HTMLElement>('.cp');
   if (root) {
@@ -155,6 +158,35 @@ const badges = [
     const rv = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), rv.unobserve(e.target))), { threshold: 0.15 });
     root.querySelectorAll('.awards li, .cert, .res, .badges li, .report, .steps li').forEach((el) => rv.observe(el));
     requestAnimationFrame(() => root.classList.add('ready'));
+
+    // หัวข้อในหน้า (แถบหัวข้อ เหรียญ): ไม่เพิ่มประวัติ กดย้อนกลับครั้งเดียวจึงออกจากหน้านี้ได้เลย ไม่ต้องไล่ทีละหัวข้อ
+    root.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      location.replace(a.href);
+    });
+
+    // ปุ่ม "กลับ" ข้างโลโก้ (หัวเว็บติดบนจอตลอด) แสดงเมื่อมาจากหน้าอื่นในเว็บ กลับไปตรงที่อ่านค้างไว้ · หน้าตา .hback ใน global.css วิธีทำงานเดียวกับหน้าสินค้า (ProductTop.astro)
+    let from: URL | null = null;
+    try { from = new URL(document.referrer); } catch { /* เปิดหน้านี้ตรงๆ: ไม่มีที่ให้กลับ */ }
+    const bare = (p: string) => p.replace(/^\/en(?=\/)/, '');
+    const back = root.querySelector<HTMLAnchorElement>('[data-cp-back]');
+    const logo = hdr?.querySelector('.home');
+    if (back && logo && from && from.origin === location.origin && bare(from.pathname) !== bare(location.pathname)) {
+      const page = from.pathname + from.search;
+      back.href = page;
+      const label = bare(from.pathname) === '/' ? back.dataset.home! : back.dataset.prev!;
+      back.setAttribute('aria-label', label);
+      back.querySelector('.l')!.textContent = label;
+      logo.after(back);
+      back.hidden = false;
+      back.addEventListener('click', (e) => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        markBack(page); // หน้าเดิมจะไปที่อ่านค้างไว้แน่นอน (ดู src/lib/scroll-memory.ts)
+        if (history.length > 1) { e.preventDefault(); history.back(); }
+      });
+    }
   }
 </script>
 

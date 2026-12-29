@@ -6,12 +6,11 @@
 
 /* ---------- ส่วนร่วม ---------- */
 /* รอยต่อพื้นครีม ↔ ส่วนสีเข้ม: ไล่ผ่านสีทองแล้วค่อยเป็นน้ำตาลเข้ม เหมือนแสงเย็นเข้าสู่กลางคืน (แบบเดียวกับทางเข้าฉากทุ่งข้าว)
-   ไม่ไล่ครีมเข้าดำตรงๆ ซึ่งจะออกมาเป็นสีเทาขุ่น · .dusk-in = ก่อนฉากเส้นเลือด (ดำ) · .marq-out = ใต้แถบตัวหนังสือวิ่ง (เหลืองทอง) ไล่กลับเป็นครีม */
+   ไม่ไล่ครีมเข้าดำตรงๆ ซึ่งจะออกมาเป็นสีเทาขุ่น · .dusk-in = ก่อนฉากเส้นเลือด (ดำ) */
 body.page-home .seam { height: clamp(140px, 18vw, 260px); }
 body.page-home .seam.dusk-in { background: linear-gradient(180deg, var(--cv) 0%, #f6e2b6 18%, #e7bd6e 38%, #a8742a 58%, #4a2c0a 80%, #000 100%); }
 /* .blood-out = ใต้ฉากเส้นเลือด (ดำ) ไล่กลับเป็นครีม ก่อนส่วนร่างกาย */
 body.page-home .seam.blood-out { margin-top: -1px; background: linear-gradient(0deg, var(--cv) 0%, #f6e2b6 18%, #e7bd6e 38%, #a8742a 58%, #4a2c0a 80%, #000 100%); }
-body.page-home .seam.marq-out { height: clamp(90px, 11vw, 160px); margin-top: -1px; background: linear-gradient(180deg, #f4c61c 0%, #f5d050 16%, #f6dd8a 38%, #f8e9bf 62%, #faf2df 82%, var(--cv) 100%); }
 body.page-home .nine { background: radial-gradient(70% 60% at 50% 45%, #fffbf1, var(--cv) 75%); }
 body.page-home .rg { background: radial-gradient(80% 60% at 50% 50%, #fffdf8, var(--cv) 80%); }
 .page-home footer.site { background: var(--cv); border-top-color: rgb(59 35 20 / .1); }
@@ -56,7 +55,9 @@ body.page-home .tour::after { content: ''; position: absolute; left: 0; right: 0
 body.page-home .hall { background: linear-gradient(#1f150a, transparent clamp(120px, 16vw, 220px)), radial-gradient(80% 60% at 50% 0%, #2a1d0c, transparent 70%), radial-gradient(120% 80% at 50% 100%, #1a0f22, #0b0710 70%); }
 @media (max-width: 719px) { body.page-home .hall { padding-top: 48px; } }
 /* ห้องรางวัล → วงล้อ 9 สารสกัด: ม่วงเข้มก้นห้อง ค่อยๆ อุ่นขึ้นเป็นทองแล้วครีม */
-body.page-home .seam.hall-out { height: clamp(120px, 14vw, 210px); margin-top: -1px; background: linear-gradient(180deg, #1a0f1c 0%, #33201a 20%, #6e4a26 42%, #b88a48 62%, #e6c88c 80%, var(--cv) 100%); }
+/* 28 ธ.ค.: ยาวขึ้น (มือถือ 120 → 260px) เริ่มที่สีเดียวกับขอบล่างห้องรางวัล (ม่วงเข้ม กลางสว่างกว่าขอบนิด) และไล่หลายจุดแบบ ease ไม่เห็นรอยต่อ
+   จุดสีคำนวณให้ความสว่างเปลี่ยนช้าๆ ทั้งต้นและปลาย (smootherstep) เดิมปลายหยุดกะทันหัน เห็นเป็นเส้นตรงขอบครีม */
+body.page-home .seam.hall-out { height: clamp(300px, 32vw, 460px); margin-top: -1px; background: radial-gradient(60% 28% at 50% 0%, rgb(27 16 35 / .9), transparent), linear-gradient(180deg, #120b19 0%, #130b19 4.17%, #150d1b 8.33%, #190f1c 12.5%, #20141c 16.7%, #291a1b 20.8%, #33211b 25%, #3f2b1e 29.2%, #4e3621 33.3%, #5f4225 37.5%, #70502b 41.7%, #835f34 45.8%, #966f3e 50%, #a88049 54.2%, #b99258 58.3%, #c8a468 62.5%, #d5b47c 66.7%, #e0c48f 70.8%, #e9d2a4 75%, #f0deb8 79.2%, #f5e7ca 83.3%, #f8eeda 87.5%, #faf3e5 91.7%, #fbf5ea 95.8%, var(--cv) 100%); }
 /* วิธีทาน → ตัวแทน (มือถือ/แท็บเล็ตเล็ก): ขอบล่างรูปโต๊ะจางเข้าพื้นครีม ไม่เป็นเส้นตัด */
 @media (max-width: 719px) { body.page-home .htk .htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 91%, transparent); mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 91%, transparent); } }
 

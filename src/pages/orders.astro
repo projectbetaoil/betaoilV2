@@ -1,14 +1,18 @@
 ---
 // /orders/ คำสั่งซื้อของฉัน + ติดตามสถานะ
 // - รายการคำสั่งซื้อที่ส่งทาง LINE จากเครื่องนี้ (src/lib/orders.ts) แตะเพื่อดูไทม์ไลน์ (/orders/?id=BO-XXXXXX)
-// - สั่งจากเครื่องอื่น: กรอกเลขคำสั่งซื้อ + เบอร์โทร
+// - สั่งจากเครื่องอื่น: กรอกเบอร์โทรที่ใช้สั่ง เห็นเฉพาะสถานะกับวันที่ (track_by_phone)
+// - แท็บ "ได้รับแล้ว": ปุ่มซื้ออีกครั้ง และสินค้าอื่นๆ แทนช่องค้นหา (src/components/orders/MoreProducts.astro)
 // - shop.recordOrders = true: สถานะจริง + เลขพัสดุมาจากระบบหลังบ้าน (src/lib/orders-sync.ts) ช่องค้นหาเรียกฐานข้อมูล
 //   ปิดอยู่: ช่องค้นหาพาไปถามสถานะทาง LINE (ร้านตอบในแชต)
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
+import MoreProducts from '@/components/orders/MoreProducts.astro';
+import OrderReview from '@/components/orders/OrderReview.astro';
 import OrderHelp from '@/components/orders/OrderHelp.astro';
 import SlipUpload from '@/components/orders/SlipUpload.astro';
+import CardPay from '@/components/orders/CardPay.astro';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 import { shop } from '@/data/site';
@@ -23,7 +27,6 @@ const live = shop.recordOrders;
     <div class="op-grid" data-o-list>
       <section class="op-main" aria-labelledby="op-h">
         <h1 id="op-h">{t('คำสั่งซื้อของฉัน', 'My orders')}</h1>
-        <p class="sub" data-o-sub>{t('คำสั่งซื้อที่ส่งจากเครื่องนี้', 'Orders sent from this device')}</p>
 
         <div class="seg" role="group" aria-label={t('กรองคำสั่งซื้อ', 'Filter orders')} data-o-seg hidden>
           <button type="button" data-tab="open" aria-pressed="true">{t('กำลังดำเนินการ', 'In progress')} <span data-n="open"></span></button>
@@ -40,22 +43,20 @@ const live = shop.recordOrders;
         </div>
       </section>
 
-      <aside class="look" aria-labelledby="look-h">
+      <aside class="look" data-look-box aria-labelledby="look-h">
         <form data-look novalidate>
-          <h2 id="look-h" data-look-h>{t('สั่งจากเครื่องอื่น?', 'Ordered on another device?')}</h2>
-          <p class="hint">{live ? t('กรอกเลขคำสั่งซื้อ (ขึ้นต้นด้วย BO-) กับเบอร์โทรที่ใช้สั่ง', 'Enter your order number (starts with BO-) and the phone number you ordered with.') : t('กรอกเลขคำสั่งซื้อที่อยู่ในแชต LINE กับเบอร์โทรที่ใช้สั่ง', 'Enter the order number from your LINE chat and the phone number you ordered with.')}</p>
-          <label class="f" for="lk-id"><span>{t('เลขคำสั่งซื้อ', 'Order number')}</span>
-            <input id="lk-id" name="id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BO-XXXXXX" maxlength="12" aria-describedby="lk-id-e" />
-          </label>
-          <p class="err" id="lk-id-e" data-e="id" hidden></p>
+          <h2 id="look-h">{t('ติดตามด้วยเบอร์โทร', 'Track by phone number')}</h2>
+          <p class="hint">{t('กรอกเบอร์โทรที่ใช้สั่ง เพื่อดูสถานะล่าสุด', 'Enter the phone number you ordered with to see the latest status.')}</p>
           <label class="f" for="lk-tel"><span>{t('เบอร์โทรที่ใช้สั่ง', 'Phone number used')}</span>
             <input id="lk-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="08x-xxx-xxxx" maxlength="12" aria-describedby="lk-tel-e" />
           </label>
           <p class="err" id="lk-tel-e" data-e="tel" hidden></p>
           <button class="btn buy go" type="submit">{live ? t('ดูสถานะ', 'Check status') : t('ถามสถานะทาง LINE', 'Ask for status on LINE')}</button>
-          <p class="small">{live ? t('ดูสถานะและเลขพัสดุล่าสุดจากร้านได้ทันที', 'See the latest status and tracking number from the store.') : t('ร้านจะตอบสถานะและเลขพัสดุในแชต LINE', 'The store replies with the status and tracking number on LINE.')}</p>
+          <p class="small">{live ? t('เห็นเฉพาะสถานะและวันที่ ดูรายละเอียดกับเลขพัสดุได้จากเครื่องที่ใช้สั่ง หรือถามร้านทาง LINE', 'Shows status and dates only. For details and the tracking number, use the device you ordered on or ask the store on LINE.') : t('ร้านจะตอบสถานะและเลขพัสดุในแชต LINE', 'The store replies with the status and tracking number on LINE.')}</p>
         </form>
+        <div class="found" role="status" data-look-out></div>
       </aside>
+      <MoreProducts />
     </div>
 
     <!-- รายละเอียด -->
@@ -71,6 +72,7 @@ const live = shop.recordOrders;
       <!-- จอ ≥ 760px แบ่ง 2 คอลัมน์: ซ้าย = สถานะ, ขวา = สินค้า + ปุ่ม (มือถือเรียงต่อกันตามลำดับเดิม) -->
       <div class="od-cols">
       <div class="od-col">
+      {live && <CardPay />}
       <!-- เส้นทางพัสดุ: รถเลื่อนตามสถานะ (เมื่อมีระบบหลังบ้าน + ข้อมูลขนส่ง สถานะจะอัปเดตเอง) -->
       <div class="route" data-d-route>
         <p class="r-k">{t('สถานะตอนนี้', 'Current status')}</p>
@@ -86,6 +88,8 @@ const live = shop.recordOrders;
         </div>
         <div class="r-lbl" aria-hidden="true"><span style="--x:0">{t('ร้าน', 'Store')}</span><span style="--x:.3333">{t('แพ็ก', 'Packed')}</span><span style="--x:.6667">{t('ขนส่ง', 'Courier')}</span><span style="--x:1">{t('บ้านคุณ', 'Home')}</span></div>
       </div>
+
+      {live && <OrderReview />}
 
       <div class="box"><h2>{t('ความคืบหน้า', 'Progress')}</h2><ol class="tl" data-d-tl></ol></div>
       </div>
@@ -104,66 +108,93 @@ const live = shop.recordOrders;
       {live && <SlipUpload />}
       {live && <OrderHelp />}
 
+      <button type="button" class="btn buy big" data-d-again hidden><Icon name="shopping-bag" size={20} />{t('ซื้ออีกครั้ง', 'Buy again')}</button>
       <a class="btn line big" href="#" rel="noopener" target="_blank" data-d-line data-track-line="orders">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
         {t('ถามสถานะทาง LINE', 'Ask for status on LINE')}
       </a>
       <div class="od-acts">
         <button type="button" class="btn ghost" data-d-recv><Icon name="check" size={18} />{t('ได้รับสินค้าแล้ว', 'I received it')}</button>
-        <button type="button" class="link" data-d-undo hidden>{t('ยังไม่ได้รับ ย้ายกลับ', 'Not received yet, move back')}</button>
-        <button type="button" class="link del" data-d-del>{t('ลบออกจากเครื่องนี้', 'Remove from this device')}</button>
       </div>
       </div>
       </div>
     </section>
 
     <p class="priv"><Icon name="info" size={16} />{live
-      ? t('รายการในหน้านี้เก็บในเครื่องนี้โดยไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์ ค้นใหม่ได้ด้วยเลขคำสั่งซื้อกับเบอร์โทร', 'This list is kept on this device without your name, phone or address. If you clear browser data, look the order up again with its number and your phone.')
+      ? t('รายการในหน้านี้เก็บในเครื่องนี้โดยไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์ ดูสถานะได้ด้วยเบอร์โทรที่ใช้สั่ง', 'This list is kept on this device without your name, phone or address. If you clear browser data, you can still check the status with your phone number.')
       : t('ข้อมูลคำสั่งซื้อเก็บไว้ในเครื่องนี้เท่านั้น ไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์รายการจะหายไป แต่เลขคำสั่งซื้อยังอยู่ในแชต LINE', 'Orders are kept on this device only, without your name, phone or address. Clearing browser data removes this list, but your order number stays in the LINE chat.')}</p>
     <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อดูคำสั่งซื้อ หรือสอบถามทาง LINE', 'Please enable JavaScript to see your orders, or ask us on LINE.')}</p></noscript>
   </div>
+  <!-- ยืนยันก่อนปิดออเดอร์ (ย้อนกลับไม่ได้) -->
+  <dialog class="ask" data-ask aria-labelledby="ask-h" aria-describedby="ask-p">
+    <h2 id="ask-h">{t('ได้รับสินค้าแล้วใช่ไหม?', 'Have you received your order?')}</h2>
+    <p id="ask-p">{t('ตรวจสินค้าให้ครบก่อนกดยืนยัน ยืนยันแล้วเปลี่ยนกลับไม่ได้ ถ้าสินค้ามีปัญหา ยังแจ้งร้านได้จากหน้านี้', 'Check that everything has arrived first. This cannot be undone. If something is wrong, you can still report it from this page.')}</p>
+    <p class="err" data-ask-err role="alert" hidden></p>
+    <button type="button" class="btn buy" data-ask-yes>{t('ใช่ ได้รับแล้ว', 'Yes, I received it')}</button>
+    <button type="button" class="btn ghost" data-ask-no>{t('ยังไม่ได้รับ', 'Not yet')}</button>
+  </dialog>
   <div class="cp-toast" data-o-toast role="status" aria-live="polite"></div>
 </Base>
 
 <script>
-  import { list, find, update, remove, isDone, onChange, normId, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
+  import { list, find, update, isDone, unreviewed, onChange, ID_RE, STEPS, STATUS_TEXT, type Order, type OrderStatus } from '@/lib/orders';
   import { baht } from '@/lib/cart';
+  import { addAllToCart } from '@/lib/cart-add';
+  import { findSku } from '@/data/catalog';
   import { telOk as isTel, bindTel } from '@/lib/phone';
   import { lineUrl } from '@/lib/line';
   import { tx, isEn, lp } from '@/i18n/client';
   import { icon } from '@/lib/icons';
   import { thumb } from '@/lib/thumb';
   import { provinceNameEn } from '@/i18n/provinces-en';
-  import { enabled as live, keepFresh, lookup } from '@/lib/orders-sync';
-  import { trackingUrl } from '@/lib/backend';
+  import { enabled as live, keepFresh, lookupPhone, received } from '@/lib/orders-sync';
+  import { RpcError, trackingUrl } from '@/lib/backend';
 
   const EN = isEn();
   const LANG = EN ? 'en' : 'th';
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const askMsg = (id: string, tel?: string) => EN
-    ? `Hello, I would like to check the status of order ${id}${tel ? ` (phone ${tel})` : ''}.`
-    : `สวัสดีครับ/ค่ะ ขอสอบถามสถานะคำสั่งซื้อ ${id}${tel ? ` (เบอร์ ${tel})` : ''}`;
+  const askMsg = (what: string) => EN ? `Hello, I would like to check the status of ${what}.` : `สวัสดีครับ/ค่ะ ขอสอบถามสถานะ${what}`;
   const fmt = (ms: number, withTime = true) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', withTime
     ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
     : { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
   const PAY: Record<string, string> = EN
-    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
-    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Card / online payment' }
+    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / จ่ายออนไลน์' };
   const PAID: Record<string, string> = { paid: tx('ชำระแล้ว', 'Paid'), refunded: tx('คืนเงินแล้ว', 'Refunded') };
   const CHIP_KIND: Record<OrderStatus, string> = { placed: 'wait', confirmed: 'go', packed: 'go', shipped: 'go', delivered: 'ok', cancelled: 'off' };
   const chip = (s: OrderStatus) => { const txt = tx(...STATUS_TEXT[s]), k = CHIP_KIND[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };
 
+  // ---------- ซื้ออีกครั้ง ----------
+  // ใส่ชุดเดิมที่ยังขายอยู่ลงตะกร้า (ราคาปัจจุบัน) แล้วเปิดตะกร้า
+  const onSale = (o: Order) => o.items.filter((x) => findSku(x.sku)?.variant.price != null);
+  const canAgain = (o: Order) => isDone(o) && onSale(o).length > 0;
+  const again = (o: Order) => {
+    const got = onSale(o);
+    const short = addAllToCart(got, o.items.length);
+    dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: got[0]?.sku, short } }));
+  };
+
   // ---------- รายการ ----------
   let tab: 'open' | 'done' = 'open';
+  let picked = false; // ลูกค้าเลือกแท็บเองแล้ว: ไม่สลับให้อีก (แท็บว่างยังมีช่องค้นหาด้วยเบอร์)
+  // สินค้าที่เคยสั่งไปอยู่ท้าย เห็นสินค้าอื่นก่อน
+  const more = q('[data-more]');
+  const cards = [...more.querySelectorAll<HTMLElement>('[data-slug]')];
+  const drawMore = (all: Order[]) => {
+    const had = new Set(all.flatMap((o) => o.items.map((x) => x.sku.split(':')[0])));
+    const next = [...cards.filter((c) => !had.has(c.dataset.slug!)), ...cards.filter((c) => had.has(c.dataset.slug!))];
+    if (next.some((c, i) => c !== more.querySelectorAll('[data-slug]')[i])) more.querySelector('ul')!.append(...next);
+  };
   const drawList = () => {
     const all = list();
     const open = all.filter((o) => !isDone(o)); const done = all.filter(isDone);
-    if (tab === 'done' && !done.length) tab = 'open';
-    if (tab === 'open' && !open.length && done.length) tab = 'done';
+    if (!picked) tab = !open.length && done.length ? 'done' : 'open';
     const has = all.length > 0;
-    q('[data-o-empty]').hidden = has; q('[data-o-seg]').hidden = !has; q('[data-o-sub]').hidden = !has;
-    q('[data-look-h]').textContent = has ? tx('สั่งจากเครื่องอื่น?', 'Ordered on another device?') : tx('มีเลขคำสั่งซื้อแล้ว?', 'Have an order number?');
+    const shop = has && tab === 'done';
+    q('[data-look-box]').hidden = shop; more.hidden = !shop;
+    if (shop) drawMore(all);
+    q('[data-o-empty]').hidden = has; q('[data-o-seg]').hidden = !has;
     q('[data-n="open"]').textContent = open.length ? String(open.length) : '';
     q('[data-n="done"]').textContent = done.length ? String(done.length) : '';
     document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
@@ -183,10 +214,15 @@ const live = shop.recordOrders;
       const bar = el('span', 'oc-bar'); const fill = el('i'); fill.style.width = `${Math.max(6, POS[o.status] * 100)}%`; bar.append(fill);
       body.append(top, el('span', 'oc-n', `${o.items[0]?.name ?? ''}${more} · ${o.totalText}`), chip(o.status), bar);
       const ar = el('span', 'oc-ar'); ar.innerHTML = icon('chevron-right', 20);
-      a.append(img, body, ar); li.append(a); return li;
+      a.append(img, body, ar); li.append(a);
+      const acts = el('div', 'oc-acts');
+      if (unreviewed(o).length) { const b = el('a', 'btn oc-rv') as HTMLAnchorElement; b.innerHTML = icon('star', 18); b.append(tx('เขียนรีวิว', 'Write a review')); b.href = lp(`/orders/?id=${o.id}`); b.setAttribute('aria-label', tx(`เขียนรีวิว คำสั่งซื้อ ${o.id}`, `Write a review, order ${o.id}`)); b.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); show(o.id, true); dispatchEvent(new CustomEvent('review:open')); }); acts.append(b); }
+      if (canAgain(o)) { const b = el('button', 'btn ghost oc-again', tx('ซื้ออีกครั้ง', 'Buy again')) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', tx(`ซื้ออีกครั้ง คำสั่งซื้อ ${o.id}`, `Buy again, order ${o.id}`)); b.addEventListener('click', () => again(o)); acts.append(b); }
+      if (acts.childElementCount) li.append(acts);
+      return li;
     }));
   };
-  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab as typeof tab; drawList(); }));
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => { picked = true; tab = b.dataset.tab as typeof tab; drawList(); }));
 
   // ---------- รายละเอียด ----------
   const STEP_TXT: Record<OrderStatus, [string, string]> = {
@@ -236,10 +272,7 @@ const live = shop.recordOrders;
       const st = i <= at ? 'done' : i === at + 1 ? 'now' : 'later';
       const li = el('li', st); li.append(el('em'));
       if (st === 'done') li.querySelector('em')!.innerHTML = icon('check', 12, 3.2);
-      const [h, base] = STEP_TXT[s];
-      // ส่งแล้ว: บอกว่าไม่ต้องกดอะไร ระบบปิดให้เองวันไหน
-      const auto = s === 'delivered' && o.status === 'shipped' && o.autoDeliverAt ? new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short' }).format(o.autoDeliverAt) : '';
-      const sub = s === 'delivered' && o.status === 'shipped' && o.courier ? tx('ไม่ต้องกดอะไร ขนส่งส่งถึงแล้วสถานะจะเปลี่ยนเอง', 'Nothing to tap. This updates when the courier delivers it.') : auto ? tx(`ไม่ต้องกดอะไร ระบบจะปรับเป็นได้รับแล้วให้เอง ${auto}`, `Nothing to tap. This updates by itself on ${auto}.`) : base;
+      const [h, sub] = STEP_TXT[s];
       // ร้านยืนยันแล้ว: ขั้นนี้มีเครื่องหมายถูก จึงไม่ใช่ "รอ" อีกต่อไป
       li.append(el('strong', '', s === 'confirmed' && st === 'done' ? tx('ยืนยันออเดอร์แล้ว', 'Order confirmed') : h));
       const t = o.times?.[s];
@@ -261,12 +294,12 @@ const live = shop.recordOrders;
       li.append(im, t, el('span', 'p', x.lineTotal == null ? '–' : baht(x.lineTotal))); return li;
     }));
     q('[data-d-total]').textContent = o.totalText;
-    q('[data-d-pay]').textContent = [PAY[o.pay] ?? o.pay, PAID[o.payStatus ?? '']].filter(Boolean).join(' · ');
+    q('[data-d-pay]').textContent = [PAY[o.pay] ?? o.pay, o.payCheck ? '' : PAID[o.payStatus ?? '']].filter(Boolean).join(' · ');
     q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
-    q<HTMLAnchorElement>('[data-d-line]').href = lineUrl(askMsg(o.id));
+    q<HTMLAnchorElement>('[data-d-line]').href = lineUrl(askMsg(tx(`คำสั่งซื้อ ${o.id}`, `order ${o.id}`)));
     // มีระบบหลังบ้าน: ปุ่มขึ้นเฉพาะตอนของออกจากร้านแล้ว (ก่อนหน้านั้นยังไม่มีอะไรให้รับ)
-    q('[data-d-recv]').hidden = isDone(o) || (!!o.token && o.status !== 'shipped'); q('[data-d-undo]').hidden = o.status !== 'delivered' || !o.receivedAt;
-    const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
+    q('[data-d-recv]').hidden = isDone(o) || (!!o.token && o.status !== 'shipped');
+    q('[data-d-again]').hidden = !canAgain(o);
     // ยกเลิก / ขอคืนเงิน (src/components/orders/OrderHelp.astro)
     dispatchEvent(new CustomEvent('order:show', { detail: o }));
   };
@@ -296,48 +329,58 @@ const live = shop.recordOrders;
     try { await navigator.clipboard.writeText(cur.id); toast(tx('คัดลอกเลขคำสั่งซื้อแล้ว', 'Order number copied')); }
     catch { toast(cur.id); }
   });
-  q('[data-d-recv]').addEventListener('click', () => { if (!cur) return; update(cur.id, { status: 'delivered', receivedAt: Date.now(), prev: cur.status }); show(cur.id); toast(tx('ย้ายไปที่ "ได้รับแล้ว"', 'Moved to "Received"')); });
-  q('[data-d-undo]').addEventListener('click', () => { if (!cur) return; const prev = cur.prev; update(cur.id, { status: prev && prev !== 'delivered' ? prev : 'placed', receivedAt: undefined }); show(cur.id); });
-  // ลบ: แตะ 2 ครั้ง (ไม่ใช้กล่อง confirm ของเบราว์เซอร์)
-  q('[data-d-del]').addEventListener('click', (e) => {
-    const b = e.currentTarget as HTMLButtonElement; if (!cur) return;
-    if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = tx('แตะอีกครั้งเพื่อลบ', 'Tap again to remove'); return; }
-    remove(cur.id); tab = 'open'; show(null, true); toast(tx('ลบคำสั่งซื้อออกจากเครื่องนี้แล้ว', 'Order removed from this device'));
+  q('[data-d-again]').addEventListener('click', () => { if (cur) again(cur); });
+  // ได้รับสินค้าแล้ว: ถามยืนยันก่อน แล้วบอกร้าน (ออเดอร์เก่าที่ไม่มี token เปลี่ยนแค่ในเครื่อง)
+  const ask = q<HTMLDialogElement>('[data-ask]'), askErr = q('[data-ask-err]');
+  const yes = q<HTMLButtonElement>('[data-ask-yes]'), no = q<HTMLButtonElement>('[data-ask-no]');
+  q('[data-d-recv]').addEventListener('click', () => { askErr.hidden = true; ask.showModal(); });
+  no.addEventListener('click', () => ask.close());
+  ask.addEventListener('cancel', (e) => { if (yes.disabled) e.preventDefault(); });
+  ask.addEventListener('click', (e) => { if (e.target === ask && !yes.disabled) ask.close(); }); // แตะพื้นหลัง = ปิด
+  yes.addEventListener('click', async () => {
+    if (!cur) return;
+    askErr.hidden = true; yes.disabled = no.disabled = true; yes.setAttribute('aria-busy', 'true');
+    try {
+      if (live && cur.token) await received(cur, LANG); else update(cur.id, { status: 'delivered', receivedAt: Date.now() });
+      ask.close(); scrollTo({ top: 0 });
+      toast(tx('ยืนยันแล้ว ขอบคุณที่สั่งซื้อ', 'Thank you. Your order is complete.'));
+    } catch {
+      askErr.textContent = tx('บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 'Could not save. Check your connection and try again.'); askErr.hidden = false;
+    } finally { yes.disabled = no.disabled = false; yes.removeAttribute('aria-busy'); }
   });
 
-  // ---------- ค้นหา / ถามสถานะ ----------
+  // ---------- ติดตามด้วยเบอร์โทร ----------
   const form = q<HTMLFormElement>('[data-look]');
-  const fId = form.elements.namedItem('id') as HTMLInputElement;
   const fTel = form.elements.namedItem('tel') as HTMLInputElement;
-  const setErr = (k: 'id' | 'tel', m: string) => {
-    const p = q(`[data-e="${k}"]`); p.hidden = !m; p.textContent = m;
-    const f = k === 'id' ? fId : fTel; f.setAttribute('aria-invalid', String(!!m));
-  };
+  const out = q('[data-look-out]');
+  const setErr = (m: string) => { const p = q('[data-e="tel"]'); p.hidden = !m; p.textContent = m; fTel.setAttribute('aria-invalid', String(!!m)); };
   bindTel(fTel);
-  fId.addEventListener('blur', () => { if (fId.value.trim()) fId.value = normId(fId.value); });
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const id = normId(fId.value); const tel = fTel.value.replace(/\D/g, '');
-    const idOk = ID_RE.test(id); const telOk = isTel(tel);
-    setErr('id', idOk ? '' : tx('เลขคำสั่งซื้อขึ้นต้นด้วย BO- ตามด้วย 6 ตัว เช่น BO-24A7K9', 'Order numbers start with BO- and 6 characters, e.g. BO-24A7K9'));
-    if (idOk) fId.value = id;
-    // คำสั่งซื้อที่อยู่ในเครื่องนี้: เปิดดูได้เลย ไม่ต้องใช้เบอร์
-    if (idOk && find(id)) { setErr('tel', ''); show(id, true); return; }
-    setErr('tel', telOk ? '' : tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai phone number, e.g. 081-234-5678'));
-    if (!idOk) { fId.focus(); return; }
-    if (!telOk) { fTel.focus(); return; }
-    if (!live) { open(lineUrl(askMsg(id, tel)), '_blank', 'noopener'); return; }
-    // ระบบหลังบ้าน: ค้นจากฐานข้อมูล เจอแล้วเก็บไว้ในเครื่องนี้ (ไม่เก็บเบอร์)
+    const tel = fTel.value.replace(/\D/g, '');
+    out.replaceChildren();
+    if (!isTel(tel)) { setErr(tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai phone number, e.g. 081-234-5678')); fTel.focus(); return; }
+    setErr('');
+    if (!live) { open(lineUrl(askMsg(tx(`คำสั่งซื้อ (เบอร์ ${tel})`, `my order (phone ${tel})`))), '_blank', 'noopener'); return; }
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
     btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-    lookup(id, tel, LANG)
-      .then((o) => {
-        if (o) { show(o.id, true); return; }
-        setErr('id', tx('ไม่พบคำสั่งซื้อนี้ ตรวจเลขคำสั่งซื้อและเบอร์โทรอีกครั้ง', 'Order not found. Please check the order number and phone.'));
-        fId.focus();
-      })
-      .catch(() => open(lineUrl(askMsg(id, tel)), '_blank', 'noopener')) // ระบบไม่ตอบ: ถามทาง LINE แทน
-      .finally(() => { btn.disabled = false; btn.removeAttribute('aria-busy'); });
+    try {
+      const got = await lookupPhone(tel);
+      if (!got.length) { out.append(el('p', '', tx('ไม่พบคำสั่งซื้อของเบอร์นี้ใน 90 วันที่ผ่านมา ตรวจเบอร์อีกครั้ง หรือถามร้านทาง LINE', 'No orders for this number in the last 90 days. Check the number, or ask the store on LINE.'))); return; }
+      const ul = el('ul');
+      got.forEach((o) => {
+        const li = el('li'); const top = el('span', 'fd-t'); top.append(el('strong', '', o.hint), chip(o.status));
+        const news = o.status === 'shipped' && o.courier && COURIER[o.courier];
+        li.append(top, ...(news ? [el('b', '', news)] : []), el('small', '', tx(`สั่งเมื่อ ${fmt(o.at)}`, `Ordered ${fmt(o.at)}`)));
+        if (o.updatedAt) li.append(el('small', '', tx(`อัปเดตล่าสุด ${fmt(o.updatedAt)}`, `Last update ${fmt(o.updatedAt)}`)));
+        ul.append(li);
+      });
+      out.append(ul);
+    } catch (x) {
+      setErr(x instanceof RpcError && x.code === 'too_many_requests'
+        ? tx('ค้นหาหลายครั้งเกินไป รอ 10 นาทีแล้วลองใหม่', 'Too many searches. Please wait 10 minutes and try again.')
+        : tx('ค้นหาไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 'Search failed. Check your connection and try again.'));
+    } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
   });
 
   // เปิดรายละเอียดอยู่: วาดใหม่ที่เดิม ไม่เลื่อนกลับขึ้นบน
@@ -351,8 +394,7 @@ const live = shop.recordOrders;
   .op { padding-bottom: 48px; }
   :global(body:has(.op)) { padding-bottom: 0; } /* หน้านี้ไม่มีแถบซื้อล่างจอ ไม่ต้องเผื่อที่ (เดิมเป็นแถบขาวใต้ footer) */
   .op [hidden] { display: none !important; }
-  h1 { font-size: clamp(26px, 6vw, 34px); margin: 6px 0 4px; }
-  .sub { margin: 0 0 14px; color: var(--muted); }
+  h1 { font-size: clamp(26px, 6vw, 34px); margin: 6px 0 14px; }
 
   .seg { display: flex; padding: 4px; border-radius: 999px; background: #f3f0e8; margin-bottom: 14px; }
   .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 18px; color: var(--muted); cursor: pointer; }
@@ -383,6 +425,10 @@ const live = shop.recordOrders;
   .op :global(.chip.off i) { background: #b4533f; }
   .ol :global(.oc-bar) { width: 100%; height: 4px; margin-top: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
   .ol :global(.oc-bar i) { display: block; height: 100%; border-radius: 4px; background: var(--color-ink); }
+  .ol :global(.oc-acts) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ol :global(.oc-acts .btn) { flex: 1 1 140px; min-height: 48px; gap: 8px; padding: 0 12px; border-width: 1.5px; }
+  .ol :global(.oc-rv) { background: var(--color-cream); border-color: var(--color-accent); color: var(--color-ink); }
+  .ol :global(.oc-rv svg) { color: #e0a11b; fill: currentColor; }
   .tab-empty { padding: 24px 0; color: var(--muted); text-align: center; }
 
   .o-empty { padding: 28px 20px; border: 1px dashed #d9d3c6; border-radius: var(--radius-lg, 20px); text-align: center; }
@@ -398,11 +444,15 @@ const live = shop.recordOrders;
   .f input { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #e2ddd2; border-radius: var(--radius-md, 14px); background: #fff; font: inherit; font-size: 18px; color: var(--color-ink); }
   .f input:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px rgb(197 160 89 / .35); }
   .f input[aria-invalid='true'] { border-color: #b3261e; }
-  #lk-id { text-transform: uppercase; letter-spacing: .04em; }
-  #lk-id::placeholder { letter-spacing: normal; }
   .err { margin: 6px 0 0; color: #b3261e; font-size: 16px; }
   .look .go { width: 100%; min-height: 52px; margin-top: 16px; }
   .look .small { margin: 8px 0 0; font-size: 16px; color: var(--muted); text-align: center; }
+  .found :global(p) { margin: 14px 0 0; }
+  .found :global(ul) { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+  .found :global(li) { display: grid; gap: 3px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-md, 14px); background: #fff; }
+  .found :global(.fd-t) { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .found :global(strong) { font-size: 18px; letter-spacing: .03em; }
+  .found :global(small) { color: var(--muted); font-size: 16px; }
 
   /* รายละเอียด */
   .od { outline: none; }
@@ -464,24 +514,24 @@ const live = shop.recordOrders;
   .btn.big { width: 100%; min-height: 54px; gap: 10px; margin-top: 18px; font-size: 18px; }
   .od-acts { display: grid; gap: 6px; margin-top: 10px; justify-items: center; }
   .od-acts .btn.ghost { width: 100%; gap: 8px; min-height: 50px; border-width: 1.5px; }
-  .link { min-height: 44px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-  .link.del { color: #b3261e; font-size: 16px; }
 
   .priv { display: flex; gap: 8px; align-items: flex-start; max-width: 80ch; margin: 24px 0 0; font-size: 16px; color: var(--muted); }
   .priv :global(svg) { flex: none; margin-top: 2px; }
 
-  .cp-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 60; width: max-content; max-width: calc(100vw - 32px); text-align: center; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 16px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+  .ask { width: calc(100% - 40px); max-width: 400px; padding: 24px 20px 20px; border: 0; border-radius: 24px; background: #fff; color: var(--color-ink); text-align: center; box-shadow: 0 8px 40px rgb(0 0 0 / .2); }
+  .ask::backdrop { background: rgb(20 18 14 / .5); }
+  .ask h2 { margin: 0 0 8px; font-size: 22px; }
+  .ask p { margin: 0 0 16px; font-size: 18px; color: #5d574c; text-wrap: pretty; }
+  .ask .err { color: #b3261e; }
+  .ask .btn { width: 100%; min-height: 52px; }
+  .ask .btn + .btn { margin-top: 10px; border-width: 1.5px; }
+  .ask .btn:disabled { opacity: .6; cursor: progress; }
+
+  .cp-toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 60; width: max-content; max-width: calc(100vw - 32px); text-align: center; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 16px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
   .cp-toast:global(.on) { opacity: 1; transform: translate(-50%, 0); }
 
   /* จอแคบมาก: ย่อรถไม่ให้ทับจุดขนส่ง */
   @media (max-width: 374px) { .truck { width: 34px; height: 34px; box-shadow: 0 0 0 4px rgb(197 160 89 / .35); } }
-  /* แท็บเล็ต + มือถือแนวนอน: ช่องค้นหาวางคู่กัน */
-  @media (min-width: 600px) and (max-width: 899px) {
-    .look form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
-    .look form > * { grid-column: 1 / -1; }
-    .look .f[for='lk-id'] { grid-area: 3 / 1; } .look #lk-id-e { grid-area: 4 / 1; }
-    .look .f[for='lk-tel'] { grid-area: 3 / 2; } .look #lk-tel-e { grid-area: 4 / 2; }
-  }
   @media (min-width: 760px) {
     .od-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); gap: 20px; align-items: start; margin-top: 18px; }
     .od-col > :first-child { margin-top: 0; }

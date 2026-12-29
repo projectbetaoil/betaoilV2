@@ -1,6 +1,6 @@
 ---
 // สไลด์สินค้าทั้งหมดบนหน้าแรก (ขอ 22 ธ.ค. 2569 จากต้นแบบ claude.ai "Beta Oil website") ต่อจากส่วนร่างกาย ก่อนคำถามที่พบบ่อย
-// สินค้าทั้งหมดมาจาก src/data/products.ts (status = 'active') เพิ่ม/ซ่อนสินค้าที่นั่น สไลด์เปลี่ยนตามเอง · สีฉากของแต่ละตัว = tone
+// สินค้ามาจาก src/data/products.ts (status = 'active') ยกเว้น BetaOil ซึ่งทั้งหน้าพูดถึงและมีราคาอยู่แล้ว · เพิ่ม/ซ่อนสินค้าที่นั่น สไลด์เปลี่ยนตามเอง · สีฉากของแต่ละตัว = tone
 // - พื้นหลังเป็นแถบสีต่อกันตามลำดับสินค้า เลื่อนไปพร้อมสไลด์ จอจึงไล่จากสีตัวก่อนหน้า → ตัวนี้ → ตัวถัดไปเอง (ขยับด้วย transform อย่างเดียว)
 // - ใช้ได้ทุกวิธี: ปัดซ้ายขวา ปุ่มลูกศร แป้นลูกศร หรือแตะจุดด้านล่าง · วนรอบ · ไม่เลื่อนเอง ให้ผู้สูงอายุอ่านทัน
 // ⚠ กฎ อย.: ต้นแบบมีป้าย "ดูแลตับ" กับภาพอวัยวะหลังกล่อง ไม่ใส่ที่นี่ เพราะเป็นการสื่อสรรพคุณ ต้องได้ ฆอ. ของสินค้าตัวนั้นก่อน
@@ -10,7 +10,7 @@ import Icon from '@/components/ui/Icon.astro';
 import { activeProducts, priceSummary } from '@/data/products';
 
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
-const items = activeProducts.map((p) => ({ ...p, ...priceSummary(p), tone: p.tone ?? '#6b4a16' }));
+const items = activeProducts.filter((p) => p.slug !== 'beta-oil').map((p) => ({ ...p, ...priceSummary(p), tone: p.tone ?? '#6b4a16' }));
 const n = items.length;
 // ระยะจากสไลด์แรกแบบวนรอบ (…, -1, 0, 1, …) สูตรเดียวกับในสคริปต์
 const dist = (i: number) => ((i + n / 2) % n) - n / 2;
@@ -18,8 +18,8 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
 {n > 1 && (
   <section class="ps" aria-labelledby="ps-h" data-ps>
     <div class="ps-head">
-      <h2 id="ps-h">เลือกดูสินค้าของเรา</h2>
-      <a class="ps-all" href="/products/">ดูทั้งหมด {n} รายการ</a>
+      <h2 id="ps-h">สินค้าอื่นๆ ของเรา</h2>
+      <a class="ps-all" href="/products/">ดูทั้งหมด {activeProducts.length} รายการ</a>
     </div>
 
     <div class="ps-stage" role="group" aria-roledescription="สไลด์" aria-label="สินค้า ใช้ปุ่มลูกศรซ้ายขวาเพื่อเลื่อน" data-stage style={`--base:${items[0].tone}`}>

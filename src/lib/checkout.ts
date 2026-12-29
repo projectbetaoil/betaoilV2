@@ -2,7 +2,7 @@
 // ราคาและยอดรวมที่ใช้คิดเงินจริงคำนวณในฐานข้อมูล (place_order) ตัวเลขในหน้านี้เป็นแค่ตัวแสดงผล
 import { rows, onChange, baht, clear as clearCart } from '@/lib/cart';
 import { fmtTel, telOk, bindTel } from '@/lib/phone';
-import { totals as promoTotals, get as promo, onPromoChange } from '@/lib/promo';
+import { totals as promoTotals } from '@/lib/promo';
 import { provinceFromZip } from '@/data/provinces';
 import { shop } from '@/data/site';
 import { lineUrl } from '@/lib/line';
@@ -14,6 +14,7 @@ import { provinceNameEn } from '@/i18n/provinces-en';
 import { newId, save as saveOrder, update as updateOrder, find as findOrder } from '@/lib/orders';
 import { token as authToken, signedIn } from '@/lib/auth';
 import { byZip, load as loadPlaces, type Place } from '@/lib/thaiAddress';
+import { parseAddress } from '@/lib/parseAddress';
 import { thumb } from '@/lib/thumb';
 const EN = isEn();
 
@@ -21,8 +22,8 @@ const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const form = q<HTMLFormElement>('[data-co-form]');
 const F = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
 const PAY: Record<string, string> = EN
-  ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
-  : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+  ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Card / online payment' }
+  : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / จ่ายออนไลน์' };
 const vLabel = (v: { label: string; labelEn: string }) => (EN ? v.labelEn : v.label);
 
 // ---------- สรุปยอด ----------
@@ -40,14 +41,26 @@ const miniHtml = (ul: HTMLElement, rc?: Receipt) => {
   }));
 };
 const totals = () => {
-  const { sub, ship, total } = promoTotals(); const pr = promo();
-  return { sub, ship, total, pr,
+  const { sub, ship, total } = promoTotals();
+  return { sub, ship, total,
     subT: sub == null ? tx('รอราคา', 'Price pending') : baht(sub),
     shipT: ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship),
     totT: total == null ? tx('รอราคา', 'Price pending') : baht(total) };
 };
+// จ่ายออนไลน์: เปิดตามสวิตช์ card_enabled ของร้าน (อ่านไม่ได้ = ปิดไว้) และยอดก่อนส่วนลดไม่เกินที่ออกลิงก์ได้ (pay_limit() ในฐานข้อมูล)
+const CARD_MAX = 100_000;
+let cardOn = false;
+const drawCard = (sum: number) => {
+  if (!cardOn) return;
+  const r = form.querySelector<HTMLInputElement>('input[name=pay][value=card]')!;
+  const over = sum > CARD_MAX;
+  r.disabled = over; r.closest('.pm')!.classList.toggle('off', over);
+  if (over && r.checked) form.querySelector<HTMLInputElement>('input[name=pay][value=promptpay]')!.click();
+  q('[data-card-note]').textContent = over ? tx('จ่ายออนไลน์ได้ไม่เกิน ฿100,000 ต่อออเดอร์', 'Online payment is limited to ฿100,000 per order') : tx('จ่ายบนหน้าของ Payso หลังยืนยันคำสั่งซื้อ', 'Pay on the Payso page after you confirm');
+};
 const draw = () => {
   const r = rows(); const t = totals();
+  drawCard((t.sub ?? 0) + (t.ship ?? 0));
   q('[data-co-empty]').hidden = r.length > 0 || !q('[data-co-done]').hidden;
   q('[data-co-main]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
   q('[data-co-bar]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
@@ -211,6 +224,53 @@ function showChoices(hits: Place[], title: string) {
 }
 // ฟังที่ฟอร์ม (หลังตัวเติมจังหวัดจากรหัส) ให้จังหวัดเปลี่ยนก่อน แล้วค่อยเติมอำเภอ ไม่งั้นการล้างอำเภอเก่าตอนเปลี่ยนจังหวัดจะลบอำเภอที่เพิ่งเติม
 form.addEventListener('input', (e) => { if ((e.target as HTMLInputElement).name === 'postcode') onZip(F('postcode').value, e.isTrusted); });
+
+// ---------- วางที่อยู่ทั้งก้อน แล้วแยกลงช่องให้ (src/lib/parseAddress.ts) ----------
+// วางได้ทั้งช่องบ้านเลขที่และช่องชื่อ · แยกเฉพาะข้อความที่รู้พื้นที่จริง ไม่งั้นปล่อยไว้ตามที่วาง · กดเอาข้อความเดิมกลับได้
+const PASTE_FIELDS = ['name', 'phone', 'address', 'postcode', 'province', 'district', 'subdistrict'];
+const splitBox = q('[data-split]');
+let splitUndo: (() => void) | null = null, addrLen = F('address').value.length;
+const splitInto = async (text: string, from: 'address' | 'name') => {
+  let all: Place[];
+  try { all = await loadPlaces(); } catch { return; }
+  const p = parseAddress(text, all);
+  // ระหว่างรอโหลดรายชื่อ ลูกค้าพิมพ์ต่อแล้ว: ไม่เขียนทับ
+  if (!p || F(from).value !== text.slice(0, F(from).value.length) || (from === 'name' && F('address').value.trim())) return;
+  const before = PASTE_FIELDS.map((n) => [n, F(n).value] as const);
+  // ช่องชื่อ/เบอร์ที่กรอกไว้แล้วและไม่ตรงกัน: ไม่ทับ เก็บข้อความนั้นไว้ในช่องบ้านเลขที่
+  const keep: string[] = [];
+  const own = (n: 'name' | 'phone') => { const v = p[n]; if (!v) return; const now = from === n ? '' : F(n).value.trim(); if (!now) { F(n).value = ''; setField(n, v); } else if ((n === 'phone' ? digits(now) : now) !== v) keep.push(v); };
+  own('name'); own('phone');
+  if (from === 'name' && !p.name) F('name').value = '';
+  F('address').value = [...keep, p.address].filter(Boolean).join(' '); addrLen = F('address').value.length; touched.add('address'); check('address');
+  // พื้นที่: ที่อยู่ที่วางเป็นตัวกำหนด ส่วนที่ไม่รู้ให้ว่างไว้แล้วให้แตะเลือก
+  F('district').value = ''; F('subdistrict').value = '';
+  setField('province', p.province); setField('district', p.district); setField('subdistrict', p.subdistrict);
+  F('postcode').value = p.postcode ?? ''; if (p.postcode) { touched.add('postcode'); check('postcode'); }
+  syncPick(); await onZip(p.postcode ?? '', false);
+  // รู้อำเภอแล้วแต่ไม่รู้ตำบล: ให้แตะเลือกเฉพาะตำบลในอำเภอนั้น
+  if (p.district && !p.subdistrict && p.postcode) showChoices(all.filter((x) => x.district === p.district && x.province === p.province && x.zips.includes(p.postcode!)), tx('แตะเลือกตำบล/แขวงของคุณ', 'Tap your subdistrict:'));
+  splitUndo = () => {
+    for (const [n, v] of before) { F(n).value = v; if (n === 'province') sel.dispatchEvent(new Event('change')); }
+    for (const [n, v] of before) F(n).value = v; // เปลี่ยนจังหวัดล้างอำเภอ จึงใส่ซ้ำ
+    addrLen = F('address').value.length; syncPick(); zipBox.hidden = true;
+  };
+  q('[data-split-t]').textContent = p.subdistrict && p.postcode ? tx('แยกที่อยู่ลงช่องให้แล้ว ตรวจอีกครั้งก่อนสั่งซื้อ', 'We split your address into the fields. Please check it.')
+    : tx('แยกที่อยู่ให้แล้ว เหลือช่องที่ยังว่างให้เลือกเอง', 'We split your address. Please fill in the fields that are still empty.');
+  splitBox.hidden = false;
+};
+q('[data-split-undo]').addEventListener('click', () => { splitUndo?.(); splitUndo = null; splitBox.hidden = true; F('address').focus(); });
+// ช่องบ้านเลขที่: ข้อความยาวขึ้นทีเดียวหลายตัว = วาง (แป้นพิมพ์ Android บางรุ่นวางโดยไม่มีเหตุการณ์ paste)
+F('address').addEventListener('input', () => {
+  const v = F('address').value, grew = v.length - addrLen; addrLen = v.length;
+  if (grew >= 12) void splitInto(v, 'address');
+});
+// ช่องชื่อเป็นบรรทัดเดียวและจำกัดความยาว: อ่านข้อความเต็มจากคลิปบอร์ด
+F('name').addEventListener('paste', (e) => {
+  const text = (e as ClipboardEvent).clipboardData?.getData('text/plain') ?? '';
+  if (text.length < 20 || !/\d/.test(text) || F('address').value.trim()) return;
+  setTimeout(() => { const flat = F('name').value; void loadPlaces().then((all) => { if (parseAddress(text, all) && F('name').value === flat) { F('name').value = ''; return splitInto(text, 'name'); } }).catch(() => {}); });
+});
 
 // ---------- เลือกอำเภอ/เขต แล้วตำบล/แขวง จากรายการในจังหวัดที่เลือก ----------
 // โหลดรายชื่อตำบลทั้งประเทศ (public/data/th-address.json) ตอนเครื่องว่าง แล้วเปลี่ยนช่องพิมพ์เป็นปุ่มเปิดรายการ
@@ -427,8 +487,6 @@ const showReview = (placed?: Receipt, edit = false) => {
   q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; q('[data-r-disc]').hidden = true;
   q('[data-r-cod]').hidden = true; q('[data-r-diff]').hidden = true;
   if (placed) drawReceipt(placed, t.total);
-  q('[data-r-pend]').hidden = t.pr.status !== 'pending';
-  if (t.pr.status === 'pending') q('[data-r-pcode]').textContent = tx(`${t.pr.code} (รอร้านตรวจสอบ)`, `${t.pr.code} (to be checked by the store)`);
   q('[data-r-name]').textContent = d.name; q('[data-r-tel]').textContent = d.phone;
   const addr = EN
     ? `${d.address}, ${d.subdistrict}, ${d.district}, ${provinceNameEn[d.province] ?? d.province} (${d.province}) ${d.postcode}`
@@ -441,7 +499,6 @@ const showReview = (placed?: Receipt, edit = false) => {
     `Order number: ${orderId}`,
     ...r.map((x) => `• ${x.product.name} ${x.variant.labelEn} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
     `Subtotal ${t.subT} · Shipping ${t.shipT}`,
-    ...(t.pr.status === 'pending' ? [`Discount code: ${t.pr.code} (please check and apply it)`] : []),
     `Total ${t.totT}`,
     `Payment: ${PAY[d.pay]}`,
     '',
@@ -454,7 +511,6 @@ const showReview = (placed?: Receipt, edit = false) => {
     `เลขคำสั่งซื้อ: ${orderId}`,
     ...r.map((x) => `• ${x.product.name} ${x.variant.label} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
     `ยอดสินค้า ${t.subT} · ค่าส่ง ${t.shipT}`,
-    ...(t.pr.status === 'pending' ? [`โค้ดส่วนลด: ${t.pr.code} (รบกวนร้านตรวจสอบและหักส่วนลดให้ด้วยครับ/ค่ะ)`] : []),
     `ยอดรวม ${t.totT}`,
     `ชำระเงิน: ${PAY[d.pay]}`,
     '',
@@ -483,8 +539,9 @@ q('[data-co-edit]').addEventListener('click', () => {
 // ---------- สั่งซื้อจบในเว็บ (shop.recordOrders) ----------
 const NEXT: Record<string, string> = {
   cod: tx('ร้านจะยืนยันคำสั่งซื้อแล้วจัดส่งให้ ชำระเงินกับพนักงานตอนรับสินค้า', 'The store will confirm and ship your order. Pay the courier when it arrives.'),
-  promptpay: tx('ร้านจะยืนยันยอด แล้วแจ้งเลขบัญชีหรือ QR พร้อมเพย์ให้ทางโทรศัพท์หรือ LINE โอนแล้วแนบสลิปได้ที่ "คำสั่งซื้อของฉัน"', 'The store will confirm the total, then send the PromptPay QR or account by phone or LINE. After paying, attach your slip on "My orders".'),
-  card: tx('ร้านจะส่งลิงก์ชำระเงินด้วยบัตรให้ทางโทรศัพท์หรือ LINE', 'The store will send a card payment link by phone or LINE.'),
+  promptpay: tx('ร้านจะยืนยันออเดอร์ แล้วแจ้งเลขบัญชีหรือ QR พร้อมเพย์ให้ทางโทรศัพท์หรือ LINE โอนแล้วแนบสลิปได้ที่ "คำสั่งซื้อของฉัน"', 'The store will confirm your order, then send the PromptPay QR or account by phone or LINE. After paying, attach your slip on "My orders".'),
+  // ปกติไปหน้าจ่ายเงินของ /orders/ เลย เห็นข้อความนี้เฉพาะเครื่องที่เก็บออเดอร์ไว้ไม่ได้ (โหมดส่วนตัว)
+  card: tx('เครื่องนี้เปิดหน้าจ่ายเงินไม่ได้ ทักร้านทาง LINE พร้อมเลขคำสั่งซื้อ', 'This browser cannot open the payment page. Message the store on LINE with your order number.'),
 };
 const donePlaced = (rc: Receipt, pay: string) => {
   q('[data-done-h]').textContent = tx('สั่งซื้อสำเร็จ', 'Order placed');
@@ -531,9 +588,11 @@ const submitOrder = async () => {
     });
     track('order_recorded', { value: rc.total, currency: 'THB' });
     track('order_placed', { currency: 'THB', value: Number(rc.total), cart_items: rows().reduce((s, x) => s + x.qty, 0), items: gaItems(), order_ref: rc.order_no });
-    showReview(rc);
+    const payNow = data().pay === 'card' && !!findOrder(rc.order_no);
+    if (!payNow) showReview(rc);
     resetOrder(); // สั่งรอบใหม่ได้เลขใหม่
     clearCart();
+    if (payNow) location.assign(lp(`/orders/?id=${rc.order_no}`)); // จ่ายบัตรต่อที่หน้าสถานะ (CardPay.astro)
   } catch (e) {
     const code = e instanceof RpcError ? e.code : 'network';
     track('order_record_failed', { reason: code });
@@ -560,8 +619,11 @@ const submitOrder = async () => {
   } finally { sending = false; }
 };
 
+if (shop.recordOrders) rpc<{ card_enabled?: boolean }>('checkout_config').then((c) => {
+  cardOn = c?.card_enabled === true; draw();
+}).catch(() => { /* บัตรปิดไว้ วิธีอื่นใช้ได้ปกติ */ });
+
 onChange(draw);
-onPromoChange(draw);
 draw();
 // ---------- ลูกค้าที่ล็อกอิน: เติมชื่อ/ที่อยู่จากบัญชี (เฉพาะช่องที่ยังว่าง) ----------
 if (signedIn()) (async () => {
@@ -601,11 +663,10 @@ const record = (id: string, key: string, payload: Record<string, unknown>, attem
   });
 };
 const payloadOf = (id: string, key: string) => {
-  const d = data(); const pr = promo();
+  const d = data();
   return {
-    // บัตร: ร้านส่งลิงก์ชำระเงินให้เอง (ยังไม่มี gateway) จึงนับเป็นช่องทาง line · อื่นๆ = สั่งในเว็บ
-    idempotency_key: key, order_no: id, channel: d.pay === 'card' || !shop.recordOrders ? 'line' : 'web', lang: EN ? 'en' : 'th',
-    payment_method: d.pay, note: d.note.slice(0, 500), promo_code: pr.status === 'none' ? null : pr.code,
+    idempotency_key: key, order_no: id, channel: shop.recordOrders ? 'web' : 'line', lang: EN ? 'en' : 'th',
+    payment_method: d.pay, note: d.note.slice(0, 500), promo_code: null,
     pdpa_consent: F('pdpa').checked, pdpa_version: shop.pdpaVersion, marketing_consent: F('marketing').checked,
     customer: { name: d.name, phone: d.phone, address: d.address, subdistrict: d.subdistrict, district: d.district, province: d.province, postcode: d.postcode },
     items: rows().map((x) => ({ sku: x.sku, qty: x.qty })),

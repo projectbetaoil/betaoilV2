@@ -7,13 +7,12 @@
 // ส่วนหน้าแรกชุดเดิมที่ไม่ได้ใช้แล้ว (Genuine, Company, Dealer, Proof, Dosage และ _archive) ลบออกแล้ว 17 ธ.ค. 2569 ดูย้อนหลังได้ในประวัติ git
 import Base from '@/layouts/Base.astro';
 import OpeningScene from '@/components/home/OpeningScene.astro';       // 1 ฉากเปิดตัว: พี่บินถือกล่อง → แกะเม็ด → บีบน้ำมัน → รวมเป็นกล่อง
-import JourneyPath from '@/components/home/JourneyPath.astro';         // 1.5 อยากดูเรื่องไหนก่อน: ภาพ 6 จุดบนเส้นน้ำมัน กดไปส่วนนั้นได้เลย (รายการที่ src/data/journey.ts)
+import JourneyPath from '@/components/home/JourneyPath.astro';         // 1.5 อยากดูเรื่องไหนก่อน: การ์ด 6 ใบจากแบบพี่เค กดไปส่วนนั้นได้เลย (รายการที่ src/data/journey.ts)
 import StoryTour from '@/components/home/StoryTour.astro';             // 4 เรื่องเล่า 3 บท: ข้าวหอมมะลิและข้าวหอมนิล · 509 มก. · เหมาะกับใคร
 import AwardsHall from '@/components/awards/AwardsHall.astro';         // 4.5 ห้องโชว์เหรียญ: 4 เหรียญ 3 เวที + งานวิจัย วว. (ลูกค้าเลือกแบบ A 18 ธ.ค. 2569)
 import IngredientWheel from '@/components/home/IngredientWheel.astro'; // 5 วงล้อ 9 สารสกัด
 import BloodFlow from '@/components/home/BloodFlow.astro';             // 6 เรื่องของไขมัน ฉากเส้นเลือด (หน้าอังกฤษ)
 import OilFlow from '@/components/OilFlow/OilFlow.astro';               // ฉากเส้นเลือด น้ำมันไหลผ่าน (หน้าไทย · component จากเจ้าของงาน 28 ธ.ค. 2569)
-import Marquee from '@/components/home/Marquee.astro';                 // 7 แถบตัวหนังสือวิ่ง
 import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ระวังสินค้าปลอม เช็กของแท้ 7 จุด
 import ProductFacts from '@/components/home/ProductFacts.astro';       // 5.5 ควรรู้ก่อนรับประทาน: วิธีทาน การเก็บ ข้อควรระวัง มาตรฐาน (ต่อจากวงล้อ)
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
@@ -47,8 +46,8 @@ const { t, en } = useLang(Astro);
   <IngredientWheel />
   {/* ควรรู้ก่อนรับประทาน ต่อจากวงล้อ พื้นครีมเดียวกัน (รายการส่วนประกอบเต็มดูจากลิงก์ใต้วงล้อไป /ingredients/) */}
   <ProductFacts />
-  <Marquee />
-  <div class="seam marq-out" aria-hidden="true"></div>
+  {/* แถบตัวหนังสือวิ่งสีเหลืองเอาออก 28 ธ.ค. 2569 · หน้าไทยต่อเข้าฉากกลืนที่พื้นครีมเหมือนกัน หน้าอังกฤษต่อเข้าฉากเส้นเลือดพื้นดำ จึงมีแถบไล่สีคั่น */}
+  {en && <div class="seam dusk-in" aria-hidden="true"></div>}
   {/* ร่างกายแต่ละจุดต่อจากฉากเส้นเลือดเลย (ย้ายขึ้นจากใต้วิธีทาน 25 ธ.ค. 2569) แทนการ์ดเล็ก "แตะดูร่างกาย 3D" ที่เคยอยู่ใต้ฉาก
       เป็นความรู้สุขภาพภาษาไทย หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ */}
   {!en && <SwallowScene />}

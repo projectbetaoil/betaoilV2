@@ -1,5 +1,6 @@
 ---
-// ส่วนล่างหน้าสินค้า: ส่วนผสมหลัก 4 อย่าง (ภาพใหญ่) + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วน + ซูมส่วนเล็กๆ + ชื่อเต็มตามฉลากแบบกดเปิด; แถบปิดการขายย้ายไป ProductValueBar.astro ใต้ส่วนซื้อ)
+import { iv } from '@/lib/image-version';
+// ส่วนล่างหน้าสินค้า: ส่วนผสมหลัก 4 อย่าง (ภาพใหญ่) + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วน + ซูมส่วนเล็กๆ + ชื่อเต็มตามฉลากแบบกดเปิด)
 //   + ข้อมูลตามฉลาก (วิธีทาน/เก็บรักษาย้ายไป ProductHowTo.astro ใต้ส่วนซื้อ) (อย. ขนาดบรรจุ ผู้ผลิต มาตรฐาน)
 // ข้อมูลทั้งหมดมาจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ห้ามเขียนผลต่อร่างกายในส่วนนี้
 import Icon from '@/components/ui/Icon.astro';
@@ -39,10 +40,10 @@ const table = [
   { title: t('เปลือกซอฟต์เจล', 'Capsule shell'), items: inactive.map((i) => ({ name: i.name, plain: i.plain, mg: i.mg })) },
 ];
 const itemCount = table.reduce((s, g) => s + g.items.length, 0);
-const perDay = Number(/(\d+)/.exec(product.dosage)?.[1] ?? 0) || null;
 const adPending = isPending(product.adLicense);
 // ส่วนผสมหลัก (ภาพจากทีมดีไซน์ public/images/design/ingredients/<slug>.webp พื้นโปร่งใส)
 const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((slug) => ingredients.find((x) => x.slug === slug)!);
+const ing = (f: string) => iv(`/images/design/ingredients/${f}`);
 ---
 <section class="pd" aria-labelledby="pd-key">
   <header class="pd-head">
@@ -54,8 +55,8 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
       <li class={`key key-${k.slug}`}>
         <a href={`/ingredients/${k.slug}/`}>
           <picture>
-            <source type="image/avif" srcset={`/images/design/ingredients/${k.slug}.avif 320w, /images/design/ingredients/${k.slug}@3x.avif 480w`} sizes="(min-width: 960px) 260px, 38vw" />
-            <img src={`/images/design/ingredients/${k.slug}.webp`} srcset={`/images/design/ingredients/${k.slug}.webp 320w, /images/design/ingredients/${k.slug}@3x.webp 480w`} sizes="(min-width: 960px) 260px, 38vw" alt="" width="320" height="350" loading="lazy" decoding="async" />
+            <source type="image/avif" srcset={`${ing(`${k.slug}.avif`)} 320w, ${ing(`${k.slug}@3x.avif`)} 480w`} sizes="(min-width: 960px) 260px, 38vw" />
+            <img src={ing(`${k.slug}.webp`)} srcset={`${ing(`${k.slug}.webp`)} 320w, ${ing(`${k.slug}@3x.webp`)} 480w`} sizes="(min-width: 960px) 260px, 38vw" alt="" width="320" height="350" loading="lazy" decoding="async" />
           </picture>
           <span class="k-mg"><b class="num">{k.mg}</b> {MG}</span>
           <span class="k-n">{k.short}<Icon name="arrow-right" size={16} /></span>
@@ -70,7 +71,7 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
   <header class="pd-head">
     <p class="pd-eyebrow">{t('ส่วนประกอบต่อ 1 ซอฟต์เจล', 'Per capsule')}</p>
     <h2 id="pd-cap">{t(`ใน 1 ซอฟต์เจลมีอะไร`, 'What is in one capsule?')}</h2>
-    <p class="pd-lede">{t(`ส่วนผสม ${activeCount} ชนิดรวมอยู่ในเม็ดเดียว${perDay === 1 ? ' ทานวันละ 1 เม็ด ตัวเลขข้างล่างจึงเป็นปริมาณที่ได้ต่อวัน' : ''}`, `${activeCount} ingredients in a single softgel.${perDay === 1 ? ' You take 1 a day, so these figures are your daily amount.' : ''}`)}</p>
+    <p class="pd-lede">{t(`ส่วนผสม ${activeCount} ชนิดรวมอยู่ในเม็ดเดียว`, `${activeCount} ingredients in a single softgel.`)}</p>
   </header>
 
   <div class="comp">
@@ -98,7 +99,7 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
         {extras.map((x) => {
           const inner = (
             <>
-              <img src={`/images/design/ingredients/${x.img}.webp`} alt="" width="48" height="48" loading="lazy" decoding="async" />
+              <img src={ing(`${x.img}.webp`)} alt="" width="48" height="48" loading="lazy" decoding="async" />
               <span class="xn">{x.name}{x.href && <Icon name="arrow-right" size={14} />}<small>{x.kind}</small></span>
               <span class="xm"><b class="num">{x.mg}</b> {MG}</span>
             </>

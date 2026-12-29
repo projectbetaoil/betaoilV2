@@ -51,6 +51,7 @@ export const ingredients = [
     ] },
 ];
 
+// ที่มาภาพ wheel-vitamin-c: ภาพถ่ายโดย Fran Pencliffe (ส้มบนต้น) และ Maria Klichik (ส้มผ่าซีกมีฟอง) จาก Unsplash (ใช้เชิงพาณิชย์ได้ฟรี https://unsplash.com/license) ประกอบด้วย design-reference/vitamin-c/compose.py
 // ส่วนประกอบสำคัญอื่นตามฉลาก (ไม่มีหน้าแยก) · img = รูปใน public/images/design/ingredients/ · fact = ข้อเท็จจริงทั่วไปของสารนั้น
 export const others = [
   { name: 'กรดแอสคอร์บิก (100%)', en: 'Ascorbic Acid', title: 'วิตามินซี', mg: 30, plain: 'วิตามินซี', img: 'wheel-vitamin-c', fact: 'ละลายในน้ำ ร่างกายสร้างเองไม่ได้ ต้องได้จากอาหาร', src: [3] },

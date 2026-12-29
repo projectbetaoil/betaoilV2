@@ -3,6 +3,11 @@
 // ⚠ ห้ามฝัง <script is:inline> ที่อื่นโดยไม่ผ่านไฟล์นี้: CSP จะบล็อกสคริปต์ที่ไม่มี hash
 import { createHash } from 'node:crypto';
 
+// ลิงก์ทดลองแชต /#nuch=<รหัส>: เก็บรหัสไว้ในแท็บนี้แล้วลบออกจากที่อยู่เว็บ
+// รหัสมาหลังหน้าเปิดแล้ว (hashchange): โหลดหน้าใหม่ ข้อความในแชตว่าใครอ่านได้จะได้ตรงตั้งแต่แรก
+// ⚠ ต้องเป็นสคริปต์แรกของหน้า สคริปต์อื่น (เช่นระบบวัดผล) จะได้ไม่เห็นรหัส
+export const chatTrialScript = "(function(){function f(e){var h=location.hash;if(h.indexOf('#nuch=')!==0)return;try{sessionStorage.setItem('betaoil-nuch-trial',decodeURIComponent(h.slice(6)))}catch(e){}history.replaceState(history.state,'',location.pathname+location.search);if(e)location.reload()}f();addEventListener('hashchange',f)})()";
+
 // คำสั่ง JavaScript ที่ iOS ต่ำกว่า 15.4 / Chrome ต่ำกว่า 97 ยังไม่มี แต่ฉากเปิดหน้าแรกและแชตใช้ (ไม่มีแล้วสคริปต์ทั้งไฟล์หยุด)
 export const oldJsScript = "(function(){var A=Array.prototype;function d(P,n,f){P[n]||Object.defineProperty(P,n,{value:f,writable:true,configurable:true})}function at(i){i=Math.trunc(i)||0;return this[i<0?this.length+i:i]}d(A,'at',at);d(String.prototype,'at',at);d(A,'findLastIndex',function(f,t){for(var i=this.length-1;i>=0;i--)if(f.call(t,this[i],i,this))return i;return -1});d(A,'findLast',function(f,t){return this[this.findLastIndex(f,t)]})})()";
 
@@ -37,6 +42,9 @@ export const ordersBtnScript = "try{var o=JSON.parse(localStorage.getItem('betao
 // ปุ่มบัญชีบนหัวเว็บ: ปกติ = "เข้าสู่ระบบ" ไป /login/ · มี session ในเครื่อง (src/lib/auth.ts) = "บัญชีของฉัน" ไป /account/ (ทำก่อนวาดหน้า ไม่กระพริบ)
 export const acctBtnScript = "try{if(localStorage.getItem('betaoil-session')||localStorage.getItem('betaoil-admin-session'))document.querySelectorAll('[data-acct]').forEach(function(a){a.setAttribute('href',a.getAttribute('href').replace('/login/','/account/'));var l=a.querySelector('[data-acct-l]');if(l)l.textContent=a.getAttribute('data-in')})}catch(e){}";
 
+// ปุ่มหัวใจบนหัวเว็บ: แสดงเมื่อเคยกดหัวใจไว้ พร้อมจำนวน (คีย์เดียวกับ src/lib/favs.ts) ทำก่อนวาดหน้า ไม่กระพริบ
+export const favBtnScript = "try{var o=JSON.parse(localStorage.getItem('betaoil-fav-sets')||'[]');if(Array.isArray(o)&&o.length){document.querySelector('[data-fav-link]').hidden=false;document.querySelectorAll('[data-fav-count]').forEach(function(b){b.textContent=o.length;b.hidden=false})}}catch(e){}";
+
 // หน้าแรก: เปิดใหม่จากบนสุด ให้เบราว์เซอร์จัดวางเฉพาะส่วนที่เห็นก่อน ส่วนที่เหลือค่อยจัดทีละส่วน (ดู src/lib/lay-later.ts)
 // ไม่ใช้ตอนย้อนกลับ รีเฟรช หรือมี #หัวข้อ เพราะต้องรู้ความสูงจริงเพื่อไปตำแหน่งเดิมทันที
 export const layLaterScript = "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='navigate'&&!location.hash&&!sessionStorage.getItem('scroll-mem-back')){var c=document.documentElement.classList,f=function(){c.remove('hold')};c.add('lay','hold');['scroll','wheel','touchstart','keydown'].forEach(function(t){addEventListener(t,f,{once:true,passive:true,capture:true})});setTimeout(f,15e3)}}catch(e){}";
@@ -56,5 +64,26 @@ export const blurScript = "document.documentElement.classList.add('lq');document
 // แตะหรือชี้ลิงก์ไปหน้าร่างกาย 3D: เริ่มโหลดไฟล์หุ่นไว้ก่อน (ต้องอยู่ในไฟล์นี้ ไม่อย่างนั้นกฎความปลอดภัยของเว็บ (CSP) ไม่ให้สคริปต์ทำงาน)
 export const bodyPrefetchScript = "(function(){var d=0;function w(e){if(d)return;var a=e.target&&e.target.closest&&e.target.closest('a[href^=\"/body/3d/\"]');if(!a)return;var c=navigator.connection;if(c&&c.saveData)return;d=1;var l=document.createElement('link');l.rel='prefetch';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);}document.addEventListener('pointerdown',w,{passive:true});document.addEventListener('pointerover',function(e){if(e.pointerType==='mouse')w(e);},{passive:true});})();";
 
+// ฉากเปิดหน้าแรก: รับการแตะหรือเลื่อนครั้งแรกตั้งแต่ภาพแรกขึ้น ก่อนไฟล์สคริปต์ของหน้าจะมาถึง (เดิมการแตะช่วงนั้นหายไป ต้องแตะซ้ำ)
+// จำไว้ที่ data-opening-intent แล้ว src/scenes/opening/scene.js เล่นต่อเองเมื่อพร้อม · รอเกิน 12 วินาที (โหลดไม่สำเร็จ) เลิกรับและปลดล็อกการเลื่อน ลูกค้าไม่ติดอยู่หน้านี้
+export const openingTapScript = `(function(){
+var sec=document.querySelector('[data-opening]'),stage=sec&&sec.querySelector('#stage'),next=sec&&sec.querySelector('#next'),root=document.documentElement;
+if(!stage||!next||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var off=new AbortController(),timer=0,y=0;
+function on(el,type,fn,passive,capture){el.addEventListener(type,fn,{signal:off.signal,passive:passive,capture:!!capture})}
+function start(){
+if(sec.dataset.openingReady||Math.abs(sec.getBoundingClientRect().top-(parseFloat(getComputedStyle(stage).top)||0))>=30)return false;
+if(!sec.dataset.openingIntent){sec.dataset.openingIntent='1';next.classList.add('wait');root.classList.add('opening-scroll-lock');
+timer=setTimeout(function(){off.abort();if(sec.dataset.openingReady)return;delete sec.dataset.openingIntent;next.classList.remove('wait');root.classList.remove('opening-scroll-lock')},12000)}
+return true}
+function down(e){if(start()&&e.cancelable)e.preventDefault()}
+on(window,'wheel',function(e){if(!e.ctrlKey&&e.deltaY>0&&!(e.target.closest&&e.target.closest('dialog,[role=dialog],header.site nav')))down(e)},false,true);
+on(stage,'touchstart',function(e){y=e.touches[0]?e.touches[0].clientY:0},true);
+on(stage,'touchmove',function(e){if(e.touches.length===1&&y-e.touches[0].clientY>12)down(e)},false);
+on(stage,'click',function(e){if(e.target.closest('#next')||!e.target.closest('a,button,input'))start()},true);
+on(window,'keydown',function(e){if([' ','PageDown','ArrowDown','End'].indexOf(e.key)>=0&&!(e.target.closest&&e.target.closest('a,button,input,textarea,select,dialog,[role=dialog]')))down(e)},false);
+sec.addEventListener('opening:loaded',function(){off.abort();clearTimeout(timer)},{once:true})
+})()`;
+
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript].map(sha);
+export const inlineScriptHashes = [chatTrialScript, oldJsScript, vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript, acctBtnScript, favBtnScript, layLaterScript, tallScript, imgRetryScript, blurScript, bodyPrefetchScript, openingTapScript].map(sha);

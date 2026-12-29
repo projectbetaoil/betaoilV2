@@ -2,7 +2,7 @@
 import { shop } from '@/data/site';
 import { findSku } from '@/data/catalog';
 import { list, putMany, isDone, type Order, type OrderStatus } from '@/lib/orders';
-import { trackOrders, trackOrder, cancelOrder, requestRefund, type PublicOrder, type DbStatus } from '@/lib/backend';
+import { trackOrders, trackByPhone, cancelOrder, requestRefund, confirmReceived, type PublicOrder, type DbStatus } from '@/lib/backend';
 import { baht } from '@/lib/cart';
 
 export const enabled = shop.recordOrders;
@@ -10,7 +10,7 @@ export const enabled = shop.recordOrders;
 const MAP: Record<DbStatus, OrderStatus> = { new: 'placed', confirmed: 'confirmed', packing: 'packed', shipped: 'shipped', delivered: 'delivered', cancelled: 'cancelled' };
 const ms = (s: string | null | undefined) => (s ? Date.parse(s) : undefined);
 
-/** รวมข้อมูลจากร้านเข้ากับของในเครื่อง: สถานะจากร้านชนะ ยกเว้นลูกค้ากด "ได้รับแล้ว" เองระหว่างที่ร้านยังไม่อัปเดต */
+/** รวมข้อมูลจากร้านเข้ากับของในเครื่อง: สถานะจากร้านชนะ ยกเว้นออเดอร์ที่ลูกค้าเคยกด "ได้รับแล้ว" ตอนปุ่มยังเปลี่ยนแค่ในเครื่อง (ก่อน 28 ธ.ค. 2569) */
 export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = 'th'): Order => {
   const remote = MAP[r.status];
   const keepReceived = local?.receivedAt && local.status === 'delivered' && remote !== 'cancelled' && remote !== 'delivered';
@@ -31,7 +31,6 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
     pay: r.payment_method,
     province: r.province,
     status: keepReceived ? 'delivered' : remote,
-    prev: keepReceived ? remote : local?.prev,
     tracking: r.tracking_no ?? undefined,
     carrier: r.carrier ?? undefined,
     token: r.token,
@@ -41,11 +40,11 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
     canRefund: !!r.can_refund,
     refundUntil: ms(r.refund_until),
     courier: r.courier_status ?? undefined,
-    autoDeliverAt: ms(r.auto_deliver_at),
     cancelledBy: r.cancelled_by ?? undefined,
     refund: r.refund_status
       ? { status: r.refund_status, reason: r.refund_reason ?? undefined, note: r.refund_note ?? undefined, at: ms(r.refund_requested_at), updatedAt: ms(r.refund_updated_at) }
       : undefined,
+    reviews: r.reviews?.map((x) => ({ slug: x.slug, rating: x.rating, status: x.status, note: x.note ?? undefined })),
     times: { placed: ms(r.created_at), confirmed: ms(r.confirmed_at), shipped: ms(r.shipped_at), delivered: ms(r.delivered_at), cancelled: ms(r.cancelled_at) },
     syncedAt: Date.now(),
   };
@@ -61,12 +60,13 @@ export const syncAll = (lang: 'th' | 'en' = 'th') => (busy ??= (async () => {
     const mine = list().filter((o) => o.token);
     if (!mine.length) return;
     const got = await trackOrders(mine.map((o) => ({ no: o.id, token: o.token! })));
-    // อ่านในเครื่องใหม่หลังได้คำตอบ: ระหว่างรอ ลูกค้าอาจลบหรือกดได้รับแล้ว · เขียนเฉพาะออเดอร์ที่เปลี่ยน หน้าจอไม่วาดซ้ำทุกรอบ
+    // อ่านในเครื่องใหม่หลังได้คำตอบ: ระหว่างรอ ลูกค้าอาจสั่งเพิ่มหรือกดได้รับแล้ว · เขียนเฉพาะออเดอร์ที่เปลี่ยน หน้าจอไม่วาดซ้ำทุกรอบ
     const now = new Map(list().map((o) => [o.id, o]));
     const next = got.flatMap((r) => { const o = now.get(r.order_no); if (!o) return []; const n = merge(r, o, lang); return same(n, o) ? [] : [n]; });
     if (next.length) putMany(next);
-  } catch { /* เน็ตหลุด: ใช้ข้อมูลเดิมในเครื่อง */ } finally { busy = null; }
-})());
+  } catch { /* เน็ตหลุด: ใช้ข้อมูลเดิมในเครื่อง */ }
+  // .finally ทำงานหลัง busy ถูกตั้งค่าเสมอ (ถ้าล้างในฟังก์ชัน ตอนยังไม่มีออเดอร์จะล้างก่อนตั้ง แล้วค้างไม่ถามร้านอีกเลย)
+})().finally(() => { busy = null; }));
 
 const REFRESH_MS = 15000;
 /** ร้านยังเปลี่ยนอะไรได้อีก: ยังไม่จบ หรือรอคืนเงินอยู่ */
@@ -80,18 +80,19 @@ export const keepFresh = (lang: 'th' | 'en' = 'th') => {
   setInterval(() => { if (seen() && list().some(active)) syncAll(lang); }, REFRESH_MS);
 };
 
-/** ค้นออเดอร์ด้วยเลข + เบอร์ (สั่งจากเครื่องอื่น) เจอแล้วเก็บไว้ในเครื่องนี้ด้วย token */
-export const lookup = async (id: string, phone: string, lang: 'th' | 'en' = 'th'): Promise<Order | null> => {
-  const r = await trackOrder(id, phone);
-  if (!r) return null;
-  const o = merge(r, list().find((x) => x.id === r.order_no) ?? null, lang);
-  putMany([o]);
-  return o;
-};
+/** ค้นด้วยเบอร์ที่ใช้สั่ง: ได้แค่สถานะ ไม่เก็บลงเครื่อง (ไม่มี token จึงเปิดรายละเอียดหรือยกเลิกไม่ได้) */
+export const lookupPhone = async (phone: string) => (await trackByPhone(phone)).map((r) => ({
+  hint: r.hint, status: MAP[r.status], courier: r.courier_status ?? undefined, at: ms(r.created_at)!, updatedAt: ms(r.updated_at),
+}));
 
 /** ยกเลิกเอง: สำเร็จแล้วอัปเดตในเครื่องทันที (หน้าแสดงสถานะใหม่จาก onChange) */
 export const cancel = async (o: Order, reason: string, detail: string | null, account: string | null, lang: 'th' | 'en' = 'th') => {
   const r = await cancelOrder(o.id, o.token!, reason, detail, account);
+  const n = merge(r, o, lang); putMany([n]); return n;
+};
+/** ได้รับสินค้าแล้ว: ร้านเห็นทันที และเปิดให้แจ้งปัญหา/ขอคืนเงินได้ */
+export const received = async (o: Order, lang: 'th' | 'en' = 'th') => {
+  const r = await confirmReceived(o.id, o.token!);
   const n = merge(r, o, lang); putMany([n]); return n;
 };
 /** ขอคืนเงิน / แจ้งปัญหาสินค้า */

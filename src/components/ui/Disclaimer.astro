@@ -1,12 +1,15 @@
 ---
 // กล่องคำเตือนผลิตภัณฑ์ (เลข อย. + ข้อความเตือนตามฉลาก) ข้อมูลมาจาก src/data/site.ts
+// fda={false} = หน้าที่บอกเลข อย. ไว้แล้ว แสดงแต่ข้อความเตือน
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 import { isPending } from '@/lib/pending';
+interface Props { fda?: boolean }
+const { fda = true } = Astro.props;
 const { lang, t } = useLang(Astro);
 const { product } = siteFor(lang);
 ---
 <aside class="disclaimer" aria-label={t('คำเตือน', 'Warnings')}>
-  <p><strong>{t('เลขสารบบอาหาร', 'Thai FDA food registration no.')} {product.fdaNumber}</strong>{!isPending(product.adLicense) && <> · {product.adLicense}</>}</p>
+  {(fda || !isPending(product.adLicense)) && <p>{fda && <strong>{t('เลขสารบบอาหาร', 'Thai FDA food registration no.')} {product.fdaNumber}</strong>}{!isPending(product.adLicense) && <>{fda && ' · '}{product.adLicense}</>}</p>}
   <ul>{product.warnings.map((w) => <li>{w}</li>)}</ul>
 </aside>

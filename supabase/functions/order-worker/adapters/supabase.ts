@@ -3,7 +3,7 @@ import type { JobStore } from '../app/process-jobs.ts';
 import type { ShipmentStore } from '../app/check-shipments.ts';
 
 /** ความลับที่เก็บใน Vault (worker_settings) ไม่มี = undefined */
-export type Settings = { lark_webhook_url?: string; order_worker_secret?: string; lark_app_id?: string; lark_app_secret?: string };
+export type Settings = { lark_order_webhook_url?: string; lark_webhook_url?: string; order_worker_secret?: string; lark_app_id?: string; lark_app_secret?: string };
 
 /** ลิงก์รูปสลิปในกลุ่มใช้ได้ 30 วัน */
 const SLIP_URL_SECONDS = 30 * 24 * 3600;
@@ -22,6 +22,7 @@ export function supabaseStore(url: string, serviceKey: string): JobStore & Shipm
     settings: () => rpc('worker_settings', {}),
     claim: (limit) => rpc('claim_jobs', { p_limit: limit }),
     finish: async (id, r) => { await rpc('finish_job', { p_id: id, p_result: r.result, p_error: r.error ?? null }); },
+    payNow: (no) => rpc('pay_now', { p_order_no: no }),
     async slipUrl(path) {
       const res = await fetch(`${url}/storage/v1/object/sign/payment-slips/${path.split('/').map(encodeURIComponent).join('/')}`, {
         method: 'POST',

@@ -78,11 +78,12 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 </dialog>
 
 <script>
-  import { rows, count, add, onChange, baht, upgradeFor, swapTo } from '@/lib/cart';
+  import { rows, count, onChange, baht, upgradeFor, swapTo } from '@/lib/cart';
+  import { addToCart } from '@/lib/cart-add';
   import { findSku } from '@/data/catalog';
   import { product } from '@/data/site';
   import { thumb } from '@/lib/thumb';
-  import { totals, restore as restorePromo } from '@/lib/promo';
+  import { totals } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
   import { tx } from '@/i18n/client';
   import { track, itemOf } from '@/lib/track';
@@ -96,7 +97,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
   // ---------- toast (แจ้งสั้นๆ + ปุ่มเลิกทำ) ----------
   let tt = 0;
-  const toast = (msg: string, undo?: () => void) => {
+  const toast = (msg: string, undo?: () => void, ms = 4000) => {
     clearTimeout(tt);
     toastEl.replaceChildren(Object.assign(document.createElement('span'), { textContent: msg }));
     if (undo) {
@@ -105,7 +106,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
       toastEl.append(b);
     }
     toastEl.classList.add('on');
-    tt = window.setTimeout(() => toastEl.classList.remove('on'), 4000);
+    tt = window.setTimeout(() => toastEl.classList.remove('on'), ms);
   };
 
   // ---------- วาดใหม่เมื่อตะกร้าเปลี่ยน ----------
@@ -187,7 +188,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     const t = e.target as Element;
     if (t === dlg || t.closest('[data-cd-close]')) close(); // แตะพื้นหลังมืดเพื่อปิด
     const addBtn = t.closest<HTMLElement>('[data-cd-add]');
-    if (addBtn) { add(addBtn.dataset.cdAdd!, 1); toast(tx('เพิ่มลงตะกร้าแล้ว', 'Added to cart')); }
+    if (addBtn) toast(addToCart(addBtn.dataset.cdAdd!).short ?? tx('เพิ่มลงตะกร้าแล้ว', 'Added to cart'));
     const upBtn = t.closest<HTMLElement>('[data-up-go]');
     if (upBtn) {
       const sku = upBtn.dataset.sku!; // เก็บไว้ก่อน เพราะพอเปลี่ยนแล้วปุ่มจะชี้ไปชุดถัดไปทันที
@@ -204,7 +205,12 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     if (!a || e.defaultPrevented || (e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey) return;
     e.preventDefault(); open();
   });
-  addEventListener('cart:open', (e) => open((e as CustomEvent).detail?.highlight));
+  // short = ใส่ได้ไม่ครบ (src/lib/cart-add.ts) บอกในลิ้นชัก ลบของได้ตรงนี้เลย
+  addEventListener('cart:open', (e) => {
+    const d = (e as CustomEvent<{ highlight?: string; short?: string | null } | null>).detail;
+    open(d?.highlight);
+    if (d?.short) toast(d.short, undefined, 7000);
+  });
 
   // ---------- ปัดลงเพื่อปิด (มือถือ) ----------
   let y0 = 0, dy = 0, t0 = 0, dragging = false;
@@ -232,7 +238,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   bindLines(ul, toast);
   onChange(sync);
   sync();
-  restorePromo();
 </script>
 
 <style is:global>
@@ -349,7 +354,6 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .sum dt { color: var(--muted); }
   .sum dd { margin: 0; font-variant-numeric: tabular-nums; }
   .sum .disc dd { color: #1f8a4c; font-weight: 600; }
-  .sum .disc.pend dd { color: var(--muted); font-weight: 400; }
   .sum .tot { margin-top: 4px; padding-top: 8px; border-top: 1px dashed #eadfce; font-size: 18px; font-weight: 700; }
   .sum .tot dt { color: var(--ink); }
   .sum .tot dd { color: var(--color-price); font-size: 22px; }

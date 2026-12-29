@@ -1,6 +1,7 @@
 ---
 // ควรรู้ก่อนรับประทาน: วิธีรับประทาน · การเก็บรักษา · ข้อควรระวัง · เลข อย. และมาตรฐาน
 // พื้นครีมชุดเดียวกับหน้าเว็บ วางต่อจากวงล้อ 9 สารสกัด · ภาพกล่องกับรายการส่วนประกอบเอาออก 27 ธ.ค. 2569 (รายการเต็มอยู่ที่ /ingredients/ และหน้าสินค้า)
+// หน้าตากล่องกระจกใสบนแสงสีทองมาจากดีไซน์ของลูกค้า 28 ธ.ค. 2569 (ต้นแบบใช้ฟอนต์ DB Helvethaica X ซึ่งต้องซื้อสิทธิ์เว็บก่อน จึงใช้ฟอนต์ของเว็บแทน ดู docs/DESIGN-HANDOFF.md)
 // ข้อมูลดึงจาก src/data/site.ts (ตามฉลาก) ไม่ต้องแก้ที่ไฟล์นี้
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor } from '@/i18n/data';
@@ -10,44 +11,81 @@ const { product } = siteFor(lang);
 const { brief } = product;
 const [eatWell, noCure, notFor] = product.warnings; // ข้อความบังคับตามประกาศ อย. แสดงเต็มคำ เรียง "ใครไม่ควรทาน" ขึ้นก่อน
 // ไม่ให้วลีเหล่านี้ถูกตัดกลางเมื่อขึ้นบรรทัดใหม่ (โดยเฉพาะ "ไม่ควร / รับประทาน")
-const keep = (s: string) => s.replace(/เด็กและสตรีมีครรภ์|ไม่ควรรับประทาน|ในสัดส่วนที่เหมาะสม/g, '<span class="lb-keep">$&</span>');
+const [stopLabel, stopText] = notFor.split(': '); // "คำเตือน" กับ "เด็กและสตรีมีครรภ์ไม่ควรรับประทาน"
+// ใบรับรอง: โลโก้ชุดเดียวกับที่พิมพ์หลังกล่อง · โลโก้ HACCP ในต้นแบบมีคำว่า "ISO 22000" ซึ่งไม่มีบนกล่อง จึงลบออก ห้ามใส่กลับถ้ายังไม่มีใบรับรอง
+const halal = product.certifications.find((c) => !c.plant)!;
+const [halalBy, halalNo] = halal.detail.split(/ (?=\d)(.*)/); // "กอท.ฮล." กับตัวเลข
+const plants = product.certifications.filter((c) => c.plant);
+const LOGO: Record<string, { src: string; w: number; h: number }> = {
+  'ISO 9001:2015': { src: 'iso-9001', w: 331, h: 358 },
+  HACCP: { src: 'haccp', w: 354, h: 340 },
+  GHP: { src: 'ghp', w: 348, h: 346 },
+};
+const keep = (s: string) => s.replace(/เด็กและสตรีมีครรภ์|ก่อนรับประทาน|ไม่ควรรับประทาน|ในสัดส่วนที่เหมาะสมเป็นประจำ/g, '<span class="lb-keep">$&</span>');
 ---
 <section class="lb" aria-labelledby="lb-h">
   <div class="lb-in">
     <h2 id="lb-h">{t(<>ควรรู้<i>ก่อนรับประทาน</i></>, <>Before <i>you take it</i></>)}</h2>
 
     <div class="lb-use">
-      <div class="lb-how">
-        <div class="lb-dose">
-          <h3><Icon name="glass-water" size={22} />{t('วิธีรับประทาน', 'How to take')}</h3>
-          <p><b>{brief.dose}</b> {brief.water}</p>
-        </div>
-        <div class="lb-keepit">
-          <h3><Icon name="sun" size={22} />{t('การเก็บรักษา', 'How to store')}</h3>
-          <p><b>{brief.dry}</b> {brief.avoid}</p>
-          <p><b>{brief.shelf}</b> {brief.shelfFrom}</p>
-        </div>
+      <div class="lb-card lb-dose">
+        <img src="/images/product/softgel-gold-640.webp" width="640" height="468" alt="" loading="lazy" decoding="async" />
+        <h3>{t('วิธีรับประทาน', 'How to take')}</h3>
+        <p class="lb-big"><small>{brief.day}</small> <b><i>{brief.count}</i> {brief.unit}</b></p>
+        <p class="lb-water"><Icon name="glass-water" size={24} />{brief.water}</p>
       </div>
-      <div class="lb-warn">
-        <h3><Icon name="triangle-alert" size={22} />{t('ข้อควรระวัง', 'Warnings')}</h3>
-        <ul>
-          <li><b set:html={keep(notFor)} /></li>
-          <li>{brief.advice} <small>{brief.adviceNote}</small></li>
-          <li>{noCure}</li>
-          <li set:html={keep(eatWell)} />
+
+      <div class="lb-card lb-store">
+        <h3>{t('การเก็บรักษา', 'How to store')}</h3>
+        <div class="lb-figs">
+          <p><b>{brief.shelf}</b> {brief.shelfNote.map((x) => <><span class="lb-keep">{x}</span>{' '}</>)}</p>
+          <p><b>{brief.temp}</b> {brief.tempNote}</p>
+        </div>
+        <p class="lb-dry"><Icon name="sun" size={24} /><span>{brief.dry.map((x) => <><span class="lb-keep">{x}</span>{' '}</>)}</span></p>
+      </div>
+
+      <div class="lb-care">
+        <h3>{t('ข้อควรระวัง', 'Warnings')}</h3>
+        <p class="lb-stop"><svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M12 4v10M12 19.5v.01" /></svg><span>{stopLabel} <strong set:html={keep(stopText)} /></span></p>
+        <ul class="lb-card">
+          <li><Icon name="stethoscope" size={24} /><span><Fragment set:html={keep(brief.advice)} /> <small>{brief.adviceNote}</small></span></li>
+          <li><Icon name="info" size={24} /><span>{noCure}</span></li>
+          <li><Icon name="salad" size={24} /><span set:html={keep(eatWell)} /></li>
         </ul>
       </div>
     </div>
 
-    <dl class="lb-certs">
-      <div><dt>{t('เลข อย.', 'Thai FDA no.')}</dt><dd>{product.fdaNumber}</dd></div>
-      {product.certifications.map((c) => <div><dt>{c.name}</dt><dd>{c.detail}</dd></div>)}
-    </dl>
-    <p class="lb-more"><a href={u('/certifications/')}>{t('ดูใบรับรองและผลตรวจ', 'See certificates and lab results')}<Icon name="arrow-right" size={18} /></a></p>
+    <div class="lb-card lb-certs">
+      <dl>
+        <div class="lb-fda">
+          <dt>{t('เลข อย.', 'Thai FDA no.')}</dt>
+          {/* กรอบเลขสารบบแบบเดียวกับบนกล่อง */}
+          <dd><svg viewBox="-12 -14 1700 242" role="img" aria-label={product.fdaNumber}><path d="M0 0H270M150 0V206M25 56H106M150 56H224M25 56L158 212L324 0H1660L1490 212H158" /><text x="905" y="152" text-anchor="middle">{product.fdaNumber}</text></svg></dd>
+        </div>
+        <div class="lb-halal">
+          <img src="/images/design/certs/halal.webp" width="478" height="279" alt="" loading="lazy" decoding="async" />
+          <dt>{halal.name}</dt>
+          <dd>{halalBy} <span class="lb-no">{halalNo}</span></dd>
+        </div>
+      </dl>
+      <div class="lb-plant">
+        <h3>{plants[0].detail}</h3>
+        <ul>
+          {plants.map((c) => <li><img src={`/images/design/certs/${LOGO[c.name].src}.webp`} width={LOGO[c.name].w} height={LOGO[c.name].h} alt={c.name} loading="lazy" decoding="async" /></li>)}
+        </ul>
+      </div>
+    </div>
+    {/* ไปที่หัวข้อมาตรฐานโดยตรง (ผลตรวจแล็บอยู่ถัดลงไป) ไม่ใช่ต้นหน้าซึ่งเป็นเหรียญรางวัล */}
+    <p class="lb-more"><a href={u('/certifications/#standards')}>{t('ดูใบรับรองและผลตรวจ', 'See certificates and lab results')}<Icon name="arrow-right" size={22} /></a></p>
   </div>
 </section>
 <style>
-  .lb { padding: clamp(32px, 5vw, 72px) var(--space-page); color: #4a3a17; }
+  .lb { padding: clamp(32px, 5vw, 72px) var(--space-page); color: #4a3a17; background:
+    radial-gradient(300px 260px at 92% 270px, rgb(255 201 61 / .7), rgb(255 201 61 / 0)),
+    radial-gradient(280px 260px at 0% 27%, rgb(255 217 120 / .7), rgb(255 217 120 / 0)),
+    radial-gradient(300px 280px at 100% 44%, rgb(249 185 138 / .5), rgb(249 185 138 / 0)),
+    radial-gradient(320px 300px at 8% 66%, rgb(255 220 133 / .65), rgb(255 220 133 / 0)),
+    radial-gradient(300px 260px at 100% calc(100% - 290px), rgb(255 207 85 / .6), rgb(255 207 85 / 0)); }
   .lb-in { max-width: 1040px; margin-inline: auto; }
   .lb h2 { margin: 0 0 clamp(16px, 2.5vw, 32px); text-align: center; font-size: var(--size-h2); line-height: 1.25; color: #6b4f12; }
   .lb h2 i { font-style: normal; color: #b0841f; }
@@ -55,55 +93,89 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
   .lb ul { list-style: none; margin: 0; padding: 0; }
   .lb p { margin: 0; }
 
-  /* วิธีใช้กับข้อควรระวัง: 2 กรอบแยกกัน ข้อความเริ่มชิดซ้ายเต็มความกว้าง ไม่เยื้องตามไอคอน */
-  .lb-use { display: grid; gap: 12px; }
-  .lb-use h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-  .lb-use h3 :global(svg) { flex: none; color: #8a5f0e; }
-  .lb-use p, .lb-use li { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
-  .lb-use b { font-weight: 700; }
-  .lb-keepit b { font-weight: inherit; }
-  .lb-how, .lb-warn { padding: 18px; border-radius: 18px; }
-  .lb-how { background: #f4e6c6; }
-  .lb-how > div + div { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(176 132 31 / .3); }
-  .lb-warn { border: 1.5px solid #d3ae5c; }
-  .lb-warn li { padding: 8px 0; }
-  .lb-warn li + li { border-top: 1px solid rgb(176 132 31 / .22); }
-  .lb-warn li:last-child { padding-bottom: 0; }
-  .lb-use :global(.lb-keep) { white-space: nowrap; }
-  .lb-warn small { display: block; font-size: 16px; color: #75591c; }
+  /* กล่องกระจกใส: พื้นขาวโปร่งบนแสงสีทอง (ไม่ใช้ backdrop-filter เพราะข้างหลังเป็นสีไล่เรียบ เบลอแล้วหน้าตาเหมือนเดิมแต่มือถือทำงานหนักขึ้น) */
+  .lb-use { display: grid; gap: 12px; font-size: 18px; line-height: 1.45; color: #3a2a10; }
+  .lb-use :is(p, li) { text-wrap: pretty; }
+  .lb-use :global(svg) { flex: none; }
+  .lb-use :global(.lb-keep) { display: inline-block; }
+  .lb-card { min-width: 0; padding: 20px; border: 1px solid rgb(255 255 255 / .85); border-radius: 28px; background: linear-gradient(150deg, rgb(255 255 255 / .6), rgb(255 255 255 / .28)); box-shadow: inset 0 1px 0 #fff, 0 14px 32px -18px rgb(122 85 23 / .4); }
 
-  .lb-certs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin: 28px 0 0; }
-  .lb-certs > div:first-child { grid-column: 1 / -1; }
-  .lb-certs dt { font-size: 18px; font-weight: 700; color: #6b4f12; }
-  .lb-certs dd { margin: 0; font-size: 16px; line-height: 1.45; color: #5e4b22; }
-  .lb-more { text-align: center; }
-  .lb-more a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin-top: 12px; font-size: 18px; font-weight: 600; color: #8a5f0e; }
+  /* วันละ 1 เม็ด ตัวใหญ่ทับบนภาพซอฟต์เจล */
+  .lb-dose { position: relative; overflow: hidden; }
+  .lb-dose > :not(img) { position: relative; }
+  .lb-dose img { position: absolute; right: -12px; top: 26px; width: min(57%, 270px); height: auto; filter: drop-shadow(0 16px 12px rgb(154 102 12 / .35)); }
+  .lb .lb-big { display: grid; margin: 12px 0 18px; font-weight: 700; }
+  .lb-big small { font-size: 22px; line-height: 1.3; }
+  .lb-big b { font-size: 40px; line-height: 1; white-space: nowrap; }
+  .lb-big:lang(en) b { font-size: 30px; }
+  .lb-big i { font-size: 104px; font-style: normal; line-height: .95; letter-spacing: -.04em; }
+  .lb-water { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px 9px 13px; border: 1px solid rgb(255 255 255 / .9); border-radius: 99px; background: rgb(255 255 255 / .55); font-weight: 700; }
+  .lb-water :global(svg) { color: #2f7fa8; }
 
-  /* แท็บเล็ตและคอม: แถบวิธีใช้ 3 ช่องตัวใหญ่ → ข้อควรระวัง (ใครไม่ควรทานตัวใหญ่ทางซ้าย ข้ออื่นทางขวา) → เลข อย. และมาตรฐาน */
+  /* 2 ปี · 25°C */
+  .lb-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0 16px; }
+  .lb-figs p { font-size: 16px; color: #6d5528; }
+  .lb-figs p + p { padding-left: 20px; border-left: 1px solid rgb(138 100 20 / .2); }
+  .lb-figs b { display: block; font-size: 36px; line-height: 1.3; color: #8a6414; }
+  .lb-dry { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid rgb(138 100 20 / .2); }
+  .lb-dry :global(svg), .lb-care li :global(svg) { color: #a27a1f; }
+
+  /* ข้อควรระวัง: ใครไม่ควรทานเป็นกล่องสีส้มแดง ข้ออื่นเรียงด้านล่าง */
+  .lb-care { margin-top: 18px; }
+  .lb-care h3 { margin: 0 6px 10px; font-size: 22px; }
+  .lb-stop { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid rgb(255 255 255 / .85); border-radius: 22px; background: linear-gradient(150deg, rgb(255 217 201 / .75), rgb(249 185 160 / .45)); box-shadow: inset 0 1px 0 #fff, 0 14px 32px -18px rgb(122 85 23 / .4); font-size: 16px; font-weight: 500; color: #7d2411; }
+  .lb-stop svg { box-sizing: border-box; padding: 10px; border-radius: 50%; background: #a5341c; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
+  .lb-stop strong { display: block; font-size: 20px; font-weight: 700; line-height: 1.4; }
+  .lb-stop strong::first-letter { text-transform: uppercase; }
+  .lb .lb-care ul { margin-top: 12px; padding: 2px 18px; }
+  .lb-care li { display: flex; gap: 14px; padding: 15px 0; }
+  .lb-care li + li { border-top: 1px solid rgb(138 100 20 / .2); }
+  .lb-care li small { display: block; font-size: 16px; color: #6d5528; }
+
+  /* ใบรับรอง: เลข อย. ในกรอบ · โลโก้ฮาลาลคู่กับเลข · โลโก้มาตรฐานของโรงงาน */
+  .lb-certs { margin-top: 24px; color: #3a2a10; }
+  .lb-certs dl, .lb-certs dd { margin: 0; }
+  .lb-certs dt, .lb .lb-plant h3 { font-size: 18px; font-weight: 500; line-height: 1.4; color: #6d5528; }
+  .lb-fda svg { display: block; width: 100%; max-width: 420px; height: auto; margin-top: 8px; fill: none; stroke: #241a0a; stroke-width: 17; }
+  .lb-fda text { fill: #241a0a; stroke: none; font-size: 132px; font-weight: 700; }
+  .lb-halal { display: grid; grid-template-columns: clamp(76px, 24vw, 112px) 1fr; column-gap: 14px; align-content: center; }
+  .lb-halal img { grid-row: 1 / 3; align-self: center; width: 100%; height: auto; }
+  .lb-halal dt { align-self: end; }
+  .lb-halal dd { font-size: clamp(16px, 5vw, 22px); font-weight: 700; line-height: 1.35; }
+  .lb-no { display: inline-block; white-space: nowrap; }
+  .lb-halal, .lb-plant { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgb(138 100 20 / .2); }
+  .lb .lb-plant ul { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+  .lb-plant img { display: block; width: auto; height: min(96px, 24vw); }
+  .lb-more a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin-top: 12px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .85); border-radius: 99px; background: linear-gradient(150deg, rgb(255 255 255 / .7), rgb(255 255 255 / .4)); box-shadow: inset 0 1px 0 #fff, 0 14px 32px -18px rgb(122 85 23 / .4); font-size: 18px; font-weight: 700; color: #76540f; text-decoration: none; }
+  @media (hover: hover) { .lb-more a:hover { background: rgb(255 255 255 / .85); } }
+
+  /* แท็บเล็ตและคอม: วิธีรับประทานคู่กับการเก็บรักษา → ข้อควรระวัง (ใครไม่ควรทานทางซ้าย ข้ออื่นทางขวา) → เลข อย. และมาตรฐาน */
   @media (min-width: 720px) {
     .lb-in { --pad: 28px; max-width: 1160px; }
-    .lb-use { gap: 16px; }
-    .lb-how, .lb-warn { display: grid; grid-template-columns: 1fr 2fr; padding: var(--pad); border-radius: 24px; }
-    .lb-how > div + div { margin: 0; padding: 0 0 0 var(--pad); border-top: 0; border-left: 1px solid rgb(176 132 31 / .35); }
-    .lb-dose { padding-right: 16px; }
-    .lb-keepit { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-content: start; }
-    .lb-keepit h3 { grid-column: 1 / -1; }
-    .lb-how h3 { margin-bottom: 8px; color: #75591c; }
-    .lb-how b { display: block; font-size: clamp(26px, 2.9vw, 38px); font-weight: 700; line-height: 1.35; color: #4a3a17; }
-    .lb-warn h3 { grid-area: 1 / 1; align-self: start; }
-    .lb-warn ul { grid-area: 1 / 1 / 2 / 3; display: grid; grid-template-columns: 1fr 2fr; }
-    .lb-warn li { grid-column: 2; margin-left: var(--pad); padding: 12px 0; }
-    .lb-warn li:first-child { grid-area: 1 / 1 / 4 / 2; margin: 40px 0 0; padding: 0 16px 0 0; font-size: clamp(20px, 1.9vw, 24px); }
-    .lb-warn li + li:nth-child(2) { padding-top: 0; border-top: 0; }
-    .lb-warn li:last-child { padding-bottom: 0; }
-    .lb-certs { grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 0 var(--pad); }
-  }
-  @media (min-width: 900px) {
-    .lb-certs { grid-template-columns: repeat(5, auto); margin-top: 32px; }
-    .lb-certs > div:first-child { grid-column: auto; }
+    .lb-use { grid-template-columns: 5fr 7fr; gap: 16px; }
+    .lb-card { padding: var(--pad); }
+    .lb-store { display: flex; flex-direction: column; }
+    .lb-figs { flex: 1; align-items: center; }
+    .lb-figs b { font-size: clamp(40px, 5vw, 64px); line-height: 1.2; }
+    .lb-care { grid-column: 1 / -1; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
+    .lb-care h3 { grid-column: 1 / -1; margin-bottom: -4px; }
+    .lb-stop { padding: var(--pad); border-radius: 28px; }
+    .lb-stop strong { font-size: clamp(20px, 2vw, 25px); }
+    .lb .lb-care ul { margin: 0; padding: 6px var(--pad); }
+    /* ใบรับรอง: เลขทั้งสองทางซ้าย โลโก้โรงงานทางขวา */
+    .lb-certs { display: grid; grid-template-columns: 5fr 7fr; margin-top: 16px; }
+    .lb-certs dl { padding-right: var(--pad); }
+    .lb-plant { display: flex; flex-direction: column; margin: 0; padding: 0 0 0 var(--pad); border-top: 0; border-left: 1px solid rgb(138 100 20 / .2); }
+    .lb .lb-plant ul { flex: 1; align-items: center; justify-content: space-around; }
+    .lb-plant img { height: clamp(96px, 12vw, 150px); }
+    .lb-halal { grid-template-columns: clamp(80px, 10vw, 112px) 1fr; }
+    .lb-halal dd { font-size: clamp(16px, 2vw, 22px); }
+    .lb-more a { width: fit-content; margin: 20px auto 0; padding: 0 28px; }
   }
   @media (min-width: 1100px) {
     .lb-in { --pad: 40px; }
-    .lb-how p, .lb-warn li { font-size: 20px; }
+    .lb-use { font-size: 20px; }
+    .lb-figs p, .lb-stop { font-size: 18px; }
+    .lb h3 { font-size: 24px; }
   }
 </style>

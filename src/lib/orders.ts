@@ -27,8 +27,7 @@ export type Order = {
   pay: string;               // promptpay | cod | card
   province: string;
   status: OrderStatus;
-  receivedAt?: number;       // ลูกค้ากด "ได้รับสินค้าแล้ว" เอง
-  prev?: OrderStatus;        // สถานะก่อนกดได้รับ (ไว้ย้ายกลับ)
+  receivedAt?: number;       // ลูกค้ากด "ได้รับสินค้าแล้ว" ในเครื่อง (ออเดอร์ที่ไม่มี token)
   tracking?: string;         // เลขพัสดุ (จากระบบหลังบ้าน)
   carrier?: string;
   token?: string;            // กุญแจของออเดอร์ในฐานข้อมูล (มี = ดึงสถานะจริงได้)
@@ -36,13 +35,15 @@ export type Order = {
   paid?: boolean;            // ร้านยืนยันว่าได้รับเงินแล้ว
   syncedAt?: number;         // ดึงสถานะจากร้านล่าสุดเมื่อ
   // ยกเลิก / คืนเงิน (จากระบบหลังบ้าน)
-  canCancel?: boolean;       // ร้านยังไม่แพ็ก ลูกค้ายกเลิกเองได้
+  canCancel?: boolean;       // ร้านยังไม่แพ็ก และยังไม่เคยได้ลิงก์จ่ายเงิน
   canRefund?: boolean;       // ขอคืนเงินได้ (ยกเลิกหลังจ่าย หรือได้รับของแล้วไม่เกิน refundUntil)
   refundUntil?: number;
   courier?: 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered'; // สถานะจากขนส่ง
-  autoDeliverAt?: number;    // วันที่ระบบปิดเป็น "ได้รับแล้ว" ให้เอง (ลูกค้าไม่ต้องกด)
   cancelledBy?: 'customer' | 'admin';
   payStatus?: string;        // unpaid | slip_uploaded | paid | refunded | failed
+  received?: number | null;  // ยอดที่จ่ายออนไลน์เข้าจริง (ยอดคืนเงิน) · ไม่มี = ไม่รู้
+  payCheck?: boolean;        // เงินออนไลน์เข้าแล้วแต่ร้านกำลังตรวจสอบ: ยังไม่ขึ้นว่าชำระแล้ว
+  reviews?: { slug: string; rating: number; status: 'public' | 'hidden'; note?: string }[]; // รีวิวที่เขียนแล้ว · undefined = ระบบรีวิวยังไม่เปิด (ข้อความและชื่อไม่เก็บในเครื่อง)
   refund?: { status: 'requested' | 'approved' | 'rejected' | 'refunded'; reason?: string; note?: string; at?: number; updatedAt?: number };
 };
 
@@ -57,12 +58,6 @@ export const newId = () => {
   const b = new Uint8Array(6); crypto.getRandomValues(b);
   return 'BO-' + Array.from(b, (x) => ABC[x % ABC.length]).join('');
 };
-/** รับที่ลูกค้าพิมพ์ เช่น "bo 24a7k9" แล้วจัดรูปเป็น BO-24A7K9 */
-export const normId = (s: string) => {
-  const c = s.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^BO/, '');
-  return `BO-${c}`;
-};
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ข้อมูลจาก localStorage เป็นอะไรก็ได้ ตรวจทีละช่องตรงนี้
 const ok = (o: any): o is Order => o && typeof o.id === 'string' && ID_RE.test(o.id) && typeof o.at === 'number'
   && Array.isArray(o.items) && (STEPS.includes(o.status) || o.status === 'cancelled');
@@ -81,6 +76,9 @@ export const find = (id: string) => list().find((o) => o.id === id) ?? null;
 export const save = (o: Order) => write([o, ...list().filter((x) => x.id !== o.id)]);
 export const update = (id: string, patch: Partial<Order>) => write(list().map((o) => (o.id === id ? { ...o, ...patch } : o)));
 export const remove = (id: string) => write(list().filter((o) => o.id !== id));
+/** สินค้าในออเดอร์ (ไม่ซ้ำ) ที่เขียนรีวิวได้: ได้รับแล้วและเป็นออเดอร์ในระบบ */
+export const reviewable = (o: Order) => (o.token && o.reviews && o.status === 'delivered' ? [...new Set(o.items.map((x) => x.sku.split(':')[0]))] : []);
+export const unreviewed = (o: Order) => reviewable(o).filter((s) => !o.reviews!.some((r) => r.slug === s));
 export const isDone = (o: Order) => o.status === 'delivered' || o.status === 'cancelled';
 /** เขียนหลายออเดอร์ทีเดียว (หลังดึงสถานะจากร้าน) แจ้งเปลี่ยนครั้งเดียว */
 export const putMany = (os: Order[]) => { const ids = new Set(os.map((o) => o.id)); write([...os, ...list().filter((x) => !ids.has(x.id))]); };
