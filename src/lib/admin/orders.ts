@@ -2,6 +2,7 @@
 // ส่วนแดชบอร์ด (ภาพรวม/วิเคราะห์/ลูกค้า) อยู่ที่ ./dashboard.ts · ตัวช่วยสร้าง element และป้ายสถานะอยู่ที่ ./ui.ts
 import { authedRpc, RpcError, CARRIERS } from '@/lib/backend';
 import { signIn, signOut, token, email } from '@/lib/admin-auth';
+import { initReviews } from '@/lib/admin/reviews';
 import { initDashboard } from '@/lib/admin/dashboard';
 import { $, h, baht2 as baht, telFmt, STATUS, PAY, PAYST, payKey } from '@/lib/admin/ui';
 
@@ -49,7 +50,7 @@ const ERR: Record<string, string> = {
   invalid_transition: 'เปลี่ยนเป็นสถานะนี้ไม่ได้ (ลองรีเฟรช)', tracking_required: 'ส่งของต้องใส่เลขพัสดุ', invalid_amount: 'ยอดเงินไม่ถูกต้อง',
   not_found: 'ไม่พบออเดอร์', forbidden: 'บัญชีนี้ไม่มีสิทธิ์แอดมิน', unauthorized: 'หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่', network: 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต', timeout: 'ระบบตอบช้า ลองอีกครั้ง',
   invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', invalid_grant: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-  note_required: 'ไม่อนุมัติต้องใส่เหตุผลให้ลูกค้า',
+  note_required: 'ต้องใส่เหตุผลให้ลูกค้า', review_changed: 'ลูกค้าเพิ่งแก้รีวิวนี้ อ่านข้อความใหม่ก่อน',
   pay_no_link: 'ยังไม่เคยส่งลิงก์จ่ายเงินของออเดอร์นี้', pay_use_found: 'ออเดอร์จ่ายออนไลน์ เปลี่ยนสถานะเงินเองไม่ได้ (รีเฟรชหน้านี้)', pay_confirmed: 'ออเดอร์นี้ได้รับเงินแล้ว (รีเฟรชหน้านี้)', pay_amount_changed: 'ยอดออเดอร์เปลี่ยนไปแล้ว รีเฟรชหน้านี้แล้วดูยอดใหม่', amount_locked: 'ส่งลิงก์จ่ายเงินไปแล้ว แก้ยอดไม่ได้',
   pay_unpaid: 'ยังไม่ได้รับเงิน แพ็กไม่ได้', pay_amount: 'ยอดออเดอร์ไม่ตรงกับเงินที่รับจริง แพ็กไม่ได้', pay_review: 'เงิน Payso ไม่ตรง แพ็กไม่ได้ (ดูที่การชำระเงิน)',
 };
@@ -80,6 +81,7 @@ const start = async () => {
   const first = location.hash.slice(1);
   if (new URLSearchParams(location.search).get('demo') === '1') dash.setDemo(true);
   setView(VIEWS[first] ? first : 'overview');
+  reviews.count();
   await loadOrders(true);
   const o = new URLSearchParams(location.search).get('o');
   if (o) openOrder(o);
@@ -96,7 +98,7 @@ $<HTMLFormElement>('[data-login-form]').addEventListener('submit', async (e) => 
 $('[data-logout]').addEventListener('click', async () => { await signOut(); showLogin(); });
 
 // ---------- เมนู (แถบซ้าย · มือถือเป็นลิ้นชัก) ----------
-const VIEWS: Record<string, string> = { overview: 'ภาพรวม', analytics: 'วิเคราะห์ราคาและยอดขาย', orders: 'ออเดอร์', customers: 'ลูกค้า', stock: 'สต็อก' };
+const VIEWS: Record<string, string> = { overview: 'ภาพรวม', analytics: 'วิเคราะห์ราคาและยอดขาย', orders: 'ออเดอร์', customers: 'ลูกค้า', reviews: 'รีวิว', stock: 'สต็อก' };
 const side = $('[data-side]');
 const drawer = (open: boolean) => { document.body.classList.toggle('drawer-open', open); $('[data-menu]').setAttribute('aria-expanded', String(open)); if (open) $<HTMLButtonElement>('[data-view]', side).focus(); };
 $('[data-menu]').addEventListener('click', () => drawer(true));
@@ -107,20 +109,21 @@ setCollapsed(!!localStorage.getItem('adm-rail'));
 $('[data-collapse]').addEventListener('click', () => setCollapsed(!document.body.classList.contains('rail')));
 const setView = (v: string, arg?: string) => {
   document.querySelectorAll<HTMLElement>('[data-v]').forEach((s) => (s.hidden = s.dataset.v !== v));
-  document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach((b) => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('[data-title]').textContent = VIEWS[v] ?? v;
   document.title = `${VIEWS[v] ?? v} · หลังบ้าน BetaOil`;
   if (location.hash.slice(1) !== v) history.replaceState(null, '', `${location.search}#${v}`);
   drawer(false);
   document.body.dataset.view = v;
   if (v === 'stock') loadStock();
+  else if (v === 'reviews') reviews.load();
   else if (v === 'orders') { if (arg !== undefined) { filter = arg; q = ''; $<HTMLInputElement>('[data-search] input').value = ''; loadOrders(true); } }
   else dash.show(v, arg);
   $('[data-main]').scrollTo?.({ top: 0 });
   window.scrollTo({ top: 0 });
 };
-document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)));
-$('[data-refresh]').addEventListener('click', () => { dash.reload(); loadOrders(true); health(); toast('โหลดข้อมูลล่าสุดแล้ว'); });
+document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)));
+$('[data-refresh]').addEventListener('click', () => { dash.reload(); loadOrders(true); health(); if (document.body.dataset.view === 'reviews') reviews.load(); else reviews.count(); toast('โหลดข้อมูลล่าสุดแล้ว'); });
 
 // ---------- รายการออเดอร์ ----------
 let filter = 'new'; let q = ''; let rows: Row[] = []; let bad: Record<string, string> = {}; let counts: Record<string, number> = {};
@@ -163,7 +166,7 @@ const loadOrders = async (reset = false) => {
 $('[data-more]').addEventListener('click', () => loadOrders(false));
 $<HTMLFormElement>('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); q = String(new FormData(e.currentTarget as HTMLFormElement).get('q')).trim(); loadOrders(true); });
 // รีเฟรชเองทุก 60 วินาทีเมื่อหน้าเปิดอยู่ (ไม่รีเฟรชตอนเปิดรายละเอียดค้างไว้)
-setInterval(() => { if (document.visibilityState === 'visible' && !$<HTMLDialogElement>('[data-sheet]').open && !$('[data-app]').hidden && !dash.demo) { loadOrders(true); health(); } }, 60_000);
+setInterval(() => { if (document.visibilityState === 'visible' && !$<HTMLDialogElement>('[data-sheet]').open && !$('[data-app]').hidden && !dash.demo) { loadOrders(true); health(); reviews.count(); } }, 60_000);
 
 // ---------- รายละเอียด ----------
 const sheet = $<HTMLDialogElement>('[data-sheet]');
@@ -370,6 +373,8 @@ const health = async () => {
 
 // ---------- แดชบอร์ด (ภาพรวม / วิเคราะห์ / ลูกค้า) ----------
 const dash = initDashboard({ call, toast, errText, openOrder: (no) => openOrder(no), go: (v, arg) => setView(v, arg) });
+
+const reviews = initReviews({ call, token, toast, errText, when, openOrder: (no) => openOrder(no) });
 
 // เริ่ม: มี session แล้วเข้าเลย ไม่มีก็แสดงหน้าล็อกอิน
 token().then((t) => (t ? start() : showLogin()));

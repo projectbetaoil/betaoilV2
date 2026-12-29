@@ -8,6 +8,7 @@ import { HERO_SIZES, trimAvif } from '@/lib/product-shot';
 import ProductValueBar from '@/components/product/ProductValueBar.astro';
 import ProductHowTo from '@/components/product/ProductHowTo.astro';
 import ProductDetails from '@/components/product/ProductDetails.astro';
+import BuyerReviews from '@/components/product/BuyerReviews.astro';
 import ProductMore from '@/components/product/ProductMore.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { brand, SITE_URL } from '@/data/site';
@@ -48,6 +49,7 @@ const productLd = {
     {lang === 'th' && <ProductBenefits slug="beta-oil" name="BetaOil" />}
     <ProductHowTo />
     <ProductDetails />
+    <BuyerReviews slug={product.slug} />
     <ProductMore />
   </div>
 </Base>
