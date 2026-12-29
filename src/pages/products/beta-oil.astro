@@ -5,9 +5,9 @@ import ProductTop from '@/components/product/ProductTop.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
 import ProductBenefits from '@/components/product/ProductBenefits.astro';
 import { HERO_SIZES, trimAvif } from '@/lib/product-shot';
-import ProductValueBar from '@/components/product/ProductValueBar.astro';
 import ProductHowTo from '@/components/product/ProductHowTo.astro';
 import ProductDetails from '@/components/product/ProductDetails.astro';
+import BuyerReviews from '@/components/product/BuyerReviews.astro';
 import ProductMore from '@/components/product/ProductMore.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { brand, SITE_URL } from '@/data/site';
@@ -44,10 +44,10 @@ const productLd = {
   <ProductTop items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} />
   <ProductHero />
   <div class="wrap">
-    <ProductValueBar />
     {lang === 'th' && <ProductBenefits slug="beta-oil" name="BetaOil" />}
     <ProductHowTo />
     <ProductDetails />
+    <BuyerReviews slug={product.slug} />
     <ProductMore />
   </div>
 </Base>

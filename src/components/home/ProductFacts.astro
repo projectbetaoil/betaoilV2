@@ -75,7 +75,8 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
         </ul>
       </div>
     </div>
-    <p class="lb-more"><a href={u('/certifications/')}>{t('ดูใบรับรองและผลตรวจ', 'See certificates and lab results')}<Icon name="arrow-right" size={22} /></a></p>
+    {/* ไปที่หัวข้อมาตรฐานโดยตรง (ผลตรวจแล็บอยู่ถัดลงไป) ไม่ใช่ต้นหน้าซึ่งเป็นเหรียญรางวัล */}
+    <p class="lb-more"><a href={u('/certifications/#standards')}>{t('ดูใบรับรองและผลตรวจ', 'See certificates and lab results')}<Icon name="arrow-right" size={22} /></a></p>
   </div>
 </section>
 <style>

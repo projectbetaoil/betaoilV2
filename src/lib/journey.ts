@@ -42,6 +42,9 @@ async function go(part: HTMLElement) {
   }
 }
 
+// ทางกลับ: หลังกดไปดูส่วนใด ปุ่มบนหัวเว็บกลายเป็น "กลับไปเลือก" และปุ่มย้อนกลับของมือถือก็พากลับมาที่การ์ดเหมือนกัน
+const inJump = () => !!(history.state as { jn?: number } | null)?.jn;
+
 export function initJourney() {
   const head = document.querySelector<HTMLElement>('header.site');
   const btn = head?.querySelector<HTMLButtonElement>('[data-jn-btn]');
@@ -49,6 +52,16 @@ export function initJourney() {
   if (!head || !btn || !panel) return;
   const now = btn.querySelector<HTMLElement>('[data-jn-now]')!;
   const idle = now.textContent;
+  const back = head.querySelector<HTMLButtonElement>('[data-jn-back]')!;
+  const path = document.querySelector<HTMLElement>('main > [data-jn-path]');
+  const setAway = (on: boolean) => head.classList.toggle('jn-away', on && !!path);
+  let was = inJump();
+  back.addEventListener('click', () => { set(false); if (inJump()) history.back(); else { setAway(false); if (path) void go(path); } });
+  addEventListener('popstate', () => {
+    const on = inJump();
+    if (was && !on && path && !location.hash) { setAway(false); void go(path); }
+    was = on;
+  });
   const links = [...panel.querySelectorAll<HTMLAnchorElement>('[data-jn]')];
 
   const isOpen = () => head.classList.contains('jn-open');
@@ -57,9 +70,6 @@ export function initJourney() {
     const on = !isOpen();
     if (on && head.classList.contains('menu-open')) head.querySelector<HTMLButtonElement>('[data-menu-btn]')?.click();      // เปิดทีละแผง
     set(on);
-    // เลื่อนเฉพาะในแผง ห้ามใช้ scrollIntoView: หัวเว็บเป็น sticky เบราว์เซอร์จะพาทั้งหน้าเลื่อนไปด้วย
-    const cur = panel.querySelector<HTMLElement>('[aria-current]')?.parentElement;
-    if (on) panel.scrollTop = cur ? cur.offsetTop - panel.clientHeight / 2 : 0;
   });
   document.addEventListener('click', (e) => { const el = e.target as Element; if (isOpen() && !btn.contains(el) && !panel.contains(el)) set(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { set(false); btn.focus(); } });
@@ -71,22 +81,23 @@ export function initJourney() {
     if (!part) return;
     e.preventDefault();
     set(false);
+    if (part === path) { back.click(); return; }
+    if (!inJump()) history.pushState({ ...history.state, jn: 1 }, '');
+    was = true;
+    setAway(true);
     track('journey_jump', { location: a.closest('[data-jn-panel]') ? 'header' : 'path', link_text: a.dataset.jn });
     void go(part);
   });
 
-  // ส่วนที่กำลังดู: ส่วนที่พาดเส้นใต้หัวเว็บ 35% ของจอ · ส่วนคั่นที่ไม่มีชื่อนับรวมกับส่วนก่อนหน้า
-  const owner = new Map<Element, HTMLAnchorElement | null>();
-  let last: HTMLAnchorElement | null = null;
-  for (const el of document.querySelectorAll('main > :not(script, style, link)')) {
-    last = links.find((a) => partOf(a.dataset.jn!) === el) ?? last;
-    owner.set(el, last);
-  }
+  // ส่วนที่กำลังดู: ส่วนที่พาดเส้นใต้หัวเว็บ 35% ของจอ · ส่วนที่ไม่มีการ์ดของตัวเอง ปุ่มกลับเป็นคำว่า "เลือกดู"
+  const parts = [...document.querySelectorAll('main > :not(script, style, link, .seam)')];
+  const owner = new Map(parts.map((el) => [el, links.find((a) => partOf(a.dataset.jn!) === el) ?? null]));
   const mark = (a: HTMLAnchorElement | null) => {
     links.forEach((l) => (l === a ? l.setAttribute('aria-current', 'location') : l.removeAttribute('aria-current')));
     now.textContent = a ? a.dataset.short! : idle;
     btn.classList.toggle('on', !!a);
   };
-  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) mark(owner.get(e.target) ?? null); }, { rootMargin: '-35% 0px -64% 0px' });
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { mark(owner.get(e.target) ?? null); if (e.target === path) setAway(false); }      // เลื่อนกลับขึ้นมาถึงการ์ดเองแล้ว ไม่ต้องมีปุ่มกลับ
+  }, { rootMargin: '-35% 0px -64% 0px' });
   owner.forEach((_, el) => io.observe(el));
 }

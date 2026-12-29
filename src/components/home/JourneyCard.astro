@@ -1,0 +1,35 @@
+---
+// การ์ดหนึ่งใบตามแบบของพี่เค (28 ธ.ค. 2569) ใช้ทั้งใต้ฉากเปิด (JourneyPath) และในปุ่มเลือกดูบนหัวเว็บ (JourneyMenu)
+// หน้าไทยใช้ภาพการ์ดของพี่เคทั้งใบ (kay-card*) · หน้าอังกฤษใช้การ์ดเดียวกันที่ลบชื่อไทยออก (card-*) แล้ววางชื่ออังกฤษเป็นตัวหนังสือจริง
+import type { Stop } from '@/data/journey';
+import { useLang } from '@/i18n';
+interface Props { s: Stop; style?: string }
+const { s, style } = Astro.props;
+const { t, en } = useLang(Astro);
+// ขอบการ์ดในไฟล์ภาพ (% ซ้าย บน ขวา ล่าง) ส่วนที่เกินคือรูปที่ล้นออกนอกการ์ด · flip = รูปอยู่ซ้าย ชื่ออยู่ขวา
+const ART: Record<Stop['img'], { n?: number; w: number; h: number; r: [number, number, number, number]; flip?: true }> = {
+  real: { n: 1, w: 558, h: 258, r: [0.86, 2.48, 99.14, 98.14] },
+  price: { n: 2, w: 619, h: 302, r: [10.59, 16.93, 99.22, 98.41], flip: true },
+  review: { n: 3, w: 558, h: 307, r: [0.86, 18.23, 99.14, 98.44] },
+  medal: { n: 4, w: 616, h: 278, r: [10.13, 10.34, 99.22, 97.7], flip: true },
+  oil: { n: 5, w: 606, h: 365, r: [0.79, 21.93, 91.29, 88.6] },
+  flow: { n: 6, w: 562, h: 256, r: [0.85, 1.88, 99.15, 98.12] },
+  label: { w: 503, h: 232, r: [0.86, 2.48, 99.14, 98.14] },
+};
+const a = ART[s.img], [l, tp, r, b] = a.r, k = 100 / (r - l), v = 100 / (b - tp);
+const src = `/images/design/journey/${en ? `card-${s.img}` : `kay-card${a.n}`}`;
+---
+<a href={`#${s.at}`} data-jn={s.at} data-short={t(...s.name).replace('\n', ' ')} aria-label={t(...s.name).replace('\n', ' ')} class:list={{ flip: a.flip }} style={style}>
+  <picture><source type="image/avif" srcset={`${src}.avif`} /><img src={`${src}.webp`} alt="" width={a.w} height={a.h} style={`left:${(-l * k).toFixed(2)}%;top:${(-tp * v).toFixed(2)}%;width:${(100 * k).toFixed(2)}%;height:${(100 * v).toFixed(2)}%`} loading="lazy" decoding="async" /></picture>
+  {en && <span>{t(...s.name)}</span>}
+</a>
+<style>
+  a { position: relative; display: flex; align-items: center; aspect-ratio: 686 / 306; border-radius: 9% / 20%; text-decoration: none; container-type: inline-size; transition: scale .2s; -webkit-tap-highlight-color: transparent; }
+  img { position: absolute; max-width: none; }
+  span { position: relative; width: 50%; padding-left: 3%; font-size: 12.2cqw; font-weight: 800; line-height: 1.3; text-align: center; white-space: pre-line; background: linear-gradient(100deg, #7d5421, #4a1a14 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .flip span { margin-left: auto; padding: 0 3% 0 0; width: 53%; }
+  a:active { scale: .96; }
+  @media (hover: hover) { a:hover { scale: 1.04; } }
+  a:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
+</style>

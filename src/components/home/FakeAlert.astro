@@ -1,20 +1,14 @@
 ---
 // ประกาศและหลักฐานของปลอม ท้ายส่วน "ระวังสินค้าปลอม!" (อยู่ใน GenuineSteps เหนือการ์ด "ซื้อของแท้")
-// มาจากโปสเตอร์ 3 ใบของทีมการตลาด (27 ธ.ค. 2569) ใบละ 1 แผง: 1) ประกาศไม่มีจำหน่ายในช่องทางนี้  2) แชตลูกค้ารอบมือถือ  3) ของปลอมที่ถูกยึด + รายการขายที่พบ
+// มาจากโปสเตอร์ 3 ใบของทีมการตลาด (27 ธ.ค. 2569) ใบละ 1 แผง: 1) ประกาศไม่มีจำหน่ายในช่องทางนี้  2) แชตลูกค้ารอบมือถือ  3) ของปลอมที่ถูกยึด
+// ตัวอย่างรายการขายและการ์ดเช็กรหัสตัวแทน เอาออก 29 ธ.ค. 2569 เพราะซ้ำกับจุดอื่น ส่วนแผงแชตเจ้าของขอเก็บไว้
 // ⚠ แชต: พิมพ์ข้อความใหม่เป็นตัวหนังสือ ใช้เฉพาะรูปสินค้าที่ลูกค้าส่งมา ไม่มีรูปโปรไฟล์ ชื่อ หรือเลขพัสดุ
 // ⚠ ภาพ raid: เบลอหน้าคนไว้ในไฟล์ภาพแล้ว เป็นงานแถลงของตำรวจสอบสวนกลาง 19 พ.ค. 2568 ของกลางมีหลายยี่ห้อ จำนวนชิ้นเป็นยอดรวมทุกยี่ห้อ ห้ามเขียนให้เข้าใจว่าเป็น BETA OIL ทั้งหมด
 // ⚠ ไม่ใช้พื้นหลังรูปหัวใจ/เครื่องวัดความดันจากโปสเตอร์ (กฎ อย. ห้ามสื่อสรรพคุณ)
 import Icon from '@/components/ui/Icon.astro';
 import Pic from '@/components/ui/Pic.astro';
-import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-const { lang, t } = useLang(Astro);
-const { store } = siteFor(lang);
-// รายการขายที่ทีมพบจริงทางออนไลน์: ในไฟล์ภาพเบลอหน้าคน ชื่อร้าน และคำอ้างสรรพคุณไว้แล้ว
-const fakes = [
-  { img: 'listing-1', name: t('ซื้อ4 แถม4 BETA OIL 10 แคปซูล/กล่อง', 'Buy 4 get 4 BETA OIL 10 capsules/box'), price: '฿683' },
-  { img: 'listing-2', name: t('12.12 ซื้อ 1 แถม 1 Beta Oil 10 แคปซูล', '12.12 Buy 1 get 1 Beta Oil 10 capsules'), price: '฿683' },
-];
+const { t } = useLang(Astro);
 // ข่าวที่ระบุ BETA OIL ในรายการของกลาง (อ่านต้นข่าวซ้ำ 28 ธ.ค. 2569) กดแล้วเปิดป๊อปอัปอ่านในหน้าเดิม ไม่พาออกนอกเว็บ (เจ้าของขอ 28 ธ.ค. 2569)
 // ⚠ เป็นสรุปด้วยคำของเราเอง ไม่คัดลอกเนื้อข่าว ไม่ใส่เรื่องตัวผู้ต้องหา และคงลิงก์ต้นฉบับไว้ให้ตรวจสอบ
 // ⚠ img = ภาพหน้าปกของข่าวนั้นเอง (มีโลโก้สำนักข่าว) เบลอหน้าคนในไฟล์แล้ว เป็นลิขสิทธิ์ของสำนักข่าว ต้องบอกที่มาทุกครั้ง ห้ามใช้ภาพสร้างหรือภาพจากข่าวอื่นแทน
@@ -66,10 +60,6 @@ const news = [
     </ul>
     <p class="why">{t(<>เพื่อป้องกัน<em>ของปลอมอันตราย</em></>, <>To protect you from <em>dangerous fakes</em></>)}</p>
     <p class="if">{t('หากพบ คือของปลอม 100%', 'If you see it there, it is 100% fake')}</p>
-    <a class="dcard" href="#dealer-check">
-      <Pic name="dealer-card" w={480} h={276} sizes="150px" alt="" />
-      <span><b>{t('สั่งซื้อของแท้', 'Buy genuine')}</b>{t(<>ได้ที่ตัวแทนจำหน่ายที่มี<wbr />บัตรตัวแทนถูกต้อง<wbr />เท่านั้น</>, 'only from dealers with a valid dealer card')}<u>{t('เช็กรหัส', 'Check ID')} {store.dealerId} ›</u></span>
-    </a>
   </div>
 </div>
 
@@ -124,19 +114,6 @@ const news = [
     <ul>{news.map((n) => <li><button type="button" aria-haspopup="dialog" data-news><small>{n.when}</small><span>{n.what}</span><u>{t('อ่านสรุปข่าว', 'Read the summary')} ›</u></button></li>)}</ul>
     <p class="from">{t(<>ภาพขวา: งานแถลงข่าวตำรวจสอบสวนกลาง <span class="nb">พ.ค. 2568</span> <span class="nb">เบลอหน้าคนไว้</span></>, 'Right photo: Central Investigation Bureau briefing, May 2025. Faces are blurred.')}</p>
   </div>
-  <figure class="ads">
-    <div class="grid" role="img" aria-label={t('ตัวอย่างรายการขาย BetaOil ราคาถูกที่พบทางออนไลน์ มีคำว่า ปลอม สีแดงพาดเอียงทับ', 'Cheap BetaOil listings found online, with the word FAKE stamped across them in red')}>
-      {fakes.map((d) => (
-        <div class="ad">
-          <img src={`/images/design/fake/${d.img}.webp`} width="480" height="480" loading="lazy" decoding="async" alt="" />
-          <span class="nm">{d.name}</span>
-          <b class="pr">{d.price}</b>
-        </div>
-      ))}
-      <span class="stamp"><b>{t('ปลอม', 'FAKE')}</b></span>
-    </div>
-    <figcaption>{t(<>ตัวอย่างรายการที่พบทางออนไลน์ <span class="nb">ปิดหน้าคนและชื่อร้านไว้</span></>, 'Examples found online. Faces and shop names are hidden.')}</figcaption>
-  </figure>
 </div>
 
 {/* ป๊อปอัปสรุปข่าว: มือถือเป็นแผ่นขึ้นจากขอบล่าง จอกว้างอยู่กลางจอ ปิดได้ที่ปุ่ม 2 จุด แตะพื้นหลัง หรือ Esc/ย้อนกลับ */}
@@ -193,11 +170,10 @@ const news = [
   .msg h3.m b { margin-top: 14px; font-size: 32px; line-height: 1.3; color: #3a0d08; }
   .msg h3.m strong { font-size: clamp(44px, 14.5vw, 76px); }
   @media (max-width: 719px) {
-    .who, .msg h3.d, .dcard :global(picture), .dcard :global(img) { display: none; }
+    .who, .msg h3.d { display: none; }
     .msg { padding-top: 0; }
     .msg h3.m { justify-self: stretch; }
     .msg h3.m small { justify-self: stretch; margin-inline: -18px; padding: 10px 18px; background: linear-gradient(100deg, #a81a1f, #e0120a); color: #fff; font-size: 26px; }
-    .msg .dcard { grid-template-columns: minmax(0, 1fr); padding: 14px 18px; text-align: center; }
   }
   .apps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 400px); margin: 4px 0 0; padding: 0; }
   .apps li { display: grid; justify-items: center; gap: 4px; padding: 12px 4px 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #e8dcc0 inset; font-size: 17px; font-weight: 700; line-height: 1.4; }
@@ -205,11 +181,6 @@ const news = [
   .why { font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; line-height: 1.4; }
   .why em { font-style: normal; color: #c4150b; }
   .if { padding: 5px 18px; border-radius: 999px; background: #c4150b; color: #fff; font-size: 18px; font-weight: 700; line-height: 1.5; }
-  .dcard { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; max-width: 480px; margin-top: 4px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #ecd9ac inset, 0 10px 24px -16px rgb(90 62 10 / .6); color: inherit; font-size: 16px; line-height: 1.45; text-align: left; text-decoration: none; text-wrap: balance; }
-  .dcard :global(img) { display: block; width: 100%; height: auto; border-radius: 8px; }
-  .dcard b { display: block; font-size: 20px; color: #b3170c; }
-  .dcard u { display: block; white-space: nowrap; margin-top: 3px; font-weight: 700; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-  .dcard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
   /* 2) แชตลูกค้า: มือถือกลางจอ กรอบแชตซ้อนรอบ ๆ แล้วการ์ดสรุปขอบแดงทับขอบล่าง */
   .chat { position: relative; overflow: hidden; padding: 26px 14px 18px; border-radius: 24px; background: radial-gradient(80% 50% at 50% 45%, #fffbee 0%, #fbe5ab 60%, #f3cf7c 100%); box-shadow: 0 0 0 1px #ecd08a inset, 0 18px 40px -26px rgb(90 62 10 / .6); }
@@ -258,7 +229,6 @@ const news = [
   .raid li u { display: block; margin-top: 4px; font-size: 16px; color: #e8ddd0; text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .raid li button:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
   .evi .from, figcaption { color: #c9c0b4; }
-  .ads { margin: 0; min-width: 0; }
   :global(html.nws-lock) { overflow: hidden; scrollbar-gutter: stable; }
   .nws { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: hidden; }
   .nws::backdrop { background: rgb(20 8 6 / .66); }
@@ -288,21 +258,12 @@ const news = [
   .nf .btn { width: 100%; background: #efe3c8; color: var(--color-ink); min-height: 54px; font-size: 20px; font-weight: 700; }
   .nws :is(button, a):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .nx:focus-visible { outline-color: #ffd84d; }
-  .grid { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; border-radius: 16px; background: #2a2320; }
-  .ad { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; overflow: hidden; border-radius: 10px; background: #fff; color: #45413a; }
-  .ad img { display: block; width: 100%; height: auto; }
-  .nm { padding: 7px 10px 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
-  .pr { padding: 2px 10px 8px; font-size: 20px; color: #1d1d1d; }
-  .stamp { position: absolute; inset: 0; display: grid; place-items: center; container-type: inline-size; background: rgb(255 255 255 / .12); }
-  .stamp b { padding: 0 .28em; border: .07em solid; border-radius: .16em; font-size: 88px; font-size: 27cqw; line-height: 1.45; color: #d4140a; opacity: .86; transform: rotate(-20deg); white-space: nowrap; }
-  figcaption { text-align: center; }
 
   @media (min-width: 720px) {
     .ann { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
     .msg h3.m { display: none; }
     .who { width: 112%; max-width: 460px; margin-left: -4%; padding-top: 28px; }
     .msg { align-content: center; gap: 14px; padding: 36px 40px 36px 12px; background: none; }
-    .dcard { grid-template-columns: 150px minmax(0, 1fr); }
     .chat { padding: 38px 40px 26px; }
     .stage { grid-template-columns: minmax(0, 1fr) 290px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 22px 0; margin-top: 26px; }
     .phone { grid-area: 1 / 2 / 3 / 3; width: 290px; }
@@ -322,7 +283,6 @@ const news = [
     .nw { inset: 0; width: min(92%, 620px); height: fit-content; max-height: 92%; margin: auto; border-radius: 24px; }
     .ntx { padding: 22px 30px 8px; } .nh { padding-left: 30px; } .nf { padding-inline: 30px; }
     .ntx dl div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; align-items: baseline; }
-    .ads { grid-column: 1 / -1; justify-self: center; width: min(100%, 560px); }
   }
-  @media (min-width: 720px) and (max-width: 859px) { .chat { padding-inline: 20px; } .stage { grid-template-columns: minmax(0, 1fr) 250px minmax(0, 1fr); } .phone { width: 250px; } .f1 { width: 214px; } .f2 { width: 176px; margin-right: 18px; } .f4 { width: 184px; margin-left: 14px; } .msg { padding-right: 24px; } .dcard { grid-template-columns: 110px minmax(0, 1fr); } }
+  @media (min-width: 720px) and (max-width: 859px) { .chat { padding-inline: 20px; } .stage { grid-template-columns: minmax(0, 1fr) 250px minmax(0, 1fr); } .phone { width: 250px; } .f1 { width: 214px; } .f2 { width: 176px; margin-right: 18px; } .f4 { width: 184px; margin-left: 14px; } .msg { padding-right: 24px; } }
 </style>

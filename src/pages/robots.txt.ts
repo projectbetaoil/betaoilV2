@@ -10,6 +10,7 @@ const ai = [
 ];
 const block = `Allow: /
 Disallow: /cart/
+Disallow: /favorites/
 Disallow: /checkout/
 Disallow: /account/
 Disallow: /admin/`;

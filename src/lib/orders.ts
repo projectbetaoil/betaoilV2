@@ -43,6 +43,7 @@ export type Order = {
   payStatus?: string;        // unpaid | slip_uploaded | paid | refunded | failed
   received?: number | null;  // ยอดที่จ่ายออนไลน์เข้าจริง (ยอดคืนเงิน) · ไม่มี = ไม่รู้
   payCheck?: boolean;        // เงินออนไลน์เข้าแล้วแต่ร้านกำลังตรวจสอบ: ยังไม่ขึ้นว่าชำระแล้ว
+  reviews?: { slug: string; rating: number; status: 'public' | 'hidden'; note?: string }[]; // รีวิวที่เขียนแล้ว · undefined = ระบบรีวิวยังไม่เปิด (ข้อความและชื่อไม่เก็บในเครื่อง)
   refund?: { status: 'requested' | 'approved' | 'rejected' | 'refunded'; reason?: string; note?: string; at?: number; updatedAt?: number };
 };
 
@@ -75,6 +76,9 @@ export const find = (id: string) => list().find((o) => o.id === id) ?? null;
 export const save = (o: Order) => write([o, ...list().filter((x) => x.id !== o.id)]);
 export const update = (id: string, patch: Partial<Order>) => write(list().map((o) => (o.id === id ? { ...o, ...patch } : o)));
 export const remove = (id: string) => write(list().filter((o) => o.id !== id));
+/** สินค้าในออเดอร์ (ไม่ซ้ำ) ที่เขียนรีวิวได้: ได้รับแล้วและเป็นออเดอร์ในระบบ */
+export const reviewable = (o: Order) => (o.token && o.reviews && o.status === 'delivered' ? [...new Set(o.items.map((x) => x.sku.split(':')[0]))] : []);
+export const unreviewed = (o: Order) => reviewable(o).filter((s) => !o.reviews!.some((r) => r.slug === s));
 export const isDone = (o: Order) => o.status === 'delivered' || o.status === 'cancelled';
 /** เขียนหลายออเดอร์ทีเดียว (หลังดึงสถานะจากร้าน) แจ้งเปลี่ยนครั้งเดียว */
 export const putMany = (os: Order[]) => { const ids = new Set(os.map((o) => o.id)); write([...os, ...list().filter((x) => !ids.has(x.id))]); };
