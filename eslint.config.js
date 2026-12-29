@@ -5,7 +5,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 export default ts.config(
-  { ignores: ['dist/', '.astro/', '.claude/', '.vercel/', 'design/', 'design-reference/', 'previews/', 'public/', 'supabase/functions/', 'src/scenes/opening/studio-source.js'] },
+  { ignores: ['dist/', '.astro/', '.claude/', '.vercel/', 'design/', 'design-reference/', 'previews/', 'public/', 'supabase/functions/', 'src/scenes/opening/studio-source.js', 'scripts/journey/source-v65.js'] },
   js.configs.recommended,
   ts.configs.recommended,
   astro.configs.recommended,

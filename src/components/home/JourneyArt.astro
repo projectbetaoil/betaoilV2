@@ -1,46 +1,48 @@
 ---
-// "อยากดูเรื่องไหนก่อน?" ตามแบบของพี่เค (28 ธ.ค. 2569 แบบที่ 1 พื้นครีม): เลข 1-6 เรียงสลับซ้ายขวาบนเส้นทอง
-// ตำแหน่งเป็นพิกเซลของไฟล์แบบ 2250 x 3258 แปลงเป็น % · กดแล้วไปที่ส่วนนั้น (ตัวพาไป: src/lib/journey.ts ผ่าน JourneyMenu)
+// "อยากดูเรื่องไหนก่อน?" ตามแบบของพี่เค (28 ธ.ค. 2569 แบบที่ 1 พื้นครีม): เลข 1-6 เรียงสลับซ้ายขวาบนเส้นทอง · ตัวเลขทรงเดิมแต่เติมสีทองเข้ม (num-*) เพราะเลขขาวขอบทองบนพื้นครีมมองเห็นยาก
+// ตำแหน่งแนวนอนเป็นพิกเซลของไฟล์แบบ 2250 x 3258 แปลงเป็น % · กดแล้วไปที่ส่วนนั้น (ตัวพาไป: src/lib/journey.ts ผ่าน JourneyMenu)
 import JourneyCard from './JourneyCard.astro';
 import { stops } from '@/data/journey';
 import { useLang } from '@/i18n';
 const { en } = useLang(Astro);
-const W = 2250, TOP = 100, H = 2860;      // ตัดที่ว่างหัวท้ายของแบบออกเล็กน้อย
-// n = กรอบของตัวเลข · x, y = มุมซ้ายบนของการ์ด · dot = จุดบนเส้น
+// ช่องที่ใช้ของแบบ: ตัดที่ว่างสองข้างออกให้แบบเต็มความกว้างจอ และชิดแถวขึ้น (แถวละ ROW) ให้ความสูงไม่เพิ่มตาม (ลูกค้าขอ 29 ธ.ค. 2569)
+const X0 = 232, W = 1728, ROW = 352, Y1 = 336, H = Y1 + ROW * 5 + 372;
+// x = ขอบซ้ายของการ์ด · n = ซ้ายกับกว้างของตัวเลข
 const slot = [
-  { x: 1146, y: 648, n: [830, 662, 976, 950], dot: 804 },
-  { x: 350, y: 1046, n: [1162, 1070, 1374, 1360], dot: 1208 },
-  { x: 1146, y: 1432, n: [814, 1462, 1032, 1752], dot: 1606 },
-  { x: 336, y: 1830, n: [1162, 1826, 1382, 2116], dot: 1992 },
-  { x: 1180, y: 2206, n: [816, 2218, 1034, 2508], dot: 2360 },
-  { x: 348, y: 2564, n: [1162, 2590, 1378, 2882], dot: 2722 },
+  { x: 1146, n: [830, 146] },
+  { x: 350, n: [1162, 212] },
+  { x: 1146, n: [814, 218] },
+  { x: 336, n: [1162, 220] },
+  { x: 1180, n: [816, 218] },
+  { x: 348, n: [1162, 216] },
 ];
+const N = .84;      // ตัวเลขสีเข้มดูใหญ่กว่าเลขขาวเดิม ย่อลงเล็กน้อยไม่ให้แย่งสายตาจากชื่อเรื่อง
 const list = stops.filter((s) => !(en ? s.th : s.en));
 // หน้าอังกฤษไม่มีรีวิว ลำดับจึงเลื่อน: สลับเหรียญกับสารสกัด ให้รูปหันออกด้านนอกของเส้นเหมือนแบบ
 if (en) { const i = list.findIndex((s) => s.img === 'medal'); [list[i], list[i + 1]] = [list[i + 1], list[i]]; }
-const x = (n: number) => `${(n / W * 100).toFixed(2)}%`, y = (n: number) => `${((n - TOP) / H * 100).toFixed(2)}%`;
-const box = ([l, t, r, b]: number[]) => `left:${x(l)};top:${y(t)};width:${x(r - l)};height:${y(b - t + TOP)}`;
+const w = (n: number) => `${(n / W * 100).toFixed(2)}%`, x = (n: number) => w(n - X0), y = (n: number) => `${(n / H * 100).toFixed(2)}%`;
+const mid = (i: number) => Y1 + ROW * i + 156;      // กลางแถว: จุดบนเส้น กลางการ์ด และกลางตัวเลข
 const src = (n: string) => `/images/design/journey/kay-${n}`;
 ---
 <div class="art" style={`aspect-ratio:${W}/${H}`}>
-    <h2 id="jp-h" style={box([280, 120, 2000, 430])}>{en ? <>Where would you like to <b>start?</b></> : <picture><source type="image/avif" srcset={`${src('head')}.avif`} /><img src={`${src('head')}.webp`} alt="อยากดูเรื่องไหนก่อน?" width="1376" height="248" loading="lazy" decoding="async" /></picture>}</h2>
-    <div class="line" style={box([1092, 616, 1100, 2888])}></div>
+    <h2 id="jp-h" style={`left:${x(280)};width:${w(1632)};top:${y(12)};height:${y(294)}`}>{en ? <>Where would you like to <b>start?</b></> : <picture><source type="image/avif" srcset={`${src('head')}.avif`} /><img src={`${src('head')}.webp`} alt="อยากดูเรื่องไหนก่อน?" width="1376" height="248" loading="lazy" decoding="async" /></picture>}</h2>
+    <div class="line" style={`left:${x(1091)};width:${w(10)};top:${y(Y1 - 10)};height:${y(ROW * 5 + 332)}`}></div>
     {list.map((s, i) => (
       <>
-        <u style={`top:${y(slot[i].dot)}`}></u>
-        <picture><source type="image/avif" srcset={`${src(`n${i + 1}`)}.avif`} /><img class="n" style={box(slot[i].n)} src={`${src(`n${i + 1}`)}.webp`} alt="" loading="lazy" decoding="async" /></picture>
-        <JourneyCard s={s} style={`position:absolute;left:${x(slot[i].x)};top:${y(slot[i].y)};width:${x(686)}`} />
+        <u style={`left:${x(1096)};top:${y(mid(i))}`}></u>
+        <picture><source type="image/avif" srcset={`/images/design/journey/num-${i + 1}.avif`} /><img class="n" style={`left:${x(slot[i].n[0] + (i % 2 ? 0 : slot[i].n[1] * (1 - N)))};width:${w(slot[i].n[1] * N)};top:${y(mid(i) - 145 * N)};height:${y(290 * N)}`} src={`/images/design/journey/num-${i + 1}.webp`} alt="" loading="lazy" decoding="async" /></picture>
+        <JourneyCard s={s} style={`position:absolute;left:${x(slot[i].x)};top:${y(mid(i) - 153)};width:${w(686)}`} />
       </>
     ))}
 </div>
 <style>
   .art { position: relative; width: 100%; margin-inline: auto; container-type: inline-size; }
   h2, .line, u, .n { position: absolute; margin: 0; }
-  h2 { display: grid; align-content: center; font-size: 7cqw; line-height: 1.2; text-align: center; color: var(--color-ink); }
+  h2 { display: grid; align-content: center; font-size: 7.6cqw; line-height: 1.2; text-align: center; color: var(--color-ink); }
   h2:not(:has(img)) { display: block; }
   h2 b { font-size: 1.2em; font-weight: 800; background: linear-gradient(100deg, #a87a2c, #c99a3f 45%, #eebb1c); -webkit-background-clip: text; background-clip: text; color: transparent; }
   h2 img, .n { display: block; }
   h2 img { width: 100%; height: 100%; }
   .line { background: linear-gradient(#f5cd3a, #c1922f 45%, #d9ab3c 75%, #f6e3a0); }
-  u { left: 48.71%; width: 2.5%; aspect-ratio: 1; translate: -50% -50%; box-sizing: border-box; border: max(1.5px, .3cqw) solid #d2a036; border-radius: 50%; background: #fffdf6; }
+  u { width: 3.2%; aspect-ratio: 1; translate: -50% -50%; box-sizing: border-box; border: max(1.5px, .3cqw) solid #d2a036; border-radius: 50%; background: #fffdf6; }
 </style>

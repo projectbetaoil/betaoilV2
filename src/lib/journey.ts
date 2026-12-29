@@ -56,6 +56,7 @@ export function initJourney() {
   const path = document.querySelector<HTMLElement>('main > [data-jn-path]');
   const setAway = (on: boolean) => head.classList.toggle('jn-away', on && !!path);
   let was = inJump();
+  let left = -Infinity;      // เวลาที่เพิ่งกดไป: แตะการ์ดทันทีหลังเลื่อน ตัวเฝ้าจะแจ้งช้าว่า "ถึงการ์ดแล้ว" ห้ามซ่อนปุ่มกลับเพราะเรื่องนั้น
   back.addEventListener('click', () => { set(false); if (inJump()) history.back(); else { setAway(false); if (path) void go(path); } });
   addEventListener('popstate', () => {
     const on = inJump();
@@ -84,6 +85,7 @@ export function initJourney() {
     if (part === path) { back.click(); return; }
     if (!inJump()) history.pushState({ ...history.state, jn: 1 }, '');
     was = true;
+    left = performance.now();
     setAway(true);
     track('journey_jump', { location: a.closest('[data-jn-panel]') ? 'header' : 'path', link_text: a.dataset.jn });
     void go(part);
@@ -97,7 +99,7 @@ export function initJourney() {
     now.textContent = a ? a.dataset.short! : idle;
     btn.classList.toggle('on', !!a);
   };
-  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { mark(owner.get(e.target) ?? null); if (e.target === path) setAway(false); }      // เลื่อนกลับขึ้นมาถึงการ์ดเองแล้ว ไม่ต้องมีปุ่มกลับ
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { mark(owner.get(e.target) ?? null); if (e.target === path && performance.now() - left > SETTLE_MS) setAway(false); }      // เลื่อนกลับขึ้นมาถึงการ์ดเองแล้ว ไม่ต้องมีปุ่มกลับ
   }, { rootMargin: '-35% 0px -64% 0px' });
   owner.forEach((_, el) => io.observe(el));
 }

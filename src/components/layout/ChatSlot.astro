@@ -172,6 +172,8 @@ const greet = bot ? chat.greet : chat.greetLine;
   :global(body.bar-on) .chat-btn { visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
   /* หน้าสินค้าบนมือถือ/แท็บเล็ต: มีปุ่ม "แชท" บนแถบซื้อของหน้านั้นแล้ว (ProductHero) */
   @media (max-width: 959px) { :global(body:has(.ph-bar)) .chat-fab { display: none; } }
+  /* หน้าสินค้าบนคอม: เหลือไอคอนวงกลม ปุ่มเต็มบังราคาในรายการชุด (ชื่อปุ่มยังอยู่ใน aria-label) */
+  @media (min-width: 960px) { :global(body:has(.ph-bar)) .chat-btn .lbl { display: none; } :global(body:has(.ph-bar)) .chat-btn { width: 56px; padding: 0; justify-content: center; } }
   /* มือถือ: การ์ดเหนือแถบซื้อชิดซ้าย ใกล้ปุ่มแชตของแถบ */
   @media (max-width: 899px) {
     :global(body:has(.buybar:not(.auto))) .chat-fab,
@@ -184,5 +186,7 @@ const greet = bot ? chat.greet : chat.greetLine;
 
   @media (max-width: 899px) { .chat-fab { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); } }
   @media (min-width: 900px) { .chat-fab { right: 24px; bottom: 24px; } }
+  /* หน้าสินค้าบนจอคอมที่แคบกว่า 1440px: คอลัมน์ราคาชิดขอบขวา ย้ายไอคอนไปซ้าย (ใต้ภาพสินค้า) ไม่ให้ทับราคา */
+  @media (min-width: 960px) and (max-width: 1439px) { :global(body:has(.ph-bar)) .chat-fab { right: auto; left: 24px; align-items: flex-start; } }
   @media (prefers-reduced-motion: reduce) { .chat-fab, .chat-card, .chat-btn, .lbl { transition: none !important; } .chat-btn:active { transform: none; } .chat-fab.ping .ava::after { animation: none; } }
 </style>

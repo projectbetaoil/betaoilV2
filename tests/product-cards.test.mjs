@@ -95,7 +95,7 @@ test('เปิดลิงก์ที่จำชุดไว้ และร�
   await waitBoxes(page, 8);
 });
 
-test('คอม: กดซื้อเลยใต้การ์ดได้ชุดที่เลือก และปุ่มจากส่วนอื่นของหน้าพากลับมาที่ชุดเดิม', async (t) => {
+test('คอม: กดซื้อเลยใต้รายการได้ชุดที่เลือก และปุ่มจากส่วนอื่นของหน้าพากลับมาที่ชุดเดิม', async (t) => {
   const page = await open(t, '/products/beta-oil/?pack=8', DESK);
   await waitBoxes(page, 8);
   await page.evaluate(() => document.querySelector('[data-goto-buy]').click());
@@ -104,4 +104,51 @@ test('คอม: กดซื้อเลยใต้การ์ดได้ช
   await page.locator('[data-main-cta] [data-buy-now]').click();
   await page.waitForURL('**/checkout/');
   assert.deepEqual(await cartOf(page), [{ sku: 'beta-oil:8', qty: 1 }]);
+});
+
+test('คอม: เห็นครบทุกชุดเป็นรายการ กดแถวไหนได้ชุดนั้น จำนวนและยอดรวมตามแผงเดียว', async (t) => {
+  const page = await open(t, '/products/beta-oil/', DESK);
+  const n = await page.locator('[data-card]').count();
+  assert.equal(await page.locator('[data-pick]:visible').count(), n);
+  // ไม่มีปุ่มซ้ำในแถว และไม่มีลูกศรหรือจุดของการ์ดปัด
+  assert.equal(await page.locator('[data-pack-cards] :is([data-add], [data-q], [data-go], [data-dot]):visible').count(), 0);
+  await page.locator('[data-card][data-boxes="4"] [data-pick]').click();
+  await waitBoxes(page, 4);
+  assert.equal(await page.locator('[data-pick][aria-pressed="true"]').count(), 1);
+  await page.locator('[data-step="1"]').click();
+  assert.equal(await page.locator('[data-p-qty]').innerText(), '2');
+  assert.match(await page.locator('[data-p-line]').innerText(), /รวม 8 กล่อง\s*฿3,580/);
+  assert.equal(await page.locator('.cd.on [data-total]').innerText(), '฿1,790'); // แถวคงราคาต่อชุด ไม่คูณจำนวน
+  await page.locator('[data-panel-add]').click();
+  assert.deepEqual(await cartOf(page), [{ sku: 'beta-oil:4', qty: 2 }]);
+  await page.locator('[data-cart-drawer][open], dialog[open], [data-drawer].open').first().waitFor();
+  assert.equal(await page.locator('[data-p-qty]').innerText(), '1');
+});
+
+test('คอม: เปลี่ยนชุดแล้วจำนวนเริ่มใหม่ที่ 1 หัวใจอันเดียวเก็บชุดที่เลือก และใช้คีย์บอร์ดเลือกได้', async (t) => {
+  const page = await open(t, '/products/beta-oil/', DESK);
+  await page.locator('[data-step="1"]').click();
+  assert.equal(await page.locator('[data-pack-cards] [data-fav]:visible').count(), 0); // ไม่มีหัวใจซ้ำทุกแถว
+  await page.locator('[data-card][data-boxes="8"] [data-pick]').focus();
+  await page.keyboard.press('Enter');
+  await waitBoxes(page, 8);
+  assert.equal(await page.locator('[data-p-qty]').innerText(), '1');
+  const fav = page.locator('[data-panel-fav]');
+  await fav.click();
+  assert.equal(await fav.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('betaoil-fav-sets'))), ['beta-oil:8']);
+  await page.locator('[data-card][data-boxes="1"] [data-pick]').click();
+  assert.equal(await fav.getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('[data-p-qty]').innerText(), '1');
+});
+
+test('ย่อหน้าต่างจากคอมเป็นจอแคบ: ชุดที่เลือกยังอยู่กลางการ์ดปัด', async (t) => {
+  const page = await open(t, '/products/beta-oil/', DESK);
+  await page.locator('[data-card][data-boxes="8"] [data-pick]').click();
+  await waitBoxes(page, 8);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.waitForTimeout(500);
+  assert.equal(await boxesOn(page), '8');
+  assert.ok(await centred(page));
+  assert.equal(await page.locator('[data-panel-add]').isVisible(), false);
 });
