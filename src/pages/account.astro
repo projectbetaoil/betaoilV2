@@ -30,6 +30,8 @@ const provOpts = lang === 'en'
       </div>
       <p class="adm" data-admin hidden><Icon name="store" size={18} />{t('บัญชีนี้เป็นแอดมิน', 'This is an admin account')} <a href="/admin/">{t('ไปหลังบ้าน', 'Open back office')}</a></p>
 
+      <a class="favl" href={u('/favorites/')}><Icon name="heart" size={20} />{t('รายการที่ชอบ', 'Favorites')}<Icon name="chevron-right" size={18} /></a>
+
       <div class="grid">
         <section class="card" aria-labelledby="o-h">
           <div class="c-head"><h2 id="o-h"><Icon name="package" size={20} />{t('คำสั่งซื้อของฉัน', 'My orders')}</h2><a href="/orders/" data-all hidden>{t('ดูทั้งหมด', 'See all')}</a></div>
@@ -73,7 +75,7 @@ const provOpts = lang === 'en'
           <div class="danger" data-del-box>
             <button type="button" class="link red" data-del>{t('ลบบัญชี', 'Delete account')}</button>
             <div data-del-confirm hidden>
-              <p>{t('ลบบัญชีและที่อยู่ที่บันทึกไว้ถาวร คำสั่งซื้อที่สั่งไปแล้วร้านยังจัดส่งตามปกติ', 'This permanently deletes your account and saved address. Orders already placed will still be delivered.')}</p>
+              <p>{t('ลบบัญชี ที่อยู่ที่บันทึกไว้ และรายการที่ชอบถาวร คำสั่งซื้อที่สั่งไปแล้วร้านยังจัดส่งตามปกติ', 'This permanently deletes your account, saved address and favorites. Orders already placed will still be delivered.')}</p>
               <button type="button" class="btn red" data-del-yes>{t('ยืนยันลบบัญชี', 'Yes, delete my account')}</button>
               <button type="button" class="link" data-del-no>{t('ยกเลิก', 'Cancel')}</button>
             </div>
@@ -90,6 +92,7 @@ const provOpts = lang === 'en'
   import { authedRpc, RpcError, type PublicOrder } from '@/lib/backend';
   import { list, putMany, onChange, remove as removeLocal, STATUS_TEXT } from '@/lib/orders';
   import { merge, keepFresh } from '@/lib/orders-sync';
+  import { forgetFavs } from '@/lib/favs';
   import { tx, isEn, lp } from '@/i18n/client';
   import { telOk, bindTel, fmtTel } from '@/lib/phone';
   const EN = isEn();
@@ -175,6 +178,7 @@ const provOpts = lang === 'en'
       const ids = ((await call<PublicOrder[]>('my_orders')) ?? []).map((o) => o.order_no);
       await call('delete_my_account');
       for (const id of ids) removeLocal(id); // เครื่องนี้อาจใช้ร่วมกัน: ไม่ทิ้งประวัติของบัญชีที่ลบไว้
+      forgetFavs();
       await signOut(); location.replace(lp('/'));
     } catch (x) { toast(msg(x), true); b.disabled = false; }
   });
@@ -214,6 +218,9 @@ const provOpts = lang === 'en'
   .btn.sm { min-height: 44px; padding: 0 18px; font-size: 16px; color: var(--color-navy); }
   .adm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #eef2f8; color: var(--color-navy); font-weight: 600; }
   .adm a { color: var(--color-link); }
+  .favl { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 14px; padding: 0 18px; border: 1px solid #f0e6d8; border-radius: 16px; background: #fff; color: var(--color-navy); font-weight: 700; text-decoration: none; }
+  .favl :global(svg:first-child) { color: #c4161c; }
+  .favl :global(svg:last-child) { margin-left: auto; }
   .grid { display: grid; gap: 14px; margin-top: 18px; }
   @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; align-items: start; } .grid > :first-child { grid-row: span 2; } }
   .card { background: #fff; border: 1px solid #f0e6d8; border-radius: 20px; padding: 18px; }

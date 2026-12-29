@@ -19,8 +19,8 @@ const withPhoto = reviewCases.filter((c) => !c.nophoto);
 const provinces = new Set(reviewCases.map((c) => c.province));
 const faces = withPhoto.slice(0, 7);
 const topProv = [...provinces].slice(0, 8).map(provName);
-// คำถามที่ช่วยตัดสินใจซื้อก่อน แล้วตามด้วยข้อมูลสินค้า (ไม่เอาคำตอบที่ยังรอข้อมูล และคำถามเรื่องไขมัน)
-const order = ['ต้องสมัคร', 'เก็บเงินปลายทาง', '1 กล่องมีกี่', 'รับประทานอย่างไร', 'ใครไม่ควร', 'ร่วมกับยา', 'ตรวจสอบเลข อย.', 'ฮาลาล', 'อายุกี่ปี', 'ผลิตที่ไหน'];
+// เฉพาะคำถามที่หน้านี้ยังไม่ได้ตอบ (จำนวนเม็ด ราคา วิธีทาน การสั่งซื้อ โรงงาน ฮาลาล มีบอกในหน้าแล้ว) ข้ออื่นอยู่ที่ /faq/
+const order = ['ตรวจสอบเลข อย.', 'ร่วมกับยา', 'อายุกี่ปี', 'มีขายใน'];
 // เลือกจากฉบับไทย แล้วหยิบข้อเดียวกัน (ตำแหน่งเดียวกัน) จากภาษาที่แสดง
 const qs = order.map((k) => faqTh.findIndex((f) => f.q.includes(k))).filter((i) => i >= 0 && !faqTh[i].a.startsWith('รอข้อมูล') && !faqTh[i].q.includes('ไขมัน')).map((i) => faq[i]);
 const steps = [
@@ -97,7 +97,7 @@ const steps = [
   </div>
 </section>
 
-<Disclaimer />
+<Disclaimer fda={false} />
 
 <style>
   .pm { margin: 0 0 clamp(48px, 7vw, 80px); }

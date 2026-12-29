@@ -22,15 +22,14 @@ const company = [
 {/* TODO: ประวัติร้าน ทีมงาน และเหตุผลที่เลือกจำหน่าย BetaOil */}
 <h2>{t('หลักฐานการเป็นตัวแทนจำหน่าย', 'Proof that we are a dealer')}</h2>
 <div class="proof">
-  <p><strong>✓ {t('ตัวแทนจำหน่ายที่ถูกต้อง', 'Authorized dealer')}</strong></p>
-  <p>{store.dealerProof}</p>
+  <p><strong>✓ {store.dealerProof}</strong></p>
   <table class="facts wrap"><tbody>
-    <tr><td>{t('ชื่อบริษัท', 'Company name')}</td><td>{store.legalName}</td></tr>
+    <tr><td>{t('เลขทะเบียนบริษัท', 'Company registration no.')}</td><td>{store.registrationNo}</td></tr>
     <tr><td>{t('รหัสตัวแทน', 'Dealer ID')}</td><td>{store.dealerId}</td></tr>
   </tbody></table>
 </div>
-<h2>{t('ข้อมูลบริษัท', 'Company details')}</h2>
-<p>{store.legalName}{company.map((c) => <><br />{c}</>)}</p>
+{company.length > 0 && <><h2>{t('ข้อมูลบริษัท', 'Company details')}</h2>
+<p>{company.map((c, i) => <>{i > 0 && <br />}{c}</>)}</p></>}
 </Page>
 <style>
   .proof { border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 4px 16px 12px; }

@@ -1,6 +1,7 @@
 // การ์ดเลือกชุดแบบปัด (src/components/product/PackCards.astro) ใช้ร่วมกันที่หน้าแรกและหน้าสินค้าทุกตัว
 // คืน { index, qty, reset, select, flush } ให้หน้าที่เรียกใช้สั่งและอ่านชุดที่ลูกค้าเห็นอยู่ได้
 import { addToCart, cartFull } from '@/lib/cart-add';
+import { favs, addFav, removeFav, onFavs } from '@/lib/favs';
 import { track, itemOf } from '@/lib/track';
 
 type Options = { location: string; defer?: boolean; onChange?: (i: number, card: HTMLElement) => void };
@@ -67,9 +68,9 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
     e.preventDefault(); e.stopPropagation(); go(i);
   }, true);
 
-  const FAV = 'betaoil-fav-sets';
-  let favs: string[] = [];
-  try { const v = JSON.parse(localStorage.getItem(FAV) || '[]'); if (Array.isArray(v)) favs = v; } catch { /* อ่านไม่ได้ = ยังไม่มีชุดที่ถูกใจ */ }
+  // หัวใจ: เก็บที่ src/lib/favs.ts ดูรายการได้ที่ /favorites/
+  const paintFavs = () => { const l = favs(); cards.forEach((c) => c.querySelector('[data-fav]')!.setAttribute('aria-pressed', String(l.includes(c.dataset.sku!)))); };
+  paintFavs(); onFavs(paintFavs);
   const resets: (() => void)[] = [];
   cards.forEach((c) => {
     const sku = c.dataset.sku!, price = Number(c.dataset.price), b = Number(c.dataset.boxes), full = Number(c.dataset.full);
@@ -95,13 +96,7 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
       paint(1);
       dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: got ? sku : undefined, short } }));
     });
-    fav.setAttribute('aria-pressed', String(favs.includes(sku)));
-    fav.addEventListener('click', () => {
-      const on = !favs.includes(sku);
-      favs = on ? [...favs, sku] : favs.filter((x) => x !== sku);
-      fav.setAttribute('aria-pressed', String(on));
-      try { localStorage.setItem(FAV, JSON.stringify(favs)); } catch { /* โหมดส่วนตัวบางเครื่องเขียนไม่ได้ */ }
-    });
+    fav.addEventListener('click', () => (favs().includes(sku) ? removeFav : addFav)(sku));
   });
 
   mark(cur);

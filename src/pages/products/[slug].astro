@@ -6,6 +6,7 @@ import Base from '@/layouts/Base.astro';
 import ProductTop from '@/components/product/ProductTop.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
 import ProductBenefits from '@/components/product/ProductBenefits.astro';
+import BuyerReviews from '@/components/product/BuyerReviews.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { activeProducts, type ShopProduct } from '@/data/products';
@@ -72,6 +73,7 @@ const ld = {
       {item.warnings?.length ? <section class="warn"><h2>คำเตือน</h2><ul>{item.warnings.map((x) => <li>{x}</li>)}</ul></section> : null}
     </div>
   )}
+  <div class="wrap"><BuyerReviews slug={item.slug} /></div>
 </Base>
 
 <style>

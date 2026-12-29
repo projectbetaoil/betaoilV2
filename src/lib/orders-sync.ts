@@ -44,6 +44,7 @@ export const merge = (r: PublicOrder, local: Order | null, lang: 'th' | 'en' = '
     refund: r.refund_status
       ? { status: r.refund_status, reason: r.refund_reason ?? undefined, note: r.refund_note ?? undefined, at: ms(r.refund_requested_at), updatedAt: ms(r.refund_updated_at) }
       : undefined,
+    reviews: r.reviews?.map((x) => ({ slug: x.slug, rating: x.rating, status: x.status, note: x.note ?? undefined })),
     times: { placed: ms(r.created_at), confirmed: ms(r.confirmed_at), shipped: ms(r.shipped_at), delivered: ms(r.delivered_at), cancelled: ms(r.cancelled_at) },
     syncedAt: Date.now(),
   };
