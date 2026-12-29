@@ -13,7 +13,7 @@ S = 900
 rgb = lambda f: Image.open(f).convert('RGB')
 
 # 1) ฉากหลัง: ส้มทั้งลูกบนต้น เบลอเล็กน้อยให้มีระยะ แดดอุ่นจากมุมขวาบน
-bg = rgb(TREE).crop((430, 330, 1000, 900)).resize((S, S), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.6))
+bg = rgb(TREE).crop((275, 190, 985, 900)).resize((S, S), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.6))
 yy, xx = np.mgrid[0:S, 0:S].astype('f4')
 sun = np.exp(-(((xx - 830) / 420) ** 2 + ((yy - 30) / 330) ** 2))[..., None]
 a = np.asarray(bg).astype('f4') * np.array([1.05, 1.0, .9], 'f4')
@@ -21,7 +21,7 @@ a = 255 - (255 - np.clip(a, 0, 255)) * (1 - sun * np.array([.62, .54, .30], 'f4'
 bg = Image.fromarray(np.clip(a, 0, 255).astype('u1'))
 
 # 2) ส้มผ่าซีก: ตัดวงกลม หมุนให้ส่วนที่ขาดในภาพต้นฉบับจมอยู่ใต้คลื่นน้ำมัน
-R, CX, CY, ROT = 292, 545, 500, -118
+R, CX, CY, ROT = 205, 560, 545, -118   # ช่องในวงล้อเห็นแค่กลางภาพ (ราว x 250-700, y 200-700) ส้มจึงต้องเล็กพอให้เห็นใบและน้ำมัน
 cx, cy, r = 650 + 870, 650 + 854, 768
 src = rgb(CUT)
 box = Image.new('RGB', (2 * r, 2 * r), (236, 140, 30)); box.paste(src, (r - cx, r - cy))
