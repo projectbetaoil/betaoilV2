@@ -564,6 +564,7 @@ test('บัตร: ลิงก์ใช้ไม่ได้แล้วสั
   await fill(page); await pickCard(page); await submit(page); await closePay(page);
   const again = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }); await again.waitFor();
   const url = page.url();
+  await again.click(); await page.locator('[data-cpay-m]', { hasText: 'อีกครั้งเพื่อไปต่อ' }).waitFor(); assert.equal(page.url(), url, 'the answer alone never leaves the page');
   await again.click(); await page.waitForURL('**/checkout/');
   assert.deepEqual((await cartOf(page)).map((l) => [l.sku, l.qty]), [[SKU, 1]]);
   await page.goto(url); await again.waitFor(); state = 'paid'; await again.click();
@@ -703,13 +704,13 @@ test('บัตร: ยอดคืนเงินคือยอดที่ร
   assert.doesNotMatch(await card.textContent(), /฿/);
 });
 
-test('บัตร: แตะสั่งใหม่ตอนเพิ่งเช็กไป = กำลังเช็กผล แล้วพาไปเองเมื่อได้ผลใหม่ · เงินเพิ่งเข้า = ไม่พาไป', async (t) => {
+test('บัตร: แตะสั่งใหม่ตอนเพิ่งเช็กไป = กำลังเช็กผล ได้ผลใหม่แล้วให้แตะอีกครั้ง ไม่พาไปเอง · เงินเพิ่งเข้า = ไม่มีปุ่มสั่งใหม่', async (t) => {
   for (const [next, want] of [['again', 'checkout'], ['paid', 'stay']]) {
     let n = 0; const { page } = await openOrder(t, () => ({ items: [{ sku: 'beta-oil:4', label: 'x', qty: 1, unit_price: 1, line_total: 1 }] }), () => { n++; return { state: n === 1 ? 'again' : n === 2 ? 'unknown' : next, sent: true }; });
     const go = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }), h = page.locator('[data-cpay-h]');
     await page.evaluate((k) => localStorage.setItem(k, '[]'), CART); n = 0; await page.reload(); await go.waitFor(); await go.click(); // ตะกร้าว่าง = ไม่มีคำเตือนของอื่นในตะกร้า
     await h.filter({ hasText: 'กำลังเช็กผล' }).waitFor(); assert.equal(await go.isVisible(), false);
-    if (want === 'checkout') await page.waitForURL(/\/checkout\//, { timeout: 12000 });
+    if (want === 'checkout') { await page.locator('[data-cpay-m]', { hasText: 'อีกครั้งเพื่อไปต่อ' }).waitFor({ timeout: 12000 }); assert.match(page.url(), /\/orders\//); await go.click(); await page.waitForURL(/\/checkout\//); }
     else { await h.filter({ hasText: 'ได้รับเงินแล้ว' }).waitFor({ timeout: 12000 }); assert.match(page.url(), /\/orders\//); }
   }
 });

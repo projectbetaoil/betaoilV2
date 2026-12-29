@@ -40,12 +40,12 @@ import Icon from '@/components/ui/Icon.astro';
     let fail = ''; // เซิร์ฟเวอร์ตอบว่าทำไม่ได้: busy | off | not_found
     let link = ''; // ลิงก์ที่ได้มาแล้วของออเดอร์นี้
     let freshAt = 0, linkTimer = 0; // คำตอบล่าสุดคือ "รอผล" ตั้งแต่เมื่อไร (0 = ไม่ใช่): ลิงก์สำรองขึ้นได้เฉพาะช่วงนี้
-    // กลับมาระหว่างรอคำตอบ: คำตอบนั้นถามไว้ก่อนกลับมา จึงอาจไม่รู้ว่าเพิ่งจ่ายไป ทางจ่ายล็อกจนได้คำตอบของคำถามเลขที่ need ขึ้นไป
-    let flying = 0, need = 0, away = true; // คำถามที่ยังไม่ได้คำตอบ · เลขคำถามที่ปลดล็อก · ออกไปจากหน้านี้อยู่
+    // กลับมาระหว่างรอคำตอบ: คำตอบนั้นถามไว้ก่อนกลับมา จึงอาจไม่รู้ว่าเพิ่งจ่ายไป จึงไม่ใช้เลย ทางจ่ายล็อกจนได้คำตอบของคำถามเลขที่ need ขึ้นไป
+    let flying = 0, need = 0, away = !document.hasFocus(); // คำถามที่ยังไม่ได้คำตอบ · เลขคำถามที่ปลดล็อก · ออกไปจากหน้านี้อยู่
     let waitTab: Window | null = null; // หน้าต่างที่เปิดรอลิงก์อยู่ ยังไม่ได้ไป Payso
     let timer = 0;
-    let warned = ''; // เลขออเดอร์ที่บอกเรื่องตะกร้าไปแล้ว
-    let again = 0; // แตะ "สั่งใหม่" แล้วรอผลใหม่อยู่ ตั้งแต่เมื่อไร
+    // สั่งใหม่ = แตะ 2 ครั้ง: ครั้งแรกถามว่ามีเงินเข้าไหม ครั้งที่สองค่อยไป · คำตอบของเซิร์ฟเวอร์ไม่เคยพาไปเอง
+    let wants = false, okAt = 0, told = ''; // แตะครั้งแรกแล้ว · เช็กแล้วไม่มีเงินเมื่อไร (0 = ต้องเช็กใหม่) · ข้อความที่บอกไป
     let since = 0; // เริ่มรอผลเมื่อไร: 3 นาทีแรกถามถี่
 
     const TEXT: Partial<Record<PayState, [string, string, string?]>> = {
@@ -66,7 +66,7 @@ import Icon from '@/components/ui/Icon.astro';
       if (waiting) linkTimer = window.setTimeout(draw, LINK_FOR_MS);
     };
     const stale = () => need > drawn;
-    const drop = () => { gen++; busy = false; again = flying = need = 0; clearTimeout(timer); setLink(false); }; // ทิ้งทุกคำถามที่ค้างอยู่
+    const drop = () => { gen++; busy = wants = false; okAt = flying = need = 0; clearTimeout(timer); setLink(false); }; // ทิ้งทุกคำถามที่ค้างอยู่
     const mark = (k: 'order' | 'state' | 'fail', v?: string | null) => { if (v) root.dataset[k] = v; else delete root.dataset[k]; };
     const draw = () => {
       paint();
@@ -93,7 +93,7 @@ import Icon from '@/components/ui/Icon.astro';
     const plan = () => {
       clearTimeout(timer);
       if (need > asked && !flying && !busy && document.visibilityState === 'visible') timer = window.setTimeout(poll); // คำตอบเก่ามาแล้ว ถามใหม่ทันที
-      else if (ASKING.includes(state)) timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
+      else if (ASKING.includes(state) || stale()) timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
     };
     const set = (s: PayState) => {
       if (ASKING.includes(s) && s !== state) since = Date.now();
@@ -106,24 +106,32 @@ import Icon from '@/components/ui/Icon.astro';
     const ask = async (what: 'card' | 'said' | 'status'): Promise<PayAnswer | null> => {
       const o = cur!;
       const n = ++asked, g = gen;
+      okAt = 0;
       if (freshAt) { setLink(false); draw(); } // กำลังถาม = ยังไม่รู้ว่าจ่ายไปแล้วหรือยัง ลิงก์สำรองต้องหายก่อน
       let a: PayAnswer;
       flying++;
       try { a = await cardPay(o.id, o.token!, what); }
       catch (e) {
         if (g !== gen) throw e;
+        if (n < need) return null;
         const live = (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed');
         if (n >= drawn && live && (state === null || state === 'ready' || state === 'waiting' || state === 'again')) { drawn = n; set('unknown'); }
         throw e;
       } finally { if (g === gen) flying--; }
       if (g !== gen || !cur) return null;
       if (n < drawn) return null; // คำตอบของคำถามที่ถามก่อน: ไม่ทับผลที่ใหม่กว่า
+      if (n < need) { // ถามไว้ก่อนกลับมา: ใช้ได้แค่ลิงก์ ให้หน้าต่างที่เปิดรออยู่
+        if (a.error !== undefined || !a.url) return null;
+        link = a.url; return a;
+      }
       drawn = n;
       fail = a.error ?? '';
-      setLink(n === asked && a.error === undefined && a.state === 'waiting' && !stale()); // มีคำถามใหม่กว่าค้างอยู่ = รอคำตอบนั้น
+      setLink(n === asked && a.error === undefined && a.state === 'waiting'); // มีคำถามใหม่กว่าค้างอยู่ = รอคำตอบนั้น
       if (a.error === undefined) {
         if (a.url) link = a.url;
         sent = a.sent; set(a.state);
+        if (wants && a.state === 'again') { okAt = Date.now(); say(told = confirmText()); }
+        else if (a.state !== 'unknown') wants = false;
         const got = { received: a.received ?? null, payCheck: a.state === 'review' };
         if (got.received !== (cur.received ?? null) || got.payCheck !== !!cur.payCheck) updateOrder(o.id, got);
         if (sent && cur.canCancel) updateOrder(o.id, { canCancel: false }); // เคยได้ลิงก์ = ยกเลิกเองไม่ได้ ปุ่มหายทันที ไม่รอซิงก์
@@ -135,11 +143,6 @@ import Icon from '@/components/ui/Icon.astro';
       const g = gen;
       try { await ask('status'); } catch { /* เน็ตหลุด: ถามใหม่รอบหน้า */ }
       if (g !== gen) return;
-      if (state !== 'unknown' && !stale()) {
-        const go2 = state === 'again' && Date.now() - again < AGAIN_FOR_MS;
-        again = 0;
-        if (go2) reorder();
-      }
       draw(); plan();
     };
     const run = async (fn: () => Promise<void>) => {
@@ -169,39 +172,33 @@ import Icon from '@/components/ui/Icon.astro';
       if (!url) return;
       if (tab) tab.location.replace(url); else location.assign(url);
     };
-    const orderAgain = async () => {
-      const g = gen;
-      await ask('status'); // เงินอาจเพิ่งเข้า: จ่ายแล้วไม่ต้องสั่งใหม่
-      if (g !== gen) return;
-      if (state === 'again' && !stale()) reorder();
-      else if (state === 'again' || state === 'unknown') again = Date.now(); // เพิ่งถาม Payso ไป: poll() ถามใหม่เมื่อครบ 5 วินาที แล้วพาไปต่อ
+    const kept = () => cur!.items.filter((x) => findSku(x.sku)?.variant.price != null);
+    /** ของในออเดอร์ใหม่จะไม่เหมือนเดิม = บอกก่อน */
+    const confirmText = () => {
+      const items = kept(), extra = lines().some((l) => !items.some((x) => x.sku === l.sku));
+      return [items.length < cur!.items.length && tx('สินค้าบางอย่างในออเดอร์เดิมไม่มีขายแล้ว', 'Some items from this order are no longer sold.'),
+        extra && tx('ในตะกร้ามีสินค้าอื่นอยู่ด้วย จะรวมในออเดอร์ใหม่ เอาออกได้ในตะกร้า', 'Your cart has other items. They will be in the new order unless you remove them from the cart.'),
+        tx('แตะ "สั่งใหม่" อีกครั้งเพื่อไปต่อ', 'Tap "Order again" once more to continue.')].filter(Boolean).join(' · ');
     };
     const reorder = () => {
-      const items = cur!.items.filter((x) => findSku(x.sku)?.variant.price != null);
-      const gone = items.length < cur!.items.length;
-      const extra = lines().some((l) => !items.some((x) => x.sku === l.sku));
-      // ของในออเดอร์ใหม่จะไม่เหมือนเดิม: บอกก่อน แล้วให้แตะอีกครั้ง
-      if ((gone || extra) && warned !== cur!.id) {
-        warned = cur!.id;
-        say([gone && tx('สินค้าบางอย่างในออเดอร์เดิมไม่มีขายแล้ว', 'Some items from this order are no longer sold.'),
-          extra && tx('ในตะกร้ามีสินค้าอื่นอยู่ด้วย จะรวมในออเดอร์ใหม่ เอาออกได้ในตะกร้า', 'Your cart has other items. They will be in the new order unless you remove them from the cart.'),
-          tx('แตะ "สั่งใหม่" อีกครั้งเพื่อไปต่อ', 'Tap "Order again" once more to continue.')].filter(Boolean).join(' · '));
-        return;
-      }
-      items.forEach((x, i) => restore({ sku: x.sku, qty: x.qty }, i)); // จำนวนเท่าออเดอร์เดิม
+      kept().forEach((x, i) => restore({ sku: x.sku, qty: x.qty }, i)); // จำนวนเท่าออเดอร์เดิม
       location.assign(lp('/checkout/'));
     };
-    go.addEventListener('click', () => run(state === 'again' ? orderAgain : openPay));
-    said.addEventListener('click', () => run(async () => { await ask('said'); }));
+    go.addEventListener('click', () => {
+      if (state !== 'again') { void run(openPay); return; }
+      if (!busy && !stale() && Date.now() - okAt < AGAIN_FOR_MS && confirmText() === told) { reorder(); return; }
+      void run(async () => { wants = true; await ask('status'); }); // เงินอาจเพิ่งเข้า: จ่ายแล้วไม่ต้องสั่งใหม่
+    });
+    said.addEventListener('click', () => run(async () => { wants = false; await ask('said'); }));
     alt.addEventListener('click', (e) => { if (!fresh()) { e.preventDefault(); draw(); } }); // เครื่องพักจอไว้ ตัวจับเวลายังไม่ทันซ่อน
     const back = () => { away = false; if (flying) { need = asked + 1; draw(); } };
     const now = () => { if ((ASKING.includes(state) || need > asked) && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } };
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') back();
-      else { away = true; if (freshAt) { setLink(false); draw(); } }
+      else { away = true; okAt = 0; if (freshAt) { setLink(false); draw(); } }
       now();
     });
-    addEventListener('blur', () => { away = true; });
+    addEventListener('blur', () => { away = true; okAt = 0; });
     addEventListener('focus', () => { if (freshAt) { away = false; now(); } else if (away) back(); }); // กลับจากหน้าต่างเล็กบนคอม: หน้านี้ไม่เคยถูกซ่อน จึงไม่มี visibilitychange
     addEventListener('online', now);
     addEventListener('offline', () => { setLink(false); draw(); });

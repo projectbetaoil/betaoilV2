@@ -333,12 +333,46 @@ test('5. กลับมาระหว่างขอลิงก์: ลิง
   await page.locator('[data-cpay-go]:enabled').waitFor(); const last = s.hold('status'); await poll(page); await last.arrived; last.release(); await has(h, 'ได้รับเงินแล้ว');
 });
 
-test('5. กลับมาระหว่างกดสั่งใหม่: คำตอบเก่าไม่พาไปสั่งซ้ำ', async (t) => {
-  const { s, page, boxH, boxGo } = await shop(t, { device: PC, state: 'again' });
-  await visit(page, { pay: '' }); await boxGo.waitFor();
-  const old = s.hold('status'); await boxGo.click(); await old.arrived; s.state = 'paid'; await refocus(page);
-  const next = s.hold('status'); old.release(); await next.arrived; await page.waitForTimeout(300); assert.match(page.url(), /\/orders\//); next.release();
-  await has(boxH, 'ได้รับเงินแล้ว'); await page.waitForTimeout(200); assert.match(page.url(), /\/orders\//);
+const REORDER = () => [order(NO, { items: [{ sku: 'beta-oil:4', name: 'x', qty: 1, lineTotal: 1790 }] })];
+/** เปิดออเดอร์ที่ลิงก์หมดอายุ ตะกร้าว่าง และจดทุกครั้งที่หน้าถูกพาไปที่อื่น */
+const expired = async (t) => {
+  const v = await shop(t, { device: PC, state: 'again', orders: REORDER() }); await visit(v.page, { pay: '' }); await v.boxGo.filter({ hasText: 'สั่งใหม่' }).waitFor();
+  const moves = []; v.page.on('framenavigated', (f) => { if (f === v.page.mainFrame()) moves.push(f.url()); });
+  return { ...v, moves, m: v.page.locator('[data-cpay-m]'), stays: async (why) => { await v.page.waitForTimeout(300); assert.deepEqual(moves, [], why); } };
+};
+
+test('สั่งใหม่: กลับมาระหว่างถามผล คำตอบเก่าบอกลิงก์หมดอายุ แล้วคำถามใหม่ตอบ error: ไม่พาไปสั่งซ้ำ ลูกค้าต้องแตะเองหลังเช็กผ่าน', async (t) => {
+  for (const error of ['not_found', 'busy', 'off']) {
+    const { s, page, boxGo, m, stays } = await expired(t);
+    const old = s.hold('status'); await boxGo.click(); await old.arrived; await refocus(page);
+    s.error = error; const next = s.hold('status'); old.release(); await next.arrived; await stays('old answer'); next.release(); await stays(error);
+    s.error = null; await page.locator('[data-cpay-go]:enabled').click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('checked, not tapped'); await boxGo.click(); await page.waitForURL('**/checkout/');
+  }
+});
+
+test('สั่งใหม่: คำตอบที่ถามก่อนกลับมาไม่ตั้งสถานะใดๆ แม้บอกว่าหมดอายุ รอจ่าย หรือเน็ตหลุด', async (t) => {
+  for (const was of ['ready', 'waiting', 'again', 'paid', 'net']) {
+    const { s, page, box, boxGo, stays } = await expired(t); const at = () => box.getAttribute('data-state');
+    s.state = was === 'net' ? 'again' : was; const old = s.hold('status'); await boxGo.click(); await old.arrived; await refocus(page);
+    await page.evaluate(() => { window.__states = []; const b = document.querySelector('[data-cpay]'); new MutationObserver(() => window.__states.push(b.dataset.state)).observe(b, { attributes: true, attributeFilter: ['data-state'] }); });
+    s.state = 'review'; const next = s.hold('status'); old.release(was === 'net' ? 'net' : undefined); await next.arrived; await page.waitForTimeout(150);
+    assert.equal(await at(), 'again', was); assert.equal(await boxGo.isDisabled(), true); next.release(); await page.locator('[data-cpay][data-state=review]').waitFor();
+    assert.equal((await page.evaluate(() => window.__states)).some((x) => !['again', 'review'].includes(x)), false, was); await stays(was);
+  }
+});
+
+test('สั่งใหม่: ไม่มีคำตอบหรือเหตุการณ์ใดพาออกจากหน้าเอง · ออกไปแล้วกลับมาต้องเช็กใหม่ก่อนแตะไปต่อ', async (t) => {
+  const { s, page, boxGo, m, stays } = await expired(t);
+  await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('confirmed');
+  for (const act of [() => poll(page), () => refocus(page), () => page.evaluate(() => dispatchEvent(new Event('online'))), async () => { await leave(page); await comeBack(page); }]) { await act(); await stays('event'); }
+  await boxGo.filter({ hasText: 'สั่งใหม่' }).waitFor(); let n = s.count('status'); await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); assert.equal(s.count('status'), n + 1); await stays('asked first');
+  await refocus(page); s.state = 'paid'; n = s.count('status'); await boxGo.click(); await page.locator('[data-cpay][data-state=paid]').waitFor(); assert.equal(s.count('status'), n + 1, 'a confirmation from before leaving is not used'); await stays('paid');
+});
+
+test('สั่งใหม่: ในโค้ดมีทางไปหน้าสั่งซื้อทางเดียว คือในตัวรับการแตะปุ่ม', async () => {
+  const src = await readFile(new URL('../src/components/orders/CardPay.astro', import.meta.url), 'utf8');
+  assert.equal(src.split("lp('/checkout/')").length - 1, 1); assert.equal(src.split('reorder()').length - 1, 1);
+  const at = src.indexOf("go.addEventListener('click'"), click = src.slice(at, src.indexOf('\n    });', at)); assert.ok(at > 0 && click.includes('reorder()') && !click.split('reorder()')[0].includes('await'), 'straight from the tap, after no answer');
 });
 
 test('6. รีเฟรชก่อนลิงก์กลับมา: ปิดหน้าต่างที่ยังรออยู่ · หน้าต่างที่ไปหน้าจ่ายเงินแล้วไม่ถูกปิด', async (t) => {
