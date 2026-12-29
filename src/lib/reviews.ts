@@ -1,5 +1,5 @@
 // รีวิวจากผู้ซื้อ: ใช้ร่วมกันในหน้า /orders/ (เขียน) หน้าสินค้า (แสดง) และหลังบ้าน (ดู/ซ่อน)
-// กฎจริงอยู่ในฐานข้อมูล (supabase/migrations/20261229040000_order_reviews.sql) · ส่งแล้วขึ้นหน้าสินค้าทันที ร้านซ่อนทีหลังได้
+// กฎจริงอยู่ในฐานข้อมูล (supabase/migrations/20261229035341_order_reviews.sql) · ส่งแล้วขึ้นหน้าสินค้าทันที ร้านซ่อนทีหลังได้
 import { backend } from '@/data/site';
 import { rpc, RpcError, type PublicOrder } from '@/lib/backend';
 import { tx } from '@/i18n/client';
