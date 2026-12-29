@@ -9,7 +9,8 @@ export type StartAnswer = { state: 'open'; ref: string; url: string } | { state:
 export type Money = { state: 'paid' | 'wrong_amount' | 'wrong_merchant' | 'unissued'; ref: string; amount: number };
 /** none = อ่านจาก gateway ได้ และยังไม่มีเงิน · unknown = ถามไม่ได้ (ห้ามใช้เป็นเหตุยกเลิกออเดอร์) */
 export type CheckAnswer = Money | { state: 'none' | 'unknown' };
-export type Gate = { start(orderNo: string, amount: number): Promise<StartAnswer>; check(orderNo: string): Promise<CheckAnswer> };
+/** detail = รายการสินค้าที่หน้าจ่ายเงินแสดง ไม่มีก็ออกลิงก์ได้ */
+export type Gate = { start(orderNo: string, amount: number, detail?: string): Promise<StartAnswer>; check(orderNo: string): Promise<CheckAnswer> };
 export type Rpc = <T>(fn: string, args: Record<string, unknown>) => Promise<T>;
 
 const REF = /^[0-9]{12}$/;
@@ -30,8 +31,8 @@ export function payGate(url: string, token: string, fetcher: typeof fetch = fetc
     } catch { return { status: 0, body: null }; } // เน็ตหลุด/ตอบช้า: ถามซ้ำด้วยเลขเดิมได้ลิงก์เดิม
   };
   return {
-    async start(orderNo, amount) {
-      const { status, body } = await post('start', { order_no: orderNo, amount }, 25000);
+    async start(orderNo, amount, detail) {
+      const { status, body } = await post('start', { order_no: orderNo, amount, ...(detail ? { detail } : {}) }, 25000);
       const s = body?.state;
       if (status === 200 && s === 'open' && REF.test(String(body!.ref)) && /^https:\/\/\S+$/.test(String(body!.url))) return { state: 'open', ref: String(body!.ref), url: String(body!.url) };
       if (status === 200 && (s === 'paid' || s === 'busy' || s === 'dead' || s === 'off')) return { state: s };
