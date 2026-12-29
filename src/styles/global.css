@@ -1,19 +1,36 @@
 @import './tokens.css';
 
-/* Same DB Helvethaica X files as the journey. Match the original site's text scale. */
+/* Keep the same layout units while enlarging DB glyphs, especially on phones. */
 @font-face {
   font-family: 'DB Helvethaica X';
   src: url('/animations/beta-db-400.woff2') format('woff2');
   font-weight: 100 500;
   font-display: swap;
-  size-adjust: 135%;
+  size-adjust: 143%;
 }
 @font-face {
   font-family: 'DB Helvethaica X';
   src: url('/animations/beta-db-800.woff2') format('woff2');
   font-weight: 501 1000;
   font-display: swap;
-  size-adjust: 134%;
+  size-adjust: 142%;
+}
+@media (max-width: 767px) {
+  @font-face {
+    font-family: 'DB Helvethaica X';
+    src: url('/animations/beta-db-400.woff2') format('woff2');
+    font-weight: 100 500;
+    font-display: swap;
+    size-adjust: 150%;
+  }
+  @font-face {
+    font-family: 'DB Helvethaica X';
+    src: url('/animations/beta-db-800.woff2') format('woff2');
+    font-weight: 501 1000;
+    font-display: swap;
+    size-adjust: 149%;
+  }
+  html body { line-height: 1.7; }
 }
 html, button, input, select, textarea, optgroup, option, dialog, summary, table, svg text, pre, code, kbd, samp {
   font-family: var(--font-body);
