@@ -43,8 +43,8 @@ const compare = (...items) => ({ card: { layout: 'compare', items: items.map(([s
 const PENDING = { kind: 'pending' }, no = (reason) => ({ kind: 'fallback', reason });
 const HANG = Symbol('hang');
 
-/** answer(body, n) = คำตอบของคำถามครั้งที่ n (เริ่ม 1): object = 200, ตัวเลข = รหัสสถานะ, HANG = ค้างไว้ · told = ผลของ shown */
-async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code = 'secret-code', answer = () => say('ตอบแล้ว'), told = () => ({ ok: true }), cart: had = null, use = browser, locale = 'th-TH' } = {}) {
+/** answer(body, n) = คำตอบของคำถามครั้งที่ n (เริ่ม 1): object = 200, ตัวเลข = รหัสสถานะ, HANG = ค้างไว้ · told = ผลของ shown · slowLock = เบราว์เซอร์ให้ล็อกของแชตช้ากี่มิลลิวินาที (เวลาจริง เฉพาะแท็บแรก) */
+async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code = 'secret-code', answer = () => say('ตอบแล้ว'), told = () => ({ ok: true }), cart: had = null, use = browser, locale = 'th-TH', slowLock = 0 } = {}) {
   const ctx = await use.newContext({ ...size, locale });
   t.after(() => ctx.close());
   await ctx.addCookies([{ name: 'brain', value: mode, url: base }]);
@@ -63,6 +63,11 @@ async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code
     const v = await answer(parsed.body, net.asks.length);
     if (v === HANG) net.held.push((late) => send(r, late)); else await send(r, v);
   });
+  if (slowLock) await ctx.addInitScript((ms) => {
+    if (opener) return;
+    const later = setTimeout.bind(window), request = navigator.locks.request.bind(navigator.locks); // ตัวจริง ก่อนใช้นาฬิกาปลอม
+    navigator.locks.request = (name, ...rest) => { void request(name, () => new Promise((free) => { later(free, ms); })); return request(name, ...rest); };
+  }, slowLock);
   const page = await ctx.newPage();
   await page.clock.install();
   await page.goto(base + path + (code ? `#nuch=${code}` : ''));
@@ -70,8 +75,15 @@ async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code
   return { page, net };
 }
 const show = async (page) => { await page.evaluate(() => document.querySelector('.chat-btn').click()); await page.waitForSelector('.chat-panel[open]'); };
-/** ส่ง 1 ข้อความ ยังไม่รอให้ระบบรวมข้อความ */
-const type = async (page, q) => { await page.fill('#cp-in', q); await page.press('#cp-in', 'Enter'); };
+const enter = async (page, q) => { await page.fill('#cp-in', q); await page.press('#cp-in', 'Enter'); };
+/** ล็อกของแชต: held = ถืออยู่ pending = รอคิว */
+const locks = (page) => page.evaluate(async () => { const { held, pending } = await navigator.locks.query(); return { held: held.map((l) => l.name), pending: pending.map((l) => l.name) }; });
+/** ส่ง 1 ข้อความ ยังไม่รอให้ระบบรวมข้อความ · รอจนแท็บถือล็อกของแชต: เบราว์เซอร์ให้ล็อกตามเวลาจริง ต้องได้ก่อนเดินนาฬิกาปลอม */
+const type = async (page, q) => {
+  await enter(page, q);
+  const chat = await page.evaluate(() => JSON.parse(sessionStorage.getItem('betaoil-nuch-v1'))?.chat);
+  if (chat) await until(async () => (await locks(page)).held.includes(`betaoil-nuch:${chat}`), 'แท็บถือล็อกของแชต'); // โหมดที่ AI ปิดอยู่ไม่มีรหัสแชต
+};
 /** ส่งแล้วเงียบครบ 3 วินาที = ข้อความถูกส่งไปถาม */
 const ask = async (page, q) => { await type(page, q); await page.clock.runFor(3000); };
 /** ลำดับที่ลูกค้าเห็นในแชต ไม่รวมคำทักทาย: ข้อความลูกค้าขึ้นต้นด้วย > · จุด 3 จุด = ... */
@@ -454,6 +466,29 @@ test('ทำสำเนาแท็บที่มีการ์ดยัง�
   await page.click('.cp-go');
   assert.deepEqual(await cart(tab), [{ sku: 'beta-oil:4', qty: 1 }]);
 });
+
+test('ล็อกของแชตใหม่มาช้ากว่า 1 วินาที: แท็บเดิมยังรอจนได้ แท็บสำเนาจึงเริ่มแชตของตัวเอง', async (t) => {
+  const { page } = await open(t, { slowLock: 1500 });
+  await enter(page, 'ขอลอง');
+  await page.clock.runFor(3000);
+  await new Promise((r) => setTimeout(r, 1800));
+  const tab = await copyTab(page); await show(tab);
+  assert.equal(await tab.locator('.cp-me').count(), 0, 'แท็บสำเนาไม่มีประวัติของแท็บเดิม');
+  assert.equal((await locks(page)).held.length, 1);
+});
+
+for (const [name, leave] of [
+  ['เริ่มแชตใหม่', async (page) => { await page.click('.cp-head [aria-label="เมนู"]'); await page.click('[data-reset]'); }],
+  ['ออกจากหน้า', (page) => page.evaluate(() => { dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); })],
+])
+  test(`${name}ระหว่างล็อกยังไม่มา: เลิกขอล็อก ไม่ได้ถือทีหลัง`, async (t) => {
+    const { page } = await open(t, { slowLock: 2500 });
+    await enter(page, 'ขอลอง');
+    assert.equal((await locks(page)).pending.length, 1, 'กำลังรอล็อก');
+    await leave(page);
+    await until(async () => (await locks(page)).pending.length === 0, 'เลิกขอ');
+    await until(async () => (await locks(page)).held.length === 0, 'ไม่มีใครถือ');
+  });
 
 test('รหัสทดลองมาหลังหน้าเปิดแล้ว: ข้อความว่าใช้ AI ขึ้นก่อนส่งข้อความแรก', async (t) => {
   const { page, net } = await open(t, { code: '' });
