@@ -1,15 +1,10 @@
 ---
-// ส่วน "อยากดูเรื่องไหนก่อน?" ใต้ฉากเปิด · แบบของพี่เค: จอกว้าง JourneyArt · มือถือ JourneyRows
+// ส่วน "อยากดูเรื่องไหนก่อน?" ใต้ฉากเปิด · ตัวแบบของพี่เคอยู่ที่ JourneyArt
 import JourneyArt from './JourneyArt.astro';
-import JourneyRows from './JourneyRows.astro';
-import { useLang } from '@/i18n';
-const { t } = useLang(Astro);
 ---
-<section class="jp" data-jn-path aria-label={t('อยากดูเรื่องไหนก่อน?', 'Where would you like to start?')}><JourneyRows /><JourneyArt /></section>
+<section class="jp" data-jn-path aria-labelledby="jp-h"><JourneyArt /></section>
 <style>
   .jp { background: linear-gradient(var(--cv, #faf6ea), #f3ead6 35%, #f0e4cb 72%, var(--cv, #faf6ea)); }
   /* จอใหญ่: ย่อทั้งแบบให้เห็นครบในจอเดียว */
-  .jp > :global(.art) { max-width: clamp(430px, calc((100svh - 130px) * .787), 640px); }
-  @media (max-width: 719px) { .jp > :global(.art) { display: none; } }
-  @media (min-width: 720px) { .jp > :global(.rows) { display: none; } }
+  .jp > :global(.art) { max-width: clamp(430px, calc((100svh - 130px) * .7), 560px); }
 </style>
