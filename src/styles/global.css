@@ -51,7 +51,9 @@ header.site .home img { height: 26px; width: auto; }
 .hbtn.cart { border: 1.5px solid var(--color-navy); color: var(--color-navy); }
 /* ปุ่มสลับภาษา TH/EN */
 .hbtn.ord { border: 1.5px solid var(--line); color: var(--color-navy); padding: 0 10px; }
-.hbtn.ord[hidden] { display: none; }
+.hbtn.ord[hidden], .hbtn.fav[hidden] { display: none; }
+.hbtn.fav { border: 1.5px solid var(--line); color: #c4161c; padding: 0 10px; }
+.hbtn.fav svg { fill: currentColor; }
 .hbtn.lang { border: 1.5px solid var(--line); color: var(--color-navy); padding: 0 10px; }
 .hbtn.acct { border: 1.5px solid var(--line); color: var(--color-navy); }
 /* ปุ่มกลับข้างโลโก้ (หน้าสินค้าบนมือถือ/แท็บเล็ต และหน้าใบรับรองทุกจอ): เส้นคั่นบางๆ กับคำว่ากลับ ไม่มีพื้น ไม่แย่งความเด่นจากโลโก้ น้ำหนักเดียวกับปุ่มเมนู */
@@ -193,6 +195,11 @@ body:has(header.site:is(.menu-open, .jn-open)) .buybar.auto.on { transform: tran
   .hbtn { font-size: 16px; padding: 0 16px; }
   header.site nav { gap: 4px 28px; font-size: 18px; }
 }
+/* แท็บเล็ตแนวตั้ง: มีทั้งปุ่มคำสั่งซื้อและปุ่มหัวใจ หัวเว็บไม่พอที่ เหลือไอคอนคำสั่งซื้อและย่อคำบนปุ่มตรวจตัวแทน */
+@media (min-width: 720px) and (max-width: 859px) {
+  .hbtn.ord .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hbtn .long { display: none; }
+}
 /* มือถือ: เมนูเลื่อนซ้าย-ขวาได้ ขอบขวาจางลงเป็นสัญญาณว่ายังมีเมนูต่อ */
 @media (max-width: 719px) {
   /* หัวเว็บมือถือ: ย่อปุ่มให้พอดีจอ (ตะกร้าเหลือไอคอน ปุ่มภาษาเหลือตัวอักษร) */
@@ -211,7 +218,9 @@ body:has(header.site:is(.menu-open, .jn-open)) .buybar.auto.on { transform: tran
   .hbtn.acct { display: none; }
   .hbtn.menu .mlbl { font-size: 16px; font-weight: 700; }
   /* ปุ่มไอคอน (คำสั่งซื้อ · ตะกร้า · ☰) ไม่มีกรอบ หัวเว็บดูโล่ง · คำว่า "คำสั่งซื้อของฉัน" เต็มๆ อยู่บนสุดของเมนู ☰ */
-  .hbtn.ord, .hbtn.cart, .hbtn.menu { border-color: transparent; background: none; padding: 0; min-width: 40px; justify-content: center; }
+  .hbtn.ord, .hbtn.fav, .hbtn.cart, .hbtn.menu { border-color: transparent; background: none; padding: 0; min-width: 40px; justify-content: center; }
+  /* หน้าแรกมีปุ่ม "เลือกดู" อยู่แล้ว ที่ไม่พอ: รายการที่ชอบอยู่ในเมนู */
+  .page-home .hbtn.fav { display: none; }
   .hbtn.ord .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   header.site nav { display: none; position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; gap: 0; padding: 4px var(--space-page) 12px; background: #fff; box-shadow: 0 12px 24px rgb(0 0 0 / .12); font-size: 18px; max-height: calc(100svh - 56px); overflow-y: auto; }
   header.site.menu-open nav { display: flex; }
@@ -227,7 +236,7 @@ body:has(header.site:is(.menu-open, .jn-open)) .buybar.auto.on { transform: tran
 @media (max-width: 374px) {
   header.site .top { gap: 4px; padding-inline: 10px; }
   header.site .home img { height: 20px; }
-  .hbtn.ord, .hbtn.cart, .hbtn.menu { min-width: 36px; }
+  .hbtn.ord, .hbtn.fav, .hbtn.cart, .hbtn.menu { min-width: 36px; }
 }
 
 /* ประหยัดเครื่อง (มือถือ): แอนิเมชันวนไม่รู้จบของส่วนที่เลื่อนพ้นจอไปแล้ว หยุดไว้ก่อน (ดูสคริปต์ใน Base.astro)
