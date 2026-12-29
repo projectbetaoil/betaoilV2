@@ -70,9 +70,6 @@ export function initJourney() {
     const on = !isOpen();
     if (on && head.classList.contains('menu-open')) head.querySelector<HTMLButtonElement>('[data-menu-btn]')?.click();      // เปิดทีละแผง
     set(on);
-    // เลื่อนเฉพาะในแผง ห้ามใช้ scrollIntoView: หัวเว็บเป็น sticky เบราว์เซอร์จะพาทั้งหน้าเลื่อนไปด้วย
-    const cur = panel.querySelector<HTMLElement>('[aria-current]')?.parentElement;
-    if (on) panel.scrollTop = cur ? cur.offsetTop - panel.clientHeight / 2 : 0;
   });
   document.addEventListener('click', (e) => { const el = e.target as Element; if (isOpen() && !btn.contains(el) && !panel.contains(el)) set(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { set(false); btn.focus(); } });
@@ -92,19 +89,15 @@ export function initJourney() {
     void go(part);
   });
 
-  // ส่วนที่กำลังดู: ส่วนที่พาดเส้นใต้หัวเว็บ 35% ของจอ · ส่วนคั่นที่ไม่มีชื่อนับรวมกับส่วนก่อนหน้า
-  const owner = new Map<Element, HTMLAnchorElement | null>();
-  let last: HTMLAnchorElement | null = null;
-  for (const el of document.querySelectorAll('main > :not(script, style, link)')) {
-    last = links.find((a) => partOf(a.dataset.jn!) === el) ?? last;
-    owner.set(el, last);
-  }
+  // ส่วนที่กำลังดู: ส่วนที่พาดเส้นใต้หัวเว็บ 35% ของจอ · ส่วนที่ไม่มีการ์ดของตัวเอง ปุ่มกลับเป็นคำว่า "เลือกดู"
+  const parts = [...document.querySelectorAll('main > :not(script, style, link, .seam)')];
+  const owner = new Map(parts.map((el) => [el, links.find((a) => partOf(a.dataset.jn!) === el) ?? null]));
   const mark = (a: HTMLAnchorElement | null) => {
     links.forEach((l) => (l === a ? l.setAttribute('aria-current', 'location') : l.removeAttribute('aria-current')));
     now.textContent = a ? a.dataset.short! : idle;
     btn.classList.toggle('on', !!a);
-    if (!a) setAway(false);      // เลื่อนกลับขึ้นมาถึงการ์ดเองแล้ว
   };
-  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) mark(owner.get(e.target) ?? null); }, { rootMargin: '-35% 0px -64% 0px' });
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { mark(owner.get(e.target) ?? null); if (e.target === path) setAway(false); }      // เลื่อนกลับขึ้นมาถึงการ์ดเองแล้ว ไม่ต้องมีปุ่มกลับ
+  }, { rootMargin: '-35% 0px -64% 0px' });
   owner.forEach((_, el) => io.observe(el));
 }
