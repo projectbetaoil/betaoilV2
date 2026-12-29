@@ -22,8 +22,9 @@ type Said = { by: 'web'; reply: Reply | null; badLink?: true } | ({ by: 'nuch'; 
 /** รอบที่ยังรวมข้อความอยู่ ยังไม่ส่ง · first, last = เวลาของข้อความแรกและล่าสุด (first 0 = ส่งได้ทันที) */
 type Open = Omit<Ask, 'at'> & { first: number; last: number };
 /** 1 รอบ = 1 คำถาม 1 คำตอบ · q = ข้อความที่ส่งจริง, msgs = ข้อความแยกตามที่ลูกค้าส่ง (มีเมื่อเกิน 1)
- *  open → ask (ส่งไปถาม AI แล้ว ยังรอ) → said · tell = ยังไม่ได้บอกว่าลูกค้าเห็นอะไร · ไม่มีทั้งสามอย่าง = แชตจากเว็บรุ่นเก่า */
-type Turn = { q: string; msgs?: string[]; slug: string; open?: Open; ask?: Ask; said?: Said; tell?: 'reply' | 'fallback' };
+ *  open → ask (ส่งไปถาม AI แล้ว ยังรอ) → said · tell = ยังไม่ได้บอกว่าลูกค้าเห็นอะไร · ไม่มีทั้งสามอย่าง = แชตจากเว็บรุ่นเก่า
+ *  call = มีการ์ดโทร 1669 ใต้ข้อความที่เท่าไร (เริ่ม 0) เพราะอาการพิมพ์แยกฟอง · ไม่ใช่คำตอบของรอบ */
+type Turn = { q: string; msgs?: string[]; slug: string; open?: Open; ask?: Ask; said?: Said; tell?: 'reply' | 'fallback'; call?: number };
 const QUIET_MS = 3000;    // เงียบนานเท่านี้ = พิมพ์จบแล้ว
 const GATHER_MS = 10_000; // ยังพิมพ์อยู่ก็รอไม่เกินนี้ นับจากข้อความแรกของรอบ
 const MAX_TEXT = 300;     // เพดานต่อรอบของ contract.ts นับแบบเดียวกัน (อิโมจิ = 1)
@@ -106,7 +107,9 @@ function under(t: Turn): HTMLElement[] {
 }
 /** ข้อความของลูกค้า 1 ฟอง · data-turn = รอบไหน ใช้หาที่วางคำตอบ */
 const bubble = (t: Turn, q: string) => h('p', { class: 'cp-me', 'data-turn': turns.indexOf(t), text: q });
-const lastBubble = (t: Turn) => [...ui!.log.querySelectorAll<HTMLElement>(`.cp-me[data-turn="${turns.indexOf(t)}"]`)].pop();
+const bubblesOf = (t: Turn) => [...ui!.log.querySelectorAll<HTMLElement>(`.cp-me[data-turn="${turns.indexOf(t)}"]`)];
+/** การ์ดโทรที่แทรกระหว่างข้อความของรอบ */
+const callEl = (t: Turn) => { const el = replyEl(urgentReply(t.slug, lang)); el.dataset.turn = String(turns.indexOf(t)); return el; };
 
 const dots = () => h('div', { class: 'cp-wait' }, h('i'), h('i'), h('i'), h('span', { class: 'cp-sr', text: tx('กำลังตอบ', 'Replying') }));
 // จุด 3 จุดระหว่างรอ AI: มีอันเดียว อยู่ท้ายแชตเสมอ ข้อความใหม่แทรกก่อนจุด โปรแกรมอ่านจอจึงไม่ประกาศซ้ำ
@@ -246,7 +249,7 @@ function draw() {
   ai.hidden = !live;
   reset.hidden = !turns.length;
   copy.hidden = !isMine();
-  log.replaceChildren(...(turns.length ? [hello(), ...turns.flatMap((x) => [...msgsOf(x).map((q) => bubble(x, q)), ...under(x)])] : welcome()));
+  log.replaceChildren(...(turns.length ? [hello(), ...turns.flatMap((x) => [...msgsOf(x).flatMap((q, i) => (i === x.call ? [bubble(x, q), callEl(x)] : [bubble(x, q)])), ...under(x)])] : welcome()));
   waitEl = null; seatWait();
   seatNotice();
   toLast();
@@ -320,7 +323,7 @@ async function wait(t: Turn) {
       await Promise.race([tellAll(), new Promise((r) => setTimeout(r, 3000))]);
       if (asking !== ctl) return;
     }
-    if (!t.open || dueIn(t, t.open) > 0) { asking = null; return pump(); } // ระหว่างรอ ลูกค้าพิมพ์ต่อ หรือรอบนี้กลายเป็นเรื่องฉุกเฉินไปแล้ว
+    if (dueIn(t, t.open) > 0) { asking = null; return pump(); } // ระหว่างรอ ลูกค้าพิมพ์ต่อ
     const { id, page, lang } = t.open;
     t.ask = { id, page, lang, at: Date.now() }; delete t.open; save(); // จดก่อนส่ง: เปิดหน้าใหม่แล้วไม่ส่งซ้ำ
     ui!.copy.hidden = false;
@@ -336,11 +339,12 @@ function settle(t: Turn, said: Said) {
   slug = slugAfter(t);
   for (const x of turns) if (x.open) x.slug = slug; // ข้อความที่ค้างคุยต่อจากคำตอบนี้
   save();
-  lastBubble(t)?.after(...under(t));
+  [...ui!.log.querySelectorAll(`[data-turn="${turns.indexOf(t)}"]`)].pop()?.after(...under(t)); // ใต้ข้อความหรือการ์ดโทรของรอบนี้
   seatWait();
   if (ui!.dlg.open) { // ปิดแชตอยู่ = ยังไม่เห็น บอกตอนเปิดกลับมา
-    const seen = turns.filter((x) => x.said).pop()!; // มีคำตอบฉุกเฉินอยู่ล่างกว่า: ปุ่มโทรต้องไม่หลุดจอ
-    toLast(true, lastBubble(seen));
+    // มีปุ่มโทรอยู่ล่างกว่าหรือในรอบนี้: ต้องไม่หลุดจอ
+    const seen = turns.find((x) => pending(x) && x.call !== undefined) ?? turns.filter((x) => x.said).pop()!;
+    toLast(true, bubblesOf(seen)[seen.call ?? msgsOf(seen).length - 1]);
     void tellAll();
   }
   pump();
@@ -356,20 +360,14 @@ function say(raw: string, now = false) {
   if (document.activeElement !== ui.input) ui.log.focus({ preventScroll: true });
   ui.reset.hidden = false;
   // อาการฉุกเฉินที่เว็บรู้จักอยู่แล้ว: บอกให้โทรทันที ไม่รอ AI
-  const split = live ? urgentSplit(q) : 0;
-  if (split < 0) return queue(q, now);
-  const msgs = [...unqueue(split), q];
-  const t: Turn = { q: msgs.join('\n'), slug };
-  if (msgs.length > 1) t.msgs = msgs;
-  t.said = { by: 'web', reply: split ? urgentReply(slug, lang) : webReply(t) };
-  turns.push(t);
-  const shown = [...ui.log.querySelectorAll<HTMLElement>('.cp-me')];
-  for (const b of shown.slice(shown.length - msgs.length + 1)) b.dataset.turn = String(turns.length - 1); // ฟองที่ย้ายมารอบนี้
-  save();
+  if (live && intentOf(q) !== 'urgent') return queue(q, now);
+  const t: Turn = { q, slug };
+  t.said = { by: 'web', reply: webReply(t) };
+  turns.push(t); save();
   slug = slugAfter(t);
   ui.copy.hidden = !isMine();
   put(bubble(t, q));
-  if (live) { put(...under(t)); seatWait(); toLast(true); return pump(); } // pump: รอบที่ค้างอยู่เพิ่มข้อความไม่ได้แล้ว ส่งได้เลย
+  if (live) { put(...under(t)); toLast(true); return pump(); } // pump: รอบที่ค้างอยู่เพิ่มข้อความไม่ได้แล้ว ส่งได้เลย
   const hold = fromBot(dots());
   ui.log.append(hold);
   toLast(true);
@@ -379,27 +377,15 @@ function say(raw: string, now = false) {
     toLast(true);
   }, still.matches ? 0 : 450);
 }
-/** อาการฉุกเฉินที่พิมพ์แยกฟอง: ต้องต่อ q กับกี่ข้อความก่อนหน้าที่ยังไม่ได้คำตอบ จึงเข้าเงื่อนไข · 0 = q ข้อความเดียว, -1 = ไม่เข้า */
-function urgentSplit(q: string): number {
-  const held = turns.slice(turns.map(pending).lastIndexOf(false) + 1).flatMap(msgsOf);
-  for (let n = 0; n <= held.length; n++) {
-    const parts = [...held.slice(held.length - n), q];
-    if (['', ' '].some((gap) => intentOf(parts.join(gap)) === 'urgent')) return n;
-  }
-  return -1;
-}
-/** ดึงไม่เกิน n ข้อความท้ายออกจากรอบที่ยังไม่ส่ง: ได้ปุ่มโทรแล้ว ไม่ต้องถาม AI และไม่ขึ้นปุ่มซ้ำ */
-function unqueue(n: number): string[] {
-  const last = turns[turns.length - 1];
-  if (!n || !last?.open) return [];
-  const all = msgsOf(last), rest = all.slice(0, -n);
-  if (rest.length) { last.q = rest.join('\n'); last.msgs = rest; }
-  else { turns.pop(); delete last.open; }
-  return all.slice(-n);
+/** อาการฉุกเฉินที่พิมพ์แยกฟอง: ต่อ q กับข้อความก่อนหน้าที่ยังไม่ได้คำตอบแล้วเข้าเงื่อนไข · 1 ครั้งต่อช่วงที่ค้าง */
+function urgentJoined(q: string): boolean {
+  if (turns.some((t) => pending(t) && t.call !== undefined)) return false;
+  const all = [...turns.slice(turns.map(pending).lastIndexOf(false) + 1).flatMap(msgsOf), q];
+  return all.some((_, i) => ['', ' '].some((gap) => intentOf(all.slice(i).join(gap)) === 'urgent'));
 }
 /** เข้ารอบที่ยังรวมข้อความอยู่ · ยาวเกินเพดานเมื่อรวมกัน = ขึ้นรอบใหม่ */
 function queue(q: string, now: boolean) {
-  const at = Date.now(), page = pageSlug();
+  const at = Date.now(), page = pageSlug(), call = urgentJoined(q);
   let t = turns[turns.length - 1];
   const joined = t?.open && `${t.q}\n${q}`;
   if (t?.open && joined && [...joined].length <= MAX_TEXT) {
@@ -411,8 +397,9 @@ function queue(q: string, now: boolean) {
     turns.push(t);
     chatId(); // จองแชตให้แท็บนี้ก่อนส่ง: ทำสำเนาแท็บตอนนี้แล้วข้อความไม่ถูกส่งซ้ำ
   }
+  if (call) t.call = msgsOf(t).length - 1;
   save();
-  put(bubble(t, q));
+  put(bubble(t, q), ...(call ? [callEl(t)] : []));
   seatWait();
   toLast(true);
   pump();

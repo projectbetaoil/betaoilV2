@@ -689,45 +689,77 @@ test('ฉุกเฉินระหว่างรอ: ขึ้นปุ่ม
 });
 
 const CALL = '.cp-call[href="tel:1669"]';
-for (const [name, path, parts] of [['ต่อติด', '/products/', ['หายใจ', 'ไม่ออก']], ['สามฟอง', '/products/', ['เจ็บ', 'หน้า', 'อก']], ['เว้นวรรค', '/en/', ['I cannot', 'breathe']]])
-  test(`อาการฉุกเฉินแยกฟอง: ขึ้นปุ่มโทรทันทีครั้งเดียว ไม่รอ AI (${name})`, async (t) => {
-    const { page, net } = await open(t, { path, answer: () => say('ค่ะ') });
+// ต่อฟองแล้วเข้าเงื่อนไข: การ์ดโทรขึ้นเพิ่ม ข้อความยังถูกส่งและได้คำตอบตามปกติ (อาจต่อผิดความหมาย เช่น หมด+สติ๊กเกอร์)
+for (const [name, path, parts] of [['ต่อติด', '/products/', ['หายใจ', 'ไม่ออก']], ['สามฟอง', '/products/', ['เจ็บ', 'หน้า', 'อก']], ['เว้นวรรค', '/en/', ['I cannot', 'breathe']], ['ต่อผิดความหมาย', '/products/', ['เอาทั้งหมด', 'สติ๊กเกอร์แถมไหม']]])
+  test(`ฉุกเฉินแยกฟอง: ขึ้นปุ่มโทรทันทีครั้งเดียว และข้อความยังได้คำตอบ (${name})`, async (t) => {
+    const { page, net } = await open(t, { path, answer: () => say('ตอบแล้ว') });
     for (const q of parts.slice(0, -1)) await type(page, q);
     assert.equal(await page.locator(CALL).count(), 0);
     await type(page, parts.at(-1));
     assert.equal(await page.locator(CALL).count(), 1);
+    await type(page, 'ok');
     const seen = await lines(page);
-    assert.deepEqual(seen.slice(0, -1), parts.map((q) => `>${q}`), 'ไม่เหลือจุดรอ');
-    assert.match(seen.at(-1), /1669/);
-    await pass(page, 11);
+    const card = seen[parts.length];
+    assert.match(card, /1669/);
+    assert.deepEqual(seen, [...parts.map((q) => `>${q}`), card, '>ok', '...'], 'การ์ดไม่ใช่คำตอบ: ยังรออยู่');
     assert.equal(net.asks.length, 0);
-    await ask(page, 'ok');
-    await until(() => net.shown.length === 1, 'คุยต่อได้');
-    assert.equal(net.asks[0].text, 'ok');
-    assert.deepEqual(await lines(page), [...seen, '>ok', 'ค่ะ']);
-    await page.reload(); await show(page);
-    assert.deepEqual(await lines(page), [...seen, '>ok', 'ค่ะ'], 'หลังรีเฟรช');
+    await page.clock.runFor(3000);
+    await until(() => net.shown.length === 1, 'คำตอบ');
+    assert.deepEqual(net.asks.map((a) => a.text), [[...parts, 'ok'].join('\n')]);
+    const done = [...seen.slice(0, -1), 'ตอบแล้ว'];
+    assert.deepEqual(await lines(page), done);
+    await page.reload(); await show(page); await pass(page, 5);
+    assert.deepEqual(await lines(page), done, 'หลังรีเฟรช');
+    assert.equal(net.asks.length, 1);
   });
 
-test('อาการฉุกเฉินแยกฟอง: ข้อความอื่นที่ค้างอยู่ยังถูกส่ง และคำตอบขึ้นใต้ข้อความนั้น', async (t) => {
-  const { page, net } = await open(t, { answer: () => say('ตอบราคา') });
-  for (const q of ['ราคาเท่าไร', 'หายใจ', 'ไม่ออก']) await type(page, q);
-  assert.equal(await page.locator(CALL).count(), 1);
-  await until(() => net.shown.length === 1, 'คำตอบ');
-  assert.deepEqual(net.asks.map((a) => a.text), ['ราคาเท่าไร']);
-  const seen = await lines(page);
-  assert.deepEqual(seen.slice(0, 4), ['>ราคาเท่าไร', 'ตอบราคา', '>หายใจ', '>ไม่ออก']);
-  assert.match(seen[4], /1669/);
-  await page.reload(); await show(page);
-  assert.deepEqual(await lines(page), seen);
-});
+for (const parts of [['หายใจ', 'ไม่ออก'], ['เอาทั้งหมด', 'สติ๊กเกอร์แถมไหม']])
+  test(`ฉุกเฉินแยกฟอง: รีเฟรชก่อนส่ง การ์ดยังอยู่ และได้คำตอบครั้งเดียวใต้การ์ด (${parts[0]})`, async (t) => {
+    const { page, net } = await open(t, { answer: () => say('ตอบแล้ว') });
+    for (const q of parts) await type(page, q);
+    await page.reload(); await show(page);
+    assert.equal(await page.locator(CALL).count(), 1);
+    await until(() => net.shown.length === 1 || page.clock.runFor(500).then(() => false), 'คำตอบ');
+    await pass(page, 5);
+    assert.deepEqual(net.asks.map((a) => a.text), [parts.join('\n')]);
+    const seen = await lines(page);
+    assert.match(seen[2], /1669/);
+    assert.deepEqual(seen, [...parts.map((q) => `>${q}`), seen[2], 'ตอบแล้ว']);
+  });
 
-test('อาการฉุกเฉินแยกฟอง: ฟองแรกส่งไปแล้วและยังรอคำตอบ ก็ขึ้นปุ่มโทรทันที', async (t) => {
+test('ฉุกเฉินแยกฟอง: ฟองแรกส่งไปแล้วและยังรอคำตอบ ก็ขึ้นปุ่มโทรทันที ครั้งเดียวต่อช่วงที่ค้าง', async (t) => {
   const { page, net } = await open(t, { answer: () => HANG });
   await ask(page, 'หายใจ');
   await until(() => net.asks.length === 1, 'รอบแรก');
-  await type(page, 'ไม่ออก'); await type(page, 'ไม่ออก');
+  for (const q of ['ไม่ออก', 'หายใจ', 'ไม่ออก']) await type(page, q);
   assert.equal(await page.locator(CALL).count(), 1);
+  await net.held[0](say('ตอบหนึ่ง'));
+  await until(() => net.asks.length === 2 || page.clock.runFor(500).then(() => false), 'รอบถัดไป');
+  assert.equal(net.asks[1].text, 'ไม่ออก\nหายใจ\nไม่ออก');
+  const seen = await lines(page);
+  assert.deepEqual([seen[0], seen[1], seen[2], ...seen.slice(4)], ['>หายใจ', 'ตอบหนึ่ง', '>ไม่ออก', '>หายใจ', '>ไม่ออก', '...']);
+  assert.match(seen[3], /1669/);
+  await net.held[1](say('ตอบสอง'));
+  await until(() => net.shown.length === 2, 'จบช่วงที่ค้าง');
+  await type(page, 'หายใจ'); await type(page, 'ไม่ออก');
+  assert.equal(await page.locator(CALL).count(), 2, 'ช่วงใหม่ขึ้นได้อีก');
+});
+
+test('ฉุกเฉินแยกฟอง: คำตอบยาวมาทีหลัง ปุ่มโทรยังอยู่ในจอ', async (t) => {
+  const { page, net } = await open(t, { answer: () => HANG });
+  const inView = async (what) => {
+    await page.waitForTimeout(500);
+    assert.ok(await page.evaluate((c) => { const b = document.querySelector(c).getBoundingClientRect(), l = document.querySelector('.cp-log').getBoundingClientRect(); return b.top >= l.top && b.bottom <= l.bottom + 1; }, CALL), what);
+  };
+  await ask(page, 'หนึ่ง');
+  await until(() => net.asks.length === 1, 'รอบแรก');
+  for (const q of ['หายใจ', 'ไม่ออก', 'ช่วยด้วย']) await type(page, q);
+  await net.held[0](say('ยาวมาก\n'.repeat(40)));
+  await until(() => net.asks.length === 2 || page.clock.runFor(500).then(() => false), 'รอบถัดไป');
+  await inView('คำตอบรอบก่อน');
+  await net.held[1](say('ยาวมาก\n'.repeat(40)));
+  await until(() => net.shown.length === 2, 'คำตอบรอบนี้');
+  await inView('คำตอบรอบนี้');
 });
 
 /** รอบแรกตอบแล้ว แต่คำขอที่บอกว่าลูกค้าเห็นคำตอบยังค้าง · free() = ให้คำขอนั้นเสร็จ */
@@ -765,16 +797,14 @@ test('บอกผลรอบก่อนช้า: ยังพิมพ์ค
   assert.equal(net.asks[1].text, 'สอง');
 });
 
-test('บอกผลรอบก่อนช้า: กลายเป็นอาการฉุกเฉินระหว่างนั้น ไม่ถูกส่ง และคุยต่อได้', async (t) => {
+test('บอกผลรอบก่อนช้า: เข้าเงื่อนไขฉุกเฉินระหว่างนั้น ขึ้นปุ่มโทรและยังส่งรวมครั้งเดียว', async (t) => {
   const { page, net, free } = await slowTell(t);
   await ask(page, 'หายใจ');
   await type(page, 'ไม่ออก');
   assert.equal(await page.locator(CALL).count(), 1);
   free(); await tick(); await pass(page, 5);
-  assert.equal(net.asks.length, 1);
-  await ask(page, 'สาม');
-  await until(() => net.asks.length === 2, 'คุยต่อ');
-  assert.equal(net.asks[1].text, 'สาม');
+  await until(() => net.shown.length === 2, 'คำตอบ');
+  assert.deepEqual(net.asks.map((a) => a.text), ['หนึ่ง', 'หายใจ\nไม่ออก']);
 });
 
 test('มือถือ: แตะปุ่มส่งแล้วโฟกัสยังอยู่ในช่องพิมพ์ พิมพ์ข้อความถัดไปได้ทันที', async (t) => {
