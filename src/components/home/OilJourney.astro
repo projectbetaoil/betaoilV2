@@ -1,9 +1,4 @@
----
-import Icon from '@/components/ui/Icon.astro';
-import { siteFor } from '@/i18n/data';
-const { brief } = siteFor('th').product; // "ดื่มน้ำตามมากๆ" ตามฉลาก
----
-<section data-swallow data-journey-v65 aria-label="วิธีทานเบต้าออยล์และภาพจำลองการไหล">
+<section id="take" data-swallow data-journey-v65 aria-label="วิธีทานเบต้าออยล์และภาพจำลองการไหล">
   <div class="journey-pin">
     <div class="journey-fallback">
       <h2>วิธีทานเบต้าออยล์</h2>
@@ -17,7 +12,7 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
       <div class="oj-copy">
         {/* "ก่อนนอน" เป็นคำแนะนำของร้าน หมายเหตุเต็มอยู่ที่ปุ่ม "ดูวิธีทาน" (ProductHowTo) เจ้าของงานสั่งเอาหมายเหตุตรงนี้ออก 29 ธ.ค. 2569
             "ดื่มน้ำตามมากๆ" ย้ายมาจากการ์ดใน ProductFacts (การ์ดซ้ำกับฉากนี้) หน้าแรกจึงบอกวิธีทานที่นี่ที่เดียว ห้ามเอาออก */}
-        <div class="oj-t oj-first"><h2 class="big">วันละ 1 เม็ด</h2><p class="mid">ก่อนนอนทุกวัน</p><p class="oj-water"><Icon name="glass-water" size={26} />{brief.water}</p><a href="/products/beta-oil/#how-to">ดูวิธีทาน</a></div>
+        <div class="oj-t oj-first"><h2 class="big">วันละ 1 เม็ด</h2><p class="mid">ก่อนนอนทุกวัน</p><p class="oj-water"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z" /><path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0" /></svg>ดื่มน้ำตามมากๆ</p><a href="/products/beta-oil/#how-to">ดูวิธีทาน</a></div>
         {/* คำของทีมงาน (28 ธ.ค. 2569) ใช้ตามนี้เท่านั้น ห้ามเติมว่าได้ผลอะไร */}
         <p class="oj-t oj-proof mid">พิสูจน์ผลลัพธ์<br /><span>ด้วยตัวคุณเอง</span></p>
         <div class="oj-t oj-second"><p class="tag">ภาพจำลอง</p><p class="mid">ไหลผ่านลำคอ</p></div>
@@ -78,7 +73,7 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
   .tag::before, .tag::after { content:''; width:42px; height:1px; background:#c69a52; }
   .oj-first { padding:40px 0; background:radial-gradient(ellipse,#fffaf2e6 8%,transparent 72%); }
   .oj-copy .oj-water { display:flex; width:fit-content; align-items:center; gap:8px; margin:16px auto 0; font-size:clamp(20px,2.1vw,30px); line-height:1.3; }
-  .oj-water :global(svg) { flex:none; color:#2f7fa8; }
+  .oj-water svg { flex:none; color:#2f7fa8; }
   .oj-first a { display:inline-block; vertical-align:middle; pointer-events:auto; margin-top:16px; padding:7px 22px; border-radius:24px; background:#906320; color:#fff; font-size:22px; line-height:1.4; text-decoration:none; }
   .oj-first a:focus-visible, button:focus-visible { outline:3px solid #38210f; outline-offset:3px; }
   .oj-copy .oj-proof { font-size:clamp(32px,5vw,74px); line-height:1.18; background:radial-gradient(ellipse,#fffaf2e6 8%,transparent 72%); }
