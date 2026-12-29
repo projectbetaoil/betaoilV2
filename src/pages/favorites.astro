@@ -1,5 +1,6 @@
 ---
 // /favorites/ รายการที่ชอบ: ชุดที่ลูกค้ากดหัวใจไว้ ไม่ล็อกอิน = เก็บในเครื่อง (src/lib/favs.ts) · ล็อกอิน = เก็บในบัญชีด้วย (src/lib/favs-sync.ts)
+// หน้าตา: แต่ละชุดวางบนฉากสีประจำสินค้า (tone ใน products.ts) ภาพใหญ่ เห็นจำนวนกล่องชัด · สีเดียวกับการ์ดหมวดหน้า /products/
 // ชื่อ ภาพ ราคา อ่านจากแคตตาล็อกทุกครั้ง จึงเป็นราคาปัจจุบันเสมอ
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
@@ -12,37 +13,45 @@ const { t, u } = useLang(Astro);
   <div class="wrap fv">
     <Breadcrumbs items={[{ name: t('รายการที่ชอบ', 'Favorites'), href: '/favorites/' }]} />
     <h1 tabindex="-1">{t('รายการที่ชอบ', 'Favorites')}</h1>
+    <p class="sub" data-fv-sub hidden></p>
+    <ul data-fv-list hidden></ul>
     <div class="empty" data-fv-empty hidden>
-      <span class="ic" aria-hidden="true"><Icon name="heart" size={40} stroke={1.6} /></span>
-      <p class="h">{t('ยังไม่มีรายการที่ชอบ', 'No favorites yet')}</p>
-      <p>{t('กดรูปหัวใจบนชุดสินค้าที่สนใจ แล้วกลับมาดูที่นี่ได้', 'Tap the heart on any set and it will show up here.')}</p>
-      <a class="btn buy" href={u(shopHref)}>{t('เลือกสินค้า', 'Shop all products')}</a>
+      <div class="stage" style="--t:#8a5f12;--g:#f0cd72">
+        <img src="/images/product/set-1-full.webp" alt="" width="475" height="351" decoding="async" />
+        <span class="rm" aria-hidden="true"><Icon name="heart" size={26} /></span>
+      </div>
+      <div class="e-in">
+        <p class="h">{t('ยังไม่มีรายการที่ชอบ', 'No favorites yet')}</p>
+        <p>{t('เห็นชุดที่สนใจ กดรูปหัวใจตรงมุมไว้ แล้วกลับมาดูที่นี่ได้', 'See a set you like? Tap the heart in its corner and find it here later.')}</p>
+        <a class="btn buy" href={u(shopHref)}>{t('เลือกสินค้า', 'Shop all products')}</a>
+      </div>
     </div>
-    <div data-fv-full hidden>
-      <ul data-fv-list></ul>
-      <a class="more" href={u(shopHref)}>{t('ดูสินค้าทั้งหมด', 'Shop all products')}</a>
+    <div class="guest" data-fv-guest hidden>
+      <p><b data-fv-g1></b><span data-fv-g2></span></p>
+      <a class="btn in" href={`${u('/login/')}?next=${encodeURIComponent(u('/favorites/'))}`}>{t('เข้าสู่ระบบ', 'Sign in')}</a>
     </div>
-    <p class="note" data-fv-saved hidden><Icon name="check" size={20} />{t('เก็บไว้ในบัญชีของคุณแล้ว ล็อกอินเครื่องไหนก็เห็น', 'Saved to your account. Sign in on any device to see it.')}</p>
-    <div class="note guest" data-fv-guest hidden>
-      <p>{t('รายการนี้อยู่ในเครื่องนี้ อยากเห็นในเครื่องอื่นด้วยไหม', 'This list is on this device. Want it on your other devices too?')}</p>
-      <a class="btn ghost" href={`${u('/login/')}?next=${encodeURIComponent(u('/favorites/'))}`}>{t('เข้าสู่ระบบ', 'Sign in')}</a>
-    </div>
-    <p class="note" data-fv-late hidden>{t('ยังเชื่อมกับบัญชีไม่ได้ ตอนนี้แสดงเฉพาะที่กดไว้ในเครื่องนี้', 'We cannot reach your account right now. Showing what you liked on this device.')}</p>
+    <a class="btn ghost more" href={u(shopHref)} data-fv-more hidden>{t('ดูสินค้าทั้งหมด', 'Shop all products')}</a>
     <p class="load" data-fv-load hidden>{t('กำลังโหลด…', 'Loading…')}</p>
     <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อดูรายการที่ชอบ', 'Please enable JavaScript to see your favorites.')}</p></noscript>
   </div>
   <template data-fv-row>
     <li>
-      <a class="im" tabindex="-1" aria-hidden="true"><img alt="" width="112" height="112" decoding="async" /></a>
-      <h2><a><small></small><span></span></a></h2>
-      <p class="pr"></p>
-      <button type="button" class="rm" data-rm><Icon name="heart" size={24} /></button>
-      <button type="button" class="add" data-add><Icon name="shopping-bag" size={18} /><span>{t('ใส่ตะกร้า', 'Add to cart')}</span></button>
+      <div class="stage">
+        <a class="im" tabindex="-1" aria-hidden="true"><img alt="" decoding="async" /></a>
+        <button type="button" class="rm" data-rm><Icon name="heart" size={26} /></button>
+      </div>
+      <div class="info">
+        <h2><a><small></small><span></span></a></h2>
+        <p class="pr"><s></s><b></b></p>
+        <button type="button" class="add" data-add><Icon name="shopping-bag" size={20} /><span>{t('ใส่ตะกร้า', 'Add to cart')}</span></button>
+      </div>
     </li>
   </template>
 </Base>
 <script>
   import { findSku } from '@/data/catalog';
+  import { products } from '@/data/products';
+  import { product as beta } from '@/data/site';
   import { favs, onFavs, removeFav } from '@/lib/favs';
   import { addToCart } from '@/lib/cart-add';
   import { baht } from '@/lib/cart';
@@ -52,13 +61,19 @@ const { t, u } = useLang(Astro);
   const q = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
   const ul = q('[data-fv-list]'), tpl = q<HTMLTemplateElement>('[data-fv-row]');
   const row = (sku: string) => {
-    const { product, variant } = findSku(sku)!, label = isEn() ? variant.labelEn : variant.label, name = `${product.name} ${label}`;
+    const { product, variant } = findSku(sku)!, item = products.find((p) => p.slug === product.slug)!;
+    const label = isEn() ? variant.labelEn : `ชุด ${variant.units} ${item.unit}`, name = `${product.name} ${label}`;
+    // ราคาเต็ม: กติกาเดียวกับการ์ดเลือกชุด (PackCards.astro) = ราคา 1 กล่อง × จำนวน
+    const one = product.variants.find((v) => v.units === 1)?.price, full = variant.units === 1 ? variant.compareAt : one ? one * variant.units : null;
     const li = (tpl.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
     li.dataset.sku = sku;
     li.querySelectorAll('a').forEach((a) => { a.href = `${lp(product.url)}?pack=${variant.units}`; }); // เปิดหน้าสินค้าที่ชุดนี้เลย
-    q<HTMLImageElement>('img', li).src = thumb(variant.image);
+    li.style.setProperty('--t', item.tone ?? '#7a5010');
+    if (product.slug === beta.slug) { li.style.setProperty('--t', '#8a5f12'); li.style.setProperty('--g', '#f0cd72'); } // BetaOil: แสงสีน้ำมันทอง ผสมขาวแล้วน้ำตาลหม่น
+    q<HTMLImageElement>('img', li).src = thumb(variant.image).replace('-240.', '-full.');
     q('small', li).textContent = product.name; q('h2 span', li).textContent = label;
-    q('.pr', li).textContent = variant.price == null ? tx('รอราคา', 'Price pending') : baht(variant.price);
+    q('.pr b', li).textContent = variant.price == null ? tx('รอราคา', 'Price pending') : baht(variant.price);
+    if (variant.price && full && full > variant.price) q('.pr s', li).textContent = baht(full); else q('.pr s', li).remove();
     q('[data-rm]', li).setAttribute('aria-label', tx(`เอา ${name} ออกจากรายการที่ชอบ`, `Remove ${name} from favorites`));
     const add = q<HTMLButtonElement>('[data-add]', li);
     add.setAttribute('aria-label', tx(`ใส่ตะกร้า ${name}`, `Add ${name} to cart`));
@@ -72,12 +87,17 @@ const { t, u } = useLang(Astro);
     const list = favs().reverse(); // ล่าสุดอยู่บน
     ul.replaceChildren(...list.map(row));
     const mine = signedIn(), busy = mine && synced === null && !list.length;
+    const n = list.length, sub = q('[data-fv-sub]');
+    sub.hidden = !n;
+    sub.textContent = (isEn() ? `${n} ${n === 1 ? 'set' : 'sets'} ` : `${n} ชุด `) + (mine && synced ? tx('เก็บไว้ในบัญชีของคุณแล้ว', 'saved to your account')
+      : mine && synced === false ? tx('ในเครื่องนี้ ยังเชื่อมกับบัญชีไม่ได้', 'on this device. We cannot reach your account right now') : tx('เก็บไว้ในเครื่องนี้', 'saved on this device'));
     q('[data-fv-load]').hidden = !busy;
-    q('[data-fv-saved]').hidden = !(mine && synced && list.length);
-    q('[data-fv-late]').hidden = !(mine && synced === false);
     q('[data-fv-guest]').hidden = mine;
+    q('[data-fv-g1]').textContent = n ? tx('อยากดูในเครื่องอื่นด้วยไหม', 'Want this on your other devices?') : tx('เคยกดหัวใจไว้ในเครื่องอื่นไหม', 'Liked something on another device?');
+    q('[data-fv-g2]').textContent = n ? tx('เข้าสู่ระบบแล้วรายการนี้จะตามไปทุกเครื่อง', 'Sign in and your favorites come with you.') : tx('เข้าสู่ระบบบัญชีเดียวกันเพื่อดูรายการนั้น', 'Sign in to the same account to see it here.');
+    q('[data-fv-more]').hidden = !n;
     q('[data-fv-empty]').hidden = busy || list.length > 0;
-    q('[data-fv-full]').hidden = list.length === 0;
+    ul.hidden = !n;
   };
   ul.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button'), li = b?.closest('li');
@@ -99,30 +119,57 @@ const { t, u } = useLang(Astro);
   draw();
 </script>
 <style>
-  .fv { max-width: 1040px; padding-bottom: 56px; }
+  .fv { padding-bottom: 64px; }
   .fv [hidden] { display: none !important; }
-  :global(.page-co) { background: #faf6f0; }
-  h1 { font-size: clamp(26px, 5vw, 38px); }
+  h1 { margin-bottom: 0; font-size: clamp(30px, 6vw, 44px); }
   h1:focus { outline: none; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  li { display: grid; grid-template-columns: 112px minmax(0, 1fr) 44px; grid-template-areas: 'im name rm' 'im price price' 'im add add'; gap: 4px 12px; padding: 12px; border: 1px solid #f0e6d8; border-radius: 20px; background: #fff; }
-  .im { grid-area: im; align-self: center; }
-  .im img { display: block; width: 112px; height: 112px; object-fit: contain; }
-  h2 { grid-area: name; margin: 0; font-size: 19px; line-height: 1.35; }
-  h2 a { color: var(--ink); text-decoration: none; }
-  h2 small { display: block; font-size: 16px; font-weight: 600; color: var(--oil); }
-  .pr { grid-area: price; margin: 0; font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--color-price); }
-  .rm { grid-area: rm; align-self: start; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px 0 0; padding: 0; border: 0; background: none; color: #c4161c; cursor: pointer; }
+  .sub { margin: 2px 0 0; font-size: 18px; color: var(--muted); }
+  ul { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 28px; }
+
+  /* ฉากสีประจำสินค้า (--t): แสงส่องหลังกล่อง (--g) ทุกชุดวางบนพื้นระดับเดียวกัน และไม่ชนปุ่มหัวใจ */
+  .stage { position: relative; height: 250px; border-radius: 24px; overflow: hidden; background: var(--t); }
+  @supports (color: color-mix(in srgb, red, blue)) { .stage { background: radial-gradient(ellipse 58% 62% at 50% 52%, var(--g, color-mix(in srgb, var(--t) 48%, #fff)), color-mix(in srgb, var(--t) 90%, #fff) 78%, var(--t)); } }
+  .stage::after { content: ''; position: absolute; inset: auto 0 0; height: 27%; background: linear-gradient(rgb(0 0 0 / .13), rgb(0 0 0 / 0)); }
+  .im { position: absolute; inset: 0; }
+  .stage img { position: absolute; z-index: 1; left: 18%; bottom: 17%; width: 64%; height: 64%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 10px 9px rgb(0 0 0 / .3)); }
+  .rm { position: absolute; z-index: 2; right: 12px; top: 12px; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #c4161c; cursor: pointer; }
   .rm :global(svg) { fill: currentColor; }
-  .add { grid-area: add; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 4px; padding: 0 14px; border: 0; border-radius: 14px; background: linear-gradient(100deg, #8a6018, #a8782a 50%, #7d5614); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-  .note { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
-  .note :global(svg) { flex: none; color: #1f7a45; }
-  .guest { flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; padding: 14px 18px; border: 1px solid #f0e6d8; border-radius: 16px; background: #fff; }
-  .guest p { margin: 0; flex: 1 1 220px; }
+  button.rm:active { transform: scale(.92); }
+
+  .info { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px 12px; padding: 14px 4px 0; }
+  h2 { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.25; }
+  h2 a { color: var(--ink); text-decoration: none; }
+  h2 small { display: block; font-size: 18px; font-weight: 600; color: var(--t); }
+  .pr { margin: 0; text-align: right; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .pr s { display: block; font-size: 17px; color: var(--muted); }
+  .pr b { font-size: 30px; font-weight: 800; color: #c4161c; }
+  .add { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .fv :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+
+  .guest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 36px; padding: 20px; border-radius: 24px; background: var(--color-cream); }
+  .guest p { flex: 1 1 240px; margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted); }
+  .guest b { display: block; font-size: 19px; color: var(--ink); }
+  .guest .in { flex: 0 1 auto; background: #fff; border-color: var(--color-accent); color: var(--ink); }
+  .more { display: flex; width: fit-content; min-width: 220px; margin: 28px auto 0; }
   .load { padding: 40px 0; text-align: center; color: var(--muted); }
-  .more { display: inline-flex; align-items: center; min-height: 48px; color: var(--color-link); font-weight: 700; }
-  .empty { text-align: center; padding: 40px 16px; border-radius: 20px; background: #fff; }
-  .empty .h { margin: 12px 0 0; font-size: 20px; font-weight: 700; }
-  .empty .ic { color: #c4161c; }
-  @media (min-width: 860px) { ul { grid-template-columns: 1fr 1fr; gap: 16px; } li { grid-template-columns: 140px minmax(0, 1fr) 44px; padding: 16px; } .im img { width: 140px; height: 140px; } }
+
+  .empty { margin-top: 20px; }
+  .empty .e-in { padding: 20px 4px 0; text-align: center; }
+  .empty p { margin: 6px auto 18px; max-width: 34ch; font-size: 18px; line-height: 1.55; text-wrap: balance; }
+  .empty .h { margin: 0 auto; font-size: 26px; font-weight: 800; }
+
+  @media (min-width: 720px) {
+    ul { grid-template-columns: 1fr 1fr; gap: 40px 28px; margin-top: 28px; }
+    .stage { height: 300px; }
+    .guest { padding: 24px 32px; }
+    /* ชุดเดียว: ภาพซ้าย รายละเอียดขวา ไม่ให้ครึ่งจอว่าง */
+    li:only-child, .empty { grid-column: 1 / -1; display: grid; grid-template-columns: 3fr 2fr; align-items: center; gap: 40px; }
+    li:only-child .stage, .empty .stage { height: 380px; }
+    li:only-child .info { grid-template-columns: 1fr; padding: 0; }
+    li:only-child .pr { text-align: left; }
+    .empty .e-in { padding: 0; text-align: left; }
+    .empty p, .empty .h { margin-inline: 0; }
+  }
+  @media (min-width: 1024px) { ul:has(li:nth-child(3)) { grid-template-columns: repeat(3, 1fr); } ul:has(li:nth-child(3)) .stage { height: 270px; } }
+  @media (hover: hover) { .add:hover { background: #3a3530; } .rm:hover { color: #8f0f14; } }
 </style>

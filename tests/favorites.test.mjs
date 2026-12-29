@@ -136,7 +136,7 @@ test('คอม: รายการเรียงสองคอลัมน์
 
 // ---------- ล็อกอิน: รายการอยู่ในบัญชี ----------
 const login = (page, u) => page.evaluate((id) => (id ? localStorage.setItem('betaoil-session', JSON.stringify({ access_token: id, refresh_token: 'r', expires_at: 9999999999999, email: 'a@example.com', user_id: id })) : localStorage.removeItem('betaoil-session')), u);
-const saved = (page) => page.locator('[data-fv-saved]').waitFor();
+const saved = (page) => page.locator('[data-fv-sub]', { hasText: 'บัญชีของคุณ' }).waitFor();
 
 test('ไม่ล็อกอิน: ไม่ส่งอะไรออกจากเครื่อง และชวนเข้าสู่ระบบแล้วกลับมาหน้านี้', async (t) => {
   const accounts = { a: account() }, page = await open(t, '/favorites/', { favs: ['beta-oil:4'], accounts });
@@ -176,7 +176,7 @@ test('ออกจากระบบแล้วยังเห็นในเ�
 test('ต่อบัญชีไม่ได้: หัวใจยังใช้ได้ กลับมาต่อได้แล้วส่งให้เอง', async (t) => {
   const accounts = { a: account() }; accounts.a.down = true;
   const page = await open(t, '/favorites/', { favs: ['beta-oil:4', 'beta-life:8'], user: 'a', accounts });
-  await page.locator('[data-fv-late]').waitFor();
+  await page.locator('[data-fv-sub]', { hasText: 'ยังเชื่อมกับบัญชีไม่ได้' }).waitFor();
   await page.locator('li[data-sku="beta-oil:4"] [data-rm]').click();
   accounts.a.down = false;
   await page.reload(); await saved(page);
