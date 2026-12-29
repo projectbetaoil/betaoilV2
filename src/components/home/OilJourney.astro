@@ -18,7 +18,7 @@
       if (!entries.some(e => e.isIntersecting)) return;
       loader.disconnect();
       const script = document.createElement('script');
-      script.src = '/animations/betaoil-v65.js';
+      script.src = '/animations/betaoil-v65.js?fonts=2';
       script.onerror = () => section.classList.remove('scrollable');
       document.head.appendChild(script);
     }, { rootMargin: '180% 0px' });
