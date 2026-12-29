@@ -1,0 +1,45 @@
+---
+// กดหัวใจแล้วบอกว่าเก็บไว้ที่ไหน พร้อมปุ่มไปดู · เอาออกจากหน้า /favorites/ แล้วกดเลิกทำได้
+// ตัวเลขบนปุ่มหัวใจ (หัวเว็บและเมนู) อัปเดตที่นี่ที่เดียว · ข้อมูลอยู่ที่ src/lib/favs.ts
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<div class="fav-toast" data-fav-toast>
+  <span role="status" aria-live="polite" data-ft-text></span>
+  <a href="/favorites/" data-ft-see>{t('ดูรายการ', 'View list')}</a>
+  <button type="button" data-ft-undo hidden>{t('เลิกทำ', 'Undo')}</button>
+</div>
+<script>
+  import { favs, onFavs, restoreFav } from '@/lib/favs';
+  import { tx } from '@/i18n/client';
+  const box = document.querySelector<HTMLElement>('[data-fav-toast]')!;
+  const text = box.querySelector<HTMLElement>('[data-ft-text]')!, see = box.querySelector<HTMLElement>('[data-ft-see]')!, undo = box.querySelector<HTMLElement>('[data-ft-undo]')!;
+  const listPage = /\/favorites\/?$/.test(location.pathname);
+  let timer = 0, back: (() => void) | null = null;
+  const hide = () => box.classList.remove('on');
+  const count = () => {
+    const n = favs().length;
+    document.querySelectorAll<HTMLElement>('[data-fav-link]').forEach((a) => { a.hidden = n === 0; });
+    document.querySelectorAll<HTMLElement>('[data-fav-count]').forEach((b) => { b.textContent = String(n); b.hidden = n === 0; });
+  };
+  onFavs((d) => {
+    count();
+    const undoable = listPage && !!d.removed;
+    if (!d.added && !undoable) { hide(); return; }
+    text.textContent = undoable ? tx('เอาออกแล้ว', 'Removed') : tx('เก็บไว้ในรายการที่ชอบแล้ว', 'Saved to your favorites');
+    see.hidden = undoable; undo.hidden = !undoable;
+    back = undoable ? () => restoreFav(d.removed!, d.index!) : null;
+    box.classList.add('on');
+    clearTimeout(timer); timer = window.setTimeout(hide, 5000);
+  });
+  undo.addEventListener('click', () => { back?.(); hide(); });
+  count();
+</script>
+<style>
+  .fav-toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 26; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); padding: 8px 8px 8px 18px; border-radius: 28px; background: #1d1d1d; color: #fff; font-size: 17px; font-weight: 600; line-height: 1.4; box-shadow: 0 10px 30px rgb(40 24 8 / .28); transform: translate(-50%, -160%); opacity: 0; visibility: hidden; transition: transform .3s ease, opacity .3s ease, visibility 0s .3s; }
+  .fav-toast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .3s ease, opacity .3s ease; }
+  .fav-toast a, .fav-toast button { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #1d1d1d; font: inherit; font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; }
+  .fav-toast [hidden] { display: none; }
+  .fav-toast :focus-visible { outline: 3px solid #f3cf7a; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .fav-toast, .fav-toast.on { transition: none; } }
+</style>
