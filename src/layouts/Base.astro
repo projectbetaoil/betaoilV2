@@ -9,10 +9,7 @@ import FavToast from '@/components/layout/FavToast.astro';
 import CartDrawer from '@/components/cart/CartDrawer.astro';
 import ConsentBanner from '@/components/layout/ConsentBanner.astro';
 import JourneyMenu from '@/components/home/JourneyMenu.astro';
-// ฟอนต์หลัก 3 ไฟล์ (เนื้อหา 400 · ตัวหนา 700 · หัวข้อ 800) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด (ไฟล์เดียวมีทั้งไทยและอังกฤษ)
-import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
-import boldFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
-import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-800-normal.woff2?url';
+const siteFonts = ['/animations/beta-db-400.woff2', '/animations/beta-db-800.woff2'];
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, localize, stripLang, hasTwin } from '@/i18n';
@@ -99,7 +96,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <meta property="og:url" content={canonical} />
   <meta property="og:image" content={ogImage} />
   <meta name="twitter:card" content="summary_large_image" />
-  {[bodyFont, boldFont, headFont].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+  {siteFonts.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="sitemap" href="/sitemap-index.xml" />
   <meta name="theme-color" content="#ffffff" />
