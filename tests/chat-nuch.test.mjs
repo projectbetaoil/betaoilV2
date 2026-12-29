@@ -95,6 +95,17 @@ for (const [name, mode, code] of [['canned แม้มีรหัส', 'canned
     assert.deepEqual([net.asks, net.shown, net.other.filter((u) => u.includes('/functions/'))], [[], [], []]);
   });
 
+test('หน้านโยบายพูดตรงกับโหมดแชตที่เปิดอยู่ ทั้งไทยและอังกฤษ', async () => {
+  const brain = /"brain":"(\w+)"/.exec(await readFile(join(DIST, 'index.html'), 'utf8'))[1];
+  for (const [file, stays, trial, ai] of [
+    ['privacy/index.html', 'ข้อความที่พิมพ์อยู่ในเครื่องของคุณ', 'ลิงก์ทดลอง', 'Anthropic'],
+    ['en/privacy/index.html', 'What you type stays on your device', 'trial link', 'Anthropic'],
+  ]) {
+    const html = await readFile(join(DIST, file), 'utf8');
+    assert.deepEqual([stays, trial, ai].map((x) => html.includes(x)), [brain !== 'nuch', brain === 'trial', brain !== 'canned'], `${file} ${brain}`);
+  }
+});
+
 test('ไม่มีลิงก์ทดลอง: ทุกคำตอบเหมือนโหมด canned ทุกตัวอักษร และไม่มีคำขอออกนอกเว็บ', async (t) => {
   const asks = [Q, 'สั่งซื้อยังไง', 'ส่งกี่วันถึง', 'กินยาความดันอยู่ กินได้ไหม', 'เจ็บหน้าอก หายใจไม่ออก', 'อยากคุยกับคน', 'พรุ่งนี้ฝนตกไหม'];
   const talk = async (mode) => {
