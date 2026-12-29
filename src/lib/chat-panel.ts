@@ -140,6 +140,7 @@ let busy = 0;
 let asking: AbortController | null = null; // กำลังรอ AI: รอบถัดไปยังส่งไม่ได้
 let gather = 0;  // ตัวจับเวลาส่งรอบที่ยังรวมข้อความอยู่
 let typedAt = 0; // แก้ช่องพิมพ์ล่าสุดเมื่อไร
+let toldFor: Turn | null = null; // รอบที่รอ tellAll ไปแล้ว ไม่รอซ้ำ
 
 const load = (): Turn[] => {
   try {
@@ -214,6 +215,8 @@ function build(withMedia: boolean) {
   input.addEventListener('input', () => { size(); typedAt = Date.now(); pump(); });
   size();
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  // แตะปุ่มส่งตอนกำลังพิมพ์: โฟกัสอยู่ในช่องพิมพ์ต่อ แป้นพิมพ์มือถือไม่ปิด · กดด้วยคีย์บอร์ดไม่ผ่านตรงนี้
+  send.addEventListener('mousedown', (e) => { if (document.activeElement === input) e.preventDefault(); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = input.value.trim();
@@ -312,8 +315,12 @@ async function wait(t: Turn) {
   const again = !!t.ask;
   if (t.open) {
     // คำตอบก่อนหน้าต้องถูกนับว่าลูกค้าเห็นแล้วก่อน AI จึงรู้ว่าคุยอะไรไป · รอไม่เกิน 3 วินาที · ข้อความที่มาระหว่างนี้ยังเข้ารอบนี้ได้
-    await Promise.race([tellAll(), new Promise((r) => setTimeout(r, 3000))]);
-    if (asking !== ctl) return;
+    if (toldFor !== t) {
+      toldFor = t;
+      await Promise.race([tellAll(), new Promise((r) => setTimeout(r, 3000))]);
+      if (asking !== ctl) return;
+    }
+    if (!t.open || dueIn(t, t.open) > 0) { asking = null; return pump(); } // ระหว่างรอ ลูกค้าพิมพ์ต่อ หรือรอบนี้กลายเป็นเรื่องฉุกเฉินไปแล้ว
     const { id, page, lang } = t.open;
     t.ask = { id, page, lang, at: Date.now() }; delete t.open; save(); // จดก่อนส่ง: เปิดหน้าใหม่แล้วไม่ส่งซ้ำ
     ui!.copy.hidden = false;
@@ -349,14 +356,20 @@ function say(raw: string, now = false) {
   if (document.activeElement !== ui.input) ui.log.focus({ preventScroll: true });
   ui.reset.hidden = false;
   // อาการฉุกเฉินที่เว็บรู้จักอยู่แล้ว: บอกให้โทรทันที ไม่รอ AI
-  if (live && intentOf(q) !== 'urgent') return queue(q, now);
-  const t: Turn = { q, slug };
-  t.said = { by: 'web', reply: webReply(t) };
-  turns.push(t); save();
+  const split = live ? urgentSplit(q) : 0;
+  if (split < 0) return queue(q, now);
+  const msgs = [...unqueue(split), q];
+  const t: Turn = { q: msgs.join('\n'), slug };
+  if (msgs.length > 1) t.msgs = msgs;
+  t.said = { by: 'web', reply: split ? urgentReply(slug, lang) : webReply(t) };
+  turns.push(t);
+  const shown = [...ui.log.querySelectorAll<HTMLElement>('.cp-me')];
+  for (const b of shown.slice(shown.length - msgs.length + 1)) b.dataset.turn = String(turns.length - 1); // ฟองที่ย้ายมารอบนี้
+  save();
   slug = slugAfter(t);
   ui.copy.hidden = !isMine();
   put(bubble(t, q));
-  if (live) { put(...under(t)); toLast(true); return pump(); } // pump: รอบที่ค้างอยู่เพิ่มข้อความไม่ได้แล้ว ส่งได้เลย
+  if (live) { put(...under(t)); seatWait(); toLast(true); return pump(); } // pump: รอบที่ค้างอยู่เพิ่มข้อความไม่ได้แล้ว ส่งได้เลย
   const hold = fromBot(dots());
   ui.log.append(hold);
   toLast(true);
@@ -365,6 +378,24 @@ function say(raw: string, now = false) {
     hold.replaceWith(...under(t));
     toLast(true);
   }, still.matches ? 0 : 450);
+}
+/** อาการฉุกเฉินที่พิมพ์แยกฟอง: ต้องต่อ q กับกี่ข้อความก่อนหน้าที่ยังไม่ได้คำตอบ จึงเข้าเงื่อนไข · 0 = q ข้อความเดียว, -1 = ไม่เข้า */
+function urgentSplit(q: string): number {
+  const held = turns.slice(turns.map(pending).lastIndexOf(false) + 1).flatMap(msgsOf);
+  for (let n = 0; n <= held.length; n++) {
+    const parts = [...held.slice(held.length - n), q];
+    if (['', ' '].some((gap) => intentOf(parts.join(gap)) === 'urgent')) return n;
+  }
+  return -1;
+}
+/** ดึงไม่เกิน n ข้อความท้ายออกจากรอบที่ยังไม่ส่ง: ได้ปุ่มโทรแล้ว ไม่ต้องถาม AI และไม่ขึ้นปุ่มซ้ำ */
+function unqueue(n: number): string[] {
+  const last = turns[turns.length - 1];
+  if (!n || !last?.open) return [];
+  const all = msgsOf(last), rest = all.slice(0, -n);
+  if (rest.length) { last.q = rest.join('\n'); last.msgs = rest; }
+  else { turns.pop(); delete last.open; }
+  return all.slice(-n);
 }
 /** เข้ารอบที่ยังรวมข้อความอยู่ · ยาวเกินเพดานเมื่อรวมกัน = ขึ้นรอบใหม่ */
 function queue(q: string, now: boolean) {

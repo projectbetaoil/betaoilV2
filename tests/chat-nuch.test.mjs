@@ -58,7 +58,7 @@ async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     const parsed = parseRequest(q.postData());
     assert.ok(parsed, 'รูปแบบที่ Edge Function ไม่รับ');
-    if (parsed.kind === 'shown') { net.shown.push(parsed.body); return send(r, told(parsed.body, net.shown.length)); }
+    if (parsed.kind === 'shown') { net.shown.push(parsed.body); return send(r, await told(parsed.body, net.shown.length)); }
     net.asks.push(parsed.body);
     const v = await answer(parsed.body, net.asks.length);
     if (v === HANG) net.held.push((late) => send(r, late)); else await send(r, v);
@@ -686,6 +686,116 @@ test('ฉุกเฉินระหว่างรอ: ขึ้นปุ่ม
   assert.equal(net.asks[1].text, 'สอง');
   await page.waitForTimeout(500);
   assert.ok(await page.evaluate(() => { const b = document.querySelector('.cp-call').getBoundingClientRect(), l = document.querySelector('.cp-log').getBoundingClientRect(); return b.top >= l.top && b.bottom <= l.bottom + 1; }), 'ปุ่มโทรหลุดจอ');
+});
+
+const CALL = '.cp-call[href="tel:1669"]';
+for (const [name, path, parts] of [['ต่อติด', '/products/', ['หายใจ', 'ไม่ออก']], ['สามฟอง', '/products/', ['เจ็บ', 'หน้า', 'อก']], ['เว้นวรรค', '/en/', ['I cannot', 'breathe']]])
+  test(`อาการฉุกเฉินแยกฟอง: ขึ้นปุ่มโทรทันทีครั้งเดียว ไม่รอ AI (${name})`, async (t) => {
+    const { page, net } = await open(t, { path, answer: () => say('ค่ะ') });
+    for (const q of parts.slice(0, -1)) await type(page, q);
+    assert.equal(await page.locator(CALL).count(), 0);
+    await type(page, parts.at(-1));
+    assert.equal(await page.locator(CALL).count(), 1);
+    const seen = await lines(page);
+    assert.deepEqual(seen.slice(0, -1), parts.map((q) => `>${q}`), 'ไม่เหลือจุดรอ');
+    assert.match(seen.at(-1), /1669/);
+    await pass(page, 11);
+    assert.equal(net.asks.length, 0);
+    await ask(page, 'ok');
+    await until(() => net.shown.length === 1, 'คุยต่อได้');
+    assert.equal(net.asks[0].text, 'ok');
+    assert.deepEqual(await lines(page), [...seen, '>ok', 'ค่ะ']);
+    await page.reload(); await show(page);
+    assert.deepEqual(await lines(page), [...seen, '>ok', 'ค่ะ'], 'หลังรีเฟรช');
+  });
+
+test('อาการฉุกเฉินแยกฟอง: ข้อความอื่นที่ค้างอยู่ยังถูกส่ง และคำตอบขึ้นใต้ข้อความนั้น', async (t) => {
+  const { page, net } = await open(t, { answer: () => say('ตอบราคา') });
+  for (const q of ['ราคาเท่าไร', 'หายใจ', 'ไม่ออก']) await type(page, q);
+  assert.equal(await page.locator(CALL).count(), 1);
+  await until(() => net.shown.length === 1, 'คำตอบ');
+  assert.deepEqual(net.asks.map((a) => a.text), ['ราคาเท่าไร']);
+  const seen = await lines(page);
+  assert.deepEqual(seen.slice(0, 4), ['>ราคาเท่าไร', 'ตอบราคา', '>หายใจ', '>ไม่ออก']);
+  assert.match(seen[4], /1669/);
+  await page.reload(); await show(page);
+  assert.deepEqual(await lines(page), seen);
+});
+
+test('อาการฉุกเฉินแยกฟอง: ฟองแรกส่งไปแล้วและยังรอคำตอบ ก็ขึ้นปุ่มโทรทันที', async (t) => {
+  const { page, net } = await open(t, { answer: () => HANG });
+  await ask(page, 'หายใจ');
+  await until(() => net.asks.length === 1, 'รอบแรก');
+  await type(page, 'ไม่ออก'); await type(page, 'ไม่ออก');
+  assert.equal(await page.locator(CALL).count(), 1);
+});
+
+/** รอบแรกตอบแล้ว แต่คำขอที่บอกว่าลูกค้าเห็นคำตอบยังค้าง · free() = ให้คำขอนั้นเสร็จ */
+async function slowTell(t) {
+  let free;
+  const gate = new Promise((r) => { free = r; });
+  const { page, net } = await open(t, { answer: () => say('ค่ะ'), told: (_, n) => (n === 1 ? gate.then(() => ({ ok: true })) : { ok: true }) });
+  await ask(page, 'หนึ่ง');
+  await until(() => net.shown.length === 1, 'กำลังบอกว่าเห็นแล้ว');
+  return { page, net, free };
+}
+
+test('บอกผลรอบก่อนช้า: พิมพ์ต่อระหว่างนั้น ยังรอเงียบ 3 วินาทีก่อนส่ง', async (t) => {
+  const { page, net, free } = await slowTell(t);
+  await ask(page, 'สอง');
+  await type(page, 'สาม'); await page.fill('#cp-in', 'สี่');
+  free(); await tick(); await tick();
+  assert.equal(net.asks.length, 1, 'ยังพิมพ์อยู่');
+  await page.press('#cp-in', 'Enter');
+  await page.clock.runFor(2000); await tick();
+  assert.equal(net.asks.length, 1, 'ยังไม่เงียบครบ 3 วินาที');
+  await page.clock.runFor(1000);
+  await until(() => net.asks.length === 2, 'เงียบครบ');
+  assert.equal(net.asks[1].text, 'สอง\nสาม\nสี่');
+});
+
+test('บอกผลรอบก่อนช้า: ยังพิมพ์ค้าง ส่งเมื่อครบ 10 วินาทีนับจากข้อความแรก ไม่รอผลซ้ำอีกรอบ', async (t) => {
+  const { page, net } = await slowTell(t);
+  await ask(page, 'สอง');
+  await page.fill('#cp-in', 'พิมพ์ค้าง');
+  await pass(page, 6); await tick();
+  assert.equal(net.asks.length, 1, 'ยังพิมพ์อยู่');
+  await pass(page, 1);
+  await until(() => net.asks.length === 2, 'ครบ 10 วินาที');
+  assert.equal(net.asks[1].text, 'สอง');
+});
+
+test('บอกผลรอบก่อนช้า: กลายเป็นอาการฉุกเฉินระหว่างนั้น ไม่ถูกส่ง และคุยต่อได้', async (t) => {
+  const { page, net, free } = await slowTell(t);
+  await ask(page, 'หายใจ');
+  await type(page, 'ไม่ออก');
+  assert.equal(await page.locator(CALL).count(), 1);
+  free(); await tick(); await pass(page, 5);
+  assert.equal(net.asks.length, 1);
+  await ask(page, 'สาม');
+  await until(() => net.asks.length === 2, 'คุยต่อ');
+  assert.equal(net.asks[1].text, 'สาม');
+});
+
+test('มือถือ: แตะปุ่มส่งแล้วโฟกัสยังอยู่ในช่องพิมพ์ พิมพ์ข้อความถัดไปได้ทันที', async (t) => {
+  const { page } = await open(t, { answer: () => HANG });
+  await page.tap('#cp-in');
+  await page.keyboard.type('one');
+  await page.evaluate(() => { window.blurs = 0; document.querySelector('#cp-in').addEventListener('blur', () => { window.blurs++; }); });
+  await page.tap('.cp-send');
+  await page.keyboard.type('two');
+  assert.deepEqual([await page.inputValue('#cp-in'), await page.evaluate(() => window.blurs)], ['two', 0], 'หลุดโฟกัสแม้ครู่เดียวแป้นพิมพ์ก็ปิด');
+  await page.tap('.cp-send');
+  assert.deepEqual(await lines(page), ['>one', '>two', '...']);
+});
+
+test('ใช้คีย์บอร์ดกดปุ่มส่ง: ส่งได้ และโฟกัสยังอยู่ในแชต', async (t) => {
+  const { page } = await open(t, { size: DESK, answer: () => HANG });
+  await page.fill('#cp-in', 'หนึ่ง');
+  await page.focus('.cp-send');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await lines(page), ['>หนึ่ง', '...']);
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'cp-log');
 });
 
 test('คำถามสำเร็จรูปและปุ่มถามเพิ่มในการ์ด: ส่งทันที ไม่รอ 3 วินาที', async (t) => {
