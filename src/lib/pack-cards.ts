@@ -1,12 +1,12 @@
 // การ์ดเลือกชุดแบบปัด (src/components/product/PackCards.astro) ใช้ร่วมกันที่หน้าแรกและหน้าสินค้าทุกตัว
-// คืน { index, qty, reset, select, flush } ให้หน้าที่เรียกใช้สั่งและอ่านชุดที่ลูกค้าเห็นอยู่ได้
+// คืน { index, qty, reset, select, flush, isList, step, add } ให้หน้าที่เรียกใช้สั่งและอ่านชุดที่ลูกค้าเห็นอยู่ได้
 import { addToCart, cartFull } from '@/lib/cart-add';
 import { favs, addFav, removeFav, onFavs } from '@/lib/favs';
 import { track, itemOf } from '@/lib/track';
 
-type Options = { location: string; defer?: boolean; onChange?: (i: number, card: HTMLElement) => void };
+type Options = { location: string; defer?: boolean; onChange?: (i: number, card: HTMLElement) => void; onState?: (card: HTMLElement, qty: number, max: number) => void };
 
-export function initPackCards(f: HTMLElement, { location: where, defer, onChange }: Options) {
+export function initPackCards(f: HTMLElement, { location: where, defer, onChange, onState }: Options) {
   const max = Number(f.dataset.max) || 20;
   const unit = f.dataset.unit || 'กล่อง';
   const isEn = document.documentElement.lang.startsWith('en');
@@ -17,15 +17,21 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
   const dots = [...f.querySelectorAll<HTMLButtonElement>('[data-dot]')];
   const [prev, next] = f.querySelectorAll<HTMLButtonElement>('[data-go]');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  // หน้าแรกบนคอม: เห็นครบทุกใบ ไม่ต้องเลื่อน (data-wide) · หน้าสินค้าอยู่ในคอลัมน์แคบ จึงปัดเหมือนมือถือทุกขนาดจอ
-  const wide = 'wide' in f.dataset ? matchMedia('(min-width: 1100px)') : { matches: false };
+  // หน้าแรกบนคอม (data-wide): เห็นครบทุกใบเรียงกัน · หน้าสินค้าบนคอม: เป็นรายการแถวละชุด (ดูจาก CSS ใน PackCards.astro) · นอกนั้นปัด
+  const list = { get matches() { return getComputedStyle(row).display === 'grid'; } };
+  const wide = 'wide' in f.dataset ? matchMedia('(min-width: 1100px)') : list;
   let cur = Number(f.dataset.start) || 0, touched = false, timer = 0, told = cur, wait = 0;
   // แจ้งหน้าที่เรียกใช้เมื่อหยุดปัดแล้ว ปัดผ่านหลายใบจึงแจ้งครั้งเดียว · flush = แจ้งทันที (ก่อนใส่ตะกร้า)
   const flush = () => { clearTimeout(wait); if (told !== cur) { told = cur; onChange?.(cur, cards[cur]); } };
 
+  // จำนวน ยอดรวม หรือหัวใจของใบที่เลือกอยู่เปลี่ยน (แผงสั่งซื้อบนคอมแสดงตาม)
+  const qtyOf = (i: number) => Number(cards[i].querySelector('output')!.value) || 1;
+  const tell = () => onState?.(cards[cur], qtyOf(cur), max);
+
   const mark = (i: number) => {
     cur = i;
-    cards.forEach((c, k) => c.classList.toggle('on', k === i));
+    cards.forEach((c, k) => { c.classList.toggle('on', k === i); c.querySelector('[data-pick]')?.setAttribute('aria-pressed', String(k === i)); });
+    tell();
     dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
     prev.disabled = i === 0; next.disabled = i === cards.length - 1;
     clearTimeout(wait); wait = window.setTimeout(flush, 120);
@@ -69,10 +75,10 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
   }, true);
 
   // หัวใจ: เก็บที่ src/lib/favs.ts ดูรายการได้ที่ /favorites/
-  const paintFavs = () => { const l = favs(); cards.forEach((c) => c.querySelector('[data-fav]')!.setAttribute('aria-pressed', String(l.includes(c.dataset.sku!)))); };
+  const paintFavs = () => { const l = favs(); cards.forEach((c) => c.querySelector('[data-fav]')!.setAttribute('aria-pressed', String(l.includes(c.dataset.sku!)))); tell(); };
   paintFavs(); onFavs(paintFavs);
-  const resets: (() => void)[] = [];
-  cards.forEach((c) => {
+  const paints: ((n: number) => void)[] = [], adds: (() => void)[] = [];
+  cards.forEach((c, i) => {
     const sku = c.dataset.sku!, price = Number(c.dataset.price), b = Number(c.dataset.boxes), full = Number(c.dataset.full);
     const q = <T extends HTMLElement>(x: string) => c.querySelector<T>(x)!;
     const out = q<HTMLOutputElement>('output'), [minus, plus] = c.querySelectorAll<HTMLButtonElement>('[data-q]');
@@ -80,14 +86,17 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
     const paint = (n: number) => {
       out.value = String(n);
       minus.disabled = n <= 1; plus.disabled = n >= max;
-      q('[data-total]').textContent = fmt(price * n);
-      if (full) q('[data-ft]').textContent = fmt(full * n);
+      // รายการบนคอมหน้าสินค้า: แถวบอกราคาของ 1 ชุดเสมอ ให้เทียบกันได้ (ยอดรวมอยู่ในแผงสั่งซื้อ)
+      const k = !('wide' in f.dataset) && list.matches ? 1 : n;
+      q('[data-total]').textContent = fmt(price * k);
+      if (full) q('[data-ft]').textContent = fmt(full * k);
       if (isEn) q('[data-unit]').textContent = n === 1 ? 'set' : 'sets';
       q('[data-sum]').textContent = isEn ? `${b * n} ${b * n === 1 ? 'box' : 'boxes'} total` : `รวม ${b * n} ${unit}`;
+      if (i === cur) tell();
     };
-    resets.push(() => paint(1));
-    [minus, plus].forEach((x) => x.addEventListener('click', () => paint(Math.max(1, Math.min(max, Number(out.value) + Number(x.dataset.q))))));
-    btn.addEventListener('click', () => {
+    paints.push((n) => paint(Math.max(1, Math.min(max, n))));
+    [minus, plus].forEach((x) => x.addEventListener('click', () => paints[i](Number(out.value) + Number(x.dataset.q))));
+    const put = () => {
       const qty = Number(out.value);
       const { got, short } = addToCart(sku, qty);
       if (got) track('add_to_cart', { currency: 'THB', value: price * got, location: where, items: [itemOf(sku, price, got)] });
@@ -95,14 +104,16 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
       setTimeout(() => { label.textContent = idle; }, 1400);
       paint(1);
       dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: got ? sku : undefined, short } }));
-    });
+    };
+    adds.push(put);
+    btn.addEventListener('click', put);
     fav.addEventListener('click', () => (favs().includes(sku) ? removeFav : addFav)(sku));
   });
 
   mark(cur);
   // หมุนจอหรือเปลี่ยนขนาด: ใบเดิมยังอยู่ตรงกลาง (ครั้งแรกที่รู้ขนาดจริงก็ใช้ตัวเดียวกัน)
   let w = 0;
-  new ResizeObserver(() => { if (row.clientWidth && row.clientWidth !== w) { w = row.clientWidth; go(cur, false); } }).observe(row);
+  new ResizeObserver(() => { if (row.clientWidth && row.clientWidth !== w) { w = row.clientWidth; go(cur, false); if (qtyOf(cur) > 1) paints[cur](qtyOf(cur)); } }).observe(row);
   // โหลดภาพล่วงหน้าราว 1.5 จอ รวมการ์ดที่ยังอยู่นอกจอด้านข้าง
   const pre = new IntersectionObserver((es) => {
     if (!es.some((x) => x.isIntersecting)) return;
@@ -117,8 +128,11 @@ export function initPackCards(f: HTMLElement, { location: where, defer, onChange
 
   return {
     index: () => cur,
-    qty: () => Number(cards[cur].querySelector('output')!.value) || 1,
-    reset: (i: number) => resets[i]?.(),
+    qty: () => qtyOf(cur),
+    reset: (i: number) => paints[i]?.(1),
+    step: (d: number) => paints[cur](qtyOf(cur) + d),
+    add: () => adds[cur](),
+    isList: () => list.matches,
     select: (i: number, smooth = true) => { if (!cards[i]) return; if (smooth && !wide.matches) { go(i); return; } mark(i); go(i, false); flush(); },
     flush,
   };
