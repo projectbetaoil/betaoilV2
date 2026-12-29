@@ -1,5 +1,6 @@
 ---
-// ควรรู้ก่อนรับประทาน: วิธีรับประทาน · การเก็บรักษา · ข้อควรระวัง · เลข อย. และมาตรฐาน
+// ควรรู้ก่อนรับประทาน: วิธีรับประทาน · การเก็บรักษา · ข้อควรระวัง · ฮาลาลและมาตรฐานโรงงาน (เลข อย. อยู่ที่ DealerTrust ที่เดียว ไม่บอกซ้ำ)
+// ⚠ คำเตือนบังคับตามประกาศ อย. ของหน้าแรกอยู่ที่ส่วนนี้ที่เดียว ห้ามเอาออก
 // พื้นครีมชุดเดียวกับหน้าเว็บ วางต่อจากวงล้อ 9 สารสกัด · ภาพกล่องกับรายการส่วนประกอบเอาออก 27 ธ.ค. 2569 (รายการเต็มอยู่ที่ /ingredients/ และหน้าสินค้า)
 // หน้าตากล่องกระจกใสบนแสงสีทองมาจากดีไซน์ของลูกค้า 28 ธ.ค. 2569 (ต้นแบบใช้ฟอนต์ DB Helvethaica X ซึ่งต้องซื้อสิทธิ์เว็บก่อน จึงใช้ฟอนต์ของเว็บแทน ดู docs/DESIGN-HANDOFF.md)
 // ข้อมูลดึงจาก src/data/site.ts (ตามฉลาก) ไม่ต้องแก้ที่ไฟล์นี้
@@ -57,11 +58,6 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
 
     <div class="lb-card lb-certs">
       <dl>
-        <div class="lb-fda">
-          <dt>{t('เลข อย.', 'Thai FDA no.')}</dt>
-          {/* กรอบเลขสารบบแบบเดียวกับบนกล่อง */}
-          <dd><svg viewBox="-12 -14 1700 242" role="img" aria-label={product.fdaNumber}><path d="M0 0H270M150 0V206M25 56H106M150 56H224M25 56L158 212L324 0H1660L1490 212H158" /><text x="905" y="152" text-anchor="middle">{product.fdaNumber}</text></svg></dd>
-        </div>
         <div class="lb-halal">
           <img src="/images/design/certs/halal.webp" width="478" height="279" alt="" loading="lazy" decoding="async" />
           <dt>{halal.name}</dt>
@@ -132,24 +128,22 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
   .lb-care li + li { border-top: 1px solid rgb(138 100 20 / .2); }
   .lb-care li small { display: block; font-size: 16px; color: #6d5528; }
 
-  /* ใบรับรอง: เลข อย. ในกรอบ · โลโก้ฮาลาลคู่กับเลข · โลโก้มาตรฐานของโรงงาน */
+  /* ใบรับรอง: โลโก้ฮาลาลคู่กับเลข · โลโก้มาตรฐานของโรงงาน */
   .lb-certs { margin-top: 24px; color: #3a2a10; }
   .lb-certs dl, .lb-certs dd { margin: 0; }
   .lb-certs dt, .lb .lb-plant h3 { font-size: 18px; font-weight: 500; line-height: 1.4; color: #6d5528; }
-  .lb-fda svg { display: block; width: 100%; max-width: 420px; height: auto; margin-top: 8px; fill: none; stroke: #241a0a; stroke-width: 17; }
-  .lb-fda text { fill: #241a0a; stroke: none; font-size: 132px; font-weight: 700; }
   .lb-halal { display: grid; grid-template-columns: clamp(76px, 24vw, 112px) 1fr; column-gap: 14px; align-content: center; }
   .lb-halal img { grid-row: 1 / 3; align-self: center; width: 100%; height: auto; }
   .lb-halal dt { align-self: end; }
   .lb-halal dd { font-size: clamp(16px, 5vw, 22px); font-weight: 700; line-height: 1.35; }
   .lb-no { display: inline-block; white-space: nowrap; }
-  .lb-halal, .lb-plant { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgb(138 100 20 / .2); }
+  .lb-plant { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgb(138 100 20 / .2); }
   .lb .lb-plant ul { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
   .lb-plant img { display: block; width: auto; height: min(96px, 24vw); }
   .lb-more a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin-top: 12px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .85); border-radius: 99px; background: linear-gradient(150deg, rgb(255 255 255 / .7), rgb(255 255 255 / .4)); box-shadow: inset 0 1px 0 #fff, 0 14px 32px -18px rgb(122 85 23 / .4); font-size: 18px; font-weight: 700; color: #76540f; text-decoration: none; }
   @media (hover: hover) { .lb-more a:hover { background: rgb(255 255 255 / .85); } }
 
-  /* แท็บเล็ตและคอม: วิธีรับประทานคู่กับการเก็บรักษา → ข้อควรระวัง (ใครไม่ควรทานทางซ้าย ข้ออื่นทางขวา) → เลข อย. และมาตรฐาน */
+  /* แท็บเล็ตและคอม: วิธีรับประทานคู่กับการเก็บรักษา → ข้อควรระวัง (ใครไม่ควรทานทางซ้าย ข้ออื่นทางขวา) → ฮาลาลและมาตรฐาน */
   @media (min-width: 720px) {
     .lb-in { --pad: 28px; max-width: 1160px; }
     .lb-use { grid-template-columns: 5fr 7fr; gap: 16px; }
@@ -162,9 +156,9 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
     .lb-stop { padding: var(--pad); border-radius: 28px; }
     .lb-stop strong { font-size: clamp(20px, 2vw, 25px); }
     .lb .lb-care ul { margin: 0; padding: 6px var(--pad); }
-    /* ใบรับรอง: เลขทั้งสองทางซ้าย โลโก้โรงงานทางขวา */
+    /* ใบรับรอง: ฮาลาลทางซ้าย โลโก้โรงงานทางขวา */
     .lb-certs { display: grid; grid-template-columns: 5fr 7fr; margin-top: 16px; }
-    .lb-certs dl { padding-right: var(--pad); }
+    .lb-certs dl { display: grid; align-content: center; padding-right: var(--pad); }
     .lb-plant { display: flex; flex-direction: column; margin: 0; padding: 0 0 0 var(--pad); border-top: 0; border-left: 1px solid rgb(138 100 20 / .2); }
     .lb .lb-plant ul { flex: 1; align-items: center; justify-content: space-around; }
     .lb-plant img { height: clamp(96px, 12vw, 150px); }

@@ -1,24 +1,21 @@
 ---
-// ส่วนท้ายหน้าแรก: คำถามที่พบบ่อย 4 ข้อแรก (แก้คำถาม/คำตอบที่ src/data/faq.ts)
-import Disclaimer from '@/components/ui/Disclaimer.astro';
+// ส่วนท้ายหน้าแรก: คำถามที่พบบ่อย เลือกเฉพาะข้อที่ส่วนอื่นของหน้ายังไม่ได้ตอบ (ส่วนผสม ราคา โรงงาน มีบอกในหน้าแล้ว) · แก้คำถาม/คำตอบที่ src/data/faq.ts
+// คำเตือนผลิตภัณฑ์ของหน้าแรกอยู่ที่ ProductFacts
 import ChatAsk from '@/components/ui/ChatAsk.astro';
 import FaqAnswer from '@/components/ui/FaqAnswer.astro';
+import { faq as faqTh } from '@/data/faq';
 import { faqFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
 const { faq } = faqFor(lang);
-
-interface Props {
-  limit?: number; // จำนวนคำถามที่แสดง
-}
-const { limit = 4 } = Astro.props;
+// เลือกจากฉบับไทย แล้วหยิบข้อเดียวกัน (ตำแหน่งเดียวกัน) จากภาษาที่แสดง
+const qs = ['คืออะไร', 'ร่วมกับยา', 'ต้องสมัคร', 'เก็บเงินปลายทาง'].map((k) => faqTh.findIndex((f) => f.q.includes(k))).filter((i) => i >= 0).map((i) => faq[i]);
 ---
 <section class="faq" id="faq">
   <h2>{t('คำถามที่พบบ่อย', 'Frequently asked questions')}</h2>
-  {faq.slice(0, limit).map((f) => <details><summary>{f.q}</summary><FaqAnswer item={f} /></details>)}
+  {qs.map((f) => <details><summary>{f.q}</summary><FaqAnswer item={f} /></details>)}
   <p><a href="/faq/">{t('ดูคำถามทั้งหมด', 'See all questions')}</a></p>
   <ChatAsk where="home_faq" />
-  <Disclaimer />
 </section>
 <style>
   .faq { max-width: 820px; margin-inline: auto; padding: 8px 16px 24px; }
