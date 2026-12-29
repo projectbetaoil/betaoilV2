@@ -196,6 +196,18 @@ body:has(header.site:is(.menu-open, .jn-open)) .buybar.auto.on { transform: tran
   header.site nav { gap: 4px 28px; font-size: 18px; }
 }
 /* แท็บเล็ตแนวตั้ง: มีทั้งปุ่มคำสั่งซื้อและปุ่มหัวใจ หัวเว็บไม่พอที่ เหลือไอคอนคำสั่งซื้อและย่อคำบนปุ่มตรวจตัวแทน */
+/* มีปุ่มเลือกดู/กลับไปเลือก (หน้าแรก) หรือปุ่มกลับ พร้อมหัวใจและคำสั่งซื้อ หัวเว็บจะล้น: บัญชี คำสั่งซื้อ (และตะกร้าบนแท็บเล็ตแคบ) เหลือไอคอน */
+@media (min-width: 720px) and (max-width: 959px) {
+  .page-home .hbtn:is(.acct, .ord) .lbl, .top:has(.hback:not([hidden])) .hbtn.acct .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (min-width: 720px) and (max-width: 859px) {
+  .page-home .hbtn.cart .lbl, .top:has(.hback:not([hidden])) .hbtn.cart .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* มือถือ: มีปุ่มกลับแล้วที่ไม่พอ รายการที่ชอบเข้าจากเมนู ☰ */
+@media (max-width: 430px) { .top:has(.hback:not([hidden])) .hbtn.fav { display: none; } }
+/* จอแคบมากที่ยังไม่พอ: ปุ่มเมนูเหลือ ☰ (ชื่อปุ่มยังอยู่ใน aria-label) */
+@media (max-width: 374px) { .top:has(.jn-btn, .hback:not([hidden])):has(.hbtn.ord:not([hidden])) .hbtn.menu .mlbl { display: none; } }
+@media (max-width: 400px) { :lang(en) .page-home .hbtn.menu .mlbl { display: none; } }
 @media (min-width: 720px) and (max-width: 859px) {
   .hbtn.ord .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hbtn .long { display: none; }
