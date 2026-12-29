@@ -20,11 +20,11 @@ before(async () => {
     const file = join(DIST, path.endsWith('/') ? `${path}index.html` : path);
     try {
       let body = await readFile(file);
-      // เว็บจริงยังเป็น canned: เปลี่ยนค่าในหน้าเพื่อทดสอบโหมดอื่น
+      // เว็บจริงเป็น trial: เปลี่ยนค่าในหน้าเพื่อทดสอบโหมดอื่น
       if (file.endsWith('.html')) {
         const html = body.toString();
-        if (html.includes('chat-cfg')) assert.ok(html.includes('"brain":"canned"'), 'เว็บจริงต้องเป็น canned');
-        body = html.replace('"brain":"canned"', `"brain":"${/brain=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? 'canned'}"`);
+        if (html.includes('chat-cfg')) assert.ok(html.includes('"brain":"trial"'), 'เว็บจริงต้องเป็น trial');
+        body = html.replace('"brain":"trial"', `"brain":"${/brain=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? 'trial'}"`);
       }
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body);
     } catch { res.writeHead(404); res.end(); }
@@ -94,6 +94,22 @@ for (const [name, mode, code] of [['canned แม้มีรหัส', 'canned
     assert.equal(await page.isVisible('[data-copy-id]'), false);
     assert.deepEqual([net.asks, net.shown, net.other.filter((u) => u.includes('/functions/'))], [[], [], []]);
   });
+
+test('ไม่มีลิงก์ทดลอง: ทุกคำตอบเหมือนโหมด canned ทุกตัวอักษร และไม่มีคำขอออกนอกเว็บ', async (t) => {
+  const asks = [Q, 'สั่งซื้อยังไง', 'ส่งกี่วันถึง', 'กินยาความดันอยู่ กินได้ไหม', 'เจ็บหน้าอก หายใจไม่ออก', 'อยากคุยกับคน', 'พรุ่งนี้ฝนตกไหม'];
+  const talk = async (mode) => {
+    const { page, net } = await open(t, { mode, code: '' });
+    for (const [i, q] of asks.entries()) {
+      await ask(page, q);
+      await page.clock.runFor(1000);
+      await until(async () => await page.locator('.cp-say').count() > i && (await text(page)).includes(q), q);
+    }
+    assert.deepEqual([net.asks, net.shown, net.other], [[], [], []], mode);
+    assert.equal(await page.isVisible('.cp-ai'), false);
+    return page.innerHTML('.cp-log');
+  };
+  assert.equal(await talk('trial'), await talk('canned'));
+});
 
 test('ลิงก์ทดลอง: รหัสหายจากที่อยู่ก่อนสคริปต์อื่น และส่งไปกับคำถาม', async (t) => {
   const html = await readFile(join(DIST, 'index.html'), 'utf8');
