@@ -1,7 +1,7 @@
 ---
 // จุดเข้าแชตลอยมุมขวาล่าง (ตั้งค่าที่ src/data/site.ts → chat · ตัวเปิดแชตอยู่ที่ src/lib/chat.ts)
 // ตอนเปิดหน้าไม่โหลดแชต (ไม่กระทบคะแนนความเร็ว) โหลดหลังหน้านิ่งแล้ว หรือตอนกดครั้งแรก
-// 1) ปุ่มสี่เหลี่ยมมนสีดำ: ไอคอน + คำว่า "ปรึกษาผู้เชี่ยวชาญ" 2 บรรทัด · เลื่อนลงอ่านแล้วหลบ หยุดเลื่อนหรือเลื่อนขึ้นกลับมา
+// 1) ปุ่มเม็ดยาสีดำ: ไอคอน + คำว่า "ปรึกษาผู้เชี่ยวชาญ" 2 บรรทัด · เลื่อนลงอ่านแล้วหลบ หยุดเลื่อนหรือเลื่อนขึ้นกลับมา
 // 2) การ์ดทักทาย (ปิดอยู่: chat.greetAfter = 0 ไม่ให้เด้งกวนผู้สูงอายุ): เด้งครั้งเดียวต่อการเข้าเว็บ หุบเองใน 6 วินาที (หรือเมื่อเลื่อนต่อ) แล้วเหลือจุดแดงบนปุ่ม
 // ตอนแถบซื้อล่างจอโผล่ ปุ่มลอยหลบไป (ปุ่มซ้ายของแถบซื้อเป็นจุดเข้าแชตแทน) จะได้มีจุดแชตจุดเดียวเสมอ
 import Icon from '@/components/ui/Icon.astro';
@@ -118,9 +118,15 @@ const greet = bot ? chat.greet : chat.greetLine;
 <style>
   .chat-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 21; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; transition: opacity .2s ease, transform .25s ease, visibility 0s linear 0s; }
 
-  /* ปุ่ม: ไอคอนบน คำว่า "ปรึกษาผู้เชี่ยวชาญ" 2 บรรทัด ล่าง เห็นข้อความตลอด (ผู้สูงอายุไม่ต้องเดาไอคอน) แต่แคบกว่าปุ่มยาว · ขนาดเดียวกันทุกจอ */
-  .chat-btn { pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 64px; height: 76px; padding: 0 10px; border: 0; border-radius: 18px; background: #1d1d1d; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgb(29 29 29 / .24); cursor: pointer; text-decoration: none; transition: opacity .2s ease, transform .2s ease; }
-  .chat-btn .lbl { display: grid; line-height: 1.25; text-align: center; }
+  /* ปุ่ม: ไอคอนซ้าย ข้อความขวา เห็นข้อความตลอด (ผู้สูงอายุไม่ต้องเดาไอคอน)
+     มือถือ: 2 บรรทัดชิดซ้าย เตี้ยและแคบ ไม่บังเนื้อหา · แท็บเล็ตและคอม (720px ขึ้นไป): บรรทัดเดียว */
+  .chat-btn { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 56px; height: 60px; padding: 0 18px 0 16px; border: 0; border-radius: 30px; background: #1d1d1d; color: #fff; font: inherit; font-size: 16px; line-height: 1.4; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgb(29 29 29 / .24); cursor: pointer; text-decoration: none; transition: opacity .2s ease, transform .2s ease; }
+  .chat-btn .lbl { display: grid; line-height: 1.3; text-align: left; }
+  @media (min-width: 720px) {
+    .chat-btn { height: 56px; padding: 0 24px 0 20px; font-size: 18px; }
+    .chat-btn .lbl { display: flex; line-height: 1.5; }
+  }
+  @media (max-width: 359px) { .chat-btn { gap: 6px; padding: 0 12px 0 10px; } }
   .chat-btn:hover { background: #3a352c; }
   .chat-btn:active { transform: scale(.96); }
   .chat-btn .ava { width: auto; height: auto; background: none; color: #e3c88e; }
@@ -136,7 +142,7 @@ const greet = bot ? chat.greet : chat.greetLine;
   /* จุดแดง "มีข้อความ" (ใช้ร่วมกับปุ่มบนแถบซื้อ) */
   :global([data-chat-anchor].unread) { position: relative; }
   :global([data-chat-anchor].unread)::after { content: ''; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px #fff; }
-  .chat-btn.unread::after { top: 6px; right: 10px; }
+  .chat-btn.unread::after { top: -2px; right: 8px; }
 
   /* การ์ดทักทาย */
   .chat-card { pointer-events: auto; position: relative; width: min(330px, calc(100vw - 32px)); padding: 14px 14px 12px; border-radius: 20px 20px 6px 20px; background: #fff; color: var(--color-ink); box-shadow: 0 12px 40px rgb(29 29 29 / .18), 0 0 0 1px rgb(29 29 29 / .06); opacity: 0; transform: translateY(10px) scale(.98); transform-origin: bottom right; transition: opacity .25s ease, transform .25s ease; }
