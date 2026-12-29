@@ -23,7 +23,7 @@ const box = ([l, t, r, b]: number[]) => `left:${x(l)};top:${y(t)};width:${x(r - 
 const src = (n: string) => `/images/design/journey/kay-${n}`;
 ---
 <div class="art" style={`aspect-ratio:${W}/${H}`}>
-    <h2 id="jp-h" style={box([280, 120, 2000, 430])}>{en ? <>Where would you like to <b>start?</b></> : <picture><source type="image/avif" srcset={`${src('head')}.avif`} /><img src={`${src('head')}.webp`} alt="อยากดูเรื่องไหนก่อน?" width="1376" height="248" loading="lazy" decoding="async" /></picture>}</h2>
+    <h2 style={box([280, 120, 2000, 430])}>{en ? <>Where would you like to <b>start?</b></> : <picture><source type="image/avif" srcset={`${src('head')}.avif`} /><img src={`${src('head')}.webp`} alt="อยากดูเรื่องไหนก่อน?" width="1376" height="248" loading="lazy" decoding="async" /></picture>}</h2>
     <div class="line" style={box([1092, 616, 1100, 2888])}></div>
     {list.map((s, i) => (
       <>
