@@ -5,10 +5,13 @@ import Icon from '@/components/ui/Icon.astro';
 import { stops } from '@/data/journey';
 import { useLang } from '@/i18n';
 const { t, en } = useLang(Astro);
-const list = stops.filter((s) => !(en && s.th));
+const list = stops.filter((s) => !(en ? s.th : s.en));
 ---
 <button type="button" class="hbtn jn-btn" data-jn-btn aria-expanded="false" aria-controls="jn-panel" aria-label={t('เลือกส่วนที่อยากดูในหน้านี้', 'Choose a part of this page')}>
   <Icon name="route" size={18} /><span data-jn-now>{t('เลือกดู', 'Explore')}</span><Icon name="chevron-down" size={16} />
+</button>
+<button type="button" class="hbtn jn-back" data-jn-back aria-label={t('กลับไปเลือกเรื่องอื่น', 'Back to choose another topic')}>
+  <Icon name="undo-2" size={18} /><span>{t(<>กลับ<i>ไปเลือก</i></>, <>Back<i> to topics</i></>)}</span>
 </button>
 <div class="jn-panel" id="jn-panel" data-jn-panel role="navigation" aria-label={t('ส่วนต่างๆ ของหน้านี้', 'Parts of this page')}>
   <ol>
@@ -25,6 +28,12 @@ const list = stops.filter((s) => !(en && s.th));
   .jn-btn :global(svg) { flex: none; color: var(--color-oil); }
   .jn-btn :global(svg:last-child) { transition: rotate .2s; }
   :global(.jn-open) .jn-btn :global(svg:last-child) { rotate: 180deg; }
+  /* ปุ่มกลับมาแทนปุ่มเลือกดูในที่เดิม สีเข้มให้เห็นชัดว่าเพิ่งเปลี่ยน */
+  .jn-back { display: none; border: 0; background: var(--color-ink); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .jn-back i { font-style: normal; }
+  .jn-back :global(svg) { flex: none; color: #f3cf7a; }
+  :global(.jn-away) .jn-back { display: inline-flex; }
+  :global(.jn-away) .jn-btn { display: none; }
   .jn-panel { position: absolute; top: 100%; right: max(20px, calc((100vw - 1240px) / 2 + 20px)); width: 320px; max-height: calc(100svh - var(--hdr, 115px) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 10px 20px 12px; background: #fff; border-radius: 0 0 18px 18px; box-shadow: 0 16px 32px rgb(60 40 10 / .16); display: none; }
   :global(.jn-open) .jn-panel { display: block; }
   ol { list-style: none; margin: 0; padding: 0; }
@@ -40,10 +49,12 @@ const list = stops.filter((s) => !(en && s.th));
   a[aria-current]::before { left: 0; width: 21px; height: 21px; border-color: #fff; background: #d99a1c; box-shadow: 0 0 0 2px #d99a1c; }
   a:focus-visible { outline: 3px solid var(--color-ink); outline-offset: -3px; border-radius: 10px; }
   @media (max-width: 719px) {
+    .jn-back { min-height: 40px; padding: 0 13px; border-radius: 99px; }
+    :global(.top:has([data-orders-link]:not([hidden]))) .jn-back i { display: none; }
     .jn-btn { min-height: 40px; padding: 0 10px; border-radius: 99px; gap: 5px; }
     .jn-panel { left: 0; right: 0; width: auto; padding: 8px var(--space-page) 12px; border-radius: 0; max-height: calc(100svh - 56px); }
   }
-  @media (max-width: 374px) { .jn-btn { padding: 0 8px; } .jn-btn :global(svg:last-child) { display: none; } }
+  @media (max-width: 374px) { .jn-back i { display: none; } .jn-btn { padding: 0 8px; } .jn-btn :global(svg:last-child) { display: none; } }
   :global(.jn-veil) { position: fixed; inset: 0; z-index: 9; background: var(--cv, #faf6ea); pointer-events: none; }
   :global(main > :focus:not(:focus-visible)) { outline: none; }
 </style>
