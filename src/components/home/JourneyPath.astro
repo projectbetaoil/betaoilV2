@@ -1,6 +1,6 @@
 ---
 // "อยากดูเรื่องไหนก่อน?" ใต้ฉากเปิด: การ์ด 6 เรื่อง (JourneyCards) กดแล้วไปที่ส่วนนั้น (ตัวพาไป: src/lib/journey.ts ผ่าน JourneyMenu)
-// มือถือ 2 ใบต่อแถว · คอมแถวเดียว 6 ใบ
+// มือถือ 3 ใบต่อแถว · คอมแถวเดียว 6 ใบ
 import JourneyCards from './JourneyCards.astro';
 import { useLang } from '@/i18n';
 const { t } = useLang(Astro);
@@ -16,10 +16,7 @@ const { t } = useLang(Astro);
   .jp :global(ol) { margin-inline: auto; padding-inline: 14px; max-width: 560px; }
   @media (min-width: 720px) {
     .jp { padding: 40px 0 52px; }
-    .jp :global(ol) { max-width: 760px; grid-template-columns: repeat(3, 1fr); gap: 34px 36px; }
+    .jp :global(ol) { max-width: 680px; gap: 16px; }
   }
-  @media (min-width: 1080px) {
-    h2 { margin-bottom: 38px; }
-    .jp :global(ol) { max-width: 1330px; padding-inline: 28px; grid-template-columns: repeat(6, 1fr); gap: 34px; }
-  }
+  @media (min-width: 1080px) { .jp :global(ol) { max-width: 1240px; padding-inline: 28px; grid-template-columns: repeat(6, 1fr); gap: 18px; } }
 </style>

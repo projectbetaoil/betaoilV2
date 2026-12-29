@@ -31,13 +31,13 @@ const { t } = useLang(Astro);
   .jn-back :global(svg) { flex: none; color: #f3cf7a; }
   :global(.jn-away) .jn-back { display: inline-flex; }
   :global(.jn-away) .jn-btn { display: none; }
-  .jn-panel { position: absolute; top: 100%; right: max(20px, calc((100vw - 1240px) / 2 + 20px)); width: 440px; max-height: calc(100svh - var(--hdr, 115px) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 24px 20px 30px; background: var(--cv, #faf6ea); text-align: center; border-radius: 0 0 18px 18px; box-shadow: 0 16px 32px rgb(60 40 10 / .16); display: none; }
+  .jn-panel { position: absolute; top: 100%; right: max(20px, calc((100vw - 1240px) / 2 + 20px)); width: 440px; max-height: calc(100svh - var(--hdr, 115px) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; background: var(--cv, #faf6ea); text-align: center; border-radius: 0 0 18px 18px; box-shadow: 0 16px 32px rgb(60 40 10 / .16); display: none; }
   :global(.jn-open) .jn-panel { display: block; }
   @media (max-width: 719px) {
     .jn-back { min-height: 40px; padding: 0 13px; border-radius: 99px; }
     :global(.top:has([data-orders-link]:not([hidden]))) .jn-back i { display: none; }
     .jn-btn { min-height: 40px; padding: 0 10px; border-radius: 99px; gap: 5px; }
-    .jn-panel { left: 0; right: 0; width: auto; padding: 22px 14px 28px; border-radius: 0; max-height: calc(100svh - 56px); }
+    .jn-panel { left: 0; right: 0; width: auto; padding: 14px 14px 18px; border-radius: 0; max-height: calc(100svh - 56px); }
   }
   @media (max-width: 374px) { .jn-back i { display: none; } .jn-btn { padding: 0 8px; } .jn-btn :global(svg:last-child) { display: none; } }
   :global(.jn-veil) { position: fixed; inset: 0; z-index: 9; background: var(--cv, #faf6ea); pointer-events: none; }
