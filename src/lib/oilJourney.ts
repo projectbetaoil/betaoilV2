@@ -1,4 +1,4 @@
-// ตัวเล่นฉาก "วิธีทาน → ลำคอ → น้ำมัน → หลอดเลือด" (ใช้ใน OilJourney.astro)
+// ตัวเล่นฉาก "วิธีทาน → น้ำมัน → หลอดเลือด" (ใช้ใน OilJourney.astro)
 // ทุกเฟรมวาดไว้ล่วงหน้าด้วย scripts/journey/bake.mjs ที่นี่แค่เลือกเฟรมตามตำแหน่งเลื่อนแล้ววาดลงจอ
 //   (เดิมคำนวณทุกพิกเซลด้วย JS ขณะเลื่อน เฟรมละ 50-190 ms บนคอม จึงกระตุก)
 // ช่วงแรกเป็นภาพพี่บินเต็มจอ: ตัวพี่บิน เม็ด และกล่อง ย่อขยายเท่ากันทั้งภาพเสมอ
@@ -12,18 +12,16 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const CREAM = '#fff9ed';
 
 // ⚠ ต้องตรงกับ SETS ใน scripts/journey/bake.mjs
-const HANDS = 21, FILM_A = 80, FILM_B = 72, BLOOD = 104;
-const FILM = FILM_A + FILM_B;
-const FILM_W = 880, FILM_H = 720; // ภาพช่วงลำคอ: ส่วนซ้ายของเฟรม 1280×720 ที่เหลือเป็นพื้นครีม
-/** เวลาในฉาก (t) → ลำดับเฟรม นับ film ต่อด้วย blood */
-const frameAt = (t: number) => t < 7 ? ((t - 2.6) / 4.4) * (FILM_A - 1)
-  : t < 11.1 ? FILM_A - 1 + ((t - 7) / 4.1) * FILM_B
-  : FILM + ((min(t, 20) - 11.1) / 8.9) * (BLOOD - 1);
+const HANDS = 21, FILM = 92, BLOOD = 104;
+const FILM_W = 880, FILM_H = 720; // ภาพช่วงน้ำมัน: ส่วนซ้ายของเฟรม 1280×720 ที่เหลือเป็นพื้นครีม
+/** เวลาในฉากน้ำมัน (o) → ลำดับเฟรม นับ film ต่อด้วย blood */
+const frameAt = (o: number) => o < 11.1 ? ((max(5.5, o) - 5.5) / 5.6) * (FILM - 1) : FILM + ((min(o, 20) - 11.1) / 8.9) * (BLOOD - 1);
+// ฉาก "ไหลผ่านลำคอ" ถูกตัดออก (เจ้าของงานสั่ง 29 ธ.ค. 2569) เวลาของฉากน้ำมันจึงข้ามไปข้างหน้าเท่านี้: ภาพพี่บินจางแล้วเจอเม็ดในฉากน้ำมันเลย
+const CUT = 3;
 
-// ระยะเลื่อน (หน่วย svh) → จังหวะในฉาก (track 0-21.6) · อยากให้ช่วงไหนสั้นหรือยาว แก้ตัวเลขแรกของแต่ละคู่
-//   29 ธ.ค. 2569 เจ้าของงานขอให้ช่วงเม็ดลงคอสั้นกระชับ: ลำคอ 184 → 85, น้ำมัน 228 → 130, หลอดเลือด 300 → 185
-//   ช่วงพี่บินกับข้อความ "พิสูจน์ผลลัพธ์" คงความยาวเดิม จะได้อ่านทัน
-const KEYS: [number, number][] = [[0, 0], [160, 4.08], [245, 8.6], [375, 14.2], [560, 21.6]];
+// ระยะเลื่อน (หน่วย svh) → จังหวะในฉาก (track) · อยากให้ช่วงไหนสั้นหรือยาว แก้ตัวเลขแรกของแต่ละคู่
+//   0-160 พี่บินและ "พิสูจน์ผลลัพธ์" (คงความยาวไว้ จะได้อ่านทัน) · 160-325 น้ำมัน · 325-510 หลอดเลือด
+const KEYS: [number, number][] = [[0, 0], [160, 4.08], [325, 11.2], [510, 18.6]];
 export const LENGTH = KEYS[KEYS.length - 1]![0];
 const slopes = (() => { // เส้นโค้งไม่ย้อนกลับ (Fritsch-Carlson) ความเร็วจึงเปลี่ยนนุ่มๆ ตรงรอยต่อ
   const d = KEYS.slice(1).map(([x, y], i) => (y - KEYS[i]![1]) / (x - KEYS[i]![0]));
@@ -158,7 +156,7 @@ export function mountOilJourney(section: HTMLElement) {
   const q = <T extends HTMLElement>(k: string) => section.querySelector<T>(k)!;
   const pin = q('.journey-pin'), view = q('[data-oil-view]'), stage = q<HTMLCanvasElement>('.oj-stage'), heroCv = q<HTMLCanvasElement>('.oj-hero');
   const ctx = stage.getContext('2d', { alpha: false })!, hctx = heroCv.getContext('2d')!;
-  const first = q('.oj-first'), proof = q('.oj-proof'), second = q('.oj-second'), third = q('.oj-third'), blood = q('.oj-blood'), hint = q('.oj-hint'), meter = q('.oj-meter');
+  const first = q('.oj-first'), proof = q('.oj-proof'), third = q('.oj-third'), blood = q('.oj-blood'), hint = q('.oj-hint'), meter = q('.oj-meter');
   const buttons = [...section.querySelectorAll<HTMLButtonElement>('.oj-nav button')];
   const tallMq = matchMedia('(max-aspect-ratio: 1/1)'), shortMq = matchMedia('(max-aspect-ratio: 1/1) and (max-height: 700px)');
   const hands: ImageBitmap[] = [];
@@ -205,9 +203,9 @@ export function mountOilJourney(section: HTMLElement) {
   function draw() {
     raf = 0;
     const p = cl((headerH() - section.getBoundingClientRect().top) / max(1, section.offsetHeight - pin.offsetHeight));
-    const track = trackAt(p), t = track - 1.6 * S(1.43, 3.94, track);
-    // 1) พี่บินทานแคปซูล: กล้องค่อยๆ เข้าหาปาก แล้วจางเข้าลำคอ
-    const out = S(2.58, 3.04, t);
+    const track = trackAt(p), t = track - 1.6 * S(1.43, 3.94, track), o = t + CUT; // t = ช่วงพี่บิน · o = ช่วงน้ำมันและหลอดเลือด
+    // 1) พี่บินทานแคปซูล: กล้องค่อยๆ เข้าหาปาก แล้วจางเข้าฉากน้ำมัน
+    const out = S(2.5, 2.78, t), into = S(2.74, 3.02, t); // จางหมดก่อนแล้วฉากน้ำมันค่อยขึ้น ไม่ซ้อนบนใบหน้า
     heroCv.style.opacity = String(1 - out);
     heroCv.style.visibility = out >= 1 ? 'hidden' : 'visible';
     if (hero && out < 1) {
@@ -217,21 +215,21 @@ export function mountOilJourney(section: HTMLElement) {
         hctx.drawImage(hands[n]!, HAND[0] * k, (hero.y + HAND[1] * hero.s) * hero.r, HAND[2] * k, HAND[3] * k);
         handShown = n;
       }
-      const z = (v: number) => .97 + .22 * S(-.8, 3.8, v) + .61 * S(1.94, 3.9, v), e = cl((z(t) - z(0)) / (z(3.04) - z(0)));
-      // ปลายทางของปาก = จุดที่เม็ดโผล่ในลำคอ
+      const z = (v: number) => .97 + .22 * S(-.8, 3.8, v) + .61 * S(1.94, 3.9, v), e = cl((z(t) - z(0)) / (z(2.78) - z(0)));
+      // ปลายทางของปาก = จุดที่เม็ดโผล่ในฉากน้ำมัน
       const u = min(W / 1280, H / FILM_H), tx = tall ? W / 2 : W / 2 - 234 * u, ty = H * (tall ? .5 : .47);
       const Z = 1 + (max(1.5, min(2, tx / hero.mx)) - 1) * e;
       const x = min(0, max(W - W * Z, mix(hero.mx, tx, e) - hero.mx * Z)), y = min(0, max(H - H * Z, mix(hero.my, ty, e) - hero.my * Z));
       heroCv.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${Z.toFixed(4)})`;
     }
-    // 2) ลำคอ → น้ำมัน → หลอดเลือด
-    const f = frameAt(max(2.6, t));
+    // 2) น้ำมัน → หลอดเลือด
+    const f = frameAt(o);
     frames.seek(f);
     if (out > 0) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = 1; ctx.fillStyle = CREAM; ctx.fillRect(0, 0, W, H);
-      const turn = S(11.1, 11.36, t), vein = t >= 11.1 ? frames.get(f, FILM, FILM + BLOOD) : undefined;
-      if (turn < 1 || !vein) { const img = frames.get(f, 0, FILM); if (img) drawFilm(min(t, 11.36), img); }
+      const turn = S(11.1, 11.36, o), vein = o >= 11.1 ? frames.get(f, FILM, FILM + BLOOD) : undefined;
+      if (turn < 1 || !vein) { const img = frames.get(f, 0, FILM); if (img) { ctx.globalAlpha = into; drawFilm(min(o, 11.36), img); ctx.globalAlpha = 1; } }
       if (vein) {
         const [bw, bh] = tall ? [390, 630] : [1650, 600], k = max(W / bw!, H / bh!);
         ctx.globalAlpha = turn;
@@ -239,20 +237,19 @@ export function mountOilJourney(section: HTMLElement) {
       }
     }
     // 3) ข้อความ
-    const show = (el: HTMLElement, o: number) => { el.style.opacity = o.toFixed(3); el.style.transform = `translateY(${((1 - o) * 10).toFixed(1)}px)`; el.style.visibility = o > 0 ? 'visible' : 'hidden'; };
+    const show = (el: HTMLElement, a: number) => { el.style.opacity = a.toFixed(3); el.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`; el.style.visibility = a > 0 ? 'visible' : 'hidden'; };
     show(first, 1 - S(1.42, 1.96, track));
     show(proof, S(1.93, 2.35, track) * (1 - S(3.64, 4.08, track)));
     proof.style.setProperty('--line', S(2, 2.86, track).toFixed(3));
-    show(second, S(2.8, 3.31, t) * (1 - S(6.15, 6.65, t)));
-    show(third, S(6.66, 7.14, t) * (1 - S(10.12, 11.16, t)));
-    show(blood, S(14.85, 15.6, t));
+    show(third, S(5.85, 6.35, o) * (1 - S(10.12, 11.16, o)));
+    show(blood, S(14.85, 15.6, o));
     hint.style.opacity = (1 - S(0, .76, t)).toFixed(3);
-    const on = t < 2.7 ? 0 : t < 6.6 ? 1 : t < 12.6 ? 2 : 3;
+    const on = o < 5.75 ? 0 : o < 12.6 ? 1 : 2;
     buttons.forEach((b, i) => { const v = String(i === on); if (b.getAttribute('aria-current') !== v) b.setAttribute('aria-current', v); });
     meter.style.transform = `scaleX(${p.toFixed(4)})`;
   }
 
-  buttons.forEach((b, i) => { b.onclick = () => scrollTo({ top: scrollY + section.getBoundingClientRect().top - headerH() + progressFor([0, 6.53, 9.9, 14.24][i]!) * (section.offsetHeight - pin.offsetHeight), behavior: 'smooth' }); });
+  buttons.forEach((b, i) => { b.onclick = () => scrollTo({ top: scrollY + section.getBoundingClientRect().top - headerH() + progressFor([0, 6.9, 11.24][i]!) * (section.offsetHeight - pin.offsetHeight), behavior: 'smooth' }); });
   new IntersectionObserver((es) => {
     const now = es.some((e) => e.isIntersecting);
     if (now === near) return;
