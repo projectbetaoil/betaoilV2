@@ -20,11 +20,11 @@ before(async () => {
     const file = join(DIST, path.endsWith('/') ? `${path}index.html` : path);
     try {
       let body = await readFile(file);
-      // เว็บจริงยังเป็น canned: เปลี่ยนค่าในหน้าเพื่อทดสอบโหมดอื่น
+      // เว็บจริงเป็น nuch: เปลี่ยนค่าในหน้าเพื่อทดสอบโหมดอื่น
       if (file.endsWith('.html')) {
         const html = body.toString();
-        if (html.includes('chat-cfg')) assert.ok(html.includes('"brain":"canned"'), 'เว็บจริงต้องเป็น canned');
-        body = html.replace('"brain":"canned"', `"brain":"${/brain=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? 'canned'}"`);
+        if (html.includes('chat-cfg')) assert.ok(html.includes('"brain":"nuch"'), 'เว็บจริงต้องเป็น nuch');
+        body = html.replace('"brain":"nuch"', `"brain":"${/brain=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? 'nuch'}"`);
       }
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body);
     } catch { res.writeHead(404); res.end(); }
@@ -93,6 +93,49 @@ for (const [name, mode, code] of [['canned แม้มีรหัส', 'canned
     await until(async () => CANNED.test(await text(page)), 'คำตอบของเว็บ');
     assert.equal(await page.isVisible('[data-copy-id]'), false);
     assert.deepEqual([net.asks, net.shown, net.other.filter((u) => u.includes('/functions/'))], [[], [], []]);
+  });
+
+test('หน้านโยบายพูดตรงกับโหมดแชตที่เปิดอยู่ ทั้งไทยและอังกฤษ', async () => {
+  const brain = /"brain":"(\w+)"/.exec(await readFile(join(DIST, 'index.html'), 'utf8'))[1];
+  for (const [file, stays, trial, ai] of [
+    ['privacy/index.html', 'ข้อความที่พิมพ์อยู่ในเครื่องของคุณ', 'ลิงก์ทดลอง', 'Anthropic'],
+    ['en/privacy/index.html', 'What you type stays on your device', 'trial link', 'Anthropic'],
+  ]) {
+    const html = await readFile(join(DIST, file), 'utf8');
+    assert.deepEqual([stays, trial, ai].map((x) => html.includes(x)), [brain !== 'nuch', brain === 'trial', brain !== 'canned'], `${file} ${brain}`);
+  }
+});
+
+test('ไม่มีลิงก์ทดลอง: ทุกคำตอบเหมือนโหมด canned ทุกตัวอักษร และไม่มีคำขอออกนอกเว็บ', async (t) => {
+  const asks = [Q, 'สั่งซื้อยังไง', 'ส่งกี่วันถึง', 'กินยาความดันอยู่ กินได้ไหม', 'เจ็บหน้าอก หายใจไม่ออก', 'อยากคุยกับคน', 'พรุ่งนี้ฝนตกไหม'];
+  const talk = async (mode) => {
+    const { page, net } = await open(t, { mode, code: '' });
+    for (const [i, q] of asks.entries()) {
+      await ask(page, q);
+      await page.clock.runFor(1000);
+      await until(async () => await page.locator('.cp-say').count() > i && (await text(page)).includes(q), q);
+    }
+    assert.deepEqual([net.asks, net.shown, net.other], [[], [], []], mode);
+    assert.equal(await page.isVisible('.cp-ai'), false);
+    return page.innerHTML('.cp-log');
+  };
+  assert.equal(await talk('trial'), await talk('canned'));
+});
+
+for (const [name, size] of [['390', PHONE], ['1440', DESK]])
+  test(`เปิดให้ทุกคน: ไม่มีลิงก์ก็ได้ AI ตอบ และเห็นว่าใช้ AI ก่อนพิมพ์ (${name})`, async (t) => {
+    const { page, net } = await open(t, { mode: 'nuch', code: '', size, answer: (b) => (b.text === Q ? no('off') : say('แนะนำตัวนี้ค่ะ', single('beta-oil', 4))) });
+    assert.match(await notice(page), /ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้/);
+    assert.doesNotMatch(await text(page), /ไม่ถูกส่งไปที่ร้าน/);
+    await ask(page, 'ขอลองก่อน');
+    await page.waitForSelector('.cp-card');
+    assert.equal(net.asks[0].trial, undefined);
+    await page.waitForTimeout(500);
+    await shot(page, `live-${name}`);
+    await until(() => net.shown.length === 1, 'shown');
+    await ask(page, Q); // ร้านกดปิด: ได้คำตอบของเว็บ ไม่พูดถึงลิงก์ทดลอง
+    await until(async () => CANNED.test(await text(page)), 'คำตอบของเว็บ');
+    assert.doesNotMatch(await text(page), /ลิงก์ทดลอง/);
   });
 
 test('ลิงก์ทดลอง: รหัสหายจากที่อยู่ก่อนสคริปต์อื่น และส่งไปกับคำถาม', async (t) => {

@@ -206,10 +206,9 @@ export const chat = {
   // ใครตอบในแชต (mode 'web'):
   // 'canned' = คำตอบจากข้อมูลบนเว็บ (src/lib/chat-answers.ts) ไม่ส่งข้อความออกจากเครื่องลูกค้า
   // 'trial'  = คนที่เปิดลิงก์ทดลอง /#nuch=<รหัส> ได้ AI ตอบ (src/lib/chat-nuch.ts) คนอื่นเหมือน 'canned'
-  // 'nuch'   = AI ตอบทุกคน · ⚠ ต้องแก้ /privacy/ ให้ตรงก่อน
-  brain: 'canned' as 'canned' | 'trial' | 'nuch',
-  // ปิดถาวร: เนื้อหาแชตไม่ถูกส่งเข้ากลุ่มแชตของทีมงานแล้ว ไม่มีโค้ดส่ง ค่านี้เหลือไว้ให้ /privacy/ เลือกข้อความ ห้ามเปลี่ยนเป็น true
-  notify: false,
+  // 'nuch'   = AI ตอบทุกคน
+  // หน้า /privacy/ เปลี่ยนข้อความตามค่านี้เอง · เปลี่ยนค่านี้ต้องเปลี่ยน shop.pdpaVersion ด้วย
+  brain: 'nuch' as 'canned' | 'trial' | 'nuch',
   // ปุ่มถ่ายรูป อัดเสียง แนบไฟล์ในหน้าแชต: ปิดไว้จนกว่าจะมีผู้รับจริง (deliver ใน src/lib/chat-media.ts)
   // ลองดูในเครื่อง: PUBLIC_CHAT_MEDIA=1 npm run dev
   // ก่อนเปิดจริงต้องแก้ microphone=() เป็น microphone=(self) ใน vercel.json และ public/_headers ด้วย ไม่อย่างนั้นอัดเสียงไม่ได้
@@ -261,7 +260,7 @@ export const shop = {
   freeShippingMin: null as number | null,
   codFee: 0,
   // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)
-  pdpaVersion: '2026-12-29.2',
+  pdpaVersion: '2026-12-29.7',
   maxQty: 20,
   // ยกเลิก/คืนเงิน (หน้า /orders/): ระยะเวลาโอนคืนที่บอกลูกค้า TODO: ร้านยืนยันระยะเวลาจริง
   // วันที่ขอคืนได้หลังได้รับสินค้า ตั้งใน Supabase > shop_settings.refund_days (ค่าเริ่มต้น 7 วัน)
