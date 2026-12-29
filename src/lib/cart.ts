@@ -3,7 +3,8 @@
 import { findSku, type CatalogProduct, type Variant } from '@/data/catalog';
 import { shop } from '@/data/site';
 
-export type Line = { sku: string; qty: number };
+/** round = เลขรอบสั่งซื้อที่แถวนี้ถูกส่งไป (checkout.ts ใส่ตอนกดยืนยัน) · ลบแล้วเพิ่มใหม่ = แถวใหม่ ไม่มีเลขนี้ */
+export type Line = { sku: string; qty: number; round?: string };
 export type Row = Line & { product: CatalogProduct; variant: Variant; lineTotal: number | null };
 
 const KEY = 'betaoil-cart-v2';
@@ -19,14 +20,17 @@ const read = (): Line[] => {
     const out: Line[] = [];
     for (const l of raw) {
       if (!l || typeof l.sku !== 'string' || !findSku(l.sku) || out.some((o) => o.sku === l.sku)) continue;
-      out.push({ sku: l.sku, qty: clamp(l.qty) });
+      out.push({ sku: l.sku, qty: clamp(l.qty), ...(typeof l.round === 'string' && { round: l.round }) });
     }
     return out.slice(0, MAX_LINES);
   } catch { return []; }
 };
-const write = (lines: Line[], detail: Record<string, unknown> = {}) => {
+const store = (lines: Line[]) => {
   try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch { /* โหมดส่วนตัวบางเครื่องเขียนไม่ได้: ตะกร้ายังใช้ได้ในหน้านี้ */ }
   mem = lines;
+};
+const write = (lines: Line[], detail: Record<string, unknown> = {}) => {
+  store(lines);
   dispatchEvent(new CustomEvent(EVT, { detail }));
 };
 let mem: Line[] | null = null;
@@ -58,7 +62,14 @@ export const add = (sku: string, qty = 1): number => {
 export const setQty = (sku: string, qty: number) => write(lines().map((l) => (l.sku === sku ? { ...l, qty: clamp(qty) } : l)));
 export const remove = (sku: string) => { const c = lines(); const i = c.findIndex((l) => l.sku === sku); if (i < 0) return null; const [gone] = c.splice(i, 1); write(c, { removed: sku }); return { line: gone, index: i }; };
 export const restore = (line: Line, index: number) => { const c = lines().filter((l) => l.sku !== line.sku); c.splice(index, 0, line); write(c); };
-export const clear = () => write([]);
+/** กดยืนยันแล้ว: จำว่าแถวไหนไปกับรอบนี้ (จำนวนไม่เปลี่ยน จึงไม่แจ้งหน้าให้วาดใหม่) */
+export const markRound = (round: string) => store(lines().map((l) => ({ ...l, round })));
+/** ร้านรับออเดอร์แล้ว: หักเฉพาะจำนวนที่สั่ง · แถวที่ลบแล้วเพิ่มใหม่หรือลดจำนวนระหว่างรอ = ลูกค้าแก้เอง ไม่หัก */
+export const takeRound = (round: string, ordered: Line[]) => write(lines().flatMap((l) => {
+  const n = l.round === round ? ordered.find((o) => o.sku === l.sku)?.qty ?? 0 : 0;
+  if (!n || l.qty < n) return [l];
+  return l.qty > n ? [{ sku: l.sku, qty: l.qty - n }] : [];
+}));
 
 // ---------- อัปเกรดชุด (ชุดแนะนำในลิ้นชักตะกร้า) ----------
 export type Upgrade = { from: number; to: Variant; pay: number }; // from = กล่องที่มีในตะกร้า · pay = จ่ายเพิ่มเท่าไร (ติดลบ = ถูกลง)
@@ -84,6 +95,7 @@ export const swapTo = (slug: string, sku: string) => {
 export const onChange = (cb: (detail: Record<string, unknown>) => void) => {
   addEventListener(EVT, (e) => cb((e as CustomEvent).detail ?? {}));
   addEventListener('storage', (e) => { if (e.key === KEY) { mem = null; cb({}); } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { mem = null; cb({}); } }); // กดย้อนกลับมาหน้าที่เบราว์เซอร์พักไว้
 };
 
 // ย้ายตะกร้าเวอร์ชันเก่า (id = จำนวนกล่อง) มารูปแบบ SKU ครั้งเดียว

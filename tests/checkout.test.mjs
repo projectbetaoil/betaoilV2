@@ -749,3 +749,208 @@ test('ไม่มีช่องโค้ดส่วนลดในหน้�
   await fill(page); await submit(page); await placed(page);
   assert.equal(calls[0].promo_code, null);
 });
+
+// ---------- 1 รอบสั่งซื้อ: ทุกอย่างหลังกดยืนยันตรงกับที่กด (#2327) ----------
+const PEND = 'betaoil-pending-order-v1', FOUR = 'beta-oil:4';
+const gate = () => { let go; const until = new Promise((r) => { go = r; }); return { go, until }; };
+const until = async (ok, what) => { for (let i = 0; i < 200; i++) { if (await ok()) return; await new Promise((r) => setTimeout(r, 25)); } assert.fail(`รอไม่ถึง: ${what}`); };
+const ordersOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('betaoil-orders-v1') || '[]'));
+const brief = (list) => list.map((l) => [l.sku, l.qty]);
+// เปิดจากหน้าเดิม: แท็บใหม่ได้ sessionStorage ชุดเดียวกัน open() จึงไม่ใส่ตะกร้าเริ่มต้นทับ
+const tabOf = async (page, path) => { const [tab] = await Promise.all([page.context().waitForEvent('page'), page.evaluate((u) => { window.open(u); }, base + path)]); await tab.waitForLoadState(); return tab; };
+const addFour = async (page) => { const tab = await tabOf(page, '/products/beta-oil/?pack=4'); await tab.evaluate(() => document.querySelector('[data-bar-cta]').click()); await until(async () => (await cartOf(tab)).some((l) => l.sku === FOUR), 'ใส่ตะกร้า'); await tab.close(); };
+const press = async (page, sku, act) => { const tab = await tabOf(page, '/cart/'); const b = tab.locator(`li[data-sku="${sku}"] [data-act=${act}]:visible`); const was = JSON.stringify(await cartOf(tab)); await b.click(); await until(async () => JSON.stringify(await cartOf(tab)) !== was, act); await tab.close(); };
+const pick = (page, way) => page.evaluate((w) => { const r = document.querySelector(`input[name=pay][value=${w}]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }, way);
+const comeBack = (page) => page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+/** เครื่องเก่า: iOS ต่ำกว่า 15.4 ไม่มี randomUUID · ต่ำกว่า 16 ไม่มี AbortSignal.timeout */
+const oldPhone = (page) => page.context().addInitScript(() => { delete Crypto.prototype.randomUUID; delete AbortSignal.timeout; });
+const goLine = async (page) => {
+  await page.getByRole('button', { name: 'หรือส่งคำสั่งซื้อทาง LINE แทน' }).click();
+  await page.evaluate(() => { const a = document.querySelector('[data-line-go]'); a.addEventListener('click', (e) => e.preventDefault()); a.click(); });
+};
+
+test('ระหว่างรอ เพิ่มสินค้าอื่นและสินค้าเดิมอีก 1: เหลือในตะกร้าเฉพาะที่เพิ่ม ออเดอร์ในเครื่องตรงกับที่ส่ง', async (t) => {
+  const g = gate();
+  const { page, calls } = await open(t, '/checkout/', async (r, p) => { await g.until; return json(r, receipt(p)); });
+  await fill(page); await submit(page); await until(() => calls.length === 1, 'ส่งคำสั่งซื้อ');
+  await addFour(page); await press(page, SKU, 'inc');
+  g.go(); await placed(page);
+  assert.deepEqual(brief(await cartOf(page)), [[SKU, 1], [FOUR, 1]]);
+  assert.deepEqual(brief((await ordersOf(page))[0].items), brief(calls[0].items));
+  assert.deepEqual(brief(calls[0].items), [[SKU, 1]]);
+});
+
+test('ระหว่างรอ ลบสินค้าที่สั่งแล้วเพิ่มสินค้าเดิมใหม่ หรือลดจำนวน: ไม่หักของที่ลูกค้าแก้เอง', async (t) => {
+  const start = async (qty) => {
+    const g = gate();
+    const o = await open(t, '/checkout/', async (r, p) => { await g.until; return json(r, receipt(p)); }, [{ sku: FOUR, qty }]);
+    await fill(o.page); await submit(o.page); await until(() => o.calls.length === 1, 'ส่งคำสั่งซื้อ');
+    return { ...o, g };
+  };
+  const a = await start(1);
+  await press(a.page, FOUR, 'del'); await addFour(a.page);
+  a.g.go(); await placed(a.page);
+  assert.deepEqual(brief(await cartOf(a.page)), [[FOUR, 1]], 'ของที่เพิ่มใหม่ยังอยู่');
+  assert.deepEqual(brief((await ordersOf(a.page))[0].items), [[FOUR, 1]]);
+
+  const b = await start(3);
+  await press(b.page, FOUR, 'dec');
+  b.g.go(); await placed(b.page);
+  assert.deepEqual(brief(await cartOf(b.page)), [[FOUR, 2]], 'จำนวนที่แก้เองไม่ถูกหัก');
+});
+
+test('ระหว่างรอ สลับวิธีจ่าย: ไปหน้าตามที่กดยืนยัน', async (t) => {
+  for (const [sent, then] of [['card', 'cod'], ['cod', 'card']]) {
+    const g = gate();
+    const { page } = await openCard(t, true, () => ({ state: 'ready' }));
+    const got = [];
+    await page.context().route('**/rpc/place_order', async (r) => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS }); const { p } = JSON.parse(r.request().postData()); got.push(p); await g.until; return json(r, receipt(p)); });
+    await page.locator('input[name=pay][value=card]:enabled').waitFor();
+    await fill(page); await pick(page, sent); await submit(page); await until(() => got.length === 1, 'ส่งคำสั่งซื้อ');
+    await pick(page, then); g.go();
+    if (sent === 'card') await page.waitForURL(/\/orders\/\?id=BO-/); else { await placed(page); assert.match(await text(page, '[data-r-pay]'), /เก็บเงินปลายทาง/); assert.match(page.url(), /checkout/); }
+    assert.equal(got[0].payment_method, sent);
+    assert.equal((await ordersOf(page))[0].pay, sent);
+  }
+});
+
+test('ระหว่างรอ แก้ที่อยู่และตะกร้า: หน้าสำเร็จและค่าที่ส่งวัดผลตรงกับที่ส่ง', async (t) => {
+  const g = gate(), logs = [];
+  const { page, calls } = await open(t, '/checkout/', async (r, p) => { await g.until; return json(r, receipt(p)); }, [{ sku: SKU, qty: 2 }]);
+  page.on('console', async (m) => { if (m.text().startsWith('[track]')) logs.push(await Promise.all(m.args().slice(1).map((a) => a.jsonValue()))); });
+  await page.evaluate(() => localStorage.setItem('trackDebug', '1'));
+  await fill(page); await submit(page); await until(() => calls.length === 1, 'ส่งคำสั่งซื้อ');
+  await fill(page, '555 ที่อยู่ใหม่'); await addFour(page);
+  g.go(); await placed(page);
+  assert.match(await text(page, '[data-r-addr]'), /99\/1 ถนนทดสอบ/);
+  assert.match(await text(page, '[data-rv-sum]'), /2 ชุด.*1,380/);
+  assert.equal(await page.locator('[data-review-items] li').count(), 1);
+  assert.equal(await page.locator('[data-r-diff]').isVisible(), false);
+  await until(() => logs.some(([n]) => n === 'order_placed'), 'วัดผล');
+  const [, sent] = logs.find(([n]) => n === 'order_placed');
+  assert.equal(sent.cart_items, 2); assert.equal(sent.value, 1380);
+  assert.deepEqual(sent.items.map((i) => i.quantity), [2]);
+});
+
+test('ทาง LINE: เพิ่มของระหว่างส่งเบื้องหลัง ของใหม่ยังอยู่ · ผลสำเร็จมา 2 ครั้ง หักครั้งเดียว', async (t) => {
+  const g = gate();
+  const { page, calls } = await open(t, '/checkout/', async (r, p, n) => { if (n === 1) return json(r, { message: 'x' }, 503); await g.until; return json(r, receipt(p)); });
+  await fill(page); await submit(page); await failed(page);
+  await goLine(page); await page.evaluate(() => document.querySelector('[data-line-go]').click());
+  await until(() => calls.length === 3, 'ส่งเบื้องหลัง 2 ครั้ง');
+  await addFour(page); await press(page, SKU, 'inc');
+  g.go();
+  await until(async () => (await ordersOf(page))[0]?.token, 'ได้ใบรับ'); await page.waitForTimeout(300);
+  assert.equal(new Set(calls.map((c) => c.idempotency_key)).size, 1);
+  assert.deepEqual(brief(await cartOf(page)), [[SKU, 1], [FOUR, 1]]);
+  assert.deepEqual(brief((await ordersOf(page))[0].items), [[SKU, 1]]);
+});
+
+test('กลับมาหน้าที่เบราว์เซอร์พักไว้: ใช้กุญแจที่ค้างในแท็บ และอ่านตะกร้าใหม่', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  const left = { id: 'BO-24A7K9', key: '00000000-0000-4000-8000-0000000000aa' };
+  await page.evaluate(([k, v]) => sessionStorage.setItem(k, JSON.stringify(v)), [PEND, left]);
+  await comeBack(page); await fill(page); await submit(page); await placed(page);
+  assert.equal(calls[0].idempotency_key, left.key); assert.equal(calls[0].order_no, left.id);
+
+  const b = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  await b.page.evaluate((k) => localStorage.setItem(k, '[]'), CART); // หน้าอื่นในแท็บนี้สั่งสำเร็จไปแล้ว
+  await comeBack(b.page);
+  assert.equal(await b.page.locator('[data-co-form]').isVisible(), false);
+  assert.equal(await b.page.locator('[data-co-empty]').isVisible(), true);
+});
+
+test('กลับมาหน้าส่ง LINE ที่พักไว้ แต่รอบนั้นจบไปแล้ว: กลับไปที่ฟอร์ม ไม่ส่งรอบเก่าซ้ำ', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r) => json(r, { message: 'x' }, 503));
+  await fill(page); await submit(page); await failed(page);
+  await page.getByRole('button', { name: 'หรือส่งคำสั่งซื้อทาง LINE แทน' }).click();
+  await comeBack(page);
+  assert.equal(await page.locator('[data-co-done]').isVisible(), true, 'รอบยังไม่จบ: อยู่หน้าเดิม');
+  await page.evaluate((k) => sessionStorage.removeItem(k), PEND);
+  await comeBack(page);
+  assert.equal(await page.locator('[data-co-done]').isVisible(), false);
+  assert.equal(await page.locator('[data-co-form]').isVisible(), true);
+  assert.equal(calls.length, 1);
+});
+
+test('เครื่องที่ไม่มี randomUUID: แตะครั้งเดียวผ่าน มีกุญแจ และเน็ตหลุดส่งซ้ำกุญแจเดิม', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p, n) => (n === 1 ? r.abort('connectionreset') : json(r, receipt(p))));
+  await oldPhone(page); await page.reload();
+  assert.equal(await page.evaluate(() => typeof crypto.randomUUID), 'undefined');
+  await fill(page); await submit(page); await failed(page);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  await page.reload(); await fill(page); await submit(page); await placed(page);
+  assert.equal(calls[1].idempotency_key, calls[0].idempotency_key);
+});
+
+test('เครื่องเก่า: แนบสลิปได้ และขอหน้าจ่ายบัตรได้', async (t) => {
+  const token = '00000000-0000-4000-8000-000000000001', id = 'BO-24A7K9';
+  const { page } = await open(t, '/orders/', (r) => json(r, {}));
+  await oldPhone(page);
+  const sent = [];
+  await page.route(/storage\/v1\/object\/payment-slips|rpc\/attach_slip/, (r) => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS }); sent.push(r.request().url()); return json(r, {}); });
+  await page.evaluate((o) => localStorage.setItem('betaoil-orders-v1', JSON.stringify([o])), { id, at: Date.now(), status: 'placed', pay: 'promptpay', province: 'กรุงเทพมหานคร', token, total: 690, totalText: '฿690', items: [] });
+  await page.goto(`${base}/orders/?id=${id}`); await page.locator('[data-d-id]').waitFor();
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 30; c.height = 40; return c.toDataURL('image/png').split(',')[1]; });
+  await page.locator('[data-sl-file]').setInputFiles({ name: 'slip.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.locator('[data-sl].sent').waitFor(); assert.equal(sent.length, 2);
+
+  const c = await openCard(t, true, (what) => (what === 'card' ? { state: 'waiting', url: PAY_URL } : { state: 'ready' }));
+  await oldPhone(c.page); await c.page.reload(); await c.page.locator('input[name=pay][value=card]:enabled').waitFor();
+  await fill(c.page); await pickCard(c.page); await submit(c.page); await closePay(c.page);
+  const go = c.page.locator('[data-cpay-go]', { hasText: 'ไปหน้าชำระเงิน' }); await go.waitFor();
+  const [tab] = await Promise.all([c.page.context().waitForEvent('page'), go.click()]);
+  await tab.waitForURL(PAY_URL);
+});
+
+test('เครื่องเก่า: เช็กยอดเกิน 10 วินาที ยังรู้ว่าหมดเวลา ไม่ใช่เน็ตหลุด', async (t) => {
+  const { page } = await openCard(t, true, () => ({ state: 'again' }));
+  await oldPhone(page); await page.reload(); await page.locator('input[name=pay][value=card]:enabled').waitFor();
+  await fill(page); await pickCard(page); await submit(page); await closePay(page);
+  const again = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }); await again.waitFor();
+  await page.context().route('**/functions/v1/chat-pay', () => { /* ไม่ตอบ */ });
+  await again.click();
+  await page.locator('[data-cpay-m]', { hasText: 'ตอนนี้เช็กยอดไม่ได้ ลองแตะอีกครั้ง' }).waitFor({ timeout: 13000 });
+});
+
+test('รีเฟรชระหว่างภาพรถออกตัว: ออเดอร์อยู่ในเครื่อง ตะกร้าไม่มีของที่สั่งแล้ว และฟอร์มไม่หายกลางภาพ', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  await fill(page); await submit(page);
+  await until(async () => (await ordersOf(page)).length === 1, 'บันทึกออเดอร์');
+  assert.equal(await page.locator('[data-co-done]').isVisible(), false, 'ภาพรถยังเล่นอยู่');
+  assert.deepEqual(await cartOf(page), []);
+  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), PEND), null);
+  assert.equal(await page.locator('[data-co-form]').isVisible(), true);
+  await page.reload();
+  assert.deepEqual(await cartOf(page), []);
+  assert.equal((await ordersOf(page))[0].id, calls[0].order_no); assert.ok((await ordersOf(page))[0].token);
+  assert.equal(calls.length, 1);
+});
+
+test('เก็บออเดอร์ลงเครื่องไม่ได้ แล้วรีเฟรชระหว่างภาพ: กุญแจและตะกร้ายังอยู่ สั่งอีกครั้งได้ใบเดิม', async (t) => {
+  const { page, calls } = await open(t, '/checkout/', (r, p) => json(r, receipt(p)));
+  await page.context().addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'betaoil-orders-v1') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+  await page.reload(); await fill(page);
+  const [back] = await Promise.all([page.waitForResponse('**/rpc/place_order'), submit(page)]); await back.finished(); await page.waitForTimeout(200);
+  assert.equal(await page.locator('[data-co-done]').isVisible(), false, 'ภาพรถยังเล่นอยู่');
+  assert.equal((await cartOf(page)).length, 1);
+  await page.reload(); await fill(page); await submit(page); await placed(page);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].idempotency_key, calls[1].idempotency_key);
+  assert.equal(await text(page, '[data-r-id]'), calls[0].order_no);
+  assert.deepEqual(await cartOf(page), []);
+  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), PEND), null);
+});
+
+test('เขียน sessionStorage ไม่ได้: ยังสั่งได้ และเน็ตหลุดในหน้าเดิมใช้กุญแจเดิม · ที่เก็บในแท็บไม่มีข้อมูลลูกค้า', async (t) => {
+  const answer = (r, p, n) => (n === 1 ? r.abort('connectionreset') : json(r, receipt(p)));
+  const { page, calls } = await open(t, '/checkout/', answer);
+  await page.context().addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === sessionStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+  await page.reload(); await fill(page); await submit(page); await failed(page); await submit(page); await placed(page);
+  assert.equal(calls[0].idempotency_key, calls[1].idempotency_key); assert.deepEqual(await cartOf(page), []);
+
+  const b = await open(t, '/checkout/', answer);
+  await fill(b.page); await submit(b.page); await failed(b.page);
+  assert.deepEqual(Object.keys(await b.page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)), PEND)).sort(), ['id', 'key']);
+});

@@ -1,6 +1,7 @@
 // ตัวเชื่อมฐานข้อมูล (Supabase) ฝั่งหน้าเว็บ: เรียกฟังก์ชันในฐานข้อมูล (RPC) ผ่าน fetch ล้วน ไม่ต้องโหลดไลบรารี
 // หน้าเว็บแตะตารางตรงๆ ไม่ได้ ทุกอย่างผ่านฟังก์ชันที่ตรวจสิทธิ์ในฐานข้อมูล (ดู supabase/migrations/*_back_office.sql)
 import { backend } from '@/data/site';
+import { timeout, uuid } from '@/lib/compat';
 import type { OrderReview } from '@/lib/reviews';
 
 export class RpcError extends Error {
@@ -96,11 +97,12 @@ export const requestRefund = (no: string, token: string, reason: string, detail:
 
 /** แนบสลิปโอนเงิน: รูปเข้าโฟลเดอร์ของออเดอร์ใน bucket ส่วนตัว แล้วผูกกับออเดอร์ · error: invalid_slip, network, timeout */
 export const uploadSlip = async (token: string, img: Blob) => {
-  const path = `${token}/${crypto.randomUUID()}.jpg`;
+  const path = `${token}/${uuid()}.jpg`;
+  const signal = timeout(60000);
   let res: Response;
   try {
-    res = await fetch(`${backend.url}/storage/v1/object/payment-slips/${path}`, { method: 'POST', headers: { apikey: backend.key, 'Content-Type': 'image/jpeg' }, body: img, signal: AbortSignal.timeout(60000) });
-  } catch (e) { throw new RpcError((e as Error).name === 'TimeoutError' ? 'timeout' : 'network', 0); }
+    res = await fetch(`${backend.url}/storage/v1/object/payment-slips/${path}`, { method: 'POST', headers: { apikey: backend.key, 'Content-Type': 'image/jpeg' }, body: img, signal });
+  } catch { throw new RpcError(signal.aborted ? 'timeout' : 'network', 0); }
   // storage ตอบ 4xx = กฎไม่ให้แนบ (จ่ายแล้ว ยกเลิก เกิน 7 วัน หรือครบ 5 รูป)
   if (!res.ok) throw new RpcError(res.status < 500 ? 'invalid_slip' : `http_${res.status}`, res.status);
   await rpc('attach_slip', { p_token: token, p_path: path });
@@ -112,14 +114,15 @@ export type PayState = 'ready' | 'unknown' | 'waiting' | 'checking' | 'paid' | '
 export type PayAnswer = { state: PayState; total: number; until: string | null; sent: boolean; received?: number | null; url?: string; error?: undefined } | { error: 'busy' | 'off' | 'not_found' };
 /** card = ขอลิงก์ (ได้ลิงก์เดิมเสมอ) · said = ลูกค้าบอกว่าจ่ายแล้ว · status = ถามผล · เรียกไม่ได้ = โยน RpcError (เกิน ms = 'timeout') */
 export const cardPay = async (no: string, token: string, what: 'card' | 'said' | 'status', ms = 40000): Promise<PayAnswer> => {
+  const signal = timeout(ms);
   let res: Response | undefined;
   try {
     res = await fetch(`${backend.url}/functions/v1/chat-pay`, {
       method: 'POST', headers: { apikey: backend.key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_no: no, token, do: what }), signal: AbortSignal.timeout(ms),
+      body: JSON.stringify({ order_no: no, token, do: what }), signal,
     });
     if (res.ok) return await res.json();
-  } catch (e) { throw new RpcError((e as Error).name === 'TimeoutError' ? 'timeout' : res ? 'bad_answer' : 'network', res?.status ?? 0); }
+  } catch { throw new RpcError(signal.aborted ? 'timeout' : res ? 'bad_answer' : 'network', res?.status ?? 0); }
   throw new RpcError(`http_${res.status}`, res.status);
 };
 

@@ -2,6 +2,7 @@
 // ไฟล์นี้ส่งและรอคำตอบเท่านั้น หน้าจออยู่ที่ chat-panel.ts · เปิดใช้ที่ chat.brain ใน src/data/site.ts
 // ⚠ ห้ามส่งข้อความลูกค้า key หรือรหัสทดลองเข้าระบบวัดผลหรือ console
 import { backend } from '@/data/site';
+import { uuid } from '@/lib/compat';
 import { readAnswer, type Answer } from '../../supabase/functions/chat-nuch/contract.ts';
 
 export type Brain = 'canned' | 'trial' | 'nuch';
@@ -21,11 +22,7 @@ const trialCode = () => { try { return sessionStorage.getItem(TRIAL) || undefine
 export const isLive = (brain: Brain) => brain === 'nuch' || (brain === 'trial' && !!trialCode());
 
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
-/** สุ่ม UUID v4 เอง: iPhone ที่ต่ำกว่า iOS 15.4 ไม่มี crypto.randomUUID */
-export function uuid() {
-  const s = hex(16);
-  return `${s.slice(0, 8)}-${s.slice(8, 12)}-4${s.slice(13, 16)}-${'89ab'[parseInt(s[16]!, 16) % 4]}${s.slice(17, 20)}-${s.slice(20)}`;
-}
+export { uuid };
 
 // ---------- เจ้าของแชต: chat บอกว่าแชตไหน key พิสูจน์ว่าเป็นเจ้าของ (ห้ามแสดง key) ----------
 type Owner = { chat: string; key: string };
