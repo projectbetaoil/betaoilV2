@@ -288,6 +288,73 @@ test('เปลี่ยนออเดอร์ระหว่างขอล�
   old.release('net'); await page.waitForTimeout(300); assert.equal(await page.locator('[data-cpay-m]').textContent(), ''); assert.equal(await box.getAttribute('data-state'), 'ready');
 });
 
+// กลับจากหน้าต่างเล็กบนคอม: หน้าออเดอร์ไม่เคยถูกซ่อน จึงมีแค่ blur แล้ว focus
+const refocus = (page) => page.evaluate(() => { dispatchEvent(new Event('blur')); dispatchEvent(new Event('focus')); });
+/** จดทุกครั้งที่ทางจ่ายเปิดให้กดได้ แม้แวบเดียว */
+const watchPay = (page) => page.evaluate(() => {
+  window.__payable = []; const box = document.querySelector('[data-cpay]');
+  const look = () => {
+    for (const a of document.querySelectorAll('[data-cpay-alt], [data-pd-alt]')) if (a.hasAttribute('href')) window.__payable.push('link');
+    const go = box.querySelector('[data-cpay-go]'); if (!box.hidden && !go.hidden && !go.disabled) window.__payable.push('button');
+  };
+  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true }); look();
+});
+const payable = (page) => page.evaluate(() => window.__payable);
+
+test('5. กลับมาตอนกำลังถามผล: คำตอบที่ถามไว้ก่อนไม่เปิดทางจ่าย ถามใหม่ 1 ครั้งหลังคำตอบเก่ามาถึง แล้วค่อยตัดสิน', async (t) => {
+  for (const after of ['paid', 'waiting']) {
+    const { s, ctx, page, go, h, alt, boxGo } = await shop(t, { device: PC });
+    await visit(page); await pays(ctx, go); await alt.waitFor();
+    const old = s.hold('status'); await poll(page); await old.arrived; const n = s.count('status');
+    s.state = after; await refocus(page); await refocus(page); await watchPay(page);
+    const next = s.hold('status'); old.release(); await next.arrived; await page.waitForTimeout(200);
+    assert.deepEqual(await payable(page), [], 'locked until the answer asked after the return');
+    assert.equal(await boxGo.isDisabled(), true); assert.equal(s.count('status'), n + 1);
+    next.release();
+    if (after === 'paid') { await has(h, 'ได้รับเงินแล้ว'); await page.waitForTimeout(200); assert.deepEqual(await payable(page), []); }
+    else { await alt.waitFor(); assert.equal(await boxGo.isEnabled(), true); }
+    assert.equal(s.count('status'), n + 1, 'asked again once');
+  }
+});
+
+test('5. กลับมาตอนกำลังถามผล แล้วคำถามเก่าเน็ตหลุด: ยังล็อก และถามใหม่ทันที', async (t) => {
+  const { s, ctx, page, go, h, alt } = await shop(t, { device: PC });
+  await visit(page); await pays(ctx, go); await alt.waitFor();
+  const old = s.hold('status'); await poll(page); await old.arrived; s.state = 'paid'; await refocus(page); await watchPay(page);
+  const at = Date.now(); old.release('net'); await has(h, 'ได้รับเงินแล้ว'); assert.ok(Date.now() - at < 2500, 'does not wait for the next round'); assert.deepEqual(await payable(page), []);
+});
+
+test('5. กลับมาระหว่างขอลิงก์: ลิงก์ยังเปิดในหน้าต่างที่รออยู่ แต่ทางจ่ายในหน้านี้ล็อกจนถามใหม่แล้ว', async (t) => {
+  const { s, ctx, page, go, h } = await shop(t, { device: PC });
+  await visit(page); await go.waitFor();
+  const card = s.hold('card'); const opening = ctx.waitForEvent('page'); await go.click(); await card.arrived; await refocus(page); await watchPay(page);
+  const next = s.hold('status'); card.release(); await (await opening).waitForURL(`${PAYSO}link-1`); await next.arrived; await page.waitForTimeout(200);
+  assert.deepEqual(await payable(page), []); s.state = 'paid'; next.release();
+  await page.locator('[data-cpay-go]:enabled').waitFor(); const last = s.hold('status'); await poll(page); await last.arrived; last.release(); await has(h, 'ได้รับเงินแล้ว');
+});
+
+test('5. กลับมาระหว่างกดสั่งใหม่: คำตอบเก่าไม่พาไปสั่งซ้ำ', async (t) => {
+  const { s, page, boxH, boxGo } = await shop(t, { device: PC, state: 'again' });
+  await visit(page, { pay: '' }); await boxGo.waitFor();
+  const old = s.hold('status'); await boxGo.click(); await old.arrived; s.state = 'paid'; await refocus(page);
+  const next = s.hold('status'); old.release(); await next.arrived; await page.waitForTimeout(300); assert.match(page.url(), /\/orders\//); next.release();
+  await has(boxH, 'ได้รับเงินแล้ว'); await page.waitForTimeout(200); assert.match(page.url(), /\/orders\//);
+});
+
+test('6. รีเฟรชก่อนลิงก์กลับมา: ปิดหน้าต่างที่ยังรออยู่ · หน้าต่างที่ไปหน้าจ่ายเงินแล้วไม่ถูกปิด', async (t) => {
+  // สคริปต์ของหน้าเดิมถูกทำลายก่อนรู้ว่าคำขอถูกตัด: พึ่งให้คำขอที่พังมาปิดหน้าต่างไม่ได้
+  const init = () => { const real = window.fetch.bind(window); window.fetch = (...a) => new Promise((ok) => { real(...a).then(ok, () => {}); }); };
+  for (const device of [PC, PHONE]) {
+    const { s, ctx, page, boxGo } = await shop(t, { device, init });
+    await visit(page, { pay: '' }); await boxGo.waitFor();
+    const held = s.hold('card'); const opening = ctx.waitForEvent('page'); await boxGo.click(); await held.arrived;
+    const tab = await opening; const closed = tab.isClosed() || tab.waitForEvent('close', { timeout: 4000 });
+    await page.reload(); await closed; held.release(); assert.equal(tab.isClosed(), true);
+    const paying = await pays(ctx, boxGo); await page.reload(); await boxGo.waitFor(); await page.waitForTimeout(300);
+    assert.equal(paying.isClosed(), false, 'the payment page stays open'); assert.match(paying.url(), /link-1/);
+  }
+});
+
 test('6. รีเฟรชระหว่างขอลิงก์: ถามผลก่อนแล้วได้ใบเดิม · กดรัว 5 ครั้งขอครั้งเดียว', async (t) => {
   const { s, ctx, page, go, boxH, boxGo } = await shop(t);
   await visit(page); await go.waitFor();

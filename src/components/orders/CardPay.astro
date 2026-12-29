@@ -40,6 +40,9 @@ import Icon from '@/components/ui/Icon.astro';
     let fail = ''; // เซิร์ฟเวอร์ตอบว่าทำไม่ได้: busy | off | not_found
     let link = ''; // ลิงก์ที่ได้มาแล้วของออเดอร์นี้
     let freshAt = 0, linkTimer = 0; // คำตอบล่าสุดคือ "รอผล" ตั้งแต่เมื่อไร (0 = ไม่ใช่): ลิงก์สำรองขึ้นได้เฉพาะช่วงนี้
+    // กลับมาระหว่างรอคำตอบ: คำตอบนั้นถามไว้ก่อนกลับมา จึงอาจไม่รู้ว่าเพิ่งจ่ายไป ทางจ่ายล็อกจนได้คำตอบของคำถามเลขที่ need ขึ้นไป
+    let flying = 0, need = 0, away = true; // คำถามที่ยังไม่ได้คำตอบ · เลขคำถามที่ปลดล็อก · ออกไปจากหน้านี้อยู่
+    let waitTab: Window | null = null; // หน้าต่างที่เปิดรอลิงก์อยู่ ยังไม่ได้ไป Payso
     let timer = 0;
     let warned = ''; // เลขออเดอร์ที่บอกเรื่องตะกร้าไปแล้ว
     let again = 0; // แตะ "สั่งใหม่" แล้วรอผลใหม่อยู่ ตั้งแต่เมื่อไร
@@ -62,6 +65,8 @@ import Icon from '@/components/ui/Icon.astro';
       freshAt = waiting ? Date.now() : 0;
       if (waiting) linkTimer = window.setTimeout(draw, LINK_FOR_MS);
     };
+    const stale = () => need > drawn;
+    const drop = () => { gen++; busy = false; again = flying = need = 0; clearTimeout(timer); setLink(false); }; // ทิ้งทุกคำถามที่ค้างอยู่
     const mark = (k: 'order' | 'state' | 'fail', v?: string | null) => { if (v) root.dataset[k] = v; else delete root.dataset[k]; };
     const draw = () => {
       paint();
@@ -83,11 +88,12 @@ import Icon from '@/components/ui/Icon.astro';
       const small = state === 'again';
       said.textContent = small ? tx('จ่ายไปแล้ว แจ้งร้าน', 'Already paid? Tell the store') : tx('จ่ายแล้ว แจ้งร้าน', 'I have paid, tell the store');
       said.className = small ? 'told' : 'btn ghost go';
-      go.disabled = said.disabled = busy;
+      said.disabled = busy; go.disabled = busy || stale();
     };
     const plan = () => {
       clearTimeout(timer);
-      if (ASKING.includes(state)) timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
+      if (need > asked && !flying && !busy && document.visibilityState === 'visible') timer = window.setTimeout(poll); // คำตอบเก่ามาแล้ว ถามใหม่ทันที
+      else if (ASKING.includes(state)) timer = window.setTimeout(poll, Date.now() - since < FAST_FOR_MS ? FAST_MS : SLOW_MS);
     };
     const set = (s: PayState) => {
       if (ASKING.includes(s) && s !== state) since = Date.now();
@@ -102,18 +108,19 @@ import Icon from '@/components/ui/Icon.astro';
       const n = ++asked, g = gen;
       if (freshAt) { setLink(false); draw(); } // กำลังถาม = ยังไม่รู้ว่าจ่ายไปแล้วหรือยัง ลิงก์สำรองต้องหายก่อน
       let a: PayAnswer;
+      flying++;
       try { a = await cardPay(o.id, o.token!, what); }
       catch (e) {
         if (g !== gen) throw e;
         const live = (o.payStatus ?? 'unpaid') === 'unpaid' && (o.status === 'placed' || o.status === 'confirmed');
         if (n >= drawn && live && (state === null || state === 'ready' || state === 'waiting' || state === 'again')) { drawn = n; set('unknown'); }
         throw e;
-      }
+      } finally { if (g === gen) flying--; }
       if (g !== gen || !cur) return null;
       if (n < drawn) return null; // คำตอบของคำถามที่ถามก่อน: ไม่ทับผลที่ใหม่กว่า
       drawn = n;
       fail = a.error ?? '';
-      setLink(n === asked && a.error === undefined && a.state === 'waiting'); // มีคำถามใหม่กว่าค้างอยู่ = รอคำตอบนั้น
+      setLink(n === asked && a.error === undefined && a.state === 'waiting' && !stale()); // มีคำถามใหม่กว่าค้างอยู่ = รอคำตอบนั้น
       if (a.error === undefined) {
         if (a.url) link = a.url;
         sent = a.sent; set(a.state);
@@ -128,7 +135,7 @@ import Icon from '@/components/ui/Icon.astro';
       const g = gen;
       try { await ask('status'); } catch { /* เน็ตหลุด: ถามใหม่รอบหน้า */ }
       if (g !== gen) return;
-      if (state !== 'unknown') {
+      if (state !== 'unknown' && !stale()) {
         const go2 = state === 'again' && Date.now() - again < AGAIN_FOR_MS;
         again = 0;
         if (go2) reorder();
@@ -152,12 +159,13 @@ import Icon from '@/components/ui/Icon.astro';
       const tab = got === window ? null : got;
       if (tab) { tab.opener = null; tab.document.title = 'Payso'; tab.document.body.textContent = tx('กำลังเปิดหน้าชำระเงิน…', 'Opening the payment page…'); }
       let url: string | undefined;
+      waitTab = tab;
       try {
         const a = await ask('card');
         if (a?.error === undefined) url = a?.url;
         else if (a.error === 'busy') say(tx('กำลังสร้างลิงก์ รอสักครู่แล้วแตะอีกครั้ง', 'Creating your link. Wait a moment, then tap again.'));
         else say(tx('ตอนนี้จ่ายออนไลน์ไม่ได้ ทักร้านทาง LINE ได้เลย', 'Online payment is not available right now. Please message the store on LINE.'), true);
-      } finally { if (!url) tab?.close(); }
+      } finally { if (waitTab === tab) waitTab = null; if (!url) tab?.close(); }
       if (!url) return;
       if (tab) tab.location.replace(url); else location.assign(url);
     };
@@ -165,8 +173,8 @@ import Icon from '@/components/ui/Icon.astro';
       const g = gen;
       await ask('status'); // เงินอาจเพิ่งเข้า: จ่ายแล้วไม่ต้องสั่งใหม่
       if (g !== gen) return;
-      if (state === 'again') reorder();
-      else if (state === 'unknown') again = Date.now(); // เพิ่งถาม Payso ไป: poll() ถามใหม่เมื่อครบ 5 วินาที แล้วพาไปต่อ
+      if (state === 'again' && !stale()) reorder();
+      else if (state === 'again' || state === 'unknown') again = Date.now(); // เพิ่งถาม Payso ไป: poll() ถามใหม่เมื่อครบ 5 วินาที แล้วพาไปต่อ
     };
     const reorder = () => {
       const items = cur!.items.filter((x) => findSku(x.sku)?.variant.price != null);
@@ -186,14 +194,20 @@ import Icon from '@/components/ui/Icon.astro';
     go.addEventListener('click', () => run(state === 'again' ? orderAgain : openPay));
     said.addEventListener('click', () => run(async () => { await ask('said'); }));
     alt.addEventListener('click', (e) => { if (!fresh()) { e.preventDefault(); draw(); } }); // เครื่องพักจอไว้ ตัวจับเวลายังไม่ทันซ่อน
-    const now = () => { if (ASKING.includes(state) && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && freshAt) { setLink(false); draw(); } now(); });
-    addEventListener('focus', () => { if (freshAt) now(); }); // กลับจากหน้าต่างเล็กบนคอม: หน้านี้ไม่เคยถูกซ่อน จึงไม่มี visibilitychange
+    const back = () => { away = false; if (flying) { need = asked + 1; draw(); } };
+    const now = () => { if ((ASKING.includes(state) || need > asked) && document.visibilityState === 'visible') { clearTimeout(timer); void poll(); } };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') back();
+      else { away = true; if (freshAt) { setLink(false); draw(); } }
+      now();
+    });
+    addEventListener('blur', () => { away = true; });
+    addEventListener('focus', () => { if (freshAt) { away = false; now(); } else if (away) back(); }); // กลับจากหน้าต่างเล็กบนคอม: หน้านี้ไม่เคยถูกซ่อน จึงไม่มี visibilitychange
     addEventListener('online', now);
     addEventListener('offline', () => { setLink(false); draw(); });
     // ออกจากหน้า (ไป Payso ในหน้าเดิม) แล้วย้อนกลับ เบราว์เซอร์อาจคืนหน้าเดิมทั้งหน้า: ปุ่มจ่ายต้องหายจนกว่าจะรู้ผลใหม่ · แค่สลับแท็บไม่นับ
     const renew = () => {
-      gen++; busy = false; again = 0; clearTimeout(timer); setLink(false);
+      drop();
       if (state === 'ready' || state === 'waiting' || state === 'again') set('unknown');
       draw();
     };
@@ -201,14 +215,14 @@ import Icon from '@/components/ui/Icon.astro';
       const g = gen;
       ask('status').catch(() => { /* ask() ตั้งเป็น "กำลังเช็กผล" แล้ว plan() ถามใหม่ */ }).finally(() => { if (g === gen) { draw(); plan(); } });
     };
-    addEventListener('pagehide', renew);
+    addEventListener('pagehide', () => { waitTab?.close(); waitTab = null; renew(); }); // ออกก่อนได้ลิงก์ ไม่มีใครพาหน้าต่างที่รอไปต่อ
     addEventListener('pageshow', (e) => { if (!e.persisted) return; renew(); if (cur?.pay === 'card' && cur.token) refresh(); });
 
     addEventListener('order:show', (e) => {
       const o = (e as CustomEvent<Order | null>).detail; // null = กลับไปหน้ารวม เลิกถามผล
       const same = !!o && cur?.id === o.id && (cur.payStatus ?? 'unpaid') === (o.payStatus ?? 'unpaid') && cur.status === o.status;
       const other = cur?.id !== o?.id;
-      if (other) { gen++; clearTimeout(timer); state = null; sent = busy = false; again = 0; fail = link = ''; setLink(false); say(); }
+      if (other) { drop(); state = null; sent = false; fail = link = ''; say(); }
       cur = o;
       if (!o) { draw(); return; }
       if (o.pay !== 'card' || !o.token) { clearTimeout(timer); state = null; draw(); return; }
