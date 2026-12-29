@@ -9,6 +9,8 @@ import { useLang } from '@/i18n';
 const { lang, t, u } = useLang(Astro);
 const { product } = siteFor(lang);
 const { brief } = product;
+// หน้าไทยไม่มีการ์ด "วันละ 1 เม็ด" ตรงนี้ เพราะซ้ำกับฉากพี่บิน (OilJourney) เจ้าของงานสั่ง 29 ธ.ค. 2569 · หน้าอังกฤษไม่มีฉากนั้น จึงยังแสดง
+const dose = lang !== 'th';
 const [eatWell, noCure, notFor] = product.warnings; // ข้อความบังคับตามประกาศ อย. แสดงเต็มคำ เรียง "ใครไม่ควรทาน" ขึ้นก่อน
 // ไม่ให้วลีเหล่านี้ถูกตัดกลางเมื่อขึ้นบรรทัดใหม่ (โดยเฉพาะ "ไม่ควร / รับประทาน")
 const [stopLabel, stopText] = notFor.split(': '); // "คำเตือน" กับ "เด็กและสตรีมีครรภ์ไม่ควรรับประทาน"
@@ -27,13 +29,13 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
   <div class="lb-in">
     <h2 id="lb-h">{t(<>ควรรู้<i>ก่อนรับประทาน</i></>, <>Before <i>you take it</i></>)}</h2>
 
-    <div class="lb-use">
-      <div class="lb-card lb-dose">
+    <div class:list={['lb-use', !dose && 'lb-solo']}>
+      {dose && <div class="lb-card lb-dose">
         <img src="/images/product/softgel-gold-640.webp" width="640" height="468" alt="" loading="lazy" decoding="async" />
         <h3>{t('วิธีรับประทาน', 'How to take')}</h3>
         <p class="lb-big"><small>{brief.day}</small> <b><i>{brief.count}</i> {brief.unit}</b></p>
         <p class="lb-water"><Icon name="glass-water" size={24} />{brief.water}</p>
-      </div>
+      </div>}
 
       <div class="lb-card lb-store">
         <h3>{t('การเก็บรักษา', 'How to store')}</h3>
@@ -156,6 +158,11 @@ const keep = (s: string) => s.replace(/เด็กและสตรีมี�
     .lb-card { padding: var(--pad); }
     .lb-store { display: flex; flex-direction: column; }
     .lb-figs { flex: 1; align-items: center; }
+    /* ไม่มีการ์ดวิธีรับประทาน: การเก็บรักษาเต็มแถว เรียง 3 เรื่องในบรรทัดเดียว */
+    .lb-solo .lb-store { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr; align-items: center; }
+    .lb-solo .lb-store h3 { grid-column: 1 / -1; }
+    .lb-solo .lb-figs { margin-bottom: 0; }
+    .lb-solo .lb-dry { align-self: stretch; margin-top: 10px; padding: 0 0 0 24px; border-top: 0; border-left: 1px solid rgb(138 100 20 / .2); }
     .lb-figs b { font-size: clamp(40px, 5vw, 64px); line-height: 1.2; }
     .lb-care { grid-column: 1 / -1; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
     .lb-care h3 { grid-column: 1 / -1; margin-bottom: -4px; }
