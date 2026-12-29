@@ -43,12 +43,12 @@ const whoIcons = [
   'M8 4h8v3H8zM6 5.5H5v15h14v-15h-1M9 13l2 2 4-4',
   'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Zm-2.5 11.5a2.5 2.5 0 0 0 2.5 2.5',
 ];
-// หยดน้ำมันสีทองที่ลอยขึ้นจากทุ่งนา (ตำแหน่งสุ่มแบบคงที่ ทุก build เหมือนเดิม)
-// 18 หยด (มือถือแสดง 10) · แสงเรืองวาดไว้ในสีพื้นแล้ว ไม่ใช้ filter: ขยับด้วย transform/opacity ล้วน ลื่นบนมือถือ
+// เมล็ดข้าวหอมนิลปลิวตามลมเหนือทุ่งนา (ตำแหน่งสุ่มแบบคงที่ ทุก build เหมือนเดิม) · แทนลูกกลมสีเหลืองเดิมที่ลอยทับข้อความ
+// 12 เมล็ด (มือถือแสดง 8) · ตัดจากภาพ black-rice ด้วย design-reference/rice-grains/build.py · ขยับด้วย transform/opacity ล้วน ลื่นบนมือถือ
 const r = (i: number, n: number) => { const v = Math.sin((i + 1) * n) * 43758.5; return v - Math.floor(v); };
-const sparks = Array.from({ length: 18 }, (_, i) => {
-  const z = 8 + r(i, 3.1) * r(i, 3.1) * 26;
-  return `left:${(40 + r(i, 1.7) * 56).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--t:${(6 + r(i, 5.3) * 6).toFixed(2)}s;--d:${(-r(i, 7.9) * 12).toFixed(2)}s;--x:${((r(i, 9.1) - 0.5) * 120).toFixed(0)}px`;
+const grains = Array.from({ length: 12 }, (_, i) => {
+  const w = 20 + r(i, 3.1) * 18, t = 11 + r(i, 5.3) * 6; // กระจายทั้งความกว้างและจังหวะเริ่ม ไม่ให้เกาะกลุ่ม
+  return `--l:${(((i * 5) % 12) + r(i, 1.7)) / 12};--y:${(((i * 7) % 12) + r(i, 2.3)) / 12};--w:${w.toFixed(0)}px;--c:${i % 4};--t:${t.toFixed(1)}s;--d:${(-t * ((i * 5) % 12) / 12).toFixed(1)}s;--a:${(r(i, 9.1) * 180 - 90).toFixed(0)}deg`;
 });
 ---
 <section class="tour" id="story" data-tour aria-label={t('ที่มาของ BETA OIL', 'The story of BETA OIL')}>
@@ -56,7 +56,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     <div class="ch field" data-bg={peptide.bg}>
       <div class="paddy" style={`--lq:${paddyLq}`}></div>
       <div class="glow" aria-hidden="true"></div>
-      <div class="rise" aria-hidden="true">{sparks.map((s) => <i style={s}></i>)}</div>
+      <div class="rise" aria-hidden="true">{grains.map((s) => <i style={s}></i>)}</div>
       <div class="obj"><div class="halo" aria-hidden="true"></div><div class="bob"><Pic dir="design/story" name="black-rice" w={440} h={436} sizes="(max-width: 800px) 88vw, 44vw" alt={t('สารสกัดจากข้าวหอมมะลิและข้าวหอมนิล', 'Hom Mali and Hom Nil rice extract')} /></div></div>
       <div class="txt">
         <small class="rv">{peptide.kicker}</small>
@@ -310,16 +310,18 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .near .paddy { background-image: image-set(url(/images/design/story/rice-field.avif) type('image/avif'), url(/images/design/story/rice-field.webp) type('image/webp')), var(--lq); }
   @media (min-width: 801px) { .near .paddy { background-image: image-set(url(/images/design/story/rice-field@3x.avif) type('image/avif'), url(/images/design/story/rice-field@3x.webp) type('image/webp')), var(--lq); } }
   .anim .paddy::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(16 6 20 / .82), rgb(16 6 20 / .35) 45%, transparent 65%); }
-  .anim .rise { display: block; position: absolute; inset: 0; }
-  .rise i { position: absolute; bottom: 4%; border-radius: 50%; opacity: 0; will-change: transform, opacity;
-    /* แสงเรืองวาดไว้ในสีพื้นเลย (ไม่ใช้ filter: drop-shadow ที่ทำให้มือถือกระตุก) */
-    background: radial-gradient(circle at 40% 36%, #fffbe6 0 9%, #ffd451 24%, #e39a0c 40%, rgb(255 196 60 / .38) 47%, rgb(255 196 60 / 0) 70%);
-    animation: rise var(--t) cubic-bezier(.33, .1, .6, 1) var(--d) infinite paused; }
-  @keyframes rise {
-    0% { opacity: 0; transform: translate3d(0, 0, 0) scale(.5); }
-    18% { opacity: 1; }
-    70% { opacity: .85; }
-    100% { opacity: 0; transform: translate3d(var(--x), -70svh, 0) scale(1.1); }
+  /* พื้นที่ที่เมล็ดข้าวปลิว: คอม = ครึ่งขวา · มือถือ = เหนือข้อความเท่านั้น (ดู media ด้านล่าง) */
+  .anim .rise { display: block; position: absolute; inset: 6% 3% 14% 46%; }
+  .rise i { position: absolute; left: calc(var(--l) * (100% - var(--w))); top: calc(var(--y) * 82%); width: var(--w); aspect-ratio: 1; opacity: 0; will-change: transform, opacity;
+    animation: blow var(--t) linear var(--d) infinite paused; }
+  .near .rise i { background: url(/images/design/story/rice-grains.webp) calc(var(--c) * 100% / 3) 0 / 400% 100% no-repeat; }
+  @media (min-width: 801px) { .rise i { scale: 1.35; } }
+  @keyframes blow {
+    0% { opacity: 0; transform: translate3d(26px, -16px, 0) rotate(var(--a)); }
+    16% { opacity: 1; }
+    50% { transform: translate3d(-8px, 16px, 0) rotate(calc(var(--a) + 80deg)); }
+    82% { opacity: 1; }
+    100% { opacity: 0; transform: translate3d(-34px, 34px, 0) rotate(calc(var(--a) + 170deg)); }
   }
   /* แสงอาทิตย์อุ่น ๆ หลังภาพ ค่อย ๆ สว่างขึ้นตอนเลื่อนมา */
   .anim .glow { display: block; position: absolute; inset: 0; opacity: 0; pointer-events: none;
@@ -330,7 +332,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .bob { position: absolute; inset: 0; animation: bob 6s ease-in-out infinite paused; }
   @keyframes bob { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(0, -12px, 0) rotate(-1.5deg); } }
   .live .on .bob { animation-play-state: running; }
-  /* บทพ้นจอแล้ว: ซ่อนทุ่งนา/หยดน้ำมัน ไม่ต้องวาดต่อ */
+  /* บทพ้นจอแล้ว: ซ่อนทุ่งนา/เมล็ดข้าว ไม่ต้องวาดต่อ */
   .dim .paddy, .dim .rise, .dim .glow { visibility: hidden; }
   .dim .rise i { animation-play-state: paused; }
   /* ตัวหนังสือบทเปปไทด์: เผยทีละบรรทัดเมื่อบทขึ้นมา (transition ครั้งเดียว ไม่ผูกกับทุกพิกเซลที่เลื่อน) */
@@ -381,7 +383,8 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .field .txt { bottom: max(84px, 12svh); }
     .anim .field .txt h2 { font-size: 34px; }
     .anim .dots { top: 14px; bottom: auto; }
-    .rise i:nth-child(n + 11) { display: none; }
+    .rise i:nth-child(n + 9) { display: none; }
+    .anim .rise { inset: 24px 6% auto; height: calc(var(--ot, 50%) - 64px); }
     .anim .glow { background: radial-gradient(70% 40% at 50% 30%, rgb(255 190 70 / .36), rgb(255 150 40 / .1) 50%, transparent 75%); }
     .aw b { font-size: 18px; } .aw.gold b { font-size: 22px; } .aw span, .aw i { font-size: 15px; } .aw.gold span { font-size: 16px; }
     /* บทงานวิจัยบนมือถือ: เหรียญใหญ่ขึ้นเต็มช่วงบน · ข้อความยกพ้นปุ่มปรึกษา */
