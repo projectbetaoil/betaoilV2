@@ -51,9 +51,9 @@ for (const [name, home, options, label] of [['มือถือ', '/', PHONE, '
     await page.waitForFunction(() => { const r = document.getElementById('standards').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; });
     await page.locator('[data-tab="lab"]').click();
     await page.waitForURL('**/certifications/#lab');
-    assert.equal((await page.locator('.cp-back').innerText()).trim(), label);
+    assert.equal((await page.locator('.hback').innerText()).trim(), label);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-    await page.locator('.cp-back').click();
+    await page.locator('.hback').click();
     await page.waitForURL(`${base}${home}?q=low`);
     await page.waitForTimeout(1200);
     const now = await btnTop(page);
@@ -64,5 +64,5 @@ for (const [name, home, options, label] of [['มือถือ', '/', PHONE, '
 test('เปิดหน้ารางวัลตรงๆ: ไม่มีปุ่มกลับ', async (t) => {
   const page = await open(t, '/certifications/', PHONE);
   await page.waitForSelector('.cp.ready');
-  assert.equal(await page.locator('.cp-back').isVisible(), false);
+  assert.equal(await page.locator('.hback').isVisible(), false);
 });

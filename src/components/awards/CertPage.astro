@@ -31,7 +31,7 @@ const badges = [
 ];
 ---
 <div class={`cp hero-${hero} body-${body}`}>
-  <a class="cp-back" href={u('/')} data-cp-back data-home={t('กลับหน้าแรก', 'Back to home')} data-prev={t('กลับหน้าเดิม', 'Back')} hidden><Icon name="chevron-left" size={20} /><span class="s">{t('กลับ', 'Back')}</span><span class="l"></span></a>
+  <a class="hback wide" href={u('/')} data-cp-back data-home={t('กลับหน้าแรก', 'Back to home')} data-prev={t('กลับหน้าเดิม', 'Back')} hidden><Icon name="chevron-left" size={20} /><span class="s">{t('กลับ', 'Back')}</span><span class="l"></span></a>
   <header class="hero">
     <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap">
@@ -167,7 +167,7 @@ const badges = [
       location.replace(a.href);
     });
 
-    // ปุ่ม "กลับ" ข้างโลโก้ (หัวเว็บติดบนจอตลอด) แสดงเมื่อมาจากหน้าอื่นในเว็บ กลับไปตรงที่อ่านค้างไว้ · หน้าตาและวิธีทำงานเดียวกับหน้าสินค้า (ProductTop.astro)
+    // ปุ่ม "กลับ" ข้างโลโก้ (หัวเว็บติดบนจอตลอด) แสดงเมื่อมาจากหน้าอื่นในเว็บ กลับไปตรงที่อ่านค้างไว้ · หน้าตา .hback ใน global.css วิธีทำงานเดียวกับหน้าสินค้า (ProductTop.astro)
     let from: URL | null = null;
     try { from = new URL(document.referrer); } catch { /* เปิดหน้านี้ตรงๆ: ไม่มีที่ให้กลับ */ }
     const bare = (p: string) => p.replace(/^\/en(?=\/)/, '');
@@ -223,14 +223,6 @@ const badges = [
   .stats div { display: flex; flex-direction: column; align-items: center; }
   .stats dd { margin: 0; font-size: clamp(30px, 4vw, 48px); font-weight: 800; line-height: 1; background: linear-gradient(180deg, #fff3c4, #c99a3c 60%, #8a5d12); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .stats dt { font-size: 16px; color: var(--mute); margin-top: 4px; }
-
-  /* ปุ่มกลับบนหัวเว็บ: มือถือใช้คำสั้น จอกว้างบอกว่ากลับไปไหน */
-  .cp-back { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 auto 0 6px; padding: 0 14px 0 8px; border-radius: 999px; background: #1d1d1d; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-  .cp-back[hidden], .cp-back .l { display: none; }
-  .cp-back :global(svg) { color: #e3c88c; }
-  .cp-back:focus-visible { outline: 2px solid #1d1d1d; outline-offset: 2px; }
-  @media (min-width: 600px) { .cp-back { margin-left: 14px; } .cp-back .s { display: none; } .cp-back .l { display: inline; } }
-  :global(header.site .home:has(+ .cp-back:not([hidden]))) { margin-right: 0; }
 
   /* ===== แถบหัวข้อ ===== */
   .tabs { position: sticky; top: var(--hdr, 0px); z-index: 5; background: var(--bg2); box-shadow: 0 1px 0 var(--edge); }
