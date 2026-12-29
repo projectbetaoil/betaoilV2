@@ -1,0 +1,37 @@
+<section data-swallow data-journey-v65 aria-label="วิธีทานเบต้าออยล์และภาพจำลองการไหล">
+  <div class="journey-pin">
+    <div class="journey-fallback">
+      <h2>วิธีทานเบต้าออยล์</h2>
+      <p>รับประทานวันละ 1 แคปซูล ดื่มน้ำตามมาก ๆ</p>
+      <a href="/products/beta-oil/#how-to">ดูวิธีทาน</a>
+    </div>
+    <div data-oil-view></div>
+  </div>
+</section>
+<script>
+  import { syncHeaderVar } from '@/lib/motion';
+  const section = document.querySelector<HTMLElement>('[data-journey-v65]');
+  if (section && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    syncHeaderVar();
+    section.classList.add('scrollable');
+    const loader = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      loader.disconnect();
+      const script = document.createElement('script');
+      script.src = '/animations/betaoil-v65.js?fonts=2';
+      script.onerror = () => section.classList.remove('scrollable');
+      document.head.appendChild(script);
+    }, { rootMargin: '180% 0px' });
+    loader.observe(section);
+  }
+</script>
+<style>
+  section { background: #fff9ed; }
+  .scrollable { height: 980.2svh; }
+  .scrollable .journey-pin { position: sticky; top: var(--hdr,0px); height: calc(100svh - var(--hdr,0px) - 69px - env(safe-area-inset-bottom,0px)); min-height: 200px; }
+  [data-oil-view] { position:absolute; inset:0; container-type:size; visibility:hidden; }
+  .ready [data-oil-view] { visibility:visible; }
+  .ready .journey-fallback { display:none; }
+  .journey-fallback { display:grid; align-content:center; gap:12px; text-align:center; padding:48px 12px; height:100%; }
+  .journey-fallback a { text-decoration:underline; }
+</style>

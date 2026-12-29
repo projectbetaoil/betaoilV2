@@ -12,13 +12,12 @@ import StoryTour from '@/components/home/StoryTour.astro';             // 4 เ�
 import AwardsHall from '@/components/awards/AwardsHall.astro';         // 4.5 ห้องโชว์เหรียญ: 4 เหรียญ 3 เวที + งานวิจัย วว. (ลูกค้าเลือกแบบ A 18 ธ.ค. 2569)
 import IngredientWheel from '@/components/home/IngredientWheel.astro'; // 5 วงล้อ 9 สารสกัด
 import BloodFlow from '@/components/home/BloodFlow.astro';             // 6 เรื่องของไขมัน ฉากเส้นเลือด (หน้าอังกฤษ)
-import OilFlow from '@/components/OilFlow/OilFlow.astro';               // ฉากเส้นเลือด น้ำมันไหลผ่าน (หน้าไทย · component จากเจ้าของงาน 28 ธ.ค. 2569)
+import OilJourney from '@/components/home/OilJourney.astro';
 import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ระวังสินค้าปลอม เช็กของแท้ 7 จุด
 import ProductFacts from '@/components/home/ProductFacts.astro';       // 5.5 ควรรู้ก่อนรับประทาน: วิธีทาน การเก็บ ข้อควรระวัง มาตรฐาน (ต่อจากวงล้อ)
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
 import HowToTake from '@/components/home/HowToTake.astro';           // 10 วันละ 1 แคปซูล ก่อนนอน + ปุ่มวิธีทาน (ตามดีไซน์ ต่อจากลูกโลกรีวิว)
 import BodyMap from '@/components/home/BodyMap.astro';                 // 7.5 ร่างกายแต่ละจุด → หน้า 3D /body/3d/?p=<id> (ภาษาไทยอย่างเดียว)
-import SwallowScene from '@/components/home/SwallowScene.astro';     // 7.2 พี่บินทานเบต้าออยล์ → เม็ดไหลลงคอ → ต่อเข้า BodyMap (ภาษาไทยอย่างเดียว)
 import Shop from '@/components/home/Shop.astro';                       // 3 เลือกชุด ใส่ตะกร้า (ย้ายขึ้นมาจากลำดับ 10)
 import DealerTrust from '@/components/home/DealerTrust.astro';         // 3 ก่อนสั่งกับเรา + เช็กรหัสตัวแทนในเว็บ: HOPEFUL x RELIFE · บัตรตัวแทน VIP0083 · สินค้ามี อย.
 import RealSitePopup from '@/components/home/RealSitePopup.astro';     // 3 ป๊อปอัป "นี่คือเว็บจริง" เด้งเมื่อเลื่อนมาถึงภาพบริษัทใน DealerTrust
@@ -50,13 +49,10 @@ const { t, en } = useLang(Astro);
   {en && <div class="seam dusk-in" aria-hidden="true"></div>}
   {/* ร่างกายแต่ละจุดต่อจากฉากเส้นเลือดเลย (ย้ายขึ้นจากใต้วิธีทาน 25 ธ.ค. 2569) แทนการ์ดเล็ก "แตะดูร่างกาย 3D" ที่เคยอยู่ใต้ฉาก
       เป็นความรู้สุขภาพภาษาไทย หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ */}
-  {!en && <SwallowScene />}
-  {/* ฉากเส้นเลือดเล่าต่อจากฉากกลืน (27 ธ.ค. 2569): เม็ดที่ไหลลงคอตกลงมาในเส้นเลือด ละลาย แล้วค่อยไปดูร่างกาย */}
-  {/* หน้าไทย: OilFlow ของเจ้าของงาน (ทดลองที่ betaoil-journey) · คราบที่ผนังหนาเท่าเดิมตลอดฉาก ไม่บางลง */}
-  {en ? <BloodFlow /> : <OilFlow title="น้ำมันจากเบต้าออยล์ ไหลมากับเลือด" eyebrow="BETA OIL" scrollHeight={300} />}
+  {en ? <BloodFlow /> : <OilJourney />}
   <div class="seam blood-out" aria-hidden="true"></div>
   {!en && <BodyMap />}
-  {/* หน้าแรกไทย: "วันละ 1 เม็ด" อยู่เป็นภาพแรกของฉากกลืน (SwallowScene) แล้ว ไม่ซ้ำอีกที่ */}
+  {/* หน้าแรกไทย: "วันละ 1 เม็ด" อยู่เป็นภาพแรกของฉากกลืน (OilJourney) แล้ว ไม่ซ้ำอีกที่ */}
   {en && <HowToTake />}
   {/* หน้าสินค้าตัวอื่นๆ ยังมีแค่ภาษาไทย จึงไม่แสดงในหน้าแรกอังกฤษ */}
   {!en && <ProductSlider />}

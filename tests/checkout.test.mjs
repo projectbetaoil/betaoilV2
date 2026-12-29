@@ -523,6 +523,9 @@ async function openCard(t, on, pay) {
 }
 const pickCard = (page) => page.evaluate(() => { const r = document.querySelector('input[name=pay][value=card]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
 
+/** สั่งซื้อแล้ว popup จ่ายเงินขึ้นทับ (ทดสอบใน pay-dialog.test.mjs): ปิดก่อน แล้วใช้กล่องเดิม */
+const closePay = async (page) => { await page.locator('[data-pd-x]').click(); await page.locator('[data-pd]').waitFor({ state: 'hidden' }); };
+
 test('บัตร: สวิตช์ปิดเลือกไม่ได้ และวิธีอื่นส่งเหมือนเดิม', async (t) => {
   const { page, calls, asked } = await openCard(t, false, () => ({ state: 'ready' }));
   await fill(page); await submit(page); await placed(page);
@@ -534,7 +537,7 @@ test('บัตร: สั่งแล้วไปหน้าสถานะ �
   let money = false, link = false, said = false;
   const { page, calls, asked } = await openCard(t, true, (what) => { if (what === 'card') { link = true; return { state: 'waiting', url: PAY_URL }; } if (what === 'said') said = true; return { state: money ? 'paid' : said ? 'checking' : link ? 'waiting' : 'ready' }; });
   await page.locator('input[name=pay][value=card]:enabled').waitFor();
-  await fill(page); await pickCard(page); await submit(page);
+  await fill(page); await pickCard(page); await submit(page); await closePay(page);
   await page.waitForURL(/\/orders\/\?id=BO-/);
   assert.equal(calls[0].payment_method, 'card'); assert.equal(calls[0].channel, 'web');
   assert.deepEqual(await cartOf(page), []);
@@ -545,6 +548,7 @@ test('บัตร: สั่งแล้วไปหน้าสถานะ �
   assert.deepEqual(Object.keys(asked.find((x) => x.do === 'card')).sort(), ['do', 'order_no', 'paid', 'token'], 'the browser never sends an amount');
   await tab.close();
   await page.locator('[data-cpay-said]').click();
+  await page.locator('[data-cpay-h]', { hasText: 'ร้านกำลังเช็ก' }).waitFor();
   await page.locator('[data-cpay-s]', { hasText: 'อย่าจ่ายซ้ำ' }).waitFor();
   assert.equal(await page.locator('[data-cpay-go]').isVisible(), false, 'no way to pay twice');
   money = true; // หน้าถามต่อเอง
@@ -557,10 +561,11 @@ test('บัตร: ลิงก์ใช้ไม่ได้แล้วสั
   let state = 'again';
   const { page } = await openCard(t, true, () => ({ state }));
   await page.locator('input[name=pay][value=card]:enabled').waitFor();
-  await fill(page); await pickCard(page); await submit(page);
+  await fill(page); await pickCard(page); await submit(page); await closePay(page);
   const again = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }); await again.waitFor();
   const url = page.url();
-  await again.click(); await page.waitForURL('**/checkout/');
+  await again.click(); await page.locator('[data-cpay-m]', { hasText: 'อีกครั้งเพื่อไปหน้าสั่งซื้อ' }).waitFor(); assert.equal(page.url(), url, 'the answer alone never leaves the page');
+  await page.waitForTimeout(1050); await again.click(); await page.waitForURL('**/checkout/');
   assert.deepEqual((await cartOf(page)).map((l) => [l.sku, l.qty]), [[SKU, 1]]);
   await page.goto(url); await again.waitFor(); state = 'paid'; await again.click();
   await page.locator('[data-cpay-h]', { hasText: 'ได้รับเงินแล้ว' }).waitFor();
@@ -571,13 +576,13 @@ test('บัตร: สั่งใหม่ได้จำนวนเท่า
   let said = false;
   const { page } = await openCard(t, true, (what) => { if (what === 'said') said = true; return { state: said ? 'checking' : 'again' }; });
   await page.locator('input[name=pay][value=card]:enabled').waitFor();
-  await fill(page); await pickCard(page); await submit(page);
+  await fill(page); await pickCard(page); await submit(page); await closePay(page);
   const again = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }); await again.waitFor();
   const url = page.url();
   await page.evaluate(([sku]) => localStorage.setItem('betaoil-cart-v2', JSON.stringify([{ sku: 'beta-oil:4', qty: 2 }, { sku, qty: 5 }])), [SKU]);
   await page.reload(); await again.waitFor(); await again.click();
   await page.locator('[data-cpay-m]', { hasText: 'ในตะกร้ามีสินค้าอื่น' }).waitFor();
-  assert.equal(page.url(), url);
+  assert.equal(page.url(), url); await page.waitForTimeout(1050);
   await again.click(); await page.waitForURL('**/checkout/');
   assert.deepEqual((await cartOf(page)).map((l) => [l.sku, l.qty]), [[SKU, 1], ['beta-oil:4', 2]]);
   await page.goto(url);
@@ -592,7 +597,7 @@ test('บัตร: เปิดหน้าตอนถามผลไม่ไ
   let link = false;
   const { page } = await openCard(t, true, (what) => { if (what === 'card') { link = true; return { state: 'waiting', url: PAY_URL }; } return { state: link ? 'waiting' : 'ready' }; });
   await page.locator('input[name=pay][value=card]:enabled').waitFor();
-  await fill(page); await pickCard(page); await submit(page);
+  await fill(page); await pickCard(page); await submit(page); await closePay(page);
   const go = page.locator('[data-cpay-go]'); await go.filter({ hasText: 'ไปหน้าชำระเงิน' }).waitFor();
   const [tab] = await Promise.all([page.context().waitForEvent('page'), go.click()]); await tab.waitForURL(PAY_URL); await tab.close();
   await page.locator('[data-cpay-said]', { hasText: 'จ่ายแล้ว แจ้งร้าน' }).waitFor();
@@ -613,7 +618,7 @@ test('บัตร: เปิดหน้าตอนถามผลไม่ไ
 test('บัตร: คำตอบเก่าที่มาถึงทีหลัง ไม่ทับ "ร้านกำลังเช็ก"', async (t) => {
   const { page } = await openCard(t, true, (what) => ({ state: what === 'said' ? 'checking' : 'waiting' }));
   await page.locator('input[name=pay][value=card]:enabled').waitFor();
-  await fill(page); await pickCard(page); await submit(page);
+  await fill(page); await pickCard(page); await submit(page); await closePay(page);
   const said = page.locator('[data-cpay-said]'); await said.waitFor();
   let release; const held = new Promise((z) => { release = z; }); let seen; const asking = new Promise((z) => { seen = z; });
   await page.context().route('**/functions/v1/chat-pay', async (r) => { if (JSON.parse(r.request().postData() ?? '{}').do === 'status' && seen) { const s = seen; seen = null; s(); await held; } return r.fallback(); });
@@ -699,13 +704,13 @@ test('บัตร: ยอดคืนเงินคือยอดที่ร
   assert.doesNotMatch(await card.textContent(), /฿/);
 });
 
-test('บัตร: แตะสั่งใหม่ตอนเพิ่งเช็กไป = กำลังเช็กผล แล้วพาไปเองเมื่อได้ผลใหม่ · เงินเพิ่งเข้า = ไม่พาไป', async (t) => {
+test('บัตร: แตะสั่งใหม่ตอนเพิ่งเช็กไป = กำลังเช็กผล ได้ผลใหม่แล้วให้แตะอีกครั้ง ไม่พาไปเอง · เงินเพิ่งเข้า = ไม่มีปุ่มสั่งใหม่', async (t) => {
   for (const [next, want] of [['again', 'checkout'], ['paid', 'stay']]) {
     let n = 0; const { page } = await openOrder(t, () => ({ items: [{ sku: 'beta-oil:4', label: 'x', qty: 1, unit_price: 1, line_total: 1 }] }), () => { n++; return { state: n === 1 ? 'again' : n === 2 ? 'unknown' : next, sent: true }; });
     const go = page.locator('[data-cpay-go]', { hasText: 'สั่งใหม่' }), h = page.locator('[data-cpay-h]');
     await page.evaluate((k) => localStorage.setItem(k, '[]'), CART); n = 0; await page.reload(); await go.waitFor(); await go.click(); // ตะกร้าว่าง = ไม่มีคำเตือนของอื่นในตะกร้า
     await h.filter({ hasText: 'กำลังเช็กผล' }).waitFor(); assert.equal(await go.isVisible(), false);
-    if (want === 'checkout') await page.waitForURL(/\/checkout\//, { timeout: 12000 });
+    if (want === 'checkout') { await page.locator('[data-cpay-m]', { hasText: 'อีกครั้งเพื่อไปหน้าสั่งซื้อ' }).waitFor({ timeout: 12000 }); assert.match(page.url(), /\/orders\//); await page.waitForTimeout(1050); await go.click(); await page.waitForURL(/\/checkout\//); }
     else { await h.filter({ hasText: 'ได้รับเงินแล้ว' }).waitFor({ timeout: 12000 }); assert.match(page.url(), /\/orders\//); }
   }
 });

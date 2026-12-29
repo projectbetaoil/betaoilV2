@@ -592,7 +592,7 @@ const submitOrder = async () => {
     if (!payNow) showReview(rc);
     resetOrder(); // สั่งรอบใหม่ได้เลขใหม่
     clearCart();
-    if (payNow) location.assign(lp(`/orders/?id=${rc.order_no}`)); // จ่ายบัตรต่อที่หน้าสถานะ (CardPay.astro)
+    if (payNow) location.assign(lp(`/orders/?id=${rc.order_no}&pay=1`)); // จ่ายบัตรต่อที่หน้าสถานะ (CardPay.astro) · pay=1 = เปิด popup (PayDialog.astro)
   } catch (e) {
     const code = e instanceof RpcError ? e.code : 'network';
     track('order_record_failed', { reason: code });
