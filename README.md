@@ -49,7 +49,7 @@ src/
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
 │  │   OpeningScene (ฉากเปิดตัว V2) · GenuineSteps (+ FakeAlert ประกาศและหลักฐานของปลอม) · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
-│  │   JourneyPath (อยากดูเรื่องไหนก่อน การ์ด 6 ใบ) · JourneyCards (ตัวการ์ด) · JourneyMenu (ปุ่มเลือกดูบนหัวเว็บ รายการที่ src/data/journey.ts)
+│  │   JourneyPath (อยากดูเรื่องไหนก่อน การ์ด 6 ใบ) · JourneyCard (ตัวการ์ด) · JourneyMenu (ปุ่มเลือกดูบนหัวเว็บ รายการที่ src/data/journey.ts)
 │  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · RealSitePopup (ป๊อปอัปยืนยันเว็บจริง) · Articles · Faq
 │  │   Hero · UnboxScene (ฉากเปิดตัวของเว็บเดิม ใช้ในหน้าทดสอบ) · BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
 │  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)

@@ -2,9 +2,12 @@
 // ปุ่ม "เลือกดู" บนหัวเว็บ (หน้าแรกเท่านั้น): บอกว่ากำลังดูส่วนไหน กดแล้วเห็นการ์ด 6 เรื่องชุดเดียวกับใต้ฉากเปิด
 // อยู่ในหัวเว็บเดิม ไม่เพิ่มปุ่มลอยบังจอ · รายการแก้ที่ src/data/journey.ts
 import Icon from '@/components/ui/Icon.astro';
-import JourneyCards from './JourneyCards.astro';
+import JourneyCard from './JourneyCard.astro';
+import { stops } from '@/data/journey';
 import { useLang } from '@/i18n';
-const { t } = useLang(Astro);
+const { t, en } = useLang(Astro);
+const list = stops.filter((s) => !(en ? s.th : s.en));
+if (en) { const i = list.findIndex((s) => s.img === 'medal'); [list[i], list[i + 1]] = [list[i + 1], list[i]]; } // ลำดับเดียวกับ JourneyPath
 ---
 <button type="button" class="hbtn jn-btn" data-jn-btn aria-expanded="false" aria-controls="jn-panel" aria-label={t('เลือกส่วนที่อยากดูในหน้านี้', 'Choose a part of this page')}>
   <Icon name="route" size={18} /><span data-jn-now>{t('เลือกดู', 'Explore')}</span><Icon name="chevron-down" size={16} />
@@ -13,7 +16,7 @@ const { t } = useLang(Astro);
   <Icon name="undo-2" size={18} /><span>{t(<>กลับ<i>ไปเลือก</i></>, <>Back<i> to topics</i></>)}</span>
 </button>
 <div class="jn-panel" id="jn-panel" data-jn-panel role="navigation" aria-label={t('เรื่องที่เลือกดูได้ในหน้านี้', 'Topics on this page')}>
-  <JourneyCards />
+  <ol>{list.map((s) => <li><JourneyCard s={s} /></li>)}</ol>
 </div>
 <script>
   import { initJourney } from '@/lib/journey';
@@ -31,13 +34,15 @@ const { t } = useLang(Astro);
   .jn-back :global(svg) { flex: none; color: #f3cf7a; }
   :global(.jn-away) .jn-back { display: inline-flex; }
   :global(.jn-away) .jn-btn { display: none; }
-  .jn-panel { position: absolute; top: 100%; right: max(20px, calc((100vw - 1240px) / 2 + 20px)); width: 440px; max-height: calc(100svh - var(--hdr, 115px) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; background: var(--cv, #faf6ea); text-align: center; border-radius: 0 0 18px 18px; box-shadow: 0 16px 32px rgb(60 40 10 / .16); display: none; }
+  .jn-panel { position: absolute; top: 100%; right: max(20px, calc((100vw - 1240px) / 2 + 20px)); width: 440px; max-height: calc(100svh - var(--hdr, 115px) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 30px 24px 26px; background: var(--cv, #faf6ea); text-align: center; border-radius: 0 0 18px 18px; box-shadow: 0 16px 32px rgb(60 40 10 / .16); display: none; }
   :global(.jn-open) .jn-panel { display: block; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 30px; }
+  .jn-panel :global(a[aria-current]) { outline: 3px solid #d99a1c; outline-offset: 2px; }
   @media (max-width: 719px) {
     .jn-back { min-height: 40px; padding: 0 13px; border-radius: 99px; }
     :global(.top:has([data-orders-link]:not([hidden]))) .jn-back i { display: none; }
     .jn-btn { min-height: 40px; padding: 0 10px; border-radius: 99px; gap: 5px; }
-    .jn-panel { left: 0; right: 0; width: auto; padding: 14px 14px 18px; border-radius: 0; max-height: calc(100svh - 56px); }
+    .jn-panel { left: 0; right: 0; width: auto; padding: 26px 18px 24px; border-radius: 0; max-height: calc(100svh - 56px); }
   }
   @media (max-width: 374px) { .jn-back i { display: none; } .jn-btn { padding: 0 8px; } .jn-btn :global(svg:last-child) { display: none; } }
   :global(.jn-veil) { position: fixed; inset: 0; z-index: 9; background: var(--cv, #faf6ea); pointer-events: none; }
