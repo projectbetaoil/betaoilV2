@@ -1,5 +1,5 @@
 ---
-// /favorites/ รายการที่ชอบ: ชุดที่ลูกค้ากดหัวใจไว้ เก็บในเครื่องลูกค้า (src/lib/favs.ts)
+// /favorites/ รายการที่ชอบ: ชุดที่ลูกค้ากดหัวใจไว้ ไม่ล็อกอิน = เก็บในเครื่อง (src/lib/favs.ts) · ล็อกอิน = เก็บในบัญชีด้วย (src/lib/favs-sync.ts)
 // ชื่อ ภาพ ราคา อ่านจากแคตตาล็อกทุกครั้ง จึงเป็นราคาปัจจุบันเสมอ
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
@@ -20,9 +20,15 @@ const { t, u } = useLang(Astro);
     </div>
     <div data-fv-full hidden>
       <ul data-fv-list></ul>
-      <p class="note">{t('รายการนี้เก็บไว้ในเครื่องนี้เท่านั้น เปิดจากเครื่องอื่นหรือล้างข้อมูลเบราว์เซอร์แล้วจะไม่เห็น', 'This list is saved on this device only. It will not appear on other devices or after you clear your browser data.')}</p>
       <a class="more" href={u(shopHref)}>{t('ดูสินค้าทั้งหมด', 'Shop all products')}</a>
     </div>
+    <p class="note" data-fv-saved hidden><Icon name="check" size={20} />{t('เก็บไว้ในบัญชีของคุณแล้ว ล็อกอินเครื่องไหนก็เห็น', 'Saved to your account. Sign in on any device to see it.')}</p>
+    <div class="note guest" data-fv-guest hidden>
+      <p>{t('รายการนี้อยู่ในเครื่องนี้ อยากเห็นในเครื่องอื่นด้วยไหม', 'This list is on this device. Want it on your other devices too?')}</p>
+      <a class="btn ghost" href={`${u('/login/')}?next=${encodeURIComponent(u('/favorites/'))}`}>{t('เข้าสู่ระบบ', 'Sign in')}</a>
+    </div>
+    <p class="note" data-fv-late hidden>{t('ยังเชื่อมกับบัญชีไม่ได้ ตอนนี้แสดงเฉพาะที่กดไว้ในเครื่องนี้', 'We cannot reach your account right now. Showing what you liked on this device.')}</p>
+    <p class="load" data-fv-load hidden>{t('กำลังโหลด…', 'Loading…')}</p>
     <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อดูรายการที่ชอบ', 'Please enable JavaScript to see your favorites.')}</p></noscript>
   </div>
   <template data-fv-row>
@@ -59,10 +65,18 @@ const { t, u } = useLang(Astro);
     add.hidden = variant.price == null;
     return li;
   };
+  // ล็อกอินอยู่ (null = กำลังถามบัญชี) · เครื่องใหม่ที่ยังว่างอยู่ ไม่บอกว่า "ยังไม่มี" จนกว่าจะรู้จริง
+  const signedIn = () => { try { return !!localStorage.getItem('betaoil-session'); } catch { return false; } };
+  let synced: boolean | null = null;
   const draw = () => {
     const list = favs().reverse(); // ล่าสุดอยู่บน
     ul.replaceChildren(...list.map(row));
-    q('[data-fv-empty]').hidden = list.length > 0;
+    const mine = signedIn(), busy = mine && synced === null && !list.length;
+    q('[data-fv-load]').hidden = !busy;
+    q('[data-fv-saved]').hidden = !(mine && synced && list.length);
+    q('[data-fv-late]').hidden = !(mine && synced === false);
+    q('[data-fv-guest]').hidden = mine;
+    q('[data-fv-empty]').hidden = busy || list.length > 0;
     q('[data-fv-full]').hidden = list.length === 0;
   };
   ul.addEventListener('click', (e) => {
@@ -81,6 +95,7 @@ const { t, u } = useLang(Astro);
     dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: got ? sku : undefined, short } }));
   });
   onFavs(draw);
+  addEventListener('fav:sync', (e) => { synced = (e as CustomEvent<{ ok: boolean }>).detail.ok; draw(); });
   draw();
 </script>
 <style>
@@ -100,7 +115,11 @@ const { t, u } = useLang(Astro);
   .rm { grid-area: rm; align-self: start; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px 0 0; padding: 0; border: 0; background: none; color: #c4161c; cursor: pointer; }
   .rm :global(svg) { fill: currentColor; }
   .add { grid-area: add; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 4px; padding: 0 14px; border: 0; border-radius: 14px; background: linear-gradient(100deg, #8a6018, #a8782a 50%, #7d5614); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-  .note { margin: 16px 0 0; font-size: 16px; color: var(--muted); }
+  .note { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
+  .note :global(svg) { flex: none; color: #1f7a45; }
+  .guest { flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; padding: 14px 18px; border: 1px solid #f0e6d8; border-radius: 16px; background: #fff; }
+  .guest p { margin: 0; flex: 1 1 220px; }
+  .load { padding: 40px 0; text-align: center; color: var(--muted); }
   .more { display: inline-flex; align-items: center; min-height: 48px; color: var(--color-link); font-weight: 700; }
   .empty { text-align: center; padding: 40px 16px; border-radius: 20px; background: #fff; }
   .empty .h { margin: 12px 0 0; font-size: 20px; font-weight: 700; }

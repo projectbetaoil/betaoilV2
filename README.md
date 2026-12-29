@@ -95,7 +95,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | ภาพสินค้าหน้าสินค้า | `public/images/product/` สร้างใหม่ด้วย `node scripts/product-shots/render.cjs` แล้ว `python3 scripts/product-shots/export.py` และ `python3 scripts/product-shots/compose.py` (ภาพแกลเลอรีที่วางคู่ส่วนผสม `*-hero-*`) |
 | ภาพส่วนวิธีรับประทาน | `public/images/product/howto-scene-*` เรนเดอร์ด้วย Blender: `pip install bpy pillow` แล้ว `python scripts/product-shots/howto_scene.py out.png` ตามด้วย `python3 scripts/product-shots/howto_export.py out.png` |
 | ไอคอน (เพิ่ม/เปลี่ยน) | ใส่ชื่อไอคอน Lucide ใน `scripts/build-icons.mjs` แล้วรัน `npm run icons` ใช้ในหน้าด้วย `<Icon name="..." />` (เลือกดูได้ที่ lucide.dev หรือ 21st.dev/community/icons ตระกูล Lucide, license ISC) |
-| รายการที่ชอบ (กดหัวใจ) | หน้า `src/pages/favorites.astro` · ที่เก็บ `src/lib/favs.ts` (ในเครื่องลูกค้า) · แถบแจ้งและตัวเลขบนหัวเว็บ `src/components/layout/FavToast.astro` |
+| รายการที่ชอบ (กดหัวใจ) | หน้า `src/pages/favorites.astro` · ที่เก็บ `src/lib/favs.ts` (ในเครื่องลูกค้า) · ล็อกอินแล้วเก็บในบัญชีด้วย `src/lib/favs-sync.ts` + ตาราง `customer_favorites` · แถบแจ้งและตัวเลขบนหัวเว็บ `src/components/layout/FavToast.astro` |
 | หน้าตาตะกร้า / หน้าชำระเงิน | `src/components/cart/CartDrawer.astro` (ลิ้นชักตะกร้า) · `src/pages/cart.astro` · `src/pages/checkout.astro` |
 | ข้อความในส่วนใดส่วนหนึ่งของหน้าแรก | `src/components/home/<ชื่อส่วน>.astro` (ข้อความฉากจากทีมดีไซน์อยู่ที่ `src/data/design.ts`) |
 | สลับลำดับ / ซ่อน / เพิ่มส่วนในหน้าแรก | `src/pages/index.astro` |

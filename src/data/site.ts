@@ -261,7 +261,7 @@ export const shop = {
   freeShippingMin: null as number | null,
   codFee: 0,
   // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)
-  pdpaVersion: '2026-12-28.6',
+  pdpaVersion: '2026-12-29.1',
   maxQty: 20,
   // ยกเลิก/คืนเงิน (หน้า /orders/): ระยะเวลาโอนคืนที่บอกลูกค้า TODO: ร้านยืนยันระยะเวลาจริง
   // วันที่ขอคืนได้หลังได้รับสินค้า ตั้งใน Supabase > shop_settings.refund_days (ค่าเริ่มต้น 7 วัน)

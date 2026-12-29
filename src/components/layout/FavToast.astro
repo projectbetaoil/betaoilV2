@@ -10,7 +10,7 @@ const { t } = useLang(Astro);
   <button type="button" data-ft-undo hidden>{t('เลิกทำ', 'Undo')}</button>
 </div>
 <script>
-  import { favs, onFavs, restoreFav } from '@/lib/favs';
+  import { favs, onFavs, restoreFav, syncState } from '@/lib/favs';
   import { tx } from '@/i18n/client';
   const box = document.querySelector<HTMLElement>('[data-fav-toast]')!;
   const text = box.querySelector<HTMLElement>('[data-ft-text]')!, see = box.querySelector<HTMLElement>('[data-ft-see]')!, undo = box.querySelector<HTMLElement>('[data-ft-undo]')!;
@@ -34,6 +34,17 @@ const { t } = useLang(Astro);
   });
   undo.addEventListener('click', () => { back?.(); hide(); });
   count();
+
+  // ล็อกอินอยู่: ส่งเข้าบัญชี (หน้าเว็บของคนไม่ล็อกอินไม่ต้องโหลดโค้ดส่วนนี้)
+  const inAccount = () => { try { return !!localStorage.getItem('betaoil-session'); } catch { return false; } };
+  const sync = async (force = false) => {
+    const ok = inAccount() && await import('@/lib/favs-sync').then((m) => m.syncFavs(force)).catch(() => false);
+    dispatchEvent(new CustomEvent('fav:sync', { detail: { ok } }));
+  };
+  let wait = 0;
+  onFavs(() => { if (inAccount() && Object.keys(syncState().ops).length) { clearTimeout(wait); wait = window.setTimeout(sync, 400); } });
+  addEventListener('auth:change', () => { if (inAccount()) void sync(); });
+  void sync(listPage);
 </script>
 <style>
   .fav-toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 26; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); padding: 8px 8px 8px 18px; border-radius: 28px; background: #1d1d1d; color: #fff; font-size: 17px; font-weight: 600; line-height: 1.4; box-shadow: 0 10px 30px rgb(40 24 8 / .28); transform: translate(-50%, -160%); opacity: 0; visibility: hidden; transition: transform .3s ease, opacity .3s ease, visibility 0s .3s; }

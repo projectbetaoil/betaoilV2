@@ -27,15 +27,27 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(t, path, { size = PHONE, favs = null } = {}) {
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+// บัญชีจำลอง: ทำงานเหมือน sync_my_favorites ในฐานข้อมูล · down = ต่อไม่ได้
+const account = (list = []) => ({ list, calls: [], down: false });
+async function open(t, path, { size = PHONE, favs = null, user = null, accounts = {} } = {}) {
   const ctx = await browser.newContext({ ...size, locale: 'th-TH', ...(SHOTS && { deviceScaleFactor: 2 }) });
   t.after(() => ctx.close());
   await ctx.route((u) => !u.href.startsWith(base), (r) => r.abort());
-  await ctx.addInitScript(([k, v]) => {
+  await ctx.route('**/rpc/sync_my_favorites', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    const a = accounts[r.request().headers().authorization.replace('Bearer ', '')], { p } = JSON.parse(r.request().postData());
+    a.calls.push(p);
+    if (a.down) return r.fulfill({ status: 500, headers: CORS, body: '{}' });
+    a.list = a.list.filter((x) => !p.remove.includes(x)); a.list.push(...p.add.filter((x) => !a.list.includes(x)));
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(a.list) });
+  });
+  await ctx.addInitScript(([k, v, u]) => {
     localStorage.setItem('betaoil-consent-v1', 'granted');
+    if (u && !sessionStorage.getItem('seeded')) localStorage.setItem('betaoil-session', JSON.stringify({ access_token: u, refresh_token: 'r', expires_at: 9999999999999, email: 'a@example.com', user_id: u }));
     if (v && !sessionStorage.getItem('seeded')) localStorage.setItem(k, JSON.stringify(v));
     sessionStorage.setItem('seeded', '1');
-  }, [FAV, favs]);
+  }, [FAV, favs, user]);
   const page = await ctx.newPage();
   await page.goto(base + path);
   return page;
@@ -120,4 +132,54 @@ test('คอม: รายการเรียงสองคอลัมน์
   const page = await open(t, '/favorites/', { size: DESK, favs: ['beta-oil:4', 'beta-life:8', 'beta-oil:24'] });
   assert.equal((await listed(page)).length, 3);
   await shot(page, 'desktop-list');
+});
+
+// ---------- ล็อกอิน: รายการอยู่ในบัญชี ----------
+const login = (page, u) => page.evaluate((id) => (id ? localStorage.setItem('betaoil-session', JSON.stringify({ access_token: id, refresh_token: 'r', expires_at: 9999999999999, email: 'a@example.com', user_id: id })) : localStorage.removeItem('betaoil-session')), u);
+const saved = (page) => page.locator('[data-fv-saved]').waitFor();
+
+test('ไม่ล็อกอิน: ไม่ส่งอะไรออกจากเครื่อง และชวนเข้าสู่ระบบแล้วกลับมาหน้านี้', async (t) => {
+  const accounts = { a: account() }, page = await open(t, '/favorites/', { favs: ['beta-oil:4'], accounts });
+  assert.equal(await page.locator('[data-fv-guest] a').getAttribute('href'), '/login/?next=%2Ffavorites%2F');
+  await page.waitForTimeout(600);
+  assert.equal(accounts.a.calls.length, 0);
+  await shot(page, 'phone-guest');
+});
+
+test('ล็อกอิน: ของในเครื่องรวมกับในบัญชี และอีกเครื่องเห็นเหมือนกัน', async (t) => {
+  const accounts = { a: account(['beta-oil:1']) };
+  const phone = await open(t, '/favorites/', { favs: ['beta-life:8'], user: 'a', accounts });
+  await saved(phone);
+  assert.deepEqual(await listed(phone), ['beta-life:8', 'beta-oil:1']);
+  await shot(phone, 'phone-signed-in');
+  const desk = await open(t, '/favorites/', { size: DESK, user: 'a', accounts });
+  await saved(desk);
+  assert.deepEqual(await listed(desk), ['beta-life:8', 'beta-oil:1']);
+  await desk.locator('li[data-sku="beta-oil:1"] [data-rm]').click();
+  await desk.waitForTimeout(700);
+  await phone.reload(); await saved(phone);
+  assert.deepEqual(await listed(phone), ['beta-life:8']);
+});
+
+test('ออกจากระบบแล้วยังเห็นในเครื่องนี้ · อีกคนล็อกอินเครื่องเดียวกัน ของคนก่อนไม่เข้าบัญชีเขา', async (t) => {
+  const accounts = { a: account(), b: account(['beta-oil:24']) };
+  const page = await open(t, '/favorites/', { favs: ['beta-life:8'], user: 'a', accounts });
+  await saved(page);
+  await login(page, null); await page.reload();
+  assert.deepEqual(await listed(page), ['beta-life:8']);
+  await login(page, 'b'); await page.reload(); await saved(page);
+  assert.deepEqual(await listed(page), ['beta-oil:24']);
+  assert.deepEqual(accounts.b.list, ['beta-oil:24']);
+  assert.deepEqual(accounts.a.list, ['beta-life:8']);
+});
+
+test('ต่อบัญชีไม่ได้: หัวใจยังใช้ได้ กลับมาต่อได้แล้วส่งให้เอง', async (t) => {
+  const accounts = { a: account() }; accounts.a.down = true;
+  const page = await open(t, '/favorites/', { favs: ['beta-oil:4', 'beta-life:8'], user: 'a', accounts });
+  await page.locator('[data-fv-late]').waitFor();
+  await page.locator('li[data-sku="beta-oil:4"] [data-rm]').click();
+  accounts.a.down = false;
+  await page.reload(); await saved(page);
+  assert.deepEqual(accounts.a.list, ['beta-life:8']);
+  assert.deepEqual(await listed(page), ['beta-life:8']);
 });
