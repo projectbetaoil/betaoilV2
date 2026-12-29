@@ -333,6 +333,8 @@ test('5. กลับมาระหว่างขอลิงก์: ลิง
   await page.locator('[data-cpay-go]:enabled').waitFor(); const last = s.hold('status'); await poll(page); await last.arrived; last.release(); await has(h, 'ได้รับเงินแล้ว');
 });
 
+/** แตะยืนยัน: วินาทีแรกหลังข้อความขึ้นปุ่มไม่รับแตะ */
+const confirmTap = async (button) => { await button.page().waitForTimeout(1050); await button.click(); };
 const REORDER = () => [order(NO, { items: [{ sku: 'beta-oil:4', name: 'x', qty: 1, lineTotal: 1790 }] })];
 /** เปิดออเดอร์ที่ลิงก์หมดอายุ ตะกร้าว่าง และจดทุกครั้งที่หน้าถูกพาไปที่อื่น */
 const expired = async (t) => {
@@ -346,7 +348,7 @@ test('สั่งใหม่: กลับมาระหว่างถาม
     const { s, page, boxGo, m, stays } = await expired(t);
     const old = s.hold('status'); await boxGo.click(); await old.arrived; await refocus(page);
     s.error = error; const next = s.hold('status'); old.release(); await next.arrived; await stays('old answer'); next.release(); await stays(error);
-    s.error = null; await page.locator('[data-cpay-go]:enabled').click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('checked, not tapped'); await boxGo.click(); await page.waitForURL('**/checkout/');
+    s.error = null; await page.locator('[data-cpay-go]:enabled').click(); await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); await stays('checked, not tapped'); await confirmTap(boxGo); await page.waitForURL('**/checkout/');
   }
 });
 
@@ -363,9 +365,9 @@ test('สั่งใหม่: คำตอบที่ถามก่อนก
 
 test('สั่งใหม่: ไม่มีคำตอบหรือเหตุการณ์ใดพาออกจากหน้าเอง · ออกไปแล้วกลับมาต้องเช็กใหม่ก่อนแตะไปต่อ', async (t) => {
   const { s, page, boxGo, m, stays } = await expired(t);
-  await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('confirmed');
+  await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); await stays('confirmed');
   for (const act of [() => poll(page), () => refocus(page), () => page.evaluate(() => dispatchEvent(new Event('online'))), async () => { await leave(page); await comeBack(page); }]) { await act(); await stays('event'); }
-  await boxGo.filter({ hasText: 'สั่งใหม่' }).waitFor(); let n = s.count('status'); await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); assert.equal(s.count('status'), n + 1); await stays('asked first');
+  await boxGo.filter({ hasText: 'สั่งใหม่' }).waitFor(); let n = s.count('status'); await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); assert.equal(s.count('status'), n + 1); await stays('asked first');
   await refocus(page); s.state = 'paid'; n = s.count('status'); await boxGo.click(); await page.locator('[data-cpay][data-state=paid]').waitFor(); assert.equal(s.count('status'), n + 1, 'a confirmation from before leaving is not used'); await stays('paid');
 });
 
@@ -376,23 +378,51 @@ test('สั่งใหม่: คำตอบหมดอายุมาถึ
     const old = s.hold('status'); await boxGo.click(); await old.arrived; await page.evaluate(out); old.release();
     await page.locator('[data-cpay-go]:enabled').waitFor(); assert.equal(await m.textContent(), '', 'nothing to confirm yet');
     await page.evaluate(back); await stays('back'); const n = s.count('status'), next = s.hold('status');
-    await boxGo.click(); await next.arrived; await stays('asks first'); next.release(); await has(m, 'อีกครั้งเพื่อไปต่อ'); assert.equal(s.count('status'), n + 1);
+    await boxGo.click(); await next.arrived; await stays('asks first'); next.release(); await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); assert.equal(s.count('status'), n + 1);
     await page.evaluate(out); assert.equal(await m.textContent(), '', 'leaving takes the confirmation back');
-    await page.evaluate(back); await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('asked again after leaving'); assert.equal(s.count('status'), n + 2);
-    await boxGo.click(); await page.waitForURL('**/checkout/');
+    await page.evaluate(back); await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); await stays('asked again after leaving'); assert.equal(s.count('status'), n + 2);
+    await confirmTap(boxGo); await page.waitForURL('**/checkout/');
   }
 });
 
-test('สั่งใหม่: ผลเช็กใช้ได้ 20 วินาทีนับจากตอนถาม ไม่ใช่ตอนได้คำตอบ', async (t) => {
-  for (const [wait, goes] of [[3000, true], [6000, false]]) {
+test('สั่งใหม่: ผลเช็กใช้ได้ 30 วินาทีนับจากตอนถาม · ปรับนาฬิกาเครื่องแล้วไม่เปลี่ยน', async (t) => {
+  for (const [wait, clock, goes] of [[20000, 3600_000, true], [22000, -3600_000, false]]) {
     const { s, page, boxGo, m, stays } = await expired(t);
-    await page.evaluate(() => { const real = Date.now; window.__skew = 0; Date.now = () => real() + window.__skew; });
+    await page.evaluate(() => { const real = performance.now.bind(performance), date = Date.now; window.__skew = window.__clock = 0; performance.now = () => real() + window.__skew; Date.now = () => date() + window.__skew + window.__clock; });
     const later = (ms) => page.evaluate((x) => { window.__skew += x; }, ms);
-    const held = s.hold('status'); await boxGo.click(); await held.arrived; await later(15000); held.release(); await has(m, 'อีกครั้งเพื่อไปต่อ');
-    await later(wait); const n = s.count('status'); await boxGo.click();
+    const held = s.hold('status'); await boxGo.click(); await held.arrived; await later(9000); held.release(); await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ');
+    await later(wait); await page.evaluate((x) => { window.__clock = x; }, clock); const n = s.count('status'); await boxGo.click();
     if (goes) { await page.waitForURL('**/checkout/'); assert.equal(s.count('status'), n); }
-    else { await has(m, 'อีกครั้งเพื่อไปต่อ'); await stays('21 seconds after asking'); assert.equal(s.count('status'), n + 1); }
+    else { await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); await stays('31 seconds after asking'); assert.equal(s.count('status'), n + 1); }
   }
+});
+
+test('สั่งใหม่: กดรัวห่าง 120 ms ตอนร้านตอบใน 300 ms ไม่ทะลุการยืนยัน · พ้น 1 วินาทีแล้วแตะไปต่อได้', async (t) => {
+  for (const inPopup of [false, true]) {
+    const { s, page, boxGo, go, m, stays, moves } = await expired(t); let button = boxGo;
+    if (inPopup) { await visit(page); await go.filter({ hasText: 'สั่งใหม่' }).waitFor(); button = go; moves.length = 0; }
+    const n = s.count('status'), held = s.hold('status'); held.arrived.then(() => setTimeout(held.release, 300));
+    await button.evaluate((b) => new Promise((done) => { let k = 0; const tap = () => { b.click(); if (++k === 7) done(); else setTimeout(tap, 120); }; tap(); }));
+    await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); await stays('rapid taps'); assert.equal(s.count('status'), n + 1, 'one question');
+    await confirmTap(button); await page.waitForURL('**/checkout/');
+  }
+});
+
+test('สั่งใหม่: เช็กเงินเกิน 10 วินาที ยกเลิกและบอกให้แตะอีกครั้ง ปุ่มยังอยู่ · คำตอบที่มาช้าไม่มีผล', async (t) => {
+  const { s, page, box, boxGo, m, stays } = await expired(t);
+  const late = s.hold('status'), at = Date.now(); await boxGo.click(); await late.arrived;
+  await m.filter({ hasText: 'ตอนนี้เช็กยอดไม่ได้ ลองแตะอีกครั้ง' }).waitFor({ timeout: 13000 }); assert.ok(Date.now() - at > 9500, 'not before 10 seconds');
+  assert.equal(await box.getAttribute('data-state'), 'again'); assert.equal(await boxGo.isEnabled(), true);
+  late.release(); await stays('late answer'); assert.equal(await m.textContent(), 'ตอนนี้เช็กยอดไม่ได้ ลองแตะอีกครั้ง');
+  const n = s.count('status'); await boxGo.click(); await has(m, 'อีกครั้งเพื่อไปหน้าสั่งซื้อ'); assert.equal(s.count('status'), n + 1); await stays('checked');
+  await confirmTap(boxGo); await page.waitForURL('**/checkout/');
+});
+
+test('สั่งใหม่: ข้อความบอกว่าเช็กอะไรแล้วและจะไปไหน ทั้งไทยและอังกฤษ', async (t) => {
+  const { page, boxGo, m } = await expired(t);
+  await boxGo.click(); await has(m, 'เช็กแล้ว'); assert.equal(await m.textContent(), 'เช็กแล้ว ยังไม่พบยอดเงินของออเดอร์นี้ ถ้ายังไม่ได้จ่าย แตะสั่งใหม่อีกครั้งเพื่อไปหน้าสั่งซื้อ');
+  await visit(page, { lang: '/en', pay: '' }); await boxGo.filter({ hasText: 'Order again' }).click(); await has(m, 'checked');
+  assert.equal(await m.textContent(), 'We checked and have not found a payment for this order yet. If you have not paid, tap Order again once more to go to checkout.');
 });
 
 test('สั่งใหม่: ในโค้ดมีทางไปหน้าสั่งซื้อทางเดียว คือในตัวรับการแตะปุ่ม', async () => {
@@ -546,7 +576,7 @@ test('แจ้งร้านว่าจ่ายแล้ว และสั�
   assert.equal(await a.go.isVisible(), false); assert.equal(a.s.count('said'), 1);
   const b = await shop(t, { state: 'again', orders: [order(NO, { items: [{ sku: 'beta-oil:4', name: 'x', qty: 1, lineTotal: 1790 }] })] });
   await visit(b.page, { pay: '' }); await b.page.evaluate(() => localStorage.setItem('betaoil-cart-v2', JSON.stringify([{ sku: 'beta-oil:1', qty: 1 }]))); await visit(b.page);
-  await b.go.filter({ hasText: 'สั่งใหม่' }).click(); await has(b.dlg, 'ในตะกร้ามีสินค้าอื่น'); await b.go.click(); await b.page.waitForURL('**/checkout/');
+  await b.go.filter({ hasText: 'สั่งใหม่' }).click(); await has(b.dlg, 'ในตะกร้ามีสินค้าอื่น'); await confirmTap(b.go); await b.page.waitForURL('**/checkout/');
 });
 
 test('11. 390 และ 1440 ทั้งไทยและอังกฤษ: ขนาดตัวอักษร ปุ่ม ตำแหน่ง และแตะพื้นหลังไม่ปิด', async (t) => {
