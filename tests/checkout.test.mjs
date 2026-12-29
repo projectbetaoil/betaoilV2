@@ -468,6 +468,41 @@ test('ชุดแนะนำในตะกร้า: เปลี่ยน Be
   assert.equal(await four.locator('[data-cd-add="beta-liv-pro-plus:1"]').isVisible(), false);
 });
 
+// ---------- วางที่อยู่ทั้งก้อน ----------
+const WHOLE = 'สมชาย ใจดี\n081-234-5678\n56/1 หมู่ 2 ซอยสุขใจ\nต.สุเทพ อ.เมือง จ.เชียงใหม่ 50200';
+const FIELDS = ['name', 'phone', 'address', 'subdistrict', 'district', 'province', 'postcode'];
+const SPLIT = ['สมชาย ใจดี', '0812345678', '56/1 หมู่ 2 ซอยสุขใจ', 'สุเทพ', 'เมืองเชียงใหม่', 'เชียงใหม่', '50200'];
+const all = (page) => Promise.all(FIELDS.map((n) => val(page, n)));
+const splitShown = (page) => page.locator('[data-split]').waitFor({ state: 'visible' });
+test('วางที่อยู่ทั้งก้อนในช่องบ้านเลขที่: แยกลงทุกช่อง และเอาข้อความเดิมกลับได้', async (t) => {
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
+  await page.locator('#f-dist-btn').waitFor();
+  await page.locator('#f-addr').fill(WHOLE); await splitShown(page);
+  assert.deepEqual(await all(page), SPLIT);
+  await page.locator('[data-split-undo]').click();
+  assert.deepEqual(await all(page), ['', '', WHOLE, '', '', '', '']);
+});
+test('วางในช่องชื่อ: แยกลงทุกช่องเหมือนกัน', async (t) => {
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
+  await page.locator('#f-dist-btn').waitFor();
+  await page.locator('#f-name').evaluate((el, text) => { const d = new DataTransfer(); d.setData('text/plain', text); el.focus(); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); document.execCommand('insertText', false, text.replace(/\n/g, ' ')); }, WHOLE);
+  await splitShown(page);
+  assert.deepEqual(await all(page), SPLIT);
+});
+test('ชื่อที่กรอกไว้แล้วไม่ถูกทับ และที่อยู่ที่ไม่มีตำบลให้แตะเลือก', async (t) => {
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
+  await page.locator('#f-dist-btn').waitFor(); await page.locator('#f-name').fill('มาลี');
+  await page.locator('#f-addr').fill('สมชาย ใจดี 88 ซอย 3 เขตห้วยขวาง กรุงเทพฯ 10310'); await splitShown(page);
+  assert.deepEqual(await all(page), ['มาลี', '', 'สมชาย ใจดี 88 ซอย 3', '', 'ห้วยขวาง', 'กรุงเทพมหานคร', '10310']);
+});
+test('พิมพ์บ้านเลขที่เองทีละตัว หรือวางแค่บ้านเลขที่: ไม่ยุ่งกับช่องอื่น', async (t) => {
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
+  await page.locator('#f-dist-btn').waitFor();
+  await page.locator('#f-addr').fill('56/1 หมู่ 2 ซอยสุขใจ'); await page.waitForTimeout(300);
+  assert.deepEqual(await all(page), ['', '', '56/1 หมู่ 2 ซอยสุขใจ', '', '', '', '']);
+  assert.equal(await page.locator('[data-split]').isVisible(), false);
+});
+
 // ---------- จ่ายบัตรในเว็บ ----------
 const PAY_URL = 'https://pay.example/link';
 /** เปิดหน้าสั่งซื้อที่สวิตช์บัตรเป็น on · pay(do) = คำตอบของ chat-pay */
@@ -698,4 +733,14 @@ test('บัตร: ส่งของแล้ว กล่องเงิน�
   let status = 'confirmed'; const { page } = await openOrder(t, () => ({ status, payment_status: 'paid' }), () => ({ state: 'paid', sent: true }));
   const box = page.locator('[data-cpay]'); await box.filter({ hasText: 'ร้านจะเตรียมสินค้าให้' }).waitFor();
   for (status of ['shipped', 'delivered']) { await page.reload(); await box.filter({ hasText: 'ชำระเงินแล้ว' }).waitFor(); assert.equal((await box.innerText()).trim(), 'ชำระเงินแล้ว', status); }
+});
+
+test('ไม่มีช่องโค้ดส่วนลดในหน้าตะกร้าและหน้าชำระเงิน และโค้ดเก่าที่ค้างในเครื่องไม่ถูกส่งไปกับออเดอร์', async (t) => {
+  const { page, calls } = await open(t, '/cart/', (r, p) => json(r, receipt(p)));
+  assert.equal(await page.getByText('โค้ดส่วนลด').count(), 0);
+  await page.evaluate(() => localStorage.setItem('betaoil-promo-v1', '{"code":"OLD10"}'));
+  await page.goto(`${base}/checkout/`);
+  assert.equal(await page.getByText('โค้ดส่วนลด').count(), 0);
+  await fill(page); await submit(page); await placed(page);
+  assert.equal(calls[0].promo_code, null);
 });
