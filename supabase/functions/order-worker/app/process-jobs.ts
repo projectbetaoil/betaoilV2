@@ -1,11 +1,13 @@
 // Use case: หยิบงานจากคิว → ส่งให้ handler ตามชื่อ → บันทึกผล
 // ไม่รู้ว่าข้างนอกคือ Supabase หรือ LINE: รับของที่ต้องใช้ผ่านพารามิเตอร์ (dependency injection)
-import type { CourierTracker, Job, JobResult, Notifier } from '../domain/types.ts';
-import { adminMessage, retryKey } from '../domain/messages.ts';
+import type { CourierTracker, Job, JobResult, Notifier, PayNow } from '../domain/types.ts';
+import { adminMessage, retryKey, webCard } from '../domain/messages.ts';
 
 export type JobStore = {
   claim(limit: number): Promise<Job[]>;
   finish(id: number, r: JobResult): Promise<void>;
+  /** สถานะเงินล่าสุด อ่านก่อนส่งทุกข้อความของออเดอร์ที่จ่ายออนไลน์ */
+  payNow(orderNo: string): Promise<PayNow>;
   /** ลิงก์ชั่วคราวสำหรับเปิดรูปสลิป (bucket ส่วนตัว) */
   slipUrl(path: string): Promise<string>;
 };
@@ -14,7 +16,7 @@ type Handler = (job: Job, d: Deps) => Promise<JobResult>;
 
 const handlers: Record<string, Handler> = {
   async notify_admin(job, d) {
-    const text = adminMessage(job, d.adminUrl);
+    const text = adminMessage(job, d.adminUrl, job.order && webCard(job.order) ? await d.store.payNow(job.order.order_no) : null);
     if (!text) return { result: 'skipped', error: `no message for ${job.event.type}` };
     if (!d.notifiers.length) return { result: 'skipped', error: 'no notifier configured' };
     const path = job.event.type === 'payment.slip_uploaded' ? String(job.event.payload.path ?? job.order?.slip_path ?? '') : '';

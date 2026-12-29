@@ -11,7 +11,6 @@ import Base from '@/layouts/Base.astro';
 import { provinces } from '@/data/provinces';
 import { brand, product } from '@/data/site';
 import PrivacyText from '@/components/layout/PrivacyText.astro';
-import PromoField from '@/components/cart/PromoField.astro';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 import { provinceNameEn } from '@/i18n/provinces-en';
@@ -59,7 +58,6 @@ const provOptions = en
           <h2 id="sum-h">{t('สรุปคำสั่งซื้อ', 'Order summary')}</h2>
           <ul class="mini" data-mini></ul>
           <a class="edit" href="/cart/" data-cart-open>{t('แก้ไขตะกร้า', 'Edit cart')}</a>
-          <PromoField />
           <dl class="sum">
             <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-s-sub></dd></div>
             <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-s-ship></dd></div>
@@ -94,7 +92,7 @@ const provOptions = en
             <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required maxlength="300" placeholder={t('เช่น 56 หรือ 56/1 หมู่ 2 ซอยสุขใจ', 'e.g. 56, or 56/1 Moo 2, Soi Sukjai')} aria-describedby="e-addr h-addr"></textarea>
             <p class="err" id="e-addr"></p>
             <p class="hint-p" id="h-addr">{t('วางที่อยู่ทั้งหมดในช่องนี้ได้ เว็บจะแยกลงแต่ละช่องให้', 'You can paste a full Thai address here and we will fill in the fields.')}</p>
-            <p class="split" data-split hidden role="status"><span data-split-t></span> <button type="button" data-split-undo>{t('ใช้ข้อความเดิม', 'Undo')}</button></p>
+            <p class="split" data-split hidden role="status"><span data-split-t></span>{' '}<button type="button" data-split-undo>{t('ใช้ข้อความเดิม', 'Undo')}</button></p>
           </div>
           <div class="f2">
             <div class="f">
@@ -154,7 +152,7 @@ const provOptions = en
             <label class="pm off">
               <input type="radio" name="pay" value="card" disabled />
               <span class="pm-ic cc" aria-hidden="true"><Icon name="credit-card" size={24} /></span>
-              <span class="pm-t"><b>{t('บัตรเครดิต / ผ่อนชำระ', 'Credit card / instalments')}</b><small>{t('เปิดให้บริการเร็วๆ นี้', 'Coming soon')}</small></span>
+              <span class="pm-t"><b>{t('บัตรเครดิต / จ่ายออนไลน์', 'Card / online payment')}</b><small data-card-note>{t('เปิดให้บริการเร็วๆ นี้', 'Coming soon')}</small></span>
             </label>
           </div>
         </section>
@@ -195,7 +193,6 @@ const provOptions = en
         <dl class="sum">
           <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-r-sub></dd></div>
           <div class="disc" data-r-disc hidden><dt>{t('ส่วนลด', 'Discount')}</dt><dd data-r-damt></dd></div>
-          <div class="disc pend" data-r-pend hidden><dt>{t('โค้ดส่วนลด', 'Discount code')}</dt><dd data-r-pcode></dd></div>
           <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-r-ship></dd></div>
           <div data-r-cod hidden><dt>{t('ค่าเก็บเงินปลายทาง', 'Cash on delivery fee')}</dt><dd data-r-camt></dd></div>
           <div class="tot"><dt>{t('ยอดชำระ', 'Total to pay')}</dt><dd data-r-total></dd></div>
@@ -370,7 +367,7 @@ const provOptions = en
   /* ---------- เลือกที่อยู่จากแผนที่: แบบเดียวกับแอปส่งของ/ช้อปปิ้งทั่วไป (หมุดแดง แผนที่สีปกติ ตัวใหญ่ อ่านง่าย) ---------- */
   .hint-p { margin: 2px 0 0; font-size: 16px; line-height: 1.45; color: var(--muted); }
   .split { margin: 4px 0 0; padding: 10px 14px; border-radius: 12px; background: #eef6ee; color: #1f5130; font-size: 16px; line-height: 1.5; }
-  .split button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .split button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .split button:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
   .zip-pick { margin: 0 0 14px; }
   .zip-pick p { margin: 0 0 8px; font-size: 18px; color: var(--ink); font-weight: 600; }

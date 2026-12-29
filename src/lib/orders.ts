@@ -35,12 +35,14 @@ export type Order = {
   paid?: boolean;            // ร้านยืนยันว่าได้รับเงินแล้ว
   syncedAt?: number;         // ดึงสถานะจากร้านล่าสุดเมื่อ
   // ยกเลิก / คืนเงิน (จากระบบหลังบ้าน)
-  canCancel?: boolean;       // ร้านยังไม่แพ็ก ลูกค้ายกเลิกเองได้
+  canCancel?: boolean;       // ร้านยังไม่แพ็ก และยังไม่เคยได้ลิงก์จ่ายเงิน
   canRefund?: boolean;       // ขอคืนเงินได้ (ยกเลิกหลังจ่าย หรือได้รับของแล้วไม่เกิน refundUntil)
   refundUntil?: number;
   courier?: 'in_transit' | 'out_for_delivery' | 'pickup' | 'failed' | 'delivered'; // สถานะจากขนส่ง
   cancelledBy?: 'customer' | 'admin';
   payStatus?: string;        // unpaid | slip_uploaded | paid | refunded | failed
+  received?: number | null;  // ยอดที่จ่ายออนไลน์เข้าจริง (ยอดคืนเงิน) · ไม่มี = ไม่รู้
+  payCheck?: boolean;        // เงินออนไลน์เข้าแล้วแต่ร้านกำลังตรวจสอบ: ยังไม่ขึ้นว่าชำระแล้ว
   refund?: { status: 'requested' | 'approved' | 'rejected' | 'refunded'; reason?: string; note?: string; at?: number; updatedAt?: number };
 };
 

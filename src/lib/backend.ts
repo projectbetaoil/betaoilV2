@@ -104,6 +104,23 @@ export const uploadSlip = async (token: string, img: Blob) => {
   await rpc('attach_slip', { p_token: token, p_path: path });
 };
 
+// ---------- จ่ายบัตรในเว็บ (Edge Function chat-pay) ----------
+/** ready = ยังไม่เคยขอลิงก์ · waiting = มีลิงก์แล้วรอเงิน · again = ลิงก์ใช้ไม่ได้แล้ว ต้องสั่งใหม่ · review = ร้านกำลังตรวจ · locked = ไม่ใช่ออเดอร์ที่จ่ายบัตรในเว็บได้ */
+export type PayState = 'ready' | 'unknown' | 'waiting' | 'checking' | 'paid' | 'review' | 'again' | 'cancelled' | 'locked';
+export type PayAnswer = { state: PayState; total: number; until: string | null; sent: boolean; received?: number | null; url?: string; error?: undefined } | { error: 'busy' | 'off' | 'not_found' };
+/** card = ขอลิงก์ (ได้ลิงก์เดิมเสมอ) · said = ลูกค้าบอกว่าจ่ายแล้ว · status = ถามผล · เรียกไม่ได้ = โยน RpcError */
+export const cardPay = async (no: string, token: string, what: 'card' | 'said' | 'status'): Promise<PayAnswer> => {
+  let res: Response;
+  try {
+    res = await fetch(`${backend.url}/functions/v1/chat-pay`, {
+      method: 'POST', headers: { apikey: backend.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_no: no, token, do: what }), signal: AbortSignal.timeout(40000),
+    });
+  } catch (e) { throw new RpcError((e as Error).name === 'TimeoutError' ? 'timeout' : 'network', 0); }
+  if (!res.ok) throw new RpcError(`http_${res.status}`, res.status);
+  return res.json();
+};
+
 /** ลิงก์ติดตามพัสดุตามบริษัทขนส่ง (ไม่รู้จัก = null) ⚠ ลองกดจริงก่อนเปิดใช้ เว็บขนส่งเปลี่ยนรูปแบบลิงก์ได้ */
 export const trackingUrl = (carrier: string | null, no: string | null): string | null => {
   if (!carrier || !no) return null;

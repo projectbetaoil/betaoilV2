@@ -3,7 +3,6 @@
 // หน้านี้สำหรับคนที่เปิดลิงก์ตะกร้าตรงๆ ปกติลูกค้าใช้ลิ้นชักตะกร้า (components/cart/CartDrawer.astro)
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
-import PromoField from '@/components/cart/PromoField.astro';
 import { useLang } from '@/i18n';
 import { shopHref } from '@/data/products';
 const { t , u } = useLang(Astro);
@@ -20,7 +19,6 @@ const { t , u } = useLang(Astro);
     <div class="cp-grid" data-cp-full hidden>
       <ul class="cl-list" data-cp-lines></ul>
       <aside class="cp-sum" aria-label={t('สรุปยอด', 'Order summary')}>
-        <PromoField />
         <dl class="sum">
           <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-s-sub></dd></div>
           <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-s-ship></dd></div>

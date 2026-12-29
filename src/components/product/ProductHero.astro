@@ -185,7 +185,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
 </section>
 
 <script>
-  import { add } from '@/lib/cart';
+  import { addToCart, type Added } from '@/lib/cart-add';
   import { initPackCards } from '@/lib/pack-cards';
   import { tx, isEn } from '@/i18n/client';
 
@@ -328,20 +328,23 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     let tt = 0;
     let pendingSave: (() => void) | null = null;
     addEventListener('pagehide', () => pendingSave?.());
+    const say = (...msg: (string | Node)[]) => { $('[data-toast-text]').replaceChildren(...msg); clearTimeout(tt); toast.classList.add('on'); };
+    // ใส่ได้ไม่ครบ: บอกตามจริง อยู่หน้าเดิม
+    const sayShort = (msg: string) => { say(msg); toast.classList.add('short'); tt = window.setTimeout(() => toast.classList.remove('on'), 7000); };
     const addNow = () => {
       if (barCta.dataset.state !== 'idle') return;
       const at = cards.index(), b = packs[at], n = cards.qty();
       barCta.dataset.state = 'busy';
       // บันทึกลงตะกร้าตอนจบแอนิเมชันหมุน (550ms) แต่ถ้าลูกค้าเปลี่ยนหน้าก่อนนั้น (เช่น รีบกดไอคอนตะกร้า) บันทึกทันทีตอน pagehide สินค้าจะไม่หาย
-      let saved = false;
-      const save = () => { if (saved) return; saved = true; pendingSave = null; add(b.dataset.sku!, n); };
+      let saved: Added | null = null;
+      const save = () => { pendingSave = null; return (saved ??= addToCart(b.dataset.sku!, n)); };
       pendingSave = save;
       setTimeout(() => {
-        save();
-        barCta.dataset.state = 'done';
-        $('[data-toast-text]').innerHTML = '';
-        $('[data-toast-text]').append(tx('อัปเดตตะกร้าแล้ว ', 'Cart updated '), Object.assign(document.createElement('small'), { textContent: `${b.dataset.label} × ${n}` }));
-        clearTimeout(tt); toast.classList.add('on');
+        const { short } = save();
+        barCta.dataset.state = short ? 'short' : 'done';
+        if (short) { sayShort(short); return; }
+        toast.classList.remove('short');
+        say(tx('อัปเดตตะกร้าแล้ว ', 'Cart updated '), Object.assign(document.createElement('small'), { textContent: `${b.dataset.label} × ${n}` }));
         tt = window.setTimeout(() => toast.classList.remove('on'), 3800);
         cards.reset(at);
       }, reduce ? 0 : 550);
@@ -350,7 +353,8 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     barCta.addEventListener('click', addNow);
     // ซื้อเลย: ใส่ตะกร้าแล้วไปหน้าชำระเงินทันที (แบบ Shopee/Lazada)
     $$<HTMLButtonElement>('[data-buy-now]').forEach((b) => b.addEventListener('click', () => {
-      add(packs[cards.index()].dataset.sku!, cards.qty());
+      const { short } = addToCart(packs[cards.index()].dataset.sku!, cards.qty());
+      if (short) { sayShort(short); return; }
       location.href = isEn() ? '/en/checkout/' : '/checkout/';
     }));
     toast.querySelector('button')!.addEventListener('click', () => toast.classList.remove('on'));
@@ -483,6 +487,10 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   .ph-toast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease; }
   .ph-toast i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #22a35a; box-shadow: 0 0 0 3px rgb(34 163 90 / .25); }
   .ph-toast span { overflow: hidden; text-overflow: ellipsis; }
+  .ph-toast.short { width: max-content; border-radius: 24px; white-space: normal; line-height: 1.4; }
+  .ph-toast.short i { background: #c9540a; box-shadow: 0 0 0 3px rgb(201 84 10 / .22); }
+  .ph-toast.short span { text-wrap: balance; }
+  .ph-toast.short button { white-space: nowrap; }
   .ph-toast :global(small) { font-size: 16px; color: var(--muted); font-weight: 400; }
   .ph-toast button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-brand); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 
