@@ -1,14 +1,11 @@
 ---
 // "อยากดูเรื่องไหนก่อน?" ตามแบบของพี่เค (28 ธ.ค. 2569 แบบที่ 1 พื้นครีม): เลข 1-6 เรียงสลับซ้ายขวาบนเส้นทอง
 // ตำแหน่งเป็นพิกเซลของไฟล์แบบ 2250 x 3258 แปลงเป็น % · กดแล้วไปที่ส่วนนั้น (ตัวพาไป: src/lib/journey.ts ผ่าน JourneyMenu)
-// ใช้สองที่: ใต้ฉากเปิด (JourneyPath) และในปุ่มเลือกดูบนหัวเว็บ (JourneyMenu ใส่ menu: ไม่มีหัวข้อ จึงเตี้ยลง)
 import JourneyCard from './JourneyCard.astro';
 import { stops } from '@/data/journey';
 import { useLang } from '@/i18n';
-interface Props { menu?: true }
 const { en } = useLang(Astro);
-const { menu } = Astro.props;
-const W = 2250, TOP = menu ? 560 : 100, H = menu ? 2380 : 2860;      // ตัดที่ว่างหัวท้ายของแบบออกเล็กน้อย
+const W = 2250, TOP = 100, H = 2860;      // ตัดที่ว่างหัวท้ายของแบบออกเล็กน้อย
 // n = กรอบของตัวเลข · x, y = มุมซ้ายบนของการ์ด · dot = จุดบนเส้น
 const slot = [
   { x: 1146, y: 648, n: [830, 662, 976, 950], dot: 804 },
@@ -26,7 +23,7 @@ const box = ([l, t, r, b]: number[]) => `left:${x(l)};top:${y(t)};width:${x(r - 
 const src = (n: string) => `/images/design/journey/kay-${n}`;
 ---
 <div class="art" style={`aspect-ratio:${W}/${H}`}>
-    {!menu && <h2 id="jp-h" style={box([280, 120, 2000, 430])}>{en ? <>Where would you like to <b>start?</b></> : <picture><source type="image/avif" srcset={`${src('head')}.avif`} /><img src={`${src('head')}.webp`} alt="อยากดูเรื่องไหนก่อน?" width="1376" height="248" loading="lazy" decoding="async" /></picture>}</h2>}
+    <h2 id="jp-h" style={box([280, 120, 2000, 430])}>{en ? <>Where would you like to <b>start?</b></> : <picture><source type="image/avif" srcset={`${src('head')}.avif`} /><img src={`${src('head')}.webp`} alt="อยากดูเรื่องไหนก่อน?" width="1376" height="248" loading="lazy" decoding="async" /></picture>}</h2>
     <div class="line" style={box([1092, 616, 1100, 2888])}></div>
     {list.map((s, i) => (
       <>
