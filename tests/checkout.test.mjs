@@ -475,7 +475,7 @@ const SPLIT = ['สมชาย ใจดี', '0812345678', '56/1 หมู่ 
 const all = (page) => Promise.all(FIELDS.map((n) => val(page, n)));
 const splitShown = (page) => page.locator('[data-split]').waitFor({ state: 'visible' });
 test('วางที่อยู่ทั้งก้อนในช่องบ้านเลขที่: แยกลงทุกช่อง และเอาข้อความเดิมกลับได้', async (t) => {
-  const page = await open(t, '/checkout/', () => ({ ok: true }));
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
   await page.locator('#f-dist-btn').waitFor();
   await page.locator('#f-addr').fill(WHOLE); await splitShown(page);
   assert.deepEqual(await all(page), SPLIT);
@@ -483,20 +483,20 @@ test('วางที่อยู่ทั้งก้อนในช่อง�
   assert.deepEqual(await all(page), ['', '', WHOLE, '', '', '', '']);
 });
 test('วางในช่องชื่อ: แยกลงทุกช่องเหมือนกัน', async (t) => {
-  const page = await open(t, '/checkout/', () => ({ ok: true }));
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
   await page.locator('#f-dist-btn').waitFor();
   await page.locator('#f-name').evaluate((el, text) => { const d = new DataTransfer(); d.setData('text/plain', text); el.focus(); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); document.execCommand('insertText', false, text.replace(/\n/g, ' ')); }, WHOLE);
   await splitShown(page);
   assert.deepEqual(await all(page), SPLIT);
 });
 test('ชื่อที่กรอกไว้แล้วไม่ถูกทับ และที่อยู่ที่ไม่มีตำบลให้แตะเลือก', async (t) => {
-  const page = await open(t, '/checkout/', () => ({ ok: true }));
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
   await page.locator('#f-dist-btn').waitFor(); await page.locator('#f-name').fill('มาลี');
   await page.locator('#f-addr').fill('สมชาย ใจดี 88 ซอย 3 เขตห้วยขวาง กรุงเทพฯ 10310'); await splitShown(page);
   assert.deepEqual(await all(page), ['มาลี', '', 'สมชาย ใจดี 88 ซอย 3', '', 'ห้วยขวาง', 'กรุงเทพมหานคร', '10310']);
 });
 test('พิมพ์บ้านเลขที่เองทีละตัว หรือวางแค่บ้านเลขที่: ไม่ยุ่งกับช่องอื่น', async (t) => {
-  const page = await open(t, '/checkout/', () => ({ ok: true }));
+  const { page } = await open(t, '/checkout/', (r) => json(r, {}));
   await page.locator('#f-dist-btn').waitFor();
   await page.locator('#f-addr').fill('56/1 หมู่ 2 ซอยสุขใจ'); await page.waitForTimeout(300);
   assert.deepEqual(await all(page), ['', '', '56/1 หมู่ 2 ซอยสุขใจ', '', '', '', '']);
