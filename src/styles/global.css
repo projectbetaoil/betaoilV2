@@ -1,9 +1,25 @@
-/* ฟอนต์ชุดเดียวกับ V1: LINE Seed Sans TH (SIL OFL 1.1 ใช้เชิงพาณิชย์ได้) ไฟล์เดียวมีทั้งไทยและอังกฤษ · ไม่มีน้ำหนัก 600 เบราว์เซอร์ใช้ 700 แทน */
-@import '@fontsource/line-seed-sans-th/thai-400.css';
-@import '@fontsource/line-seed-sans-th/thai-700.css';
-@import '@fontsource/line-seed-sans-th/thai-800.css';
-
 @import './tokens.css';
+
+/* Same DB Helvethaica X files as the journey. Match the original site's text scale. */
+@font-face {
+  font-family: 'DB Helvethaica X';
+  src: url('/animations/beta-db-400.woff2') format('woff2');
+  font-weight: 100 500;
+  font-display: swap;
+  size-adjust: 135%;
+}
+@font-face {
+  font-family: 'DB Helvethaica X';
+  src: url('/animations/beta-db-800.woff2') format('woff2');
+  font-weight: 501 1000;
+  font-display: swap;
+  size-adjust: 134%;
+}
+html, button, input, select, textarea, optgroup, option, dialog, summary, table, svg text, pre, code, kbd, samp {
+  font-family: var(--font-body);
+}
+input::file-selector-button { font-family: inherit; }
+
 
 /* ชื่อตัวแปรเดิมที่คอมโพเนนต์ใช้อยู่ ชี้ไปที่ token (เปลี่ยนค่าที่ design/tokens.json ที่เดียว) */
 :root {

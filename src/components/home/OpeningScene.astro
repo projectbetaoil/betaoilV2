@@ -7,19 +7,11 @@ import fats from '@/scenes/opening/three-good-fats.svg?raw';      // หัว�
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 import { openingTapScript } from '@/lib/inline-scripts.mjs';
-import text400 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
-import text700 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
-import mark from '@fontsource/jost/files/jost-latin-600-normal.woff2?url';
 const { t, lang, locale, u } = useLang(Astro);
 const { product } = siteFor(lang);
 const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
-// ข้อความในฉาก = LINE Seed Sans TH ฟอนต์เดียวกับทั้งเว็บ ย่อเหลือ 78% ให้พอดีกับที่ว่างในฉาก (ไฟล์ 400/700 โหลดล่วงหน้าจาก Base.astro แล้ว) · Jost ตัวหนา = ชื่อ BETA OIL ทรงเดียวกับบนกล่องแต่หนากว่า ให้เห็นชัดแต่ไกล
-const face = (family: string, weight: string, url: string, extra: string) => `@font-face{font-family:${family};src:url(${url}) format('woff2');font-weight:${weight};font-display:swap;${extra}}`;
-const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening', '500 700', text700, 'size-adjust:78%') + face('OpeningMark', '600', mark, 'unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2122');
 ---
-<link rel="preload" href={mark} as="font" type="font/woff2" crossorigin />
-<style is:inline set:html={fonts}></style>
 <section class="hero">
 <div class="opening" data-opening>
 <div id="track"><div id="stage" class="lite pre await-start">
@@ -96,7 +88,7 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 <style is:global>
 .opening{--ink:#2B2114}
 .opening,.opening *{box-sizing:border-box;min-width:0}
-.opening{margin:0;background:#F5E9B2;color:var(--ink);font:400 21px/1.4 Opening,var(--font-body);}
+.opening{margin:0;background:#F5E9B2;color:var(--ink);font:400 21px/1.4 var(--font-body);}
 .opening button,.opening input{font:inherit;color:inherit}
 .opening :focus-visible{outline:3px solid #2B4FB0;outline-offset:3px;border-radius:8px}
 
@@ -185,7 +177,7 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
    จอกว้าง: ทุกฉากวางเป็นคอลัมน์เดียวชิดซ้าย ตรงแนวโลโก้หัวเว็บ ข้อความนั่งบนแถวปุ่มเสมอ · จอตั้ง: ข้อความอยู่บน ปุ่มอยู่ล่าง
    --k = หนึ่งหน่วยของแบบ (วาดไว้ที่ฉาก 1520 x 622) ย่อขยายตามจอทั้งชุด · --x = ขอบซ้ายของคอลัมน์ (จอกว้างมากไม่เกิน 10% ของจอ ข้อความจึงไม่ชนแผงยากับเกลียวน้ำมัน) */
 .opening #stage{--low:0px;--k:min(100vw/1520,(100vh - var(--hdr,115px))/622);--x:clamp(24px,(100vw - 1200px)/2,10vw)}
-.opening .mark{font-family:OpeningMark,Jost,'Century Gothic',sans-serif;font-weight:600}
+.opening .mark{font-family:var(--font-heading);font-weight:600}
 .opening .gilt{background:linear-gradient(115deg,#8A5208,#C98A1C 34%,#A86B0E 60%,#6E4106);-webkit-background-clip:text;background-clip:text;color:transparent}
 .opening .hd{position:absolute;z-index:-3;left:var(--x);bottom:calc(max(var(--k)*58,var(--low)) + 58px + max(20px,var(--k)*34));color:#33230A;opacity:0;pointer-events:none;will-change:opacity,translate}
 .opening .hd b,.opening .hd i,.opening .hd span{display:block;font-style:normal;white-space:nowrap}
@@ -198,12 +190,12 @@ html.opening-scroll-lock{overflow-y:hidden;overscroll-behavior-y:none;scrollbar-
 .opening .hd.last b,.tall .opening .hd.last b{font-weight:600;font-size:calc(var(--k)*104);line-height:1.1;letter-spacing:.03em}.opening .hd.last .gilt{display:inline}
 .tall .opening .hd{left:22px;top:18px;bottom:auto}.tall .opening .hd b{font-size:15.5vw}.tall .opening .hd span{font-size:max(23px,6.4vw)}
 /* ฉากแผงยา: หัวเรื่องบรรทัดเดียว · ฉากเม็ดเดียว: คำถามสองบรรทัด */
-.opening .hd.pack b{font-size:calc(var(--k)*80);line-height:1.3}.opening .hd.one b{font-size:calc(var(--k)*100)}
-.tall .opening .hd.pack b{font-size:12.4vw}.tall .opening .hd.one b{font-size:min(14vw,9.5vh)}
+.opening .hd.pack b{font-size:calc(var(--k)*66);line-height:1.3}.opening .hd.one b{font-size:calc(var(--k)*83)}
+.tall .opening .hd.pack b{font-size:9.9vw}.tall .opening .hd.one b{font-size:min(10.5vw,8vh)}
 /* ฉากซอฟต์เจล: คำนำตัวเล็ก คำหลักตัวใหญ่สองบรรทัด · จอตั้ง: ทุกบรรทัดต้องจบก่อนถึงนิ้วกับเม็ดซอฟต์เจล (พื้นที่ว่างราว 48% ของความกว้างจอ) */
 .opening .hd.one:lang(th) span{font-size:max(24px,var(--k)*46);line-height:1.3}.opening .hd.one:lang(th) b{line-height:1.12}
 .opening .hd.one:lang(th) .tip{margin-top:calc(var(--k)*14);font-size:max(22px,var(--k)*32)}
-.tall .opening .hd.one:lang(th) b{font-size:min(11vw,5.5vh);line-height:1.14}.tall .opening .hd.one:lang(th) span{font-size:min(6.6vw,3.7vh);line-height:1.3}
+.tall .opening .hd.one:lang(th) b{font-size:min(9vw,4.8vh);line-height:1.14}.tall .opening .hd.one:lang(th) span{font-size:min(6.6vw,3.7vh);line-height:1.3}
 .tall .opening .hd.one:lang(th) .tip{margin-top:2px;font-size:min(5.1vw,3vh)}
 /* หน้าแรกบนมือถือ: ชื่อบรรทัดเดียวกึ่งกลาง ข้อความไทยกว้างเท่าชื่อพอดี */
 .tall .opening .hd.first{left:0;right:0;top:26px;text-align:center}
