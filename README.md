@@ -50,7 +50,7 @@ src/
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
 │  │   OpeningScene (ฉากเปิดตัว V2) · GenuineSteps (+ FakeAlert ประกาศและหลักฐานของปลอม) · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
 │  │   JourneyPath (อยากดูเรื่องไหนก่อน ภาพ 6 จุด) · JourneyMenu (ปุ่มเลือกดูบนหัวเว็บ รายการที่ src/data/journey.ts)
-│  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · RealSitePopup (ป๊อปอัปยืนยันเว็บจริง) · Articles · Faq
+│  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย. เป็นที่เดียวของหน้าแรกที่บอกเรื่องนี้) · Articles · Faq
 │  │   Hero · UnboxScene (ฉากเปิดตัวของเว็บเดิม ใช้ในหน้าทดสอบ) · BodyMap · ProductSlider (สไลด์สินค้าทั้งหมด) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
 │  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)
 │  ├─ layout/             โครงหน้า: Page (หน้าเนื้อหาทั่วไป) · Breadcrumbs · ChatSlot (ปุ่มแชต)
@@ -156,6 +156,10 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | design-qa | เทียบหน้าเว็บกับภาพดีไซน์ | ใช้ได้ |
 
 ที่มา: incluud/astro-agent-skills, emiliodominguez/threejs-skills, greensock/gsap-skills, vercel-labs/agent-skills, openai/plugins, openai/skills (ลิขสิทธิ์ตามไฟล์ LICENSE ในแต่ละโฟลเดอร์)
+
+## กฎข้อมูลซ้ำ (เจ้าของขอ 29 ธ.ค. 2569)
+- ข้อมูลเรื่องเดียวกันบอกลูกค้าแค่ 1-2 จุดต่อหน้า (ไม่นับแถบซื้อ เมนู และท้ายเว็บที่มีทุกหน้า) ก่อนเพิ่มข้อความใหม่ ดูก่อนว่ามีบอกอยู่แล้วหรือยัง
+- ห้ามตัด: คำเตือนบังคับของ อย. (หน้าแรกอยู่ใน ProductFacts หน้าอื่นอยู่ใน Disclaimer) และขั้นตอนที่ต้องใช้ตอนจ่ายเงิน
 
 ## กฎเนื้อหา (อย. 2569) อ่านก่อนแก้ข้อความ
 - หน้าสินค้า หน้าแรก title meta alt และ schema **ห้าม** มีคำว่า ลดไขมัน / คอเลสเตอรอล / ความดัน / บำรุงหัวใจ / ป้องกันโรค / รักษา

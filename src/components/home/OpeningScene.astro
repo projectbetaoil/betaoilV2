@@ -1,7 +1,7 @@
 ---
 // ฉากเปิดตัวแบบเล่าเรื่อง (แทน Hero + UnboxScene ของเว็บเดิม): พี่บินถือกล่อง > เม็ดลอยออกจากกล่อง > บีบน้ำมัน > น้ำมันรวมเป็นกล่อง · เล่นเองราว 9 วินาที
 // รอแตะหรือเลื่อนก่อนเล่นรวดเดียวจนจบ (ระหว่างเล่นล็อกการเลื่อน มีปุ่มข้ามไปภาพจบ) หัวเรื่องตัวใหญ่อยู่หลังสินค้าแบบฉากของเว็บเดิม · จังหวะแก้ที่ src/scenes/opening/scene.js (ตาราง T, ACTS) · เครื่องสเปกต่ำเห็นเป็นภาพนิ่งเปลี่ยนตามเรื่อง
-// ใต้ฉาก: ชื่อสินค้า (h1) ราคาเริ่มต้น ปุ่ม และเลข อย. ข้อความเดียวกับ Hero
+// ใต้ฉาก: ชื่อสินค้า (h1) และปุ่ม · ราคาอยู่ที่ปุ่มในฉากกับส่วนเลือกชุด เลข อย. กับตัวแทนอยู่ที่ DealerTrust ไม่บอกซ้ำที่นี่ (29 ธ.ค. 2569)
 import { img } from '@/scenes/opening/assets.js';
 import fats from '@/scenes/opening/three-good-fats.svg?raw';      // หัวข้อ "3 ไขมันดี จากธรรมชาติ" ตามต้นฉบับทีมดีไซน์ (DB Helvethaica X แปลงเป็นเส้นแล้ว เว็บไม่ต้องโหลดฟอนต์)
 import { siteFor } from '@/i18n/data';
@@ -11,7 +11,7 @@ import text400 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-
 import text700 from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-700-normal.woff2?url';
 import mark from '@fontsource/jost/files/jost-latin-600-normal.woff2?url';
 const { t, lang, locale, u } = useLang(Astro);
-const { product, store } = siteFor(lang);
+const { product } = siteFor(lang);
 const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
 const from = prices.length ? Math.min(...prices) : null;
 // ข้อความในฉาก = LINE Seed Sans TH ฟอนต์เดียวกับทั้งเว็บ ย่อเหลือ 78% ให้พอดีกับที่ว่างในฉาก (ไฟล์ 400/700 โหลดล่วงหน้าจาก Base.astro แล้ว) · Jost ตัวหนา = ชื่อ BETA OIL ทรงเดียวกับบนกล่องแต่หนากว่า ให้เห็นชัดแต่ไกล
@@ -60,12 +60,10 @@ const fonts = face('Opening', '400', text400, 'size-adjust:78%') + face('Opening
 <script is:inline set:html={openingTapScript} />
 <div class="opening-info">
   <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
-  {from != null && <p class="from">{t('ราคาเริ่มต้น', 'From')} <b>฿{from.toLocaleString(locale)}</b></p>}
   <div class="ctas">
     <a class="btn buy" href={u('/products/beta-oil/')} data-hero-cta="order">{t('ดูราคาและเลือกชุด', 'See prices and sets')}</a>
     <a class="btn ghost" href="#real" data-hero-cta="genuine">{t('ตรวจสอบสินค้าแท้', 'Check it is genuine')}</a>
   </div>
-  <p class="meta">{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · {t(`จำหน่ายโดย ${store.legalName} · ตัวแทน ${store.dealerId}`, `Sold by ${store.legalName} · dealer ${store.dealerId}`)}</p>
 </div>
 </section>
 <script>
@@ -258,12 +256,11 @@ html:has(.opening):not(.opening-off) .chat-fab{visibility:hidden;opacity:0;point
 .opening-info h1{font-size:20px;margin:0;color:var(--color-brand)}
 .opening-info h1 span{display:block;font-size:18px;font-weight:400;color:var(--color-muted)}
 .opening-info p{margin:4px 0 0;font-size:16px;color:#4d483f;line-height:1.5}
-.opening-info .from{margin-top:8px;color:#3a372f}.opening-info .from b{font-size:24px;color:#1d1d1d;font-variant-numeric:tabular-nums}
 .opening-info .ctas{display:flex;gap:10px;justify-content:center;margin:12px auto 10px;max-width:520px}
 .opening-info .ctas .btn{flex:1;min-height:54px;padding:0 10px;font-size:17px;white-space:nowrap}
 .opening-info .ctas .ghost{color:#1d1d1d;border-color:#c5a059;background:#fff}
 @media (max-width:359px){.opening-info .ctas{flex-direction:column}}
-@media (min-width:720px){.opening-info{padding:34px 24px 40px}.opening-info h1{font-size:28px}.opening-info h1 span{font-size:18px}.opening-info .from b{font-size:28px}.opening-info .ctas .btn{flex:0 1 240px;font-size:16px}}
+@media (min-width:720px){.opening-info{padding:34px 24px 40px}.opening-info h1{font-size:28px}.opening-info h1 span{font-size:18px}.opening-info .ctas .btn{flex:0 1 240px;font-size:16px}}
 /* ภาพแรกถูกตำแหน่งตั้งแต่ก่อนไฟล์ของฉากโหลดเสร็จ · สูตรเดียวกับ layout() กับ photo() ใน scene.js (w1, man1, HELD[0], L.px) แก้ที่นั่นต้องแก้ที่นี่ด้วย */
 :root{--hdr:56px}@media (min-width:720px){:root{--hdr:103px}}@media (min-width:1024px){:root{--hdr:115px}}
 .opening #stage{container-type:size;--u:calc(100cqh/4.4)}

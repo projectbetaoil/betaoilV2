@@ -105,9 +105,7 @@ footer.site svg { flex: none; }
 footer.site .fgrid { display: grid; }
 footer.site .fbrand { padding-bottom: 18px; }
 footer.site .fbrand img { height: 28px; width: auto; display: block; }
-footer.site .frole { display: flex; align-items: center; gap: 6px; margin: 8px 0 14px; font-size: 16px; color: #5f5a52; }
-footer.site .frole svg { color: #2f8a4c; }
-footer.site .fcontact { display: flex; flex-wrap: wrap; gap: 8px; }
+footer.site .fcontact { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
 footer.site .fline, footer.site .fbtn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 16px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 18px; white-space: nowrap; }
 @media (min-width: 720px) and (max-width: 1099px) { footer.site .fline { flex-wrap: wrap; gap: 0 8px; padding-block: 6px; } }
 footer.site .fline { background: var(--color-line-btn); color: #fff; }
