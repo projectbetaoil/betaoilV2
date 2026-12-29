@@ -1,0 +1,117 @@
+---
+// รีวิวจากผู้ซื้อในหน้าสินค้า: ดาวเฉลี่ย + รีวิวของคนที่ซื้อและได้รับของแล้วเท่านั้น (เขียนจากหน้า /orders/)
+// - ซ่อนทั้งส่วนจนกว่าจะมีรีวิวจริงอย่างน้อย 1 อัน · โหลดเมื่อเลื่อนใกล้ถึง ไม่ถ่วงหน้าแรกของหน้าสินค้า
+// - ข้อความลูกค้าใส่เป็น textContent เสมอ
+import '@/styles/reviews.css';
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+interface Props { slug: string }
+const { slug } = Astro.props;
+const { t } = useLang(Astro);
+---
+<div class="br-mark" id="buyer-reviews" data-br={slug}>
+  <section class="br" hidden aria-labelledby="br-h">
+    <h2 id="br-h">{t('รีวิวจากผู้ซื้อ', 'Buyer reviews')}</h2>
+    <div class="br-sum">
+      <p class="br-avg"><b data-br-avg></b><span data-br-stars></span><small data-br-n></small></p>
+      <ul class="br-bars" data-br-bars></ul>
+    </div>
+    <ul class="br-list" data-br-list></ul>
+    <button type="button" class="btn ghost br-more" data-br-more hidden>{t('ดูรีวิวเพิ่ม', 'More reviews')}</button>
+    <p class="br-note">{t('ความเห็นส่วนตัวของผู้ซื้อแต่ละคน ผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกันหรือรักษาโรค', 'These are individual buyers\' opinions. Dietary supplements do not prevent or treat disease.')}</p>
+  </section>
+  <dialog class="br-view" aria-label={t('รูปรีวิว', 'Review photo')}><button type="button" aria-label={t('ปิด', 'Close')}><Icon name="x" size={22} /></button><img alt="" /></dialog>
+</div>
+
+<script>
+  import { tx, isEn } from '@/i18n/client';
+  import { icon } from '@/lib/icons';
+  import { provinceNameEn } from '@/i18n/provinces-en';
+  import { productReviews, reviewPhoto, starsEl, tagText, type PublicReview } from '@/lib/reviews';
+
+  const mark = document.querySelector<HTMLElement>('[data-br]');
+  if (mark) {
+    const q = <T extends HTMLElement = HTMLElement>(s: string) => mark.querySelector<T>(s)!;
+    const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const EN = isEn(), slug = mark.dataset.br!;
+    const view = q<HTMLDialogElement>('.br-view'), more = q<HTMLButtonElement>('[data-br-more]');
+    view.addEventListener('click', () => view.close());
+    const day = new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+    const card = (r: PublicReview) => {
+      const li = el('li'), top = el('div', 'br-top'), ok = el('span', 'br-ok'); ok.innerHTML = icon('badge-check', 16, 2.2); ok.append(tx('ซื้อจริง', 'Verified buyer'));
+      top.append(starsEl(r.rating, 20), ok); li.append(top);
+      if (r.body) li.append(el('p', 'br-body', r.body));
+      const names = r.tags.map(tagText).filter(Boolean);
+      if (names.length) { const t = el('ul', 'br-tags'); t.append(...names.map((x) => el('li', '', x))); li.append(t); }
+      if (r.photos.length) {
+        const row = el('div', 'br-ph'); li.append(row);
+        r.photos.forEach((p, i) => {
+          const b = el('button') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', tx(`ดูรูปที่ ${i + 1}`, `View photo ${i + 1}`)); row.append(b);
+          reviewPhoto(p).then((u) => {
+            if (!u) { b.remove(); return; }
+            const im = new Image(); im.alt = ''; im.src = u; b.append(im);
+            b.addEventListener('click', () => { view.querySelector('img')!.src = u; view.showModal(); });
+          });
+        });
+      }
+      const prov = EN ? provinceNameEn[r.province] ?? r.province : `จ.${r.province}`;
+      li.append(el('p', 'br-by', `${r.name || tx('ลูกค้า BetaOil', 'BetaOil customer')} · ${prov} · ${day.format(new Date(r.at))}`));
+      return li;
+    };
+    let last: number | null = null, shown = 0;
+    const load = async () => {
+      more.disabled = true;
+      try {
+        const v = await productReviews(slug, last);
+        if (!v?.count) return;
+        const first = last === null;
+        const nodes = v.items.map(card); q('[data-br-list]').append(...nodes);
+        shown += nodes.length; last = v.items.at(-1)?.id ?? last;
+        more.hidden = !v.items.length || shown >= v.count;
+        if (!first) return;
+        q('[data-br-avg]').textContent = Number(v.average).toFixed(1);
+        q('[data-br-stars]').replaceChildren(starsEl(Number(v.average), 24));
+        q('[data-br-n]').textContent = tx(`จาก ${v.count} รีวิว`, `from ${v.count} ${v.count > 1 ? 'reviews' : 'review'}`);
+        q('[data-br-bars]').replaceChildren(...v.stars.map((n, i) => { const li = el('li'), bar = el('i'); bar.style.setProperty('--w', `${(n / v.count) * 100}%`); li.append(el('span', '', tx(`${5 - i} ดาว`, `${5 - i} star`)), bar, el('b', '', String(n))); return li; }));
+        q('.br').hidden = false;
+        if (location.hash === '#buyer-reviews') mark.scrollIntoView();
+      } catch { /* โหลดไม่ได้: ครั้งแรกไม่แสดงทั้งส่วน ครั้งต่อไปกดปุ่มเดิมได้อีก */ } finally { more.disabled = false; }
+    };
+    more.addEventListener('click', load);
+    if (location.hash === '#buyer-reviews') load();
+    else { const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '900px' }); io.observe(mark); }
+  }
+</script>
+
+<style is:global>
+  .br-mark { min-height: 1px; scroll-margin-top: 130px; }
+  .br[hidden], .br [hidden] { display: none !important; }
+  .br { margin: 0 0 clamp(48px, 7vw, 80px); }
+  .br h2 { margin: 0 0 16px; font-size: var(--size-h2); line-height: 1.25; }
+  .br ul { list-style: none; margin: 0; padding: 0; }
+  .br-sum { display: grid; gap: 18px; padding: 20px; border-radius: 22px; background: var(--color-cream); }
+  .br-avg { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; align-content: center; margin: 0; }
+  .br-avg b { grid-row: span 2; font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .br-avg span { line-height: 0; } .br-avg small { font-size: 16px; color: var(--muted); }
+  .br-bars { display: grid; gap: 6px; align-content: center; }
+  .br-bars li { display: grid; grid-template-columns: 52px 1fr 28px; gap: 10px; align-items: center; font-size: 16px; }
+  .br-bars i { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #e0a11b var(--w), #e6decd 0); }
+  .br-bars b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .br-list { display: grid; gap: 12px; margin-top: 14px !important; }
+  .br-list > li { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+  .br-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .br-ok { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; color: #1f6b41; }
+  .br-body { margin: 0; font-size: 18px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  .br .br-tags { display: flex; flex-wrap: wrap; gap: 6px; } .br-tags li { padding: 3px 12px; border-radius: 99px; background: #fdf1d8; font-size: 16px; }
+  .br-ph { display: flex; gap: 8px; }
+  .br-ph button { width: 88px; height: 88px; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--color-cream); cursor: zoom-in; }
+  .br-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .br-by { margin: 0; font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
+  .br-more { display: flex; margin: 16px auto 0; border-width: 1.5px; }
+  .br-note { margin: 14px 0 0; font-size: 16px; color: var(--muted); }
+  .br-view { max-width: min(94vw, 900px); padding: 0; border: 0; border-radius: 18px; background: none; overflow: visible; }
+  .br-view::backdrop { background: rgb(20 18 14 / .8); }
+  .br-view img { display: block; max-width: 100%; max-height: 84vh; border-radius: 18px; }
+  .br-view button { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
+  @media (min-width: 760px) { .br-sum { grid-template-columns: auto minmax(0, 420px); justify-content: start; gap: 64px; padding: 28px 32px; } .br-list { grid-template-columns: 1fr 1fr; } }
+</style>
