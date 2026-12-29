@@ -20,11 +20,11 @@ before(async () => {
     const file = join(DIST, path.endsWith('/') ? `${path}index.html` : path);
     try {
       let body = await readFile(file);
-      // เว็บจริงเป็น trial: เปลี่ยนค่าในหน้าเพื่อทดสอบโหมดอื่น
+      // เว็บจริงเป็น nuch: เปลี่ยนค่าในหน้าเพื่อทดสอบโหมดอื่น
       if (file.endsWith('.html')) {
         const html = body.toString();
-        if (html.includes('chat-cfg')) assert.ok(html.includes('"brain":"trial"'), 'เว็บจริงต้องเป็น trial');
-        body = html.replace('"brain":"trial"', `"brain":"${/brain=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? 'trial'}"`);
+        if (html.includes('chat-cfg')) assert.ok(html.includes('"brain":"nuch"'), 'เว็บจริงต้องเป็น nuch');
+        body = html.replace('"brain":"nuch"', `"brain":"${/brain=(\w+)/.exec(req.headers.cookie ?? '')?.[1] ?? 'nuch'}"`);
       }
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body);
     } catch { res.writeHead(404); res.end(); }
@@ -121,6 +121,22 @@ test('ไม่มีลิงก์ทดลอง: ทุกคำตอบเ
   };
   assert.equal(await talk('trial'), await talk('canned'));
 });
+
+for (const [name, size] of [['390', PHONE], ['1440', DESK]])
+  test(`เปิดให้ทุกคน: ไม่มีลิงก์ก็ได้ AI ตอบ และเห็นว่าใช้ AI ก่อนพิมพ์ (${name})`, async (t) => {
+    const { page, net } = await open(t, { mode: 'nuch', code: '', size, answer: (b) => (b.text === Q ? no('off') : say('แนะนำตัวนี้ค่ะ', single('beta-oil', 4))) });
+    assert.match(await notice(page), /ใช้ AI และทีมงานเปิดอ่านแชตนี้ได้/);
+    assert.doesNotMatch(await text(page), /ไม่ถูกส่งไปที่ร้าน/);
+    await ask(page, 'ขอลองก่อน');
+    await page.waitForSelector('.cp-card');
+    assert.equal(net.asks[0].trial, undefined);
+    await page.waitForTimeout(500);
+    await shot(page, `live-${name}`);
+    await until(() => net.shown.length === 1, 'shown');
+    await ask(page, Q); // ร้านกดปิด: ได้คำตอบของเว็บ ไม่พูดถึงลิงก์ทดลอง
+    await until(async () => CANNED.test(await text(page)), 'คำตอบของเว็บ');
+    assert.doesNotMatch(await text(page), /ลิงก์ทดลอง/);
+  });
 
 test('ลิงก์ทดลอง: รหัสหายจากที่อยู่ก่อนสคริปต์อื่น และส่งไปกับคำถาม', async (t) => {
   const html = await readFile(join(DIST, 'index.html'), 'utf8');
