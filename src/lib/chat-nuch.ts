@@ -40,7 +40,7 @@ function owner(): Owner {
   if (had) return had;
   const made = { chat: uuid(), key: hex(32) };
   try { sessionStorage.setItem(OWNER, JSON.stringify(made)); } catch { unsaved = made; }
-  void hold(made.chat);
+  void hold(made.chat); // รหัสเพิ่งสุ่ม ไม่มีใครถืออยู่: รอจนได้ ล็อกมาช้าต้องไม่ทำให้แท็บนี้ไม่ได้ถือ
   return made;
 }
 export const chatId = () => owner().chat;
@@ -56,13 +56,13 @@ export function forgetChat() {
 // ปล่อยตอนออกจากหน้า (pagehide): รีเฟรช เปลี่ยนหน้า และย้อนกลับในแท็บเดิมจึงขอได้ และเบราว์เซอร์ยังเก็บหน้าไว้ให้ย้อนกลับ
 const CLAIM_MS = 1000; // เผื่อหน้าก่อนในแท็บเดิมยังปล่อยไม่เสร็จ
 let letGo = () => {};
-/** false = แท็บอื่นถืออยู่ · เบราว์เซอร์ไม่มี Web Locks (iOS ต่ำกว่า 15.4) แยกสำเนาไม่ได้ ถือว่าเป็นเจ้าของ */
-const hold = (chat: string) => new Promise<boolean>((done) => {
+/** ms = รอไม่เกินเท่านี้ (ไม่ใส่ = รอจนได้) · false = แท็บอื่นถืออยู่ · เบราว์เซอร์ไม่มี Web Locks (iOS ต่ำกว่า 15.4) แยกสำเนาไม่ได้ ถือว่าเป็นเจ้าของ */
+const hold = (chat: string, ms?: number) => new Promise<boolean>((done) => {
   letGo();
   if (!navigator.locks) return done(true);
   const c = new AbortController();
   let taken = false;
-  const timer = setTimeout(() => { taken = true; c.abort(); }, CLAIM_MS);
+  const timer = ms === undefined ? undefined : setTimeout(() => { taken = true; c.abort(); }, ms);
   letGo = () => { clearTimeout(timer); c.abort(); };
   navigator.locks.request(`betaoil-nuch:${chat}`, { signal: c.signal }, () => new Promise<void>((free) => {
     clearTimeout(timer);
@@ -72,7 +72,7 @@ const hold = (chat: string) => new Promise<boolean>((done) => {
 });
 addEventListener('pagehide', () => letGo());
 /** ตรวจว่าแชตที่จดไว้เป็นของแท็บนี้ · false = แท็บนี้เป็นสำเนา ต้องเริ่มแชตใหม่ */
-export const claimChat = async () => { const had = saved(); return !had || hold(had.chat); };
+export const claimChat = async () => { const had = saved(); return !had || hold(had.chat, CLAIM_MS); };
 
 // ---------- ส่ง ----------
 /** null = ต่อไม่ติด หลุด หมดเวลา หรือถูกยกเลิก */
