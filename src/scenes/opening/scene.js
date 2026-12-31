@@ -586,6 +586,7 @@ function step(dir) {
   if (!firstDone) { hint(); return; }
   const from = aim ?? t, to = dir > 0 ? STOPS.find(v => v > from + .4) : STOPS.findLast(v => v < from - .6);
   if (to === undefined) return;
+  if (dir < 0 && clip?.on) clip.rewind();
   if (lite && ready && t <= upto) to3D();
   if (!playing && !vel) go = .1; pos = t; aim = to; hurry = false; auto = 1; playing = true; stepped = performance.now();
 }
@@ -733,8 +734,14 @@ function open(name, primed, lost) {
   el.addEventListener('error', lost);
   // Preload is allowed, but neither a native video nor the tape may play before user intent.
   let priming = false;
+  // เน็ตมือถือ: Chrome ไม่ยอมโหลดวิดีโอล่วงหน้า (ได้แค่ส่วนหัวไฟล์) จึงค้างกลางฉาก · ดึงทั้งไฟล์เองระหว่างรอการแตะ มาครบก่อนก็เล่นจากไฟล์นั้น
+  const early = !taped && !asked && auto === 0 && /** @type {any} */(navigator).connection?.type === 'cellular' && new AbortController();
+  if (early) {
+    el.preload = 'none';
+    fetch(src, { signal: early.signal }).then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(b => { if (priming || clip?.fore !== el) return; el.src = URL.createObjectURL(b); el.preload = 'auto'; }).catch(() => {});
+  }
   /** @type {any} */(el).prime = () => {
-    if (priming) return; priming = true;
+    if (priming) return; priming = true; if (early) early.abort();
     el.play().then(primed, e => { if (e.name === 'NotAllowedError') lost(e); else primed(); });
   };
   if (asked || auto > 0) /** @type {any} */(el).prime();
@@ -752,10 +759,12 @@ function film0() {
   const snap = Object.assign(document.createElement('canvas'), { width: wide ? 1920 : 720, height: wide ? 836 : 1328 }), name = 'clip-' + (wide ? 'w' : 'p');
   /** @type {any} */ const me = clip = { v: null, fore: null, back: null, snap, wide, on: false, jump: null, turn: null, wait: 0, end: null, ready: s => me.primed && (me.fore.readyState > 3 || me.fore.readyState > 2 && s > 2),
     // เริ่มใช้วิดีโอ: เลื่อนไปจังหวะเดียวกับที่ดูอยู่ก่อน แล้วจางขึ้นทับ
-    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; setTimeout(() => { if (clip === me) stage.classList.remove('pre'); }, 400); if (cur) { cur.className = ''; cur = null; } info(); setTimeout(me.sharpen, 1500); },
-    // ภาพจบความละเอียดสูง (ฉากเดียวกัน กล่องใช้ลายพิมพ์จากโมเดล BETA OIL ใน Drive): วิดีโอกว้างแค่ 720 / 1920 จุด ตัวหนังสือบนกล่องจึงเบลอตอนหยุดนิ่ง · โหลดหลังวิดีโอเริ่มเล่นแล้ว ไม่แย่งเน็ต
-    sharpen() { if (clip !== me || me.end) return; const el = Object.assign(new Image(), { alt: '', src: img(name.replace('clip', 'end') + '.webp') }); el.dataset.end = ''; el.decode().then(() => { if (clip !== me || me.end) return; seat(el, END); $('still').append(el); void el.offsetWidth; me.end = el; }, () => {}); },
-    // ไฟล์ย้อนกลับ: โหลดหลังเล่นจบรอบแรก ไม่แย่งเน็ตกับการเปิดหน้า
+    show() { if (me.on) return; me.on = true; stage.classList.add('reel'); pos = t; seat(me.v, t); me.v.currentTime = moment(t); me.v.className = 'on'; setTimeout(() => { if (clip === me) stage.classList.remove('pre'); }, 400); if (cur) { cur.className = ''; cur = null; } info(); },
+    // วิดีโอมาครบทั้งไฟล์แล้ว: เน็ตว่าง จึงเริ่มโหลดภาพจบและภาพของส่วนถัดไป (src/lib/ahead.ts) ไม่แย่งเน็ตกับวิดีโอที่กำลังเล่น
+    full() { const el = me.fore, b = el.buffered; return b ? el.duration > 0 && b.length > 0 && b.end(b.length - 1) >= el.duration - .1 : el.readyState > 3; },
+    // ภาพจบความละเอียดสูง (ฉากเดียวกัน กล่องใช้ลายพิมพ์จากโมเดล BETA OIL ใน Drive): วิดีโอกว้างแค่ 720 / 1920 จุด ตัวหนังสือบนกล่องจึงเบลอตอนหยุดนิ่ง · โหลดเมื่อวิดีโอมาครบ กดข้าม หรือวิดีโอสะดุด
+    sharpen() { if (clip !== me || me.end || me.asked) return; me.asked = true; const el = Object.assign(new Image(), { alt: '', src: img(name.replace('clip', 'end') + '.webp') }); el.dataset.end = ''; el.decode().then(() => { if (clip !== me || me.end) return; seat(el, END); $('still').append(el); void el.offsetWidth; me.end = el; }, () => {}); },
+    // ไฟล์ย้อนกลับ (0.8-1.4 MB): คอมโหลดหลังเล่นจบรอบแรก · มือถือโหลดเมื่อกดย้อนจริงเท่านั้น ไม่แย่งเน็ตกับภาพที่กำลังเลื่อนไปถึง
     rewind() {
       if (me.back) return; /** @type {any} */ const b = me.back = open(name + 'r', () => { if (me.v !== b) { b.pause(); seek(me, b, pos); } b.primed = true; }, me.noBack); $('still').insertBefore(b, snap);
     },
@@ -778,13 +787,14 @@ function turn(c, dt) {
 function reel(dt) {
   const c = clip;
   if (c.wide !== L.wide) { drop(); film0(); return false; }                                        // หมุนจอ: ใช้ภาพนิ่งไปก่อนจนวิดีโอของสัดส่วนใหม่พร้อม
-  c.end?.classList.toggle('on', !playing && !c.jump && pos >= END);                                  // เรื่องหยุดที่ภาพจบ: ภาพคมขึ้นทับเฟรมสุดท้าย เล่นต่อเมื่อไรก็จางออก
+  if (!c.asked && (c.full() || hurry || c.wait > .8)) { if (c.full()) dispatchEvent(new Event('opening:buffered')); c.sharpen(); }
+  c.end?.classList.toggle('on', (c.jump ? !!c.jump.go : !playing) && pos >= END);                                  // เรื่องหยุดที่ภาพจบ: ภาพคมขึ้นทับเฟรมสุดท้าย เล่นต่อเมื่อไรก็จางออก
   if (!c.on) { if (auto === 0 || !c.ready(9)) return false; c.show(); }                              // วิดีโอมาทีหลัง: สลับกลางเรื่องได้
   const j = c.jump, stop = hurry ? END : aim ?? END;
   if (j) {                                                                                       // กดข้าม (หรือไฟล์ย้อนกลับยังไม่มา): ค้างภาพเดิมไว้ข้างบนจนภาพใหม่พร้อม แล้วจางภาพกับข้อความเข้าหากันพร้อมกัน จอจึงไม่ว่าง
     j.s += dt;
     if (!j.go) {
-      if (j.s < .05 || (c.v.seeking || c.v.readyState < 2) && j.s < 5) return true;
+      if (j.s < .05 || (c.v.seeking || c.v.readyState < 2) && !(c.end && j.b >= END) && j.s < 5) return true;      // เน็ตช้า: วิดีโอช่วงท้ายยังมาไม่ถึง ใช้ภาพจบได้เลย ปุ่มข้ามจึงตอบทันที
       j.go = true; j.s = 0; pos = j.b; seat(c.v, pos); stage.classList.add('hop'); c.snap.className = '';
     }
     if (j.s < .4) return true;
@@ -803,10 +813,11 @@ function reel(dt) {
     if (v.playbackRate !== speed) v.playbackRate = speed;
     if (v.paused && !v.ended && !c.ask) { c.ask = true; v.play().then(() => { c.ask = false; }, e => { c.ask = false; if (e.name !== 'AbortError') c.lost(e); }); }
     const was = pos, now = where(c, v); pos = to > 0 ? v.ended ? END : Math.max(pos, now) : v.ended ? 0 : Math.min(pos, now); seat(v, pos);
-    c.wait = Math.abs(pos - was) > 1e-4 ? 0 : c.wait + dt; if (c.wait > 6) { drop(); return false; }   // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
+    c.wait = Math.abs(pos - was) > 1e-4 ? 0 : c.wait + dt; if (c.wait > 2.5 && aim === null && !firstDone) hurry = true;      // วิดีโอค้างรอเน็ต: ไปภาพจบเลย ลูกค้าไม่ติดอยู่กับภาพนิ่ง
+    if (c.wait > 6) { drop(); return false; }   // เน็ตสะดุดนาน: ต่อด้วยภาพนิ่ง
   }
   if ((stop - pos) * to <= .02) {
-    pos = stop; v.pause(); playing = false; hurry = false; aim = null; if (stop < END) { auto = 2; arrived = performance.now(); $('next').classList.remove('wait'); } else { auto = 3; finishIntro(); setTimeout(() => { if (clip === c) c.rewind(); }, 500); }
+    pos = stop; v.pause(); playing = false; hurry = false; aim = null; if (stop < END) { auto = 2; arrived = performance.now(); $('next').classList.remove('wait'); } else { auto = 3; finishIntro(); if (!TOUCH) setTimeout(() => { if (clip === c) c.rewind(); }, 500); }
     const rest = v === c.back ? c.fore : c.back; if (rest && (rest !== c.back || rest.primed)) seek(c, rest, stop);          // เตรียมอีกทิศไว้ที่เฟรมเดียวกัน กลับทิศได้ทันที
   }
   return true;

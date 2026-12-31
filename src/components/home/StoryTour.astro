@@ -98,6 +98,8 @@ const grains = Array.from({ length: 12 }, (_, i) => {
 <script>
   import { loadGsap, calm, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
   import { laid } from '@/lib/lay-later';
+  import { onAhead } from '@/lib/ahead';
+  import { isHigh } from '@/lib/quality';
   const sec = document.querySelector<HTMLElement>('[data-tour]');
   if (sec && !calm()) {
     syncHeaderVar();
@@ -173,10 +175,12 @@ const grains = Array.from({ length: 12 }, (_, i) => {
       oilCh.el.style.setProperty('--pt', `${a}px`); oilCh.el.style.setProperty('--pb', `${b}px`);
     };
     void laid.then(() => { place(); placeOil(); document.fonts?.ready.then(() => { place(); placeOil(); }); });
+    onAhead(sec, () => sec.classList.add('near'));
     new IntersectionObserver(([en]) => en.isIntersecting && sec.classList.add('near'), { rootMargin: '100% 0px' }).observe(sec);
     new IntersectionObserver(([en]) => { live = en.isIntersecting; sec.classList.toggle('live', live); syncFlow(); }).observe(sec);
     draw();
-    new IntersectionObserver(([en], io) => {
+    // มือถือทั่วไป (mid): ใช้ภาพนิ่งของสายน้ำมันที่หน้าตาเหมือนกัน ไม่สร้างฉาก WebGL กลางการเลื่อน
+    if (isHigh()) new IntersectionObserver(([en], io) => {
       if (!en.isIntersecting) return;
       io.disconnect();
       void import('@/scenes/oilRing').then((m) => m.oilRing(oilSet, oilSet.querySelector('.ring img')!, oilSet.querySelector('.gel img')!)).then((f) => { flow = f; syncFlow(); }).catch((e) => console.warn('oilRing', e));
@@ -305,7 +309,7 @@ const grains = Array.from({ length: 12 }, (_, i) => {
   .tour.anim .ch.oil .obj { left: auto; right: -2vw; top: calc(50% - 34px); width: min(56vw, 76svh); translate: 0 -50%; }
   .anim .ch.oil .txt { z-index: 1; top: calc(50% - 24px); width: min(600px, 46vw); }
   .anim .ch.oil .txt h2 { font-size: clamp(34px, 4.2vw, 62px); }
-  .anim .paddy { display: block; position: absolute; inset: 0; background: #1c0f22 70% 100% / cover no-repeat; transform-origin: 70% 100%; }
+  .anim .paddy { display: block; position: absolute; inset: 0; background: #1c0f22 var(--lq) 70% 100% / cover no-repeat; transform-origin: 70% 100%; }
   /* รูปทุ่งนาเริ่มโหลดเมื่อฉากเหลืออีก 1 จอจะถึง (.near) · มือถือใช้ขนาดเล็ก */
   .near .paddy { background-image: image-set(url(/images/design/story/rice-field.avif) type('image/avif'), url(/images/design/story/rice-field.webp) type('image/webp')), var(--lq); }
   @media (min-width: 801px) { .near .paddy { background-image: image-set(url(/images/design/story/rice-field@3x.avif) type('image/avif'), url(/images/design/story/rice-field@3x.webp) type('image/webp')), var(--lq); } }
