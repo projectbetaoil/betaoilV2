@@ -6,6 +6,8 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
 <section id="take" data-swallow data-journey-v65 aria-label="วิธีทานเบต้าออยล์และภาพจำลองการไหล">
   <div class="journey-pin">
     <div class="journey-fallback">
+      {/* เห็นระหว่างรอฉากโหลด: ภาพพี่บินภาพเดียวกับในฉาก ไม่เป็นจอว่าง */}
+      <picture><source type="image/avif" srcset="/images/design/howto/presenter-m-480.avif 480w, /images/design/howto/presenter-m-860.avif 860w" sizes="100vw" /><img src="/images/design/howto/presenter-m-860.webp" width="860" height="1015" alt="" loading="lazy" decoding="async" /></picture>
       <h2>วิธีทานเบต้าออยล์</h2>
       <p>รับประทานวันละ 1 แคปซูล ดื่มน้ำตามมาก ๆ</p>
       <a href="/products/beta-oil/#how-to">ดูวิธีทาน</a>
@@ -31,17 +33,24 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
 </section>
 <script>
   import { syncHeaderVar } from '@/lib/motion';
+  import { onAhead } from '@/lib/ahead';
   import { LENGTH, mountOilJourney } from '@/lib/oilJourney';
   const section = document.querySelector<HTMLElement>('[data-journey-v65]');
   if (section && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     syncHeaderVar();
     section.style.setProperty('--len', String(LENGTH + 100));
     section.classList.add('scrollable');
+    let arrive = () => {}, mounted = false;
+    const close = new Promise<void>((r) => { arrive = r; });
+    const mount = () => {
+      if (mounted) return; mounted = true;
+      mountOilJourney(section, close).catch((e) => { section.classList.remove('scrollable', 'ready'); console.error(e); });
+    };
     const loader = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
-      loader.disconnect();
-      mountOilJourney(section).catch((e) => { section.classList.remove('scrollable', 'ready'); console.error(e); });
+      loader.disconnect(); arrive(); mount();
     }, { rootMargin: '180% 0px' });
+    onAhead(section, mount);
     loader.observe(section);
   }
 </script>
@@ -61,7 +70,11 @@ const { brief } = siteFor('th').product; // "ดื่มน้ำตามม�
   section:not(.ready) [data-oil-view] * { visibility:hidden !important; }
   .ready [data-oil-view] { visibility:visible; }
   .ready .journey-fallback { display:none; }
-  .journey-fallback { display:grid; align-content:center; gap:12px; text-align:center; padding:48px 12px; height:100%; }
+  .journey-fallback picture { position:absolute; inset:auto 0 0; height:74%; z-index:-1; -webkit-mask-image:linear-gradient(transparent,#000 14%); mask-image:linear-gradient(transparent,#000 14%); }
+  .journey-fallback img { display:block; width:100%; height:100%; object-fit:cover; object-position:40% 30%; }
+  @media (max-aspect-ratio:1/1) { .scrollable .journey-fallback { align-content:start; padding-top:28px; } }
+  @media (min-aspect-ratio:1/1) { .journey-fallback picture { display:none; } }
+  .journey-fallback { position:relative; isolation:isolate; display:grid; align-content:center; gap:12px; text-align:center; padding:48px 12px; height:100%; }
   .journey-fallback a { text-decoration:underline; }
 
   canvas { position:absolute; inset:0; width:100%; height:100%; }

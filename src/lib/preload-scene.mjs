@@ -14,6 +14,10 @@ export function preloadScene() {
         const root = fileURLToPath(dir), assets = join(root, '_astro'), all = await readdir(assets);
         const first = all.filter((f) => /^scene\.[\w-]+\.js$/.test(f));
         if (first.length !== 1) throw new Error(`หาโค้ดฉากเปิดตัวไม่พบหรือมีหลายไฟล์: ${first}`);
+        // แผนที่รีวิว: ใส่ชื่อไฟล์ไว้ให้หน้าแรกดึงมาก่อนเลื่อนถึง (ReviewGlobe.astro) · มีสองไฟล์ชื่อนี้ (ตัวแผนที่กับข้อมูล) ใช้ไฟล์ที่มีตัวแผนที่
+        const globe = [];
+        for (const f of all.filter((n) => /^reviewGlobe\.[\w-]+\.js$/.test(n))) if ((await readFile(join(assets, f), 'utf8')).includes('maplibregl-canvas')) globe.push(f);
+        if (globe.length !== 1) throw new Error(`หาโค้ดแผนที่รีวิวไม่พบหรือมีหลายไฟล์: ${globe}`);
         const files = new Set(first);
         for (const f of files) for (const [, dep] of (await readFile(join(assets, f), 'utf8')).matchAll(/["'`]\.\/([\w.-]+\.js)["'`]/g)) if (all.includes(dep)) files.add(dep);
         const list = [...files].map((f) => `/_astro/${f}`).join(' ');
@@ -30,7 +34,8 @@ export function preloadScene() {
           await writeFile(file, at.join(` data-code="${list}" data-opening`)
             .replace(/<link rel="preload" href="[^"]*line-seed-sans-th-thai-800[^"]*"[^>]*>/g, '')
             .replace(/(<meta charset[^>]*>)/i, `$1<link rel="preload" as="image" href="${poster}" media="(max-aspect-ratio:66/100)" fetchpriority="high">`)
-            .replace('</head>', `${eager}</head>`));
+            .replace('</head>', `${eager}</head>`)
+            .replace(/(<section [^>]*)\sdata-rg(?=[\s>])/, `$1 data-code="/_astro/${globe[0]}" data-rg`));
         }
         logger.info(`ดึงโค้ดฉากเปิดตัวล่วงหน้า ${files.size} ไฟล์`);
       },

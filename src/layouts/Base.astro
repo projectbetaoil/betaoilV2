@@ -188,10 +188,12 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   )}
   <script>
     import { layLater } from '@/lib/lay-later';
+    import { loadAhead } from '@/lib/ahead';
     import { guardPinch } from '@/lib/pinch';
     import { initChat } from '@/lib/chat';
     initChat(); // หน้าที่ซ่อนปุ่มลอย (hideChat) ก็ยังมีปุ่มแชตของตัวเอง
     layLater();
+    if (document.body.classList.contains('page-home')) loadAhead();
     guardPinch();
     // ท้ายเว็บ: มือถือพับหัวข้อลิงก์ไว้ (แตะเปิด) · จอ ≥ 720px กางทุกกลุ่มเป็นคอลัมน์
     const mq = matchMedia('(min-width: 720px)');

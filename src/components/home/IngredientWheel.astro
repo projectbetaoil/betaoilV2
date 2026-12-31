@@ -112,7 +112,8 @@ const PROPS: Record<string, Prop[]> = {
 </section>
 
 <script>
-    import { laid } from '@/lib/lay-later';
+  import { onAhead } from '@/lib/ahead';
+  import { laid } from '@/lib/lay-later';
   const sec = document.querySelector<HTMLElement>('[data-wheel]');
   if (sec) {
     sec.classList.add('js');
@@ -196,8 +197,8 @@ const PROPS: Record<string, Prop[]> = {
     void laid.then(() => new ResizeObserver(placeBg).observe(sec));      // วัดตอนหน้าจัดครบแล้ว: วัดก่อนหน้านั้นเบราว์เซอร์ต้องจัดส่วนนี้ทันที หน้าค้าง
     show(0);
     // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง · ใช้รูปใหญ่ (@3x) เฉพาะจอคมและวงล้อใหญ่
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return; io.disconnect();
+    const fill = () => {
+      if (loaded) return; io.disconnect();
       big = Math.min(devicePixelRatio, 3) * box.clientWidth > 900 ? 1 : 0;
       sec.querySelectorAll<SVGImageElement>('image[data-src]').forEach((im) => im.setAttribute('href', pick(im.dataset.src!)));
       // พื้นหลังใช้รูปชุดเดียวกับวงล้อ (ได้จากแคช ไม่โหลดไฟล์เพิ่ม)
@@ -205,8 +206,9 @@ const PROPS: Record<string, Prop[]> = {
       bgSrcs.forEach((n) => { const im = new Image(); im.src = pick(n); im.decode?.().catch(() => {}); });
       if (pendingBg >= 0) swapBg(pendingBg); else swapBg(cur);
       { const nx = bgs[front ^ 1]; nx.style.backgroundImage = `url(${pick(bgSrcs[(Math.max(cur, 0) + 1) % N])})`; nx.classList.add('pre'); }
-    }, { rootMargin: '100% 0px' });
-    io.observe(sec);
+    };
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) fill(); }, { rootMargin: '100% 0px' });
+    io.observe(sec); onAhead(sec, fill);
   }
 </script>
 

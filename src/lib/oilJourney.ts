@@ -4,6 +4,7 @@
 // ช่วงแรกเป็นภาพพี่บินเต็มจอ: ตัวพี่บิน เม็ด และกล่อง ย่อขยายเท่ากันทั้งภาพเสมอ
 //   จอกว้างหรือสูงกว่าภาพ ยืดเฉพาะพื้นหลังห้องว่างๆ (ขวามือ ผนังด้านบน โต๊ะด้านล่าง) ห้ามยืดหรือแต่งตัวคน
 import { headerH } from '@/lib/motion';
+import { isHigh } from '@/lib/quality';
 
 const { min, max, sin, PI, round, floor } = Math;
 const cl = (v: number) => max(0, min(1, v));
@@ -50,6 +51,15 @@ const lifts = (() => {
   }
   return out;
 })();
+
+// แต่ละชุดแบ่งเป็น 2 ไฟล์: -key (ทุกเฟรมที่ 6 กับเฟรมสุดท้าย มาก่อน เห็นครบทั้งเรื่องทันที) และ -rest (ที่เหลือ มาเติมให้ลื่น)
+// ⚠ ต้องตรงกับ isKey ใน scripts/journey/pack.mjs
+const isKey = (i: number, n: number) => i % 6 === 0 || i === n - 1;
+const order = (n: number, key: boolean) => Array.from({ length: n }, (_, i) => i).filter((i) => isKey(i, n) === key);
+const load = (name: string, n: number, key: boolean, onFrame: (i: number, b: Blob) => void) => {
+  const at = order(n, key);
+  return stream(`/animations/journey/${name}-${key ? 'key' : 'rest'}.bin`, (i, b) => onFrame(at[i]!, b));
+};
 
 /** ไฟล์ .bin = [จำนวนเฟรม][ขนาดแต่ละเฟรม][ภาพ avif เรียงกัน] · เฟรมที่โหลดถึงก่อนใช้ได้เลย */
 async function stream(url: string, onFrame: (i: number, b: Blob) => void) {
@@ -152,7 +162,8 @@ function layoutHero(cv: HTMLCanvasElement, photo: ImageBitmap, W: number, H: num
   return { s, x: 0, y: top - WALL * s, r, mx: MOUTH[0] * s, my: top + (MOUTH[1] - WALL) * s };
 }
 
-export function mountOilJourney(section: HTMLElement) {
+/** near: ผู้ใช้เลื่อนมาใกล้ฉากแล้ว (ก่อนหน้านั้นโหลดแค่ภาพพี่บินกับเฟรมหลัก) */
+export function mountOilJourney(section: HTMLElement, close: Promise<unknown>) {
   const q = <T extends HTMLElement>(k: string) => section.querySelector<T>(k)!;
   const pin = q('.journey-pin'), view = q('[data-oil-view]'), stage = q<HTMLCanvasElement>('.oj-stage'), heroCv = q<HTMLCanvasElement>('.oj-hero');
   const ctx = stage.getContext('2d', { alpha: false })!, hctx = heroCv.getContext('2d')!;
@@ -164,16 +175,25 @@ export function mountOilJourney(section: HTMLElement) {
   const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
   const frames = new Frames(kick);
 
+  // ลำดับการโหลด: ภาพพี่บิน → เฟรมหลักของน้ำมัน → เฟรมหลักของหลอดเลือด → (ใกล้ถึงแล้ว) มือยกเม็ด → เฟรมที่เหลือ
+  let begin = () => {};
+  const filmKey = new Promise<void>((r) => { begin = r; }).then(() => load('film', FILM, true, (i, b) => frames.add(i, b)));
+  const filmRest = filmKey.then(() => close)
+    .then(() => stream('/animations/journey/hand.bin', (i, b) => { void createImageBitmap(b).then((bmp) => { hands[i] = bmp; kick(); }).catch(() => {}); }))
+    .then(() => load('film', FILM, false, (i, b) => frames.add(i, b)));
+  filmRest.catch(console.error);
+
   const loadBlood = () => { // จอแนวตั้งกับแนวนอนใช้คนละชุด โหลดเฉพาะชุดที่ใช้
-    const name = tall ? 'blood-tall' : 'blood-wide';
+    const name = tall ? (isHigh() ? 'blood-tall' : 'blood-phone') : 'blood-wide';
     if (bloodSet === name) return;
     bloodSet = name;
     for (let i = FILM; i < FILM + BLOOD; i++) { frames.blobs[i] = undefined; frames.bits.get(i)?.close(); frames.bits.delete(i); }
-    stream(`/animations/journey/${name}.bin`, (i, b) => { if (bloodSet === name) frames.add(FILM + i, b); }).catch(console.error);
+    const add = (i: number, b: Blob) => { if (bloodSet === name) frames.add(FILM + i, b); };
+    void filmKey.then(() => load(name, BLOOD, true, add)).then(() => filmRest).then(() => { if (bloodSet === name) return load(name, BLOOD, false, add); }).catch(console.error);
   };
   const measure = () => {
     W = view.clientWidth || 1; H = view.clientHeight || 1; tall = tallMq.matches;
-    dpr = min(devicePixelRatio || 1, 2, Math.sqrt(2.2e6 / (W * H)));
+    dpr = min(devicePixelRatio || 1, isHigh() ? 2 : 1.5, Math.sqrt(2.2e6 / (W * H)));
     stage.width = round(W * dpr); stage.height = round(H * dpr);
     if (photo) { hero = layoutHero(heroCv, photo, W, H, tall, first.offsetTop + first.offsetHeight); handShown = -1; }
     if (section.classList.contains('ready')) loadBlood();
@@ -266,8 +286,7 @@ export function mountOilJourney(section: HTMLElement) {
     const ro = new ResizeObserver(measure);
     ro.observe(view); ro.observe(first);
     measure();
-    void stream('/animations/journey/hand.bin', async (i, b) => { hands[i] = await createImageBitmap(b); kick(); }).catch(console.error);
-    void stream('/animations/journey/film.bin', (i, b) => frames.add(i, b)).catch(console.error);
+    begin();
   };
   return start();
 }

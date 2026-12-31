@@ -301,12 +301,15 @@ html[data-q='low'] *, html[data-q='low'] *::before, html[data-q='low'] *::after 
 @media screen {
   html.lay .page-home main > :not(.hero, script, style, .seam) { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
   html.lay .page-home :is(.opening-info, footer.site) { content-visibility: auto; contain-intrinsic-size: auto 300px; }
-  /* ช่วงแรกสุด (html.hold): ข้ามแม้ส่วนที่อยู่ติดใต้จอ ไม่ให้แย่งเวลาภาพแรก · แตะ เลื่อน กดแป้น หรือจัดครบ แล้วคลาสนี้หายไป (src/lib/inline-scripts.mjs) */
-  html.lay.hold .page-home :is(main > :not(.hero, script, style, .seam), .opening-info, footer.site) { content-visibility: hidden; visibility: hidden; }
+  /* ช่วงแรกสุด (html.hold): ข้ามแม้ส่วนที่อยู่ติดใต้จอ ไม่ให้แย่งเวลาภาพแรก · แตะ เลื่อน กดแป้น หรือจัดครบ แล้วคลาสนี้หายไป (src/lib/inline-scripts.mjs)
+     ระหว่างฉากเปิดเล่น (opening-scroll-lock) ก็ข้ามด้วย: ภาพใต้จอไม่แย่งเน็ตกับวิดีโอ */
+  html.lay:is(.hold, .opening-scroll-lock) .page-home :is(main > :not(.hero, script, style, .seam), .opening-info, footer.site) { content-visibility: hidden; visibility: hidden; }
   html.lay .opening #stage > :is(.hd:not(.first), #fat, #list, #copy) { content-visibility: hidden; }
 }
 
 /* ภาพเบลอระหว่างรอโหลด (src/lib/blur-images.mjs) */
 .lq img[data-lq] { background: var(--lq) center / contain no-repeat content-box; filter: blur(6px); }
+/* มือถือ: ภาพย่อ 16 จุดขยายเต็มช่องก็นุ่มอยู่แล้ว ไม่ต้องให้การ์ดจอเบลอซ้ำระหว่างเลื่อน */
+@media (pointer: coarse) { .lq img[data-lq] { filter: none; } }
 .lq .bin img[data-lq] { background-position: left bottom; }
 .lq img.vessel[data-lq], .lq .vimg img[data-lq], .lq img.vimg[data-lq] { background-size: cover; }
