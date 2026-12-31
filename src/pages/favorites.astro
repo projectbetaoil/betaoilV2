@@ -55,6 +55,7 @@ const { t, u } = useLang(Astro);
   import { favs, onFavs, removeFav } from '@/lib/favs';
   import { addToCart } from '@/lib/cart-add';
   import { baht } from '@/lib/cart';
+  import { small } from '@/lib/small';
   import { thumb } from '@/lib/thumb';
   import { track, itemOf } from '@/lib/track';
   import { tx, isEn, lp } from '@/i18n/client';
@@ -70,7 +71,7 @@ const { t, u } = useLang(Astro);
     li.querySelectorAll('a').forEach((a) => { a.href = `${lp(product.url)}?pack=${variant.units}`; }); // เปิดหน้าสินค้าที่ชุดนี้เลย
     li.style.setProperty('--t', item.tone ?? '#7a5010');
     if (product.slug === beta.slug) { li.style.setProperty('--t', '#8a5f12'); li.style.setProperty('--g', '#f0cd72'); } // BetaOil: แสงสีน้ำมันทอง ผสมขาวแล้วน้ำตาลหม่น
-    q<HTMLImageElement>('img', li).src = thumb(variant.image).replace('-240.', '-full.');
+    q<HTMLImageElement>('img', li).src = variant.image?.startsWith('/') ? small(variant.image, 480) : thumb(variant.image).replace('-240.', '-full.');
     q('small', li).textContent = product.name; q('h2 span', li).textContent = label;
     q('.pr b', li).textContent = variant.price == null ? tx('รอราคา', 'Price pending') : baht(variant.price);
     if (variant.price && full && full > variant.price) q('.pr s', li).textContent = baht(full); else q('.pr s', li).remove();

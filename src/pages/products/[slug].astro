@@ -33,7 +33,7 @@ const ld = {
   offers: priced.map((k) => ({ '@type': 'Offer', name: k.label, price: k.price, priceCurrency: 'THB', availability: 'https://schema.org/InStock', url: `${url}#buy`, seller: { '@id': `${SITE_URL}/#organization` } })),
 };
 ---
-<Base title={`${item.name} ราคาและรายละเอียด`} description={`${item.shortName}: ${item.tagline} เลข อย. ${item.fdaNumber} สั่งซื้อออนไลน์จากตัวแทนจำหน่าย`} type="product" hideBuyBar>
+<Base title={`${item.name} ราคาและรายละเอียด`} description={`${item.shortName}: ${item.tagline} เลข อย. ${item.fdaNumber} สั่งซื้อออนไลน์จากตัวแทนจำหน่าย`} type="product" hideBuyBar bodyClass="has-phbar">
   <link slot="head" rel="preload" as="image" href={heroImage} fetchpriority="high" />
   <JsonLd slot="head" data={ld} />
   <ProductTop items={[{ name: 'สินค้า', href: '/products/' }, { name: item.shortName, href: item.url }]} />

@@ -3,6 +3,7 @@
 // - สินค้า ราคา และป้ายลดราคามาจาก src/data/products.ts เท่านั้น · สินค้าที่เคยสั่งไปอยู่ท้าย (หน้า /orders/ จัดลำดับด้วย data-slug)
 // - ⚠ กฎ อย.: ไม่แสดงสรรพคุณ มีแค่รูป ชื่อ และราคา
 import Icon from '@/components/ui/Icon.astro';
+import { small } from '@/lib/small';
 import { activeProducts, priceSummary, shopHref } from '@/data/products';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
@@ -20,7 +21,7 @@ const items = activeProducts.map((p) => {
     {items.map((p) => (
       <li data-slug={p.slug}>
         <a href={p.href}>
-          <span class="im"><img src={p.image} alt="" width="240" height="240" loading="lazy" decoding="async" />{p.maxOff > 0 && <em>{t(`ลดสูงสุด ${p.maxOff}%`, `Up to ${p.maxOff}% off`)}</em>}</span>
+          <span class="im"><img src={small(p.image, 480)} alt="" width="240" height="240" loading="lazy" decoding="async" />{p.maxOff > 0 && <em>{t(`ลดสูงสุด ${p.maxOff}%`, `Up to ${p.maxOff}% off`)}</em>}</span>
           <b>{p.name}</b>
           <span class="pr">{p.count > 1 && <small>{t('เริ่ม', 'From')}</small>}<strong>{baht(p.from)}</strong>{p.compare && <s>{baht(p.compare)}</s>}</span>
         </a>

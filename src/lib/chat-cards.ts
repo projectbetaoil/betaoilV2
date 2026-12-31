@@ -13,6 +13,8 @@ import type { Card, Item } from '../../supabase/functions/chat-nuch/contract.ts'
 import { daysOf, DOSES } from '../../supabase/functions/chat-nuch/catalog.ts';
 
 const FIRST = 3; // ชุดเล็กสุดที่เห็นทันที ที่เหลืออยู่หลังปุ่ม
+/** ภาพย่อ 240 ของสินค้าอื่น → ขนาด 480 สำหรับการ์ดใบเดียวที่ภาพใหญ่กว่า */
+const big = (src: string) => src.replace(/(\/images\/products\/.+)-240\.webp$/, '$1-480.webp');
 type Pack = { sku: string; name: string; count: string; price: string; days: string; dosage: string; image: string };
 export type CardProps = { card: Card; /** ชุดที่ใส่ตะกร้าไปแล้ว = การ์ดล็อก */ picked?: string; lang: Lang; /** false = ตะกร้าเต็ม */ onPick: (sku: string) => boolean; onAsk: (q: string) => void };
 
@@ -71,8 +73,8 @@ export function cardEls({ card, picked, lang, onPick, onAsk }: CardProps): HTMLE
       h('b', { text: p.count }), p.days && h('span', { class: 'cp-sub', text: p.days }), h('b', { class: 'cp-nb', text: p.price })));
     const more = packs.length > FIRST && !open && !picked && h('button', { type: 'button', class: 'cp-more', text: t('ชุดใหญ่กว่านี้', 'Larger sets') });
     if (more) more.addEventListener('click', () => { sets.forEach((s) => { s.hidden = false; }); more.remove(); sets[FIRST]!.querySelector('input')!.focus({ preventScroll: true }); });
-    const img = h('img', { src: first.image, alt: '', width: 112, height: 84 });
-    show = (p) => { img.src = p.image; };
+    const img = h('img', { src: big(first.image), alt: '', width: 112, height: 84 });
+    show = (p) => { img.src = big(p.image); };
     body = [h('div', { class: 'cp-card-top' }, img, h('div', {}, h('h3', { text: first.name }), first.dosage && h('p', { text: first.dosage }))),
       h('fieldset', { class: 'cp-sets' }, h('legend', { class: 'cp-sr', text: t('เลือกจำนวน', 'Choose a quantity') }), ...sets)];
     if (more) body.push(more);

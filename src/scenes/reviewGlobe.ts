@@ -220,13 +220,13 @@ export function mountReviewGlobe(root: HTMLElement) {
   // หน้าต่างเรื่องเต็ม / รายชื่อ ใช้กล่องเดียวกัน · ปุ่มย้อนกลับของมือถือ = ปิด (หรือกลับไปรายชื่อ) ไม่หลุดออกจากหน้า
   const sb = story.querySelector<HTMLElement>('.rg-sb')!;
   const push = (v: string) => history.pushState({ rg: v }, '');
-  function openDialog() { if (!story.open) story.showModal(); sb.scrollTop = 0; }
+  function openDialog() { if (!story.open) { story.showModal(); document.documentElement.classList.add('rg-reading'); } sb.scrollTop = 0; }
   let viaList = false;
   function closeDialog() {
     const st = history.state?.rg, n = st === 'story' && viaList ? 2 : st ? 1 : 0;
     if (n) history.go(-n); else story.close();
   }
-  story.addEventListener('close', () => { viaList = false; });
+  story.addEventListener('close', () => { viaList = false; document.documentElement.classList.remove('rg-reading'); });
   addEventListener('popstate', (e) => {
     const v = (e.state as { rg?: string } | null)?.rg;
     if (v === 'list') renderList();

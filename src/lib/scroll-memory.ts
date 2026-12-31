@@ -86,7 +86,10 @@ export function initScrollMemory() {
   addEventListener('pagehide', () => { if (!restoring) save(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !restoring) save(); });
   let t = 0;
-  addEventListener('scroll', () => { clearTimeout(t); t = window.setTimeout(() => { if (!restoring) save(); }, 250); }, { passive: true });
+  // ตั้งเวลาครั้งเดียวต่อการเลื่อนหนึ่งช่วง ไม่ยกเลิกและตั้งใหม่ทุกเฟรม
+  let last = 0;
+  const rest = () => { const left = 250 - (performance.now() - last); if (left > 4) t = window.setTimeout(rest, left); else { t = 0; if (!restoring) save(); } };
+  addEventListener('scroll', () => { last = performance.now(); t ||= window.setTimeout(rest, 250); }, { passive: true });
 
   // กลับมาจากแคชหน้า (bfcache): Chrome คืนตำแหน่งให้เอง แต่ Safari บน iPhone เมื่อปิดการจำของเบราว์เซอร์แล้วจะเด้งไปบนสุด
   // จึงจัดตำแหน่งเองทุกครั้งที่หน้าถูกคืนจากแคช (ถ้าอยู่ที่เดิมแล้วก็ไม่ขยับ)

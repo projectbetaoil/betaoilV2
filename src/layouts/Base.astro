@@ -26,10 +26,14 @@ interface Props {
   autoBuyBar?: boolean;
   hideChat?: boolean;      // ซ่อนปุ่มแชตลอย (หน้าที่มีปุ่มซื้อ/ปรึกษาของตัวเองอยู่แล้ว)
   bodyClass?: string;
+  htmlClass?: string;       // คลาสที่ <html> สำหรับกฎที่ต้องคุมทั้งหน้า (ใช้แทน html:has(...) ดูหมายเหตุที่ allBody)
   footer?: 'full' | 'minimal'; // minimal = หน้าชำระเงิน: ท้ายเว็บสั้น ไม่ดึงความสนใจออกจากการสั่งซื้อ
 }
-const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, autoBuyBar = false, hideChat = false, bodyClass, footer = 'full' } = Astro.props;
+const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, autoBuyBar = false, hideChat = false, bodyClass, htmlClass, footer = 'full' } = Astro.props;
 const { lang, t, u } = useLang(Astro);
+// ห้ามเขียน html:has(...) หรือ body:has(...) ใน CSS: ทุกครั้งที่ข้อความหรือชิ้นใดในหน้าเปลี่ยน เบราว์เซอร์ต้องคำนวณสไตล์ของทั้งหน้าใหม่
+// (หน้าแรกบนมือถือ งานส่วนนี้เคยกินเวลาราว 3 ใน 4 ของงานคำนวณสไตล์ระหว่างเลื่อน) ให้ใส่คลาสที่ <body> หรือ <html> จากตรงนี้แทน
+const allBody = [bodyClass, !hideBuyBar && (autoBuyBar ? 'has-autobar' : 'has-buybar')].filter(Boolean).join(' ') || undefined;
 // เมนู "เลือกสินค้า": พาไปหน้ารวมสินค้า /products/ เสมอ (src/data/products.ts → shopHref)
 import { shopHref } from '@/data/products';
 import { isPending } from '@/lib/pending';
@@ -65,7 +69,7 @@ const orgLd = {
 const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: store.name, url: `${SITE_URL}/`, inLanguage: ['th-TH', 'en-US'], publisher: { '@id': `${SITE_URL}/#organization` } };
 ---
 <!doctype html>
-<html lang={htmlLang[lang]}>
+<html lang={htmlLang[lang]} class={htmlClass}>
 <head>
   <meta charset="utf-8" />
   <script is:inline set:html={chatTrialScript} />
@@ -108,7 +112,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       ข้ามเมื่อเปิดประหยัดดาต้า */}
   <script is:inline set:html={bodyPrefetchScript} />
 </head>
-<body id="top" class={bodyClass}>
+<body id="top" class={allBody}>
   <header class="site">
     <div class="wrap top">
       <a href="/" class="home"><img src={store.logo} alt={t(`${store.name} ตัวแทนจำหน่าย BetaOil`, `${store.name}, BetaOil dealer`)} width="132" height="34" /></a>

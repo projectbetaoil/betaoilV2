@@ -8,6 +8,7 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Icon from '@/components/ui/Icon.astro';
+import { small, smallSet } from '@/lib/small';
 import { activeProducts, priceSummary } from '@/data/products';
 import { concerns } from '@/data/concerns';
 import { siteFor } from '@/i18n/data';
@@ -64,10 +65,10 @@ const tiles = cats.map((c) => ({ id: c.id, name: c.name, count: c.items.length, 
           </span>
           {hero.isBeta ? (
             <span class="hb-im">
-              <img class="hb-bin" src="/images/product/bin-shop-800.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes="(min-width: 720px) 820px, 100vw" alt={t('พี่บินถือกล่อง BetaOil', 'Presenter holding a BetaOil box')} width="1200" height="1098" decoding="async" fetchpriority="high" />
-              <img class="hb-prop p1" src="/images/scene/bub-olive.webp" alt="" aria-hidden="true" width="388" height="382" loading="lazy" />
-              <img class="hb-prop p2" src="/images/scene/bub-canola.webp" alt="" aria-hidden="true" width="374" height="376" loading="lazy" />
-              <img class="hb-prop p3" src="/images/scene/bub-rice.webp" alt="" aria-hidden="true" width="424" height="406" loading="lazy" />
+              <picture style="display:contents"><source type="image/avif" srcset="/images/product/bin-shop-480.avif 480w, /images/product/bin-shop-800.avif 800w, /images/product/bin-shop-1200.avif 1200w" sizes="(min-width: 720px) 820px, 100vw" /><img class="hb-bin" src="/images/product/bin-shop-800.webp" srcset="/images/product/bin-shop-480.webp 480w, /images/product/bin-shop-800.webp 800w, /images/product/bin-shop-1200.webp 1200w" sizes="(min-width: 720px) 820px, 100vw" alt={t('พี่บินถือกล่อง BetaOil', 'Presenter holding a BetaOil box')} width="1200" height="1098" decoding="async" fetchpriority="high" /></picture>
+              <img class="hb-prop p1" src="/images/scene/bub-olive-240.webp" alt="" aria-hidden="true" width="388" height="382" loading="lazy" />
+              <img class="hb-prop p2" src="/images/scene/bub-canola-240.webp" alt="" aria-hidden="true" width="374" height="376" loading="lazy" />
+              <img class="hb-prop p3" src="/images/scene/bub-rice-240.webp" alt="" aria-hidden="true" width="424" height="406" loading="lazy" />
             </span>
           ) : (
             <span class="hb-im"><img src={hero.heroImage ?? hero.image} alt="" width="800" height="800" decoding="async" fetchpriority="high" /></span>
@@ -79,7 +80,7 @@ const tiles = cats.map((c) => ({ id: c.id, name: c.name, count: c.items.length, 
               <li>
                 <button type="button" class="tile" data-tile={c.id} style={`--t:${c.tone}`}>
                   <span class="tile-tx"><small>{t('หมวดตามอาการ', 'By concern')}</small><b>{c.name}</b><i>{t(`${c.count} รายการ`, `${c.count} ${c.count === 1 ? 'item' : 'items'}`)}<Icon name="chevron-right" size={16} /></i></span>
-                  <span class="tile-im" aria-hidden="true">{c.boxes.map((p, i) => <img src={p.image} alt="" width="240" height="180" loading="lazy" decoding="async" style={`--i:${i};--n:${c.boxes.length}`} />)}</span>
+                  <span class="tile-im" aria-hidden="true">{c.boxes.map((p, i) => <img src={small(p.image, 240)} alt="" width="240" height="180" loading="lazy" decoding="async" style={`--i:${i};--n:${c.boxes.length}`} />)}</span>
                 </button>
               </li>
             ))}
@@ -103,7 +104,7 @@ const tiles = cats.map((c) => ({ id: c.id, name: c.name, count: c.items.length, 
         <li data-c={catsOf(p.slug)}>
           <a class="pc" href={p.href} style={`--t:${p.tone ?? '#7a5010'}`}>
             <span class="im">
-              <img src={p.image} alt={p.name} width="480" height="480" loading="lazy" decoding="async" />
+              <img src={p.image} srcset={smallSet(p.image)} sizes="(min-width: 1080px) 230px, (min-width: 720px) 27vw, 40vw" alt={p.name} width="480" height="480" loading="lazy" decoding="async" />
               {p.badge && <em class="badge">{p.badge}</em>}
               {p.maxOff > 0 && <span class="off">{t(`ชุดคุ้ม ลด ${p.maxOff}%`, `Sets up to ${p.maxOff}% off`)}</span>}
             </span>

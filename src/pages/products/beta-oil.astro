@@ -38,7 +38,7 @@ const productLd = {
   }),
 };
 ---
-<Base title={t('BetaOil ซอฟต์เจลน้ำมันพืชผสมสารสกัดจากข้าว ราคาและส่วนผสม', 'BetaOil plant oil softgels with rice extract: price and ingredients')} description={t('ข้อมูล BetaOil ครบในหน้าเดียว: ส่วนผสมต่อเม็ด เลขสารบบอาหาร วิธีรับประทาน คำเตือน และสั่งซื้อออนไลน์', 'Everything about BetaOil on one page: ingredients per softgel, Thai FDA number, how to take it, warnings and online ordering.')} type="product" hideBuyBar>
+<Base title={t('BetaOil ซอฟต์เจลน้ำมันพืชผสมสารสกัดจากข้าว ราคาและส่วนผสม', 'BetaOil plant oil softgels with rice extract: price and ingredients')} description={t('ข้อมูล BetaOil ครบในหน้าเดียว: ส่วนผสมต่อเม็ด เลขสารบบอาหาร วิธีรับประทาน คำเตือน และสั่งซื้อออนไลน์', 'Everything about BetaOil on one page: ingredients per softgel, Thai FDA number, how to take it, warnings and online ordering.')} type="product" hideBuyBar bodyClass="has-phbar">
   <link slot="head" rel="preload" as="image" type="image/avif" imagesrcset={trimAvif('box-1')} imagesizes={HERO_SIZES} fetchpriority="high" />
   <JsonLd slot="head" data={productLd} />
   <ProductTop items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} />

@@ -20,7 +20,7 @@ import { shop } from '@/data/site';
 const { t , u } = useLang(Astro);
 const live = shop.recordOrders;
 ---
-<Base title={t('คำสั่งซื้อของฉัน', 'My orders')} description={t('ติดตามสถานะคำสั่งซื้อ BetaOil', 'Track your BetaOil orders')} noindex hideBuyBar bodyClass="page-co">
+<Base title={t('คำสั่งซื้อของฉัน', 'My orders')} description={t('ติดตามสถานะคำสั่งซื้อ BetaOil', 'Track your BetaOil orders')} noindex hideBuyBar bodyClass="page-co op-page">
   <div class="wrap op">
     <Breadcrumbs items={[{ name: t('คำสั่งซื้อของฉัน', 'My orders'), href: '/orders/' }]} />
 
@@ -394,7 +394,7 @@ const live = shop.recordOrders;
 
 <style>
   .op { padding-bottom: 48px; }
-  :global(body:has(.op)) { padding-bottom: 0; } /* หน้านี้ไม่มีแถบซื้อล่างจอ ไม่ต้องเผื่อที่ (เดิมเป็นแถบขาวใต้ footer) */
+  :global(body.op-page) { padding-bottom: 0; } /* หน้านี้ไม่มีแถบซื้อล่างจอ ไม่ต้องเผื่อที่ (เดิมเป็นแถบขาวใต้ footer) */
   .op [hidden] { display: none !important; }
   h1 { font-size: clamp(26px, 6vw, 34px); margin: 6px 0 14px; }
 
@@ -540,8 +540,8 @@ const live = shop.recordOrders;
   }
   /* จอที่คอลัมน์ขวาชิดขอบ: ปุ่มแชตเหลือไอคอน ไม่บังปุ่ม LINE / ยกเลิก */
   @media (min-width: 900px) and (max-width: 1599px) {
-    :global(body:has(.op) .chat-fab .chat-btn:not(:hover, :focus-visible)) { min-width: 56px; height: 56px; padding: 0; }
-    :global(body:has(.op) .chat-fab .chat-btn:not(:hover, :focus-visible) .lbl) { display: none; }
+    :global(body.op-page .chat-fab .chat-btn:not(:hover, :focus-visible)) { min-width: 56px; height: 56px; padding: 0; }
+    :global(body.op-page .chat-fab .chat-btn:not(:hover, :focus-visible) .lbl) { display: none; }
   }
   @media (min-width: 1024px) {
     .od-cols { grid-template-columns: minmax(0, 1fr) 420px; gap: 28px; }
