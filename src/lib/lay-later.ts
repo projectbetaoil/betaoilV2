@@ -26,7 +26,7 @@ export function layLater() {
   const shown: HTMLElement[] = [];
   const show = (el: HTMLElement) => { el.style.contentVisibility = 'visible'; };
   const reveal = (el: HTMLElement) => { show(el); el.style.visibility = 'visible'; shown.push(el); };
-  const end = () => { finish(); shown.splice(0).forEach((el) => el.style.removeProperty('visibility')); };
+  const end = () => { removeEventListener('scroll', onMove); finish(); shown.splice(0).forEach((el) => el.style.removeProperty('visibility')); };
   const open = (el: HTMLElement) => { el.style.removeProperty('content-visibility'); el.style.removeProperty('visibility'); };
   let scene: HTMLElement[] = [], todo: HTMLElement[] = [], found = false;
   // หาส่วนที่ยังข้ามอยู่ ตอนจะใช้จริง: การถามสไตล์ทำให้เบราว์เซอร์คำนวณทั้งหน้า จึงไม่ทำระหว่างเปิดหน้า
@@ -36,7 +36,8 @@ export function layLater() {
   const all = () => { find(); scene.splice(0).forEach(show); todo.splice(0).forEach(reveal); parts.splice(0).forEach(open); end(); };
   // กำลังเลื่อนอยู่: ไม่จัดวางส่วนที่ยังไกลแทรกกลางการเลื่อน (ส่วนที่เลื่อนไปถึงเบราว์เซอร์จัดให้เอง) หยุดเลื่อนเมื่อไรค่อยทำต่อ
   let moved = -1e9;
-  addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
+  const onMove = () => { moved = performance.now(); };
+  addEventListener('scroll', onMove, { passive: true });
   const step = () => {
     if (performance.now() - moved < 250 && !(laying && near.has(laying))) { setTimeout(step, 120); return; }
     // ผู้ใช้เลื่อนมาใกล้ส่วนที่กำลังทยอยเปิดอยู่: เปิดให้ครบเลย ไม่ให้เห็นช่องว่าง
@@ -60,10 +61,12 @@ export function layLater() {
   addEventListener('click', (e) => { if ((!found || todo.length || parts.length) && (e.target as Element).closest?.('a[href*="#"]')) all(); }, { capture: true });
   // เริ่มเมื่อฟอนต์มาครบ (วัดครั้งเดียวจบ) ไม่รอภาพ: เน็ตช้าช่วงนั้นเครื่องว่างอยู่ จัดเสร็จก่อนฉาก 3D เริ่มเตรียมการ์ดจอ
   // หน้าที่มีฉากเปิดตัวเล่นอยู่: รอเล่นจบ (หรือผู้ใช้เลื่อนลง) ฉากจึงไม่สะดุดเพราะงานของส่วนที่ยังไม่เห็น · 14 วิ = เผื่อฉากโหลดไม่สำเร็จ
-  const played = new Promise<void>((r) => {
+  const played = new Promise<void>((ok) => {
+    // เลิกฟังการเลื่อนทันทีที่ได้คำตอบ: อ่าน scrollY ทุกเฟรมไปตลอดหน้าเป็นงานเปล่า
+    const r = () => { removeEventListener('scroll', down); ok(); }, down = () => { if (scrollY > 40) r(); };
     if (!document.querySelector('[data-opening]')) return r();
     addEventListener('opening:rest', () => r(), { once: true });
-    addEventListener('scroll', () => { if (scrollY > 40) r(); }, { passive: true });
+    addEventListener('scroll', down, { passive: true });
     setTimeout(r, 14e3);
   });
   // ข้อความของฉากต้องพร้อมก่อนเรื่องเดินไปถึง จึงเปิดก่อนทีละชิ้น ส่วนใต้จอรอฉากเล่นจบ

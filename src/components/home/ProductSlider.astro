@@ -7,6 +7,7 @@
 //   ข้อความใต้กล่องใช้ tagline ชุดเดียวกับหน้า /products/
 // หน้าอังกฤษไม่แสดง: หน้าสินค้าตัวอื่นๆ ยังมีแค่ภาษาไทย
 import Icon from '@/components/ui/Icon.astro';
+import { smallSet } from '@/lib/small';
 import { activeProducts, priceSummary } from '@/data/products';
 
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
@@ -34,7 +35,7 @@ const dist = (i: number) => ((i + n / 2) % n) - n / 2;
             </div>
             {/* แตะกล่อง: กล่องกลาง = ไปหน้าสินค้า · กล่องข้าง = เลื่อนมาตรงกลาง (แป้นพิมพ์/โปรแกรมอ่านจอใช้ปุ่ม "ดูสินค้า") */}
             <a class="ps-box" href={p.url} tabindex="-1" aria-hidden="true" draggable="false">
-              <img src={p.image} alt="" width="900" height="660" loading="lazy" decoding="async" draggable="false" />
+              <img src={p.image} srcset={smallSet(p.image)} sizes="(min-width: 720px) 440px, min(66vw, 330px)" alt="" width="900" height="660" loading="lazy" decoding="async" draggable="false" />
             </a>
             <div class="ps-tx" inert={i !== 0}>
               {/* ตัดบรรทัดตรงช่องว่างก่อน ไม่ให้ชื่อส่วนผสมขาดกลางคำ */}

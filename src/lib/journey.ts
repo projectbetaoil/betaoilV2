@@ -96,7 +96,9 @@ export function initJourney() {
   const owner = new Map(parts.map((el) => [el, links.find((a) => partOf(a.dataset.jn!) === el) ?? null]));
   const mark = (a: HTMLAnchorElement | null) => {
     links.forEach((l) => (l === a ? l.setAttribute('aria-current', 'location') : l.removeAttribute('aria-current')));
-    now.textContent = a ? a.dataset.short! : idle;
+    // แก้เฉพาะตัวอักษรในกล่องเดิม ไม่สร้างชิ้นใหม่ และไม่แตะถ้าเหมือนเดิม: เปลี่ยนชิ้นในหัวเว็บทำให้กฎ .top:has(...) ต้องคำนวณใหม่ทั้งแถว
+    const text = a ? a.dataset.short! : idle ?? '';
+    if (now.textContent !== text) { if (now.firstChild instanceof Text) now.firstChild.data = text; else now.textContent = text; }
     btn.classList.toggle('on', !!a);
   };
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { mark(owner.get(e.target) ?? null); if (e.target === path && performance.now() - left > SETTLE_MS) setAway(false); }      // เลื่อนกลับขึ้นมาถึงการ์ดเองแล้ว ไม่ต้องมีปุ่มกลับ

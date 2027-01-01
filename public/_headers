@@ -8,6 +8,14 @@
   Cache-Control: public, max-age=2592000
 /videos/*
   Cache-Control: public, max-age=2592000
+/data/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/animations/journey/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/animations/*.woff2
+  Cache-Control: public, max-age=604800, stale-while-revalidate=31536000
+/fonts/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=31536000
 /admin/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store

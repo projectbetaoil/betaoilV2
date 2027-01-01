@@ -47,11 +47,31 @@
       ]
     },
     {
-      "source": "/(images|models|videos)/(.*)",
+      "source": "/(images|models|videos|data|animations/journey)/(.*)",
+      "missing": [{ "type": "query", "key": "v" }],
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(images|models)/(.*)",
+      "has": [{ "type": "query", "key": "v" }],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(animations|fonts)/([^/]+)\\.woff2",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=31536000"
         }
       ]
     },

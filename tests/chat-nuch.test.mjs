@@ -49,7 +49,7 @@ async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code
   t.after(() => ctx.close());
   await ctx.addCookies([{ name: 'brain', value: mode, url: base }]);
   if (had) await ctx.addInitScript((v) => { localStorage.getItem('betaoil-cart-v2') ?? localStorage.setItem('betaoil-cart-v2', v); }, JSON.stringify(had));
-  const net = { asks: [], shown: [], other: [], held: [] };
+  const net = { asks: [], shown: [], other: [], held: [], hung: 0 };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
   const send = (r, v) => r.fulfill(typeof v === 'number' ? { status: v, headers: cors, json: { error: 'x' } } : { status: 200, headers: cors, json: v }).catch(() => {});
   await ctx.route((u) => !u.href.startsWith(base), async (r) => {
@@ -61,14 +61,28 @@ async function open(t, { path = '/products/', size = PHONE, mode = 'trial', code
     if (parsed.kind === 'shown') { net.shown.push(parsed.body); return send(r, await told(parsed.body, net.shown.length)); }
     net.asks.push(parsed.body);
     const v = await answer(parsed.body, net.asks.length);
-    if (v === HANG) net.held.push((late) => send(r, late)); else await send(r, v);
+    if (v === HANG) { net.hung++; net.held.push((late) => { net.hung--; return send(r, late); }); } else await send(r, v);
   });
   if (slowLock) await ctx.addInitScript((ms) => {
     if (opener) return;
     const later = setTimeout.bind(window), request = navigator.locks.request.bind(navigator.locks); // ตัวจริง ก่อนใช้นาฬิกาปลอม
     navigator.locks.request = (name, ...rest) => { void request(name, () => new Promise((free) => { later(free, ms); })); return request(name, ...rest); };
   }, slowLock);
+  // นับคำถามที่ยังอ่านคำตอบไม่จบ ให้ pass() รอได้ (ไม่นับการบอกผล shown บางข้อตั้งใจให้ค้าง)
+  await ctx.addInitScript(() => {
+    const real = window.fetch; window.openAsks = 0;
+    window.fetch = async (url, init) => {
+      if (!String(url).endsWith('/functions/v1/chat-nuch') || JSON.parse(init?.body ?? '{}').shown) return real(url, init);
+      window.openAsks++;
+      try {
+        const res = await real(url, init), text = res.text.bind(res);
+        res.text = () => text().finally(() => { window.openAsks--; });
+        return res;
+      } catch (e) { window.openAsks--; throw e; }
+    };
+  });
   const page = await ctx.newPage();
+  nets.set(page, net);
   await page.clock.install();
   await page.goto(base + path + (code ? `#nuch=${code}` : ''));
   await show(page);
@@ -91,8 +105,15 @@ const lines = (page) => page.evaluate(() => [...document.querySelectorAll('.cp-l
 const tick = () => new Promise((r) => setTimeout(r, 60));
 const text = (page) => page.textContent('.cp-log');
 const until = async (fn, what) => { for (let i = 0; i < 200; i++) { if (await fn()) return; await new Promise((r) => setTimeout(r, 25)); } assert.fail(`ไม่เกิดขึ้น: ${what}`); };
-/** เดินนาฬิกาของหน้าทีละวินาที ให้คำขอระหว่างทางได้ตอบ */
-const pass = async (page, sec) => { for (let i = 0; i < sec; i++) { await page.clock.runFor(1000); await new Promise((r) => setTimeout(r, 15)); } };
+/** เดินนาฬิกาของหน้าทีละวินาที รอให้คำขอที่ไม่ได้ตั้งใจให้ค้างได้คำตอบก่อนเดินต่อ
+ *  เดิมรอตายตัว 15 ms: เครื่องที่ช้ากว่านั้น นาฬิกาปลอมวิ่งเลยเวลาหมดอายุของคำขอไปก่อน ข้อทดสอบจึงไม่ผ่านเป็นบางครั้ง */
+const nets = new WeakMap();
+const pass = async (page, sec) => {
+  for (let i = 0; i < sec; i++) {
+    await page.clock.runFor(1000); await new Promise((r) => setTimeout(r, 15));
+    for (let k = 0; k < 200 && (await page.evaluate(() => window.openAsks ?? 0)) > (nets.get(page)?.hung ?? 0); k++) await new Promise((r) => setTimeout(r, 10));
+  }
+};
 const cart = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('betaoil-cart-v2') || '[]'));
 const shot = async (page, name) => { if (SHOTS) { await page.screenshot({ path: join(SHOTS, `${name}.png`), animations: 'disabled' }); } };
 /** ทำสำเนาแท็บ: เบราว์เซอร์คัดลอก sessionStorage ไปด้วย */

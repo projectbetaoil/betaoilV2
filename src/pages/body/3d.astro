@@ -23,7 +23,7 @@ const main = items.filter((it) => it.hi);
 // SHOW_HEALTH_STORIES = false → โชว์รูป ชื่อ อายุ จังหวัด คำพูด และป้ายโรค/อาการ (conditionLabel) เหมือนลูกโลกรีวิว
 const reviews = bodyReviews;
 ---
-<Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page">
+<Base title="สำรวจร่างกาย 3D" description="หุ่นร่างกายโปร่งแสงแบบ 3D หมุนดู แตะจุดเพื่อซูมเข้าไปดูสมอง หัวใจ ตับ ไต และอ่านเรื่องที่ควรรู้" hideBuyBar hideChat bodyClass="ib-page" htmlClass="ib-html">
   <!-- เริ่มโหลดหุ่น 3D ทันทีที่เบราว์เซอร์อ่านหัวหน้า (ขอ 23 ธ.ค. 2569 "โหลดเร็วกว่านี้"): ไม่ต้องรอโค้ด three.js โหลดเสร็จก่อนแล้วค่อยขอไฟล์หุ่น
        โหลดคู่ขนานกันแทนต่อคิว · ข้ามเมื่อเปิดประหยัดดาต้า (หน้านี้จะถามก่อนโหลดเอง) · ต้องเป็น crossorigin=anonymous ให้ตรงกับคำขอของ GLTFLoader -->
   <script is:inline slot="head">(function(){const c=navigator.connection;if(c&&c.saveData)return;const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='/models/body/body-lite.glb';document.head.appendChild(l);})();</script>
@@ -397,7 +397,7 @@ const reviews = bodyReviews;
 </script>
 
 <style>
-  :global(html:has(body.ib-page)), :global(body.ib-page) { overflow: hidden; }
+  :global(html.ib-html), :global(body.ib-page) { overflow: hidden; }
   /* กด ← กลับ: จางหน้าทันทีให้รู้ว่ากดติดแล้ว ระหว่างเบราว์เซอร์สลับหน้า */
   .ib { transition: opacity .15s; }
   .ib[data-leaving] { opacity: .35; pointer-events: none; }

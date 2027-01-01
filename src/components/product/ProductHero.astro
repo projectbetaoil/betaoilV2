@@ -10,6 +10,7 @@
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
+import { small } from '@/lib/small';
 import { models } from '@/data/models';
 import PackCards from '@/components/product/PackCards.astro';
 import Product3D from '@/components/product/Product3D.astro';
@@ -71,7 +72,7 @@ const betaViews = [
 const views = isBeta
   ? betaViews.map((w) => ({ ...w, shot: shot(w.id), thumb: `/images/product/${w.id}-hero-240.webp` }))
   : (item.gallery ?? []).map((src, i) => ({ id: `g${i}`, label: t(`ภาพ ${i + 2}`, `Photo ${i + 2}`), alt: `${item.shortName} ${i + 2}`, shot: fileShot(src), thumb: src }));
-const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
+const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : small(item.image, 240);
 ---
 <section class="ph" data-ph aria-labelledby="ph-title">
   <div class="ph-body">
@@ -323,8 +324,8 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
     let pre = false;
     const preload = () => { if (pre) return; pre = true; import('@google/model-viewer').catch(() => { pre = false; }); };
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    // เครื่องระดับ low (src/lib/quality.ts) ไม่โหลดล่วงหน้า (ยังกดดู 3D เองได้)
-    if (!conn?.saveData && !/2g/.test(conn?.effectiveType ?? '') && document.documentElement.dataset.q !== 'low') {
+    // เฉพาะเครื่องระดับ high (src/lib/quality.ts): ตัวแสดง 3D หนักราว 270 KB และทำหน้าค้างชั่วครู่ เครื่องอื่นโหลดตอนแตะปุ่ม 3D
+    if (!conn?.saveData && !/2g/.test(conn?.effectiveType ?? '') && document.documentElement.dataset.q === 'high') {
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       addEventListener('load', () => setTimeout(() => (idle ? idle(preload, { timeout: 4000 }) : preload()), 2500), { once: true });
     }
@@ -485,7 +486,7 @@ const firstThumb = isBeta ? '/images/product/box-1-hero-240.webp' : item.image;
   :global(html[lang='en']) .b-cta[data-state='done'] .b-l::after { content: 'Added ✓'; }
   .b-cta[data-state='done'] .b-l :global(svg) { display: none; }
   .b-now { background: #1d1d1d; color: #fff; box-shadow: inset 0 2px 0 var(--gold); }
-  @media (max-width: 959px) { :global(body:has(.ph-bar)) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); } }
+  @media (max-width: 959px) { :global(body.has-phbar) { padding-bottom: calc(56px + env(safe-area-inset-bottom)); } }
 
   /* มือถือ: ภาพเต็มกว้าง ตัวนับภาพมุมขวาล่าง (1/4) */
   @container (max-width: 599px) {

@@ -77,11 +77,12 @@ body.page-home .seam.gold-out i:nth-child(5) { left: 48%; top: 86%; width: clamp
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     /* ระยะลอยต่างกัน = มีมิติ (เม็ดใหญ่/ใกล้ลอยไกลกว่า) · ใช้ translate อย่างเดียว ไม่ชนกับ rotate ด้านบน */
-    body.page-home .seam.gold-out i { animation: seam-float linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; --fy: -120%; --fx: 0px; }
-    body.page-home .seam.gold-out i:nth-child(1) { --fy: -260%; --fx: 18px; }
-    body.page-home .seam.gold-out i:nth-child(2) { --fy: -140%; --fx: -10px; }
-    body.page-home .seam.gold-out i:nth-child(3) { --fy: -300%; --fx: -24px; }
-    body.page-home .seam.gold-out i:nth-child(4) { --fy: -110%; --fx: 8px; }
+    /* แอนิเมชันที่ผูกกับการเลื่อนทำให้มือถือทั่วไปต้องคำนวณทุกเฟรมตลอดทั้งหน้า จึงใช้เฉพาะเครื่องระดับ high */
+    html[data-q='high'] body.page-home .seam.gold-out i { animation: seam-float linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; --fy: -120%; --fx: 0px; }
+    html[data-q='high'] body.page-home .seam.gold-out i:nth-child(1) { --fy: -260%; --fx: 18px; }
+    html[data-q='high'] body.page-home .seam.gold-out i:nth-child(2) { --fy: -140%; --fx: -10px; }
+    html[data-q='high'] body.page-home .seam.gold-out i:nth-child(3) { --fy: -300%; --fx: -24px; }
+    html[data-q='high'] body.page-home .seam.gold-out i:nth-child(4) { --fy: -110%; --fx: 8px; }
   }
 }
 @keyframes seam-float { from { translate: 0 60%; } to { translate: var(--fx) var(--fy); } }
