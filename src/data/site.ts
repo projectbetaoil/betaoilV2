@@ -9,7 +9,7 @@
 // ค่า env อ่านได้เฉพาะตอน build (ฝั่งเบราว์เซอร์ไม่มี process จึงใช้ค่าสุดท้าย แต่ไม่มีสคริปต์ฝั่งเบราว์เซอร์ใช้ SITE_URL)
 const env = typeof process !== 'undefined' && process.env ? process.env : {} as Record<string, string | undefined>;
 const vercelProd = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '';
-export const SITE_URL = (env.PUBLIC_SITE_URL || vercelProd || 'https://projectbetaoil-com.vercel.app').replace(/\/+$/, '');
+export const SITE_URL = (env.PUBLIC_SITE_URL || vercelProd || 'https://betaoil-v2.vercel.app').replace(/\/+$/, '');
 
 export const brand = {
   name: 'BetaOil',
